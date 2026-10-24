@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+*.egg-info/
+
+# Local, machine-specific configuration (never commit credentials)
+.env
+*.local.json
+*.local.toml
+
+# Phase 0 runner scratch output; recorded results go in measurements/
+tools/phase0/runs/
+
+# macOS
+.DS_Store

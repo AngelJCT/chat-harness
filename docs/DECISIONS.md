@@ -1,0 +1,117 @@
+# Decisions amending the plan and blueprint
+
+D1 — Development order is hosted-first.
+  First adapter is OpenAI-shaped chat completions (covers OpenRouter, OpenAI,
+  Ollama, and llama-server's /v1/chat/completions). llama-server-native
+  features (/tokenize, /apply-template, cache counters, slot control) are an
+  extension of that adapter, built after the shared path works.
+  Claude Messages adapter comes after the memory loop; it is the seam test,
+  not a Phase 1 dependency.
+
+D2 — Three model bindings exist from day one, switchable by config:
+  strong_hosted  — development convenience and evaluation judge
+  small_hosted   — same family/size as the local target, served by a host;
+                   a prompt-robustness check, not a Phase 0 substitute
+  local          — llama-server on the Mac; the acceptance target
+  Every model-facing smoke test runs against strong_hosted and small_hosted
+  in CI-equivalent runs; against local when Angel runs it.
+
+D3 — Deferred until a later phase (contracts may carry nullable fields; no
+  behavior): spending ceilings and price accounting; hybrid_roles and
+  local_other profiles; resource pools beyond one local semaphore; native
+  model tool calling; reranker; helper model; React UI (until T09/T10 pass
+  in the thin client).
+
+D4 — Ticket ordering replaces plan §5 dependencies:
+  T0  contract + OpenAI-shaped adapter + CLI streaming  (plan T01+T03, part of T05)
+  T4  conversation store
+  T6  context admission (estimate path), then exact path via llama-server native
+  T2n llama-server native extension: exact counting, cache counters, slot reset
+  T5  FastAPI + thin client
+  T9  explicit memory  — may proceed in parallel with T7/T8
+  T7, T8 search and evidence
+  T10 maintenance worker
+  T3c Claude Messages adapter (seam test)
+  T11, T12 as in plan
+
+D5 — Phase 0A artifact: measurements/<date>-phase0-<model>.md plus raw JSONL,
+  header carrying model hash, quantization, runtime commit, fixture revision.
+  This file is what permits blueprint v0.3. The agent reads it; never writes it.
+
+D6 — Contract stability: a contract is "stable" once STATUS.md says so. Before
+  that, T0 is expected to change the contract; afterwards changes require asking.
+
+D7 — Scope of "any model size": configuration must not encode a size or
+  hardware assumption. Qualification is per model+adapter+runtime version and
+  requires an exercised path. Untested = unverified.
+
+D8 — Deterministic grounding check on every evidence-using answer (T8).
+  After the answer completes, with no extra generative call, the controller
+  checks each cited sentence: every digit-bearing token (numbers, years,
+  amounts, percentages), normalized, must appear in the passage(s) that
+  sentence cites. A citation covers only the sentence it ends. Failing
+  sentences render as "unsupported"; uncited sentences containing
+  digit-bearing tokens render as "uncited". Nothing is regenerated.
+  Passing means "no mismatched specifics", never "verified"; no UI labels
+  it verified. Per-turn counts (checked / unsupported / uncited) are
+  recorded. Names and month words are added only after D12 measures the
+  digits-only false-flag rate.
+
+D9 — The controller, not the model, decides evidence is insufficient (T7).
+  Trigger 1, ships with T7: search failed or yielded no usable passage.
+  Trigger 2, after D12: selected passages fail a lexical coverage check of
+  the question's key terms; the threshold comes from D12 data, not chosen
+  in advance. Either trigger swaps the answer instruction, inside the
+  per-turn attachment (never the stable prefix), to: report what the
+  sources say and state what was not found. The model may still answer
+  from general knowledge; the controller then marks the answer
+  "not from sources". The label is never left to the model.
+
+D10 — Auto web mode leans toward search (T7). Accepted data-policy change.
+  Deterministic Auto rules send factual-shaped requests to search: named
+  entities, numbers, prices, dates, versions, who/when/where/how-many, and
+  recency words, in English and Spanish. Rewriting supplied text, creative
+  writing, arithmetic on supplied numbers, and questions about the
+  conversation itself skip search. The planner is used only for ambiguous
+  reference resolution, and its input excludes retrieved memory records.
+  Search queries come only from the current user message and its resolved
+  standalone question; memory content never enters a query. Primary
+  routing metric: should-have-searched misses on the D12 set. More queries
+  reach the search provider than under the blueprint default.
+
+D11 — Exemplars as a memory kind; feedback stays exportable (T9, T12).
+  New memory kind `exemplar`: request, rejected-answer reference, corrected
+  or approved answer, scope, applicability. Created only by explicit user
+  action: a correction, or marking an answer good. Marking good is refused
+  for an answer carrying D8 flags. Exemplars carry how-to-answer behavior;
+  a corrected fact becomes an ordinary memory item instead. An exemplar
+  from explicit user action is active immediately, like an explicit
+  preference. Retrieval requires scope and applicability match; at most
+  two per turn, length-capped, inside the retrieved-memory allowance.
+  Forget and memory-disabled semantics apply unchanged. T12 evaluates the
+  mechanism as a whole on held-out cases.
+  Feedback rows store references (message, evidence-snapshot, profile
+  IDs), never copies of rendered prompts, so an export can rebuild a
+  (prompt, rejected, chosen) record without bypassing forgetting. Rebuilt
+  prompts reflect current records, not the exact prompt sent. No training.
+
+D12 — Headline evaluation: harness versus bare model. Amends D4 ordering.
+  Fixed question set with gold answers, English and Spanish: stable facts,
+  time-sensitive facts with dated gold, and unanswerable or false-premise
+  questions. Arms: bare (same model and sampling, no harness context),
+  harness with Web Auto, harness with Web On. Metrics: accuracy, D8
+  unsupported rate, correct abstention, confidently-wrong rate. Judge:
+  strong_hosted plus Angel's spot checks. The agent drafts candidate
+  questions with strong_hosted; Angel confirms every gold answer before
+  use. The bare arm runs right after T0; the harness arms run once T7
+  exists. Bindings follow D2. Variables are tested one at a time, never as
+  a product: evidence size, restating the question after the evidence,
+  answer temperature. Public-fact questions are not personal data; the
+  synthetic-fixture rule still governs anything personal.
+
+D13 — Runtime: bring your own llama-server through Phase 3.
+  Angel starts llama-server with a documented command per profile. The
+  harness connects, reads /props, and reports any mismatch against the
+  profile's expected settings. Harness-managed start, health check, and
+  restart is deferred under D3 rules until Phase 5. An LM Studio adapter
+  with exact counting through its SDK is unverified and not planned.

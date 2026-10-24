@@ -1,0 +1,19 @@
+{
+  "hardware": "MacBook Pro M4 Pro, 24 GB unified memory — operator declaration",
+  "model_artifact": null,
+  "model_artifact_sha256": null,
+  "model_revision": null,
+  "quantization": null,
+  "runtime_build": null,
+  "runtime_context_capacity_tokens": null,
+  "configured_generation_slots": null,
+  "attention_cache_k_type": null,
+  "attention_cache_v_type": null,
+  "host_prompt_cache_limit_mib": null,
+  "checkpoint_settings": null,
+  "thinking_setting_verified": false,
+  "other_open_applications": null,
+  "macos_memory_pressure_before_after": null,
+  "swap_before_after": null,
+  "notes": "Operator declarations, not measurements. Never enter API keys here."
+}

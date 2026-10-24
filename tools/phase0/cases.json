@@ -1,0 +1,61 @@
+{
+  "description": "Controlled synthetic cache probes; fixed histories, no web requests and no factual-quality score.",
+  "prefix_fixture": "fixtures/prefix-block.txt",
+  "requests": {
+    "warmup": {
+      "messages": [{"role": "user", "content": "Reply with exactly WARMUP."}],
+      "generation": {"cache_prompt": false}
+    },
+    "chat_prefix": {
+      "messages": [
+        {"role": "system", "content": "You are participating in a controlled synthetic runtime probe. Use only the supplied notes. Keep your answer brief. Do not browse or call tools."},
+        {"role": "user", "content": "Read these synthetic archive notes.\n\n{{prefix}}\n\nCurrent attachment A: today's fictional meeting is in the north room. This attachment is temporary.\n\nReply with exactly READY."}
+      ],
+      "generation": {"cache_prompt": false}
+    },
+    "followup": {
+      "messages": [
+        {"role": "system", "content": "You are participating in a controlled synthetic runtime probe. Use only the supplied notes. Keep your answer brief. Do not browse or call tools."},
+        {"role": "user", "content": "Read these synthetic archive notes.\n\n{{prefix}}\n\nCurrent attachment A: today's fictional meeting is in the north room. This attachment is temporary.\n\nReply with exactly READY."},
+        {"role": "assistant", "content": "READY"},
+        {"role": "user", "content": "In two brief sentences, name the current meeting room and explain the notebook rule. Treat the archive as fictional."}
+      ]
+    },
+    "planner": {
+      "messages": [
+        {"role": "system", "content": "Return one compact JSON object with needs_search, queries, and standalone_question. Do not answer the question. This is a planner workload only; no search will be executed."},
+        {"role": "user", "content": "What is the latest stable release of the fictional Aurora framework?"}
+      ],
+      "generation": {
+        "json_schema": {
+          "type": "object",
+          "properties": {
+            "needs_search": {"type": "boolean"},
+            "queries": {"type": "array", "items": {"type": "string"}, "maxItems": 2},
+            "standalone_question": {"type": "string"}
+          },
+          "required": ["needs_search", "queries", "standalone_question"],
+          "additionalProperties": false
+        }
+      }
+    },
+    "tail_changed_followup": {
+      "messages": [
+        {"role": "system", "content": "You are participating in a controlled synthetic runtime probe. Use only the supplied notes. Keep your answer brief. Do not browse or call tools."},
+        {"role": "user", "content": "Read these synthetic archive notes.\n\n{{prefix}}\n\nCurrent attachment B: today's fictional meeting is in the south room. This attachment replaces the earlier temporary attachment.\n\nReply with exactly READY."},
+        {"role": "assistant", "content": "READY"},
+        {"role": "user", "content": "In two brief sentences, name the current meeting room and explain the notebook rule. Treat the archive as fictional."}
+      ]
+    }
+  },
+  "sequences": {
+    "chat": ["chat_prefix", "followup"],
+    "interleaved": ["chat_prefix", "planner", "followup"],
+    "tail_edit": ["chat_prefix", "followup", "tail_changed_followup"]
+  },
+  "turn_phases": {
+    "chat": ["followup"],
+    "interleaved": ["planner", "followup"],
+    "tail_edit": ["tail_changed_followup"]
+  }
+}

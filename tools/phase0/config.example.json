@@ -1,0 +1,18 @@
+{
+  "base_url": "http://127.0.0.1:8080",
+  "api_key_env": null,
+  "prefix_repetitions": 64,
+  "hard_total_tokens": 16384,
+  "output_tokens": 96,
+  "margin_tokens": 512,
+  "request_timeout_seconds": 90,
+  "run_timeout_seconds": 300,
+  "template_options": {
+    "chat_template_kwargs": {"enable_thinking": false}
+  },
+  "generation": {
+    "temperature": 0,
+    "seed": 42,
+    "cache_prompt": true
+  }
+}
