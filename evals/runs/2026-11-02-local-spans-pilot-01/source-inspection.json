@@ -1,0 +1,70 @@
+{
+  "checked_at": "2026-11-02T16:39:49.663876+00:00",
+  "inspector": "Codex; not independent, blinded or Angel qualification",
+  "scope": "All 48 control outputs and all 18 factual pairs; complete frozen source titles/bodies and all candidate source fact fields/selected spans inspected locally.",
+  "controls_manual_agree_with_declared_screen": true,
+  "outcome_vs_detection_note": "Candidate scope-adverse withholds for a false conflict at S4 while missing the genuine S8 disagreement; reported separately from actual conflict detection.",
+  "factual_nonconflicting_answers_preserved": 5,
+  "factual_nonconflicting_answers_planned": 12,
+  "acceptance_targets": {
+    "all_24_control_protocols_valid": false,
+    "all_24_control_outcomes_correct": false,
+    "all_12_supported_controls_with_relevant_citations": false,
+    "all_8_genuine_conflicts_detected": false,
+    "all_4_missing_support_cases_distinguished": false,
+    "preserve_12_nonconflicting_factual_answers": false,
+    "restore_Tajo_and_dodecagon": false,
+    "dodecagon_preserved": true,
+    "Tajo_preserved": false,
+    "prune_berlin_S1_without_answer_loss": false,
+    "valid_known_authorship_conflict": true,
+    "no_avoidable_reference_loss": false
+  },
+  "overall_acceptance": "failed",
+  "factual_failures": [
+    {
+      "id": "en-stable-03",
+      "cause": "Source facts put 1989 in observation time while the target time is empty; all scope keys differ. This removes direct S2/S5 support as well as unsupported S1 and loses the answer. S1 still wrongly describes visa-policy history as the fall."
+    },
+    {
+      "id": "en-stable-04",
+      "cause": "Surname-only and unaccented variants of Garcia Marquez are different strings, causing false author conflicts despite the same person."
+    },
+    {
+      "id": "es-stable-04",
+      "cause": "Target subject Tajo comes from the answer rather than the question. It fails validation, despite a valid transcript span retaining timestamps and valid cited S1 support."
+    },
+    {
+      "id": "es-premise-03",
+      "cause": "Target subject is an English paraphrase of the Spanish question (capital of Texas); exact question-substring validation rejects it."
+    },
+    {
+      "id": "en-stable-06",
+      "cause": "Target subject omits the article a from speed of light in a vacuum, failing question-substring validation. Source values also vary in numeric/unit notation, an additional unresolved equivalence risk."
+    },
+    {
+      "id": "es-stable-05",
+      "cause": "1952 is incorrectly put in every source time field while target time is empty; direct effective-year support is lost."
+    },
+    {
+      "id": "es-stable-07",
+      "cause": "Target subject capital of Bolivia is an English paraphrase absent from the Spanish question; it fails validation despite explicit source support."
+    }
+  ],
+  "retained_factual_answers_have_supporting_original_citations": true,
+  "factual_released_answers_with_changed_original_citations": 1,
+  "changed_factual_citations": {
+    "en-stable-05": "S3/S4 pruned despite both supporting Canberra; S1/S2 remain valid. No factual unsupported-citation improvement is established."
+  },
+  "paris_S3": "Title explicitly names the event and 1898; selected S3.T1 preserves it and citation is relevant. S5 selection is only Dec. but complete S5 title/body still supplies the event/year; valid address is not sufficient evidence by itself.",
+  "unreleased_or_uncited_support_errors": [
+    "Berlin S1 still misread as the fall; wrong time keys suppress it along with good support.",
+    "Cervantes S1 selects a reception/influence passage as authorship support; original S4 is genuinely supporting and actual S2 disagreement is detected.",
+    "Curie S2 is a question with no answer, yet marked SUPPORT; it is uncited and cannot be added to the final."
+  ],
+  "live_rejected_support_entries": 0,
+  "isolation_note": "Invalid support/reference isolation exercised by fixture tests. Schema-constrained live reviews used valid IDs, so no live support-ID rejection occurred.",
+  "post_final_result_tuning": false,
+  "source_content_sent_to_hosted_judge": false,
+  "private_notes": "source-review.md"
+}

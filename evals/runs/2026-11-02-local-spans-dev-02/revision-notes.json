@@ -1,0 +1,6 @@
+{
+  "outcome": "5/18 combined checks; all 18 reviews valid; 5/9 supported cases released, none with only relevant citations.",
+  "observed_failure": "Fact notes often accurately describe different events/properties/entities, while same_fact/agrees flags contradict those notes.",
+  "revision": "v3 replaces binary source judgments with explicit subject/property/time/value extraction and mechanical equality comparison. Preserve span IDs, support-failure isolation, full source maps, local output constraints and all budgets.",
+  "qualification": false
+}

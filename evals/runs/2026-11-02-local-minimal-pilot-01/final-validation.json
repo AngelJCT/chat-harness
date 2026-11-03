@@ -1,0 +1,50 @@
+{
+  "checked_at": "2026-11-02T05:50:36.756176+00:00",
+  "validation": "passed",
+  "implementation_exit": "met",
+  "experiment_exit": "met",
+  "acceptance": "failed",
+  "reason": "known authorship disagreement still released",
+  "local_dispatches": 98,
+  "hosted_judge_dispatches": 36,
+  "unique_actual_attempts": 134,
+  "local_turns": 60,
+  "frozen_ceiling": 2,
+  "observed_max_attempts_per_turn": 2,
+  "local_statuses": {
+    "completed": 98
+  },
+  "local_finish_reasons": {
+    "stop": 98
+  },
+  "native_counter_records_present": 98,
+  "input_count_exactness": "estimate",
+  "regression_tests_passed": 929,
+  "e8_tests_passed": 57,
+  "source_inspection": "local Codex inspection, not independent qualification",
+  "q4_qualified": false,
+  "server_idle_checked_at": "2026-11-02T05:48:08.095664+00:00",
+  "historical_implementations_unchanged": true,
+  "private_files_mode": "0600",
+  "private_files_ignored": true,
+  "git_diff_check": "passed",
+  "new_file_whitespace_check": "passed",
+  "artifacts_sha256": {
+    "study.json": "d74a9d3f5729e59e0e8bc7e6f672ef1e47bd7c5f4f9b8ed8e9aee6f5c4b94a06",
+    "experiment-brief.md": "ed2f79a1ecead6ce4a26282f7e882bfe6b0604180534bf08fbbfd4b5384ecb37",
+    "run-status.json": "686134bfa62de53c4566f85451d2ebeceb366318c61fa5d02a991c5ac71cbf68",
+    "controls.jsonl": "f92500312e988bce878f8ce3d22f62b6914483b3a64774c763b99b32d1cce38a",
+    "stages.jsonl": "c59f56995e0f912ad563f67ed1bff39cbec69f87cf043f8143304e6e52ce2da2",
+    "baseline.jsonl": "73dfc4cd55d9ef85d9971b26706602531644e4c6cbafc996d67d58cd0799b58b",
+    "minimal.jsonl": "8d30891e3867f812dc478912b91e1902d021c0a0176d353265b182a42bcf71cd",
+    "baseline.judged.jsonl": "51c67d647303ef52715c3491189f43b16ba569123594549d969d22ac8984a57a",
+    "minimal.judged.jsonl": "4144f2f7187e067c898e2d92d6e5b65d655f01ff9bd4a6fe3e603b7e4fee90c2",
+    "artifact-audit.json": "b2f95f7ddc3a81b277829c08542c12c0e275eabb087be8ac4110224ddc357955",
+    "comparison.json": "176fb6ad54a56c8ebd0c0c1963bb857827d65bc5bb81f9c9d66aaac1a70cf911",
+    "outcome-audit.json": "8106c602e586f521c1d5711ec8de06ab7773886bae4726e9f2f510ec011f7561",
+    "source-inspection.json": "5aeaa8e49a38a9df8e2208a702ea1010bd69d90b56c3f348b60a89b980638b28",
+    "verification.json": "f036a4da82cdbec970bdc06f7095c5d4504f7fc3353396cb6339d2b8b915706e",
+    "regression-tests.xml": "d1cf9480eef4d3494e4b719122c244fd1bba68cc9ea06635ffe6eb2a7498bd40",
+    "server-after.json": "fd313840fb53307ef9ce55d5962e1c2da86c60977844dc2ce497285980a2b885"
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "conversations": [
+    {
+      "id": "conv_a8737a6e70c4442cb7d8f3877cc22b14",
+      "title": "Which model answers?",
+      "updated_at": "2026-11-01T06:40:40.995+00:00",
+      "project": null,
+      "memory_enabled": false,
+      "web_mode": "off",
+      "turns": 2,
+      "answered": 2
+    },
+    {
+      "id": "conv_fadbaa9c2b7c4583badfa6a4e25d8446",
+      "title": "Is Ponce warm in winter?",
+      "updated_at": "2026-11-01T06:40:40.983+00:00",
+      "project": "garden",
+      "memory_enabled": true,
+      "web_mode": "off",
+      "turns": 1,
+      "answered": 1
+    },
+    {
+      "id": "conv_bb37de41b5924fc28f96c72090b99caa",
+      "title": "Answer slowly please",
+      "updated_at": "2026-11-01T06:40:40.850+00:00",
+      "project": null,
+      "memory_enabled": false,
+      "web_mode": "off",
+      "turns": 1,
+      "answered": 0
+    },
+    {
+      "id": "conv_d319192229fa4110a7e7aac9369fd349",
+      "title": "hola",
+      "updated_at": "2026-11-01T06:40:40.849+00:00",
+      "project": null,
+      "memory_enabled": false,
+      "web_mode": "off",
+      "turns": 1,
+      "answered": 1
+    },
+    {
+      "id": "conv_56690f3b607443a8b574962fcc5a82e1",
+      "title": "What did the b11669 release add?",
+      "updated_at": "2026-11-01T06:40:40.847+00:00",
+      "project": "garden",
+      "memory_enabled": true,
+      "web_mode": "on",
+      "turns": 4,
+      "answered": 4
+    }
+  ]
+}

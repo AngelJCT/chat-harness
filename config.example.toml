@@ -1,0 +1,183 @@
+# Example harness configuration. Copy to config.local.toml (gitignored) and edit.
+#
+# Credentials never go in this file: api_key_env names an environment variable.
+# Limits you have not verified stay absent (absent = unknown). If you add
+# context_limit_tokens or max_output_tokens_limit, add its *_source note too.
+# Every capability defaults to "unverified" until a live run qualifies it.
+#
+# Timeouts, deadlines, output caps, and the attempt ceiling below are policy
+# limits, not measured latencies.
+#
+# Context admission (T6): chat needs model.context_limit_tokens (the capacity,
+# with its source) plus execution.working_limit_tokens and
+# execution.safety_margin_tokens. Each request must satisfy
+#   counted input + max_output_tokens + safety margin <= working limit <= capacity.
+# soft_limit_tokens is optional: older history is packed to it. The working and
+# soft limits and the margin are policy choices; the capacity is a fact you look up.
+#
+# Memory (T9): memory_limit_tokens is retrieved memory's share of the input, a
+# policy choice. Saved notes go only to local bindings, unless the database was
+# created with --synthetic (fixtures only).
+#
+# Examples (T12a): exemplar_limit_tokens caps what saved examples (from Correct
+# and Mark good) add, inside memory_limit_tokens. A policy choice with no
+# default: absent means the binding sends no examples. Hosted bindings estimate
+# in UTF-8 bytes, so an example costs more there than on a local binding.
+#
+# Web (T7): evidence_limit_tokens is web evidence's share of the input, a policy
+# choice; a binding without it is never searched. The [web] section at the end
+# turns search on: queries go to the search provider, pages are fetched from
+# their own hosts. Its bounds are policy limits, not measurements. New
+# conversations start in Web Auto (D10 rules); `--web off` or `/web off` stops it.
+
+default_binding = "small_hosted"
+
+# --- strong_hosted: development convenience and eval judge (D2) -------------
+[bindings.strong_hosted.connection]
+base_url = "https://openrouter.ai/api/v1"  # exercised live 2026-10-27 (provider suite, both bindings)
+api_key_env = "OPENROUTER_API_KEY"
+connect_timeout_s = 10
+read_timeout_s = 60
+
+[bindings.strong_hosted.model]
+model_id = "CHANGE-ME"  # Angel chooses; the harness refuses to start until set
+usage_exactness = "estimate"
+# Chat refuses this binding until you look up the chosen model's context
+# length and set both:
+# context_limit_tokens = ...
+# context_limit_source = "provider model page, <date>"
+
+[bindings.strong_hosted.execution]
+max_attempts_per_turn = 2  # blueprint §6 foreground ceiling
+max_output_tokens = 2048   # blueprint §10 answer reserve
+attempt_deadline_s = 120
+working_limit_tokens = 16384  # blueprint §10 normal hard total; must not exceed the capacity
+soft_limit_tokens = 12288     # blueprint §10 normal soft total
+safety_margin_tokens = 512    # blueprint §10 margin
+memory_limit_tokens = 1024    # blueprint §10 retrieved memory; absent means no memory (T9)
+evidence_limit_tokens = 6656  # blueprint §10 current web evidence; absent means no search (T7)
+
+# --- small_hosted: same family/size as the local target, hosted (D2) --------
+[bindings.small_hosted.connection]
+base_url = "https://openrouter.ai/api/v1"  # exercised live 2026-10-27 (provider suite, both bindings)
+api_key_env = "OPENROUTER_API_KEY"
+connect_timeout_s = 10
+read_timeout_s = 60
+
+[bindings.small_hosted.model]
+model_id = "CHANGE-ME"
+usage_exactness = "estimate"
+# context_limit_tokens = ...
+# context_limit_source = "provider model page, <date>"
+
+[bindings.small_hosted.execution]
+max_attempts_per_turn = 2
+max_output_tokens = 2048
+attempt_deadline_s = 120
+working_limit_tokens = 16384  # blueprint §10, as for strong_hosted
+soft_limit_tokens = 12288
+safety_margin_tokens = 512
+memory_limit_tokens = 1024
+evidence_limit_tokens = 6656
+
+# --- local: llama-server on the Mac, the acceptance target (D2, D13) ---------
+# Start llama-server yourself; see tools/phase0/README.md for baseline flags.
+[bindings.local.connection]
+base_url = "http://127.0.0.1:8080/v1"  # start llama-server with --port 8080; b11669 defaults to 9931
+connect_timeout_s = 5
+# llama-server may send nothing while it processes a long prompt, so the
+# first-byte wait can be the whole prefill. Not a measurement.
+read_timeout_s = 300
+
+[bindings.local.model]
+# Any local model (T13a, D15): instead of model_id and context_limit_tokens (with
+# its source), set `detect = true` and leave input_counting at "estimate". The
+# harness then reads the loaded file, build, chat template, and slot context
+# from llama-server before every turn, cuts working_limit_tokens and
+# soft_limit_tokens to that context (never raising them), and labels counts
+# exact only after Verify counting passes on that file, build, and template.
+# UNVERIFIED: llama-server serving one model is understood to accept any name here.
+model_id = "CHANGE-ME"
+usage_exactness = "estimate"
+# Configured runtime capacity: true only if you launch with this flag (and --parallel 1).
+context_limit_tokens = 32768
+context_limit_source = "llama-server --ctx-size 32768 --parallel 1, tools/phase0/README.md baseline"
+
+[bindings.local.execution]
+max_attempts_per_turn = 2
+max_output_tokens = 2048
+attempt_deadline_s = 600
+working_limit_tokens = 16384  # blueprint §10 balanced candidate, normal hard total
+soft_limit_tokens = 12288     # blueprint §10 normal soft total
+safety_margin_tokens = 512    # blueprint §10 margin
+memory_limit_tokens = 1024    # blueprint §10 retrieved memory; absent means no memory (T9)
+evidence_limit_tokens = 6656  # blueprint §10 current web evidence; absent means no search (T7)
+
+# llama-server's native endpoints (T2n): /props, /apply-template, /tokenize, /slots.
+[bindings.local.llama_server]
+base_url = "http://127.0.0.1:8080"  # the native root, without /v1
+# "exact" only after qualification shows these counts equal what the server
+# processes; then also set input_counting_source to that measurement file.
+input_counting = "estimate"
+
+# --- web search (T7) -----------------------------------------------------------
+# The key is read from the environment variable named here; it never goes in this file.
+[web]
+provider = "tavily"
+base_url = "https://api.tavily.com"
+api_key_env = "TAVILY_API_KEY"
+timezone = "America/Puerto_Rico"  # blueprint §10 temporal envelope
+max_results = 5           # results requested per query
+max_pages = 4             # blueprint §7: pages fetched per turn, supplied URLs first
+concurrent_fetches = 3    # blueprint §7
+search_timeout_s = 15
+fetch_timeout_s = 10      # per page, redirects included
+max_page_bytes = 2000000
+max_redirects = 3
+max_query_chars = 400
+passage_words = 250       # blueprint §7 suggests roughly 200-400 tokens; this caps words, not tokens
+max_passages = 12         # candidates offered to packing
+search_cache_ttl_s = 3600   # reuse limits, not proof that a result is still true
+page_cache_ttl_s = 21600
+
+# --- maintenance (T10a) --------------------------------------------------------
+# Canonical English text and aliases for saved notes, filled in the background
+# by `serve` (or one pass with `maintain`). Policy values, not measurements.
+# A hosted binding here gets notes only from a store created with --synthetic.
+[maintenance]
+binding = "local"
+max_input_tokens = 4096    # blueprint §11 starting bound, per call
+max_output_tokens = 512    # blueprint §11 starting bound, for direct-response mode; reasoning
+                           # tokens count against it, and thinking control is not implemented
+attempt_deadline_s = 120
+max_attempts_per_note = 2  # every dispatch counts, retries of invalid replies included
+max_notes_per_job = 20
+poll_s = 30                # how often the worker looks for changes made by other processes
+
+# --- candidate extraction (T10b) -----------------------------------------------
+# Suggested notes from your own messages, under the [maintenance] bounds (per
+# message). A message is queued when it matches a cue phrase (English or
+# Spanish) or when you press Suggest notes; nothing becomes a note until you
+# accept it. Remove this section to queue nothing. A policy value.
+[maintenance.extraction]
+max_candidates_per_message = 3   # blocks after this are dropped and counted
+
+# --- load a model you pick (T13b, D15) -----------------------------------------
+# `serve` lists the GGUF files under these folders (LM Studio's included) in the
+# Models panel, and Load starts llama-server with the one you pick, after
+# stopping the one it started. It never stops a llama-server you started
+# yourself, and refuses to load while one answers on the port. The binding must
+# detect its model (model.detect = true, above), and its two base_url values
+# must use the --host and --port below. The deadlines are policy values, not
+# measurements. Uncomment to use:
+# [local_models]
+# binding = "local"
+# folders = ["~/.lmstudio/models"]
+# executable = "llama-server"  # found on PATH (Homebrew: /opt/homebrew/bin/llama-server)
+# # README's launch flags, without -m and --alias: the app passes -m with the file you load,
+# # and names the model by its file. An argument starting with ~/ is expanded.
+# args = ["--host", "127.0.0.1", "--port", "8080", "--parallel", "1", "--ctx-size", "32768",
+#         "--cache-type-k", "f16", "--cache-type-v", "f16", "--cache-ram", "0",
+#         "--slot-save-path", "~/.cache/chat-harness/slots", "--no-mmproj", "--no-webui"]
+# startup_deadline_s = 300  # from start until llama-server reports the model; a large file loads slowly
+# stop_deadline_s = 10      # from SIGTERM until SIGKILL

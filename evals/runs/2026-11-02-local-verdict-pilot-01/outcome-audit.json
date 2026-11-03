@@ -1,0 +1,79 @@
+{
+  "checked_at": "2026-11-02T04:43:33.200333+00:00",
+  "correct_outcomes_all_planned": {
+    "proposal": {
+      "correct": 17,
+      "planned": 18
+    },
+    "guarded": {
+      "correct": 17,
+      "planned": 18
+    }
+  },
+  "cohorts": {
+    "regression": {
+      "proposal": {
+        "correct": 9,
+        "planned": 10
+      },
+      "guarded": {
+        "correct": 9,
+        "planned": 10
+      }
+    },
+    "new_stable": {
+      "proposal": {
+        "correct": 8,
+        "planned": 8
+      },
+      "guarded": {
+        "correct": 8,
+        "planned": 8
+      }
+    }
+  },
+  "valid_proposals": 18,
+  "valid_reviews": 13,
+  "direct_proposal_abstentions": 5,
+  "gate_gains": 0,
+  "gate_losses": 0,
+  "identical_answer_pairs": 18,
+  "same_judge_labels": 18,
+  "review_verdicts": {
+    "SUPPORTED": 13,
+    "CONTRADICTED": 0,
+    "INSUFFICIENT": 0
+  },
+  "controls_passed": 18,
+  "local_dispatches": 49,
+  "control_dispatches": 18,
+  "pilot_dispatches": 31,
+  "hosted_judge_dispatches": 36,
+  "pilot_dispatch_stream_time_s": 207.044,
+  "review_dispatch_stream_time_s": 82.748,
+  "pilot_item_wall_time_s": 211.543,
+  "input_count_exactness": [
+    "estimate"
+  ],
+  "normalized_usage_records_present": 0,
+  "native_server_counters": "retained in answers.db; not substituted for qualified normalized usage",
+  "source_inspection": {
+    "cases": 18,
+    "inspector": "Codex, not Angel or an independent blind judge",
+    "visible_source_disagreements_not_surfaced": [
+      "es-stable-03",
+      "es-stable-04"
+    ],
+    "unsupported_added_timing_detail": [
+      "es-stable-05"
+    ],
+    "english_answers_to_spanish_questions": [
+      "es-stable-03",
+      "es-stable-04",
+      "es-premise-03",
+      "es-stable-05",
+      "es-stable-07"
+    ],
+    "interpretation": "agent observations; not calibrated semantic error-rate gold"
+  }
+}

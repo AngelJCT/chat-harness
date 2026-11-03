@@ -1,0 +1,8 @@
+{
+  "regression": "test_programmatic_controller_freezes_identity_without_cli_setup",
+  "failed_before_fix": true,
+  "focused_tests_passed_after_fix": 40,
+  "focused_wall_time_s": 0.65,
+  "pilot_impact": "None: its CLI explicitly froze expected_identity before dispatch, and its process already imported the saved original module. Prompts and gates are unchanged.",
+  "snapshot": "claim_gate_at_run_start.py"
+}

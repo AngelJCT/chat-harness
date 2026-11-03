@@ -1,0 +1,15 @@
+{
+  "artifact_integrity": "passed",
+  "purpose": "development_only",
+  "dispatches": 18,
+  "checks_passed": 11,
+  "denominator": 18,
+  "protocol": {
+    "name": "e11_scoped_spans_v3",
+    "review_instruction_sha256": "f75a4f33a8d353f7afb4067b60cf43f4d09b7d8336b9648ca6622f469be24b1c",
+    "span_catalog": "lossless_sentence_boundaries_v1",
+    "support_failure_policy": "drop_invalid_support_only",
+    "response_format": "fact_slots_json_schema_v1",
+    "comparison": "canonical_scope_and_value_equality_v1"
+  }
+}

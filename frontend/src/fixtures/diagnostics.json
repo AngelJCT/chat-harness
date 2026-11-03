@@ -1,0 +1,94 @@
+{
+  "turn_id": "turn_1a921641ab494229aa72363c8e045e04",
+  "conversation_id": "conv_56690f3b607443a8b574962fcc5a82e1",
+  "seq": 2,
+  "binding": "hosted",
+  "model_id": "fixture-model",
+  "model": null,
+  "notices": [],
+  "destination": "fixture.invalid",
+  "budget": {
+    "max_attempts": 2,
+    "max_output_tokens": 64,
+    "attempt_deadline_s": 5.0
+  },
+  "context": {
+    "working": 4096,
+    "soft": null,
+    "margin": 32,
+    "output_reserve": 64,
+    "input_allowance": 4000,
+    "memory_limit": 1024,
+    "exemplar_limit": 512,
+    "evidence_limit": 2048
+  },
+  "wall_time": "wall seconds between the attempt's stored start and finish, by this machine's clock",
+  "attempts": [
+    {
+      "id": "att_3b97861c4f134c11bb8de40a5c369c91",
+      "seq": 1,
+      "status": "failed",
+      "finish_reason": null,
+      "interrupted": false,
+      "error_kind": "http_status",
+      "error_message": "HTTP 503: busy",
+      "http_status": 503,
+      "reported_model": null,
+      "delivered_chars": 0,
+      "started_at": "2026-11-01T06:40:40.843+00:00",
+      "finished_at": "2026-11-01T06:40:40.843+00:00",
+      "wall_s": 0.0,
+      "admitted_input": {
+        "value": 837,
+        "method": "utf8_bytes",
+        "exactness": "estimate",
+        "label": "837 (utf8_bytes, estimate)"
+      },
+      "input": null,
+      "output": null,
+      "context_exchanges": 1,
+      "context_left_out": 0,
+      "server": null,
+      "memory_sent": [],
+      "model": null
+    },
+    {
+      "id": "att_3acc2f3af2ed493e9decd58c6b7e4fc0",
+      "seq": 2,
+      "status": "completed",
+      "finish_reason": "stop",
+      "interrupted": false,
+      "error_kind": null,
+      "error_message": null,
+      "http_status": null,
+      "reported_model": "fixture-model",
+      "delivered_chars": 17,
+      "started_at": "2026-11-01T06:40:40.843+00:00",
+      "finished_at": "2026-11-01T06:40:40.844+00:00",
+      "wall_s": 0.001,
+      "admitted_input": {
+        "value": 837,
+        "method": "utf8_bytes",
+        "exactness": "estimate",
+        "label": "837 (utf8_bytes, estimate)"
+      },
+      "input": {
+        "value": 120,
+        "method": "provider_reported",
+        "exactness": "estimate",
+        "label": "120 (provider_reported, estimate)"
+      },
+      "output": {
+        "value": 24,
+        "method": "provider_reported",
+        "exactness": "estimate",
+        "label": "24 (provider_reported, estimate)"
+      },
+      "context_exchanges": 1,
+      "context_left_out": 0,
+      "server": null,
+      "memory_sent": [],
+      "model": null
+    }
+  ]
+}

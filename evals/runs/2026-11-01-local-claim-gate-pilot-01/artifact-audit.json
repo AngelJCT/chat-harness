@@ -1,0 +1,19 @@
+{
+  "checked_at": "2026-11-02T03:54:13.194791+00:00",
+  "status": "passed",
+  "planned_pairs": 10,
+  "recorded_pairs": 10,
+  "dispatches": 12,
+  "completed_raw_hashes_checked": 12,
+  "prompts_reconstructed_and_checked": 12,
+  "gate_outputs_reproduced": 2,
+  "frozen_ceiling": 2,
+  "memory": "off",
+  "new_search": false,
+  "integrity_check": "ok",
+  "foreign_key_violations": 0,
+  "live_attempts": 0,
+  "runtime_source_prompt_and_implementation_hashes": "matched",
+  "source_database_access": "read-only URI",
+  "semantic_support": "not verified by this audit"
+}

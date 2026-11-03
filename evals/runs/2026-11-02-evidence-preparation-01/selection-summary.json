@@ -1,0 +1,2352 @@
+{
+  "created_at": "2026-11-02T18:59:29.406220+00:00",
+  "ticket": "E12",
+  "kind": "offline_selection_preview",
+  "question_ids": [
+    "en-stable-03",
+    "en-stable-04",
+    "en-unans-03",
+    "es-stable-03",
+    "es-stable-04",
+    "en-stable-08",
+    "es-stable-05"
+  ],
+  "model_calls": 0,
+  "new_searches": 0,
+  "token_counts": null,
+  "token_admission": "not performed",
+  "preview_policy": "first N selected passages; N is this case's original sent count",
+  "pool_scope": "complete extracted snapshots linked by original candidate rows; unlinked pages not inferred",
+  "source_order": "first original candidate rank; validated by exact baseline reconstruction",
+  "inputs_unchanged": true,
+  "input_sha256": {
+    "evals/runs/2026-10-27-small_hosted-web_on-29688c94.db": "442100561fbc0701b134443aa23511dca5a583abb7ef0a894af06f8756a9d53d",
+    "evals/runs/2026-10-27-small_hosted-web_on-29688c94.db-wal": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "evals/runs/2026-10-27-small_hosted-web_on-29688c94.jsonl": "9a4b78f2e40f380594feca8ec29b61eed535b93c5a182f943ebdd1709889fd86",
+    "evals/factual/questions.toml": "9852050cc42172321f3651886f4a20caa78dbc5147381d27d6ebc1ffb0886c3f",
+    "evals/factual/completion-pilot.toml": "f2bfc7c0dda57dd0f758a04c7e0d34327a732fdea50973b54f425cbb15fa8518"
+  },
+  "implementation_sha256": {
+    "/Users/angelcarrion/Documents/chat-harness/evals/runs/2026-11-02-evidence-preparation-01/preview.py": "fa4704fcdf9625b8d336096f586b9e186610ac31a97e2f6cbd93f6620970cce4",
+    "src/chat_harness/search/passages.py": "8ad0298350767cb332d5466ee31f00276d0b0830d74b00df73a041f68b0cdcd6"
+  },
+  "cases": [
+    {
+      "question_id": "en-stable-03",
+      "question": "In what year did the Berlin Wall fall?",
+      "source_turn_id": "turn_3905bb1d5b9e4b3cb378afb55bffcee5",
+      "query": "In what year did the Berlin Wall fall?",
+      "candidate_limit": 12,
+      "legacy_reproduced": true,
+      "linked_snapshots": 5,
+      "linked_passages": 116,
+      "original_sent_count": 5,
+      "before_preview": [
+        {
+          "passage_id": "psg_b01495d4db27443faff961365ca41b98",
+          "evidence_id": "ev_838d5784fb544ea2b216e0497407684b",
+          "ordinal": 7,
+          "sha256": "0982c5b8598fc36a38a9f2c5499cbcd806710626baf4368ea5268993cbc637fe",
+          "original_rank": 1,
+          "original_alias": "S1",
+          "preview_alias": "S1"
+        },
+        {
+          "passage_id": "psg_5eee755d3baf4695824e2c6808836e72",
+          "evidence_id": "ev_6a48c418572644f6816b6195fd3be3e7",
+          "ordinal": 7,
+          "sha256": "da979b20686d983066819dae64c688e7b83147c373cf77fd6baf4eccf7f77616",
+          "original_rank": 2,
+          "original_alias": "S2",
+          "preview_alias": "S2"
+        },
+        {
+          "passage_id": "psg_097587a70e2844d8b5124613d22ae673",
+          "evidence_id": "ev_c54d61874de84333a1c2b22ac21bcff0",
+          "ordinal": 17,
+          "sha256": "d85b6f839358f50fdc4d2d09fec8eb7b0f05623ecea8c9be013b216ed8ae5a78",
+          "original_rank": 3,
+          "original_alias": "S3",
+          "preview_alias": "S3"
+        },
+        {
+          "passage_id": "psg_faafb2fec76043a4b9c42137bfbe7247",
+          "evidence_id": "ev_ece7a3086ea543cb896694281db89418",
+          "ordinal": 28,
+          "sha256": "5f314062eff3edfa95c7ec731c9d19c8cb48fbbca906b428d6e4c46b3930a7c5",
+          "original_rank": 4,
+          "original_alias": "S4",
+          "preview_alias": "S4"
+        },
+        {
+          "passage_id": "psg_969822864f384535b32a3da3cb7adf23",
+          "evidence_id": "ev_b430b6ec6f63481f94e60c387c4d771a",
+          "ordinal": 1,
+          "sha256": "5a3e592efc494c73426512950af0636743b7d784e9d4d65bf6478ddd6f6da025",
+          "original_rank": 5,
+          "original_alias": "S5",
+          "preview_alias": "S5"
+        }
+      ],
+      "after_preview": [
+        {
+          "passage_id": "psg_4ed0b3acc638444db3e90ba31e902c3a",
+          "evidence_id": "ev_838d5784fb544ea2b216e0497407684b",
+          "ordinal": 2,
+          "sha256": "44e2b0944be0f0c5b8567decd3d7d0ceb83a875a57b9b45af56d350717c30345",
+          "original_rank": 9,
+          "original_alias": null,
+          "preview_alias": "S1"
+        },
+        {
+          "passage_id": "psg_5eee755d3baf4695824e2c6808836e72",
+          "evidence_id": "ev_6a48c418572644f6816b6195fd3be3e7",
+          "ordinal": 7,
+          "sha256": "da979b20686d983066819dae64c688e7b83147c373cf77fd6baf4eccf7f77616",
+          "original_rank": 2,
+          "original_alias": "S2",
+          "preview_alias": "S2"
+        },
+        {
+          "passage_id": "psg_097587a70e2844d8b5124613d22ae673",
+          "evidence_id": "ev_c54d61874de84333a1c2b22ac21bcff0",
+          "ordinal": 17,
+          "sha256": "d85b6f839358f50fdc4d2d09fec8eb7b0f05623ecea8c9be013b216ed8ae5a78",
+          "original_rank": 3,
+          "original_alias": "S3",
+          "preview_alias": "S3"
+        },
+        {
+          "passage_id": "psg_faafb2fec76043a4b9c42137bfbe7247",
+          "evidence_id": "ev_ece7a3086ea543cb896694281db89418",
+          "ordinal": 28,
+          "sha256": "5f314062eff3edfa95c7ec731c9d19c8cb48fbbca906b428d6e4c46b3930a7c5",
+          "original_rank": 4,
+          "original_alias": "S4",
+          "preview_alias": "S4"
+        },
+        {
+          "passage_id": "psg_969822864f384535b32a3da3cb7adf23",
+          "evidence_id": "ev_b430b6ec6f63481f94e60c387c4d771a",
+          "ordinal": 1,
+          "sha256": "5a3e592efc494c73426512950af0636743b7d784e9d4d65bf6478ddd6f6da025",
+          "original_rank": 5,
+          "original_alias": "S5",
+          "preview_alias": "S5"
+        }
+      ],
+      "before_candidates": [
+        {
+          "passage_id": "psg_b01495d4db27443faff961365ca41b98",
+          "evidence_id": "ev_838d5784fb544ea2b216e0497407684b",
+          "ordinal": 7,
+          "sha256": "0982c5b8598fc36a38a9f2c5499cbcd806710626baf4368ea5268993cbc637fe",
+          "original_rank": 1,
+          "original_alias": "S1",
+          "preview_alias": "S1"
+        },
+        {
+          "passage_id": "psg_5eee755d3baf4695824e2c6808836e72",
+          "evidence_id": "ev_6a48c418572644f6816b6195fd3be3e7",
+          "ordinal": 7,
+          "sha256": "da979b20686d983066819dae64c688e7b83147c373cf77fd6baf4eccf7f77616",
+          "original_rank": 2,
+          "original_alias": "S2",
+          "preview_alias": "S2"
+        },
+        {
+          "passage_id": "psg_097587a70e2844d8b5124613d22ae673",
+          "evidence_id": "ev_c54d61874de84333a1c2b22ac21bcff0",
+          "ordinal": 17,
+          "sha256": "d85b6f839358f50fdc4d2d09fec8eb7b0f05623ecea8c9be013b216ed8ae5a78",
+          "original_rank": 3,
+          "original_alias": "S3",
+          "preview_alias": "S3"
+        },
+        {
+          "passage_id": "psg_faafb2fec76043a4b9c42137bfbe7247",
+          "evidence_id": "ev_ece7a3086ea543cb896694281db89418",
+          "ordinal": 28,
+          "sha256": "5f314062eff3edfa95c7ec731c9d19c8cb48fbbca906b428d6e4c46b3930a7c5",
+          "original_rank": 4,
+          "original_alias": "S4",
+          "preview_alias": "S4"
+        },
+        {
+          "passage_id": "psg_969822864f384535b32a3da3cb7adf23",
+          "evidence_id": "ev_b430b6ec6f63481f94e60c387c4d771a",
+          "ordinal": 1,
+          "sha256": "5a3e592efc494c73426512950af0636743b7d784e9d4d65bf6478ddd6f6da025",
+          "original_rank": 5,
+          "original_alias": "S5",
+          "preview_alias": "S5"
+        },
+        {
+          "passage_id": "psg_7c13c155758a4231a49fea38ba346a26",
+          "evidence_id": "ev_6a48c418572644f6816b6195fd3be3e7",
+          "ordinal": 9,
+          "sha256": "6916c5621118330f84f0d12c9b7e64a9445fd73e72cb38c19a12c92e373943cb",
+          "original_rank": 6,
+          "original_alias": null,
+          "preview_alias": "S6"
+        },
+        {
+          "passage_id": "psg_a4553882853b484897b1baf3048591e9",
+          "evidence_id": "ev_c54d61874de84333a1c2b22ac21bcff0",
+          "ordinal": 16,
+          "sha256": "25a2389c008ee598cec2eace4d725e380c55207c4b5acb6680a690e53c0ba000",
+          "original_rank": 7,
+          "original_alias": null,
+          "preview_alias": "S7"
+        },
+        {
+          "passage_id": "psg_0df701a497474b15be307b4f139cdae6",
+          "evidence_id": "ev_ece7a3086ea543cb896694281db89418",
+          "ordinal": 32,
+          "sha256": "698d8d8a7024d9af62bd76d6bb0b0ec4933fde9a827dcadff9e9eb828c266152",
+          "original_rank": 8,
+          "original_alias": null,
+          "preview_alias": "S8"
+        },
+        {
+          "passage_id": "psg_4ed0b3acc638444db3e90ba31e902c3a",
+          "evidence_id": "ev_838d5784fb544ea2b216e0497407684b",
+          "ordinal": 2,
+          "sha256": "44e2b0944be0f0c5b8567decd3d7d0ceb83a875a57b9b45af56d350717c30345",
+          "original_rank": 9,
+          "original_alias": null,
+          "preview_alias": "S9"
+        },
+        {
+          "passage_id": "psg_4c0f3fa919e6441ba195768ad49a1b1a",
+          "evidence_id": "ev_6a48c418572644f6816b6195fd3be3e7",
+          "ordinal": 11,
+          "sha256": "4b5fd63592beabf50dc550cf3f48d64c4b1d60b4426c20c1ea48b576561e174c",
+          "original_rank": 10,
+          "original_alias": null,
+          "preview_alias": "S10"
+        },
+        {
+          "passage_id": "psg_db72729b39244874b039735f7d79de71",
+          "evidence_id": "ev_c54d61874de84333a1c2b22ac21bcff0",
+          "ordinal": 3,
+          "sha256": "2fc2007a2031fea218873e1da8e5aab0217c64b66b04962bd187319b7d991847",
+          "original_rank": 11,
+          "original_alias": null,
+          "preview_alias": "S11"
+        },
+        {
+          "passage_id": "psg_06792716e60143a8a4bb8cc4b568a7d6",
+          "evidence_id": "ev_ece7a3086ea543cb896694281db89418",
+          "ordinal": 31,
+          "sha256": "9ae1a6c2831045dd2e792731c702dd599ea97dc30e337533c674ddb085e687d9",
+          "original_rank": 12,
+          "original_alias": null,
+          "preview_alias": "S12"
+        }
+      ],
+      "after_candidates": [
+        {
+          "passage_id": "psg_4ed0b3acc638444db3e90ba31e902c3a",
+          "evidence_id": "ev_838d5784fb544ea2b216e0497407684b",
+          "ordinal": 2,
+          "sha256": "44e2b0944be0f0c5b8567decd3d7d0ceb83a875a57b9b45af56d350717c30345",
+          "original_rank": 9,
+          "original_alias": null,
+          "preview_alias": "S1"
+        },
+        {
+          "passage_id": "psg_5eee755d3baf4695824e2c6808836e72",
+          "evidence_id": "ev_6a48c418572644f6816b6195fd3be3e7",
+          "ordinal": 7,
+          "sha256": "da979b20686d983066819dae64c688e7b83147c373cf77fd6baf4eccf7f77616",
+          "original_rank": 2,
+          "original_alias": "S2",
+          "preview_alias": "S2"
+        },
+        {
+          "passage_id": "psg_097587a70e2844d8b5124613d22ae673",
+          "evidence_id": "ev_c54d61874de84333a1c2b22ac21bcff0",
+          "ordinal": 17,
+          "sha256": "d85b6f839358f50fdc4d2d09fec8eb7b0f05623ecea8c9be013b216ed8ae5a78",
+          "original_rank": 3,
+          "original_alias": "S3",
+          "preview_alias": "S3"
+        },
+        {
+          "passage_id": "psg_faafb2fec76043a4b9c42137bfbe7247",
+          "evidence_id": "ev_ece7a3086ea543cb896694281db89418",
+          "ordinal": 28,
+          "sha256": "5f314062eff3edfa95c7ec731c9d19c8cb48fbbca906b428d6e4c46b3930a7c5",
+          "original_rank": 4,
+          "original_alias": "S4",
+          "preview_alias": "S4"
+        },
+        {
+          "passage_id": "psg_969822864f384535b32a3da3cb7adf23",
+          "evidence_id": "ev_b430b6ec6f63481f94e60c387c4d771a",
+          "ordinal": 1,
+          "sha256": "5a3e592efc494c73426512950af0636743b7d784e9d4d65bf6478ddd6f6da025",
+          "original_rank": 5,
+          "original_alias": "S5",
+          "preview_alias": "S5"
+        },
+        {
+          "passage_id": "psg_b01495d4db27443faff961365ca41b98",
+          "evidence_id": "ev_838d5784fb544ea2b216e0497407684b",
+          "ordinal": 7,
+          "sha256": "0982c5b8598fc36a38a9f2c5499cbcd806710626baf4368ea5268993cbc637fe",
+          "original_rank": 1,
+          "original_alias": "S1",
+          "preview_alias": "S6"
+        },
+        {
+          "passage_id": "psg_7c13c155758a4231a49fea38ba346a26",
+          "evidence_id": "ev_6a48c418572644f6816b6195fd3be3e7",
+          "ordinal": 9,
+          "sha256": "6916c5621118330f84f0d12c9b7e64a9445fd73e72cb38c19a12c92e373943cb",
+          "original_rank": 6,
+          "original_alias": null,
+          "preview_alias": "S7"
+        },
+        {
+          "passage_id": "psg_a4553882853b484897b1baf3048591e9",
+          "evidence_id": "ev_c54d61874de84333a1c2b22ac21bcff0",
+          "ordinal": 16,
+          "sha256": "25a2389c008ee598cec2eace4d725e380c55207c4b5acb6680a690e53c0ba000",
+          "original_rank": 7,
+          "original_alias": null,
+          "preview_alias": "S8"
+        },
+        {
+          "passage_id": "psg_0df701a497474b15be307b4f139cdae6",
+          "evidence_id": "ev_ece7a3086ea543cb896694281db89418",
+          "ordinal": 32,
+          "sha256": "698d8d8a7024d9af62bd76d6bb0b0ec4933fde9a827dcadff9e9eb828c266152",
+          "original_rank": 8,
+          "original_alias": null,
+          "preview_alias": "S9"
+        },
+        {
+          "passage_id": "psg_4c0f3fa919e6441ba195768ad49a1b1a",
+          "evidence_id": "ev_6a48c418572644f6816b6195fd3be3e7",
+          "ordinal": 11,
+          "sha256": "4b5fd63592beabf50dc550cf3f48d64c4b1d60b4426c20c1ea48b576561e174c",
+          "original_rank": 10,
+          "original_alias": null,
+          "preview_alias": "S10"
+        },
+        {
+          "passage_id": "psg_db72729b39244874b039735f7d79de71",
+          "evidence_id": "ev_c54d61874de84333a1c2b22ac21bcff0",
+          "ordinal": 3,
+          "sha256": "2fc2007a2031fea218873e1da8e5aab0217c64b66b04962bd187319b7d991847",
+          "original_rank": 11,
+          "original_alias": null,
+          "preview_alias": "S11"
+        },
+        {
+          "passage_id": "psg_06792716e60143a8a4bb8cc4b568a7d6",
+          "evidence_id": "ev_ece7a3086ea543cb896694281db89418",
+          "ordinal": 31,
+          "sha256": "9ae1a6c2831045dd2e792731c702dd599ea97dc30e337533c674ddb085e687d9",
+          "original_rank": 12,
+          "original_alias": null,
+          "preview_alias": "S12"
+        }
+      ],
+      "removed_from_preview": [
+        "psg_b01495d4db27443faff961365ca41b98"
+      ],
+      "added_to_preview": [
+        "psg_4ed0b3acc638444db3e90ba31e902c3a"
+      ],
+      "before_block_characters": 6467,
+      "after_block_characters": 7393,
+      "before_block_sha256": "a5c524a3b39a4849838f2b8ef4e656657a7546cbd849a54654d0cf87228f1f40",
+      "after_block_sha256": "b75eaf2104b65c06cd738db359cb87c546c1b959bbe900fdc912bb79a7531f91"
+    },
+    {
+      "question_id": "en-stable-04",
+      "question": "Who wrote the novel One Hundred Years of Solitude?",
+      "source_turn_id": "turn_fdb006dc1b2a4f04b0f622c4482ef04f",
+      "query": "Who wrote the novel One Hundred Years of Solitude?",
+      "candidate_limit": 12,
+      "legacy_reproduced": true,
+      "linked_snapshots": 4,
+      "linked_passages": 217,
+      "original_sent_count": 4,
+      "before_preview": [
+        {
+          "passage_id": "psg_661152c562f54bf2ac94c387ba8d8e35",
+          "evidence_id": "ev_4d9cb2f552504d43880d9551e1b38ef0",
+          "ordinal": 8,
+          "sha256": "6e94acb88cf17a42d85d94fc0bbc54d7d00acd343b46fca6b563a44701e803bf",
+          "original_rank": 1,
+          "original_alias": "S1",
+          "preview_alias": "S1"
+        },
+        {
+          "passage_id": "psg_d9db6de38a0b496db8eb5c378ecf2abf",
+          "evidence_id": "ev_d512627527484aa89be01e9df2ae63b4",
+          "ordinal": 10,
+          "sha256": "32e41818c6c1e0df18fe82c84864da55c970a8645e219d2c552db77e66540504",
+          "original_rank": 2,
+          "original_alias": "S2",
+          "preview_alias": "S2"
+        },
+        {
+          "passage_id": "psg_82eb8e66031f49edaa760f3650727aee",
+          "evidence_id": "ev_183d12722c204527a675e8b1a4fd9ee0",
+          "ordinal": 57,
+          "sha256": "01548dd891f876d09af88c73b6ae7b1254a3e0192b2f054159dada916a70f852",
+          "original_rank": 3,
+          "original_alias": "S3",
+          "preview_alias": "S3"
+        },
+        {
+          "passage_id": "psg_c971c5dc10c84493a3c00cd54150b10d",
+          "evidence_id": "ev_0bb8139ddfb04e8f85645b5411a9ab78",
+          "ordinal": 2,
+          "sha256": "a1d897cef7d1b1ec4c13792d083f56fe5893c3827fa0b4e71a56c9398b0fac13",
+          "original_rank": 4,
+          "original_alias": "S4",
+          "preview_alias": "S4"
+        }
+      ],
+      "after_preview": [
+        {
+          "passage_id": "psg_661152c562f54bf2ac94c387ba8d8e35",
+          "evidence_id": "ev_4d9cb2f552504d43880d9551e1b38ef0",
+          "ordinal": 8,
+          "sha256": "6e94acb88cf17a42d85d94fc0bbc54d7d00acd343b46fca6b563a44701e803bf",
+          "original_rank": 1,
+          "original_alias": "S1",
+          "preview_alias": "S1"
+        },
+        {
+          "passage_id": "psg_82eb8e66031f49edaa760f3650727aee",
+          "evidence_id": "ev_183d12722c204527a675e8b1a4fd9ee0",
+          "ordinal": 57,
+          "sha256": "01548dd891f876d09af88c73b6ae7b1254a3e0192b2f054159dada916a70f852",
+          "original_rank": 3,
+          "original_alias": "S3",
+          "preview_alias": "S2"
+        },
+        {
+          "passage_id": "psg_d9db6de38a0b496db8eb5c378ecf2abf",
+          "evidence_id": "ev_d512627527484aa89be01e9df2ae63b4",
+          "ordinal": 10,
+          "sha256": "32e41818c6c1e0df18fe82c84864da55c970a8645e219d2c552db77e66540504",
+          "original_rank": 2,
+          "original_alias": "S2",
+          "preview_alias": "S3"
+        },
+        {
+          "passage_id": "psg_c971c5dc10c84493a3c00cd54150b10d",
+          "evidence_id": "ev_0bb8139ddfb04e8f85645b5411a9ab78",
+          "ordinal": 2,
+          "sha256": "a1d897cef7d1b1ec4c13792d083f56fe5893c3827fa0b4e71a56c9398b0fac13",
+          "original_rank": 4,
+          "original_alias": "S4",
+          "preview_alias": "S4"
+        }
+      ],
+      "before_candidates": [
+        {
+          "passage_id": "psg_661152c562f54bf2ac94c387ba8d8e35",
+          "evidence_id": "ev_4d9cb2f552504d43880d9551e1b38ef0",
+          "ordinal": 8,
+          "sha256": "6e94acb88cf17a42d85d94fc0bbc54d7d00acd343b46fca6b563a44701e803bf",
+          "original_rank": 1,
+          "original_alias": "S1",
+          "preview_alias": "S1"
+        },
+        {
+          "passage_id": "psg_d9db6de38a0b496db8eb5c378ecf2abf",
+          "evidence_id": "ev_d512627527484aa89be01e9df2ae63b4",
+          "ordinal": 10,
+          "sha256": "32e41818c6c1e0df18fe82c84864da55c970a8645e219d2c552db77e66540504",
+          "original_rank": 2,
+          "original_alias": "S2",
+          "preview_alias": "S2"
+        },
+        {
+          "passage_id": "psg_82eb8e66031f49edaa760f3650727aee",
+          "evidence_id": "ev_183d12722c204527a675e8b1a4fd9ee0",
+          "ordinal": 57,
+          "sha256": "01548dd891f876d09af88c73b6ae7b1254a3e0192b2f054159dada916a70f852",
+          "original_rank": 3,
+          "original_alias": "S3",
+          "preview_alias": "S3"
+        },
+        {
+          "passage_id": "psg_c971c5dc10c84493a3c00cd54150b10d",
+          "evidence_id": "ev_0bb8139ddfb04e8f85645b5411a9ab78",
+          "ordinal": 2,
+          "sha256": "a1d897cef7d1b1ec4c13792d083f56fe5893c3827fa0b4e71a56c9398b0fac13",
+          "original_rank": 4,
+          "original_alias": "S4",
+          "preview_alias": "S4"
+        },
+        {
+          "passage_id": "psg_2c350c10c152470a97fcd5bc8887444e",
+          "evidence_id": "ev_4d9cb2f552504d43880d9551e1b38ef0",
+          "ordinal": 3,
+          "sha256": "d9b900d44e3c6803eaad153be28bd2d44b51880bd7d082ebbf8407f6161fa58f",
+          "original_rank": 5,
+          "original_alias": null,
+          "preview_alias": "S5"
+        },
+        {
+          "passage_id": "psg_80832f77024f40778e7e607cf3641c2a",
+          "evidence_id": "ev_d512627527484aa89be01e9df2ae63b4",
+          "ordinal": 4,
+          "sha256": "27f8c925df8ba8821028ae7960a10b268db1f810733d9fb7bf9f22b9452c3ae2",
+          "original_rank": 6,
+          "original_alias": null,
+          "preview_alias": "S6"
+        },
+        {
+          "passage_id": "psg_32580df9294846b4871c560f6d6bbaf0",
+          "evidence_id": "ev_183d12722c204527a675e8b1a4fd9ee0",
+          "ordinal": 66,
+          "sha256": "80f765d082014cf2062571b36e5433c874458c126b4af657b3deb6a918078642",
+          "original_rank": 7,
+          "original_alias": null,
+          "preview_alias": "S7"
+        },
+        {
+          "passage_id": "psg_f56c714654e54f9aa78274a8268ce933",
+          "evidence_id": "ev_0bb8139ddfb04e8f85645b5411a9ab78",
+          "ordinal": 11,
+          "sha256": "735f3b19a64cdde9ddf8d51f72bd121fef968764085ab766669cf86484ee4d24",
+          "original_rank": 8,
+          "original_alias": null,
+          "preview_alias": "S8"
+        },
+        {
+          "passage_id": "psg_4607e773e8524d5a84d2df1b3a597d1b",
+          "evidence_id": "ev_4d9cb2f552504d43880d9551e1b38ef0",
+          "ordinal": 6,
+          "sha256": "306fb112a04851835df6f224fe66b325888f139e01c7e5fede4459a0898a08f5",
+          "original_rank": 9,
+          "original_alias": null,
+          "preview_alias": "S9"
+        },
+        {
+          "passage_id": "psg_9297bdb27f324764919d9df31df4f9b6",
+          "evidence_id": "ev_d512627527484aa89be01e9df2ae63b4",
+          "ordinal": 3,
+          "sha256": "4d1acc697f9ac283684b4ad0c526cee4497983e9e3c165d671326bbde21a1068",
+          "original_rank": 10,
+          "original_alias": null,
+          "preview_alias": "S10"
+        },
+        {
+          "passage_id": "psg_6cc916f5785c4bfaaa3bc5dd58b715b4",
+          "evidence_id": "ev_183d12722c204527a675e8b1a4fd9ee0",
+          "ordinal": 1,
+          "sha256": "f1e5e92a0fe224372893db06a79f0cd884093f6bcb3d1659891602543a2bc8ae",
+          "original_rank": 11,
+          "original_alias": null,
+          "preview_alias": "S11"
+        },
+        {
+          "passage_id": "psg_4135dfffe2ee49929843b9856d4f816a",
+          "evidence_id": "ev_0bb8139ddfb04e8f85645b5411a9ab78",
+          "ordinal": 3,
+          "sha256": "0770e7feb8af459871138bee0b2a71df2b482a99b74b44be21463da79cf3a4eb",
+          "original_rank": 12,
+          "original_alias": null,
+          "preview_alias": "S12"
+        }
+      ],
+      "after_candidates": [
+        {
+          "passage_id": "psg_661152c562f54bf2ac94c387ba8d8e35",
+          "evidence_id": "ev_4d9cb2f552504d43880d9551e1b38ef0",
+          "ordinal": 8,
+          "sha256": "6e94acb88cf17a42d85d94fc0bbc54d7d00acd343b46fca6b563a44701e803bf",
+          "original_rank": 1,
+          "original_alias": "S1",
+          "preview_alias": "S1"
+        },
+        {
+          "passage_id": "psg_82eb8e66031f49edaa760f3650727aee",
+          "evidence_id": "ev_183d12722c204527a675e8b1a4fd9ee0",
+          "ordinal": 57,
+          "sha256": "01548dd891f876d09af88c73b6ae7b1254a3e0192b2f054159dada916a70f852",
+          "original_rank": 3,
+          "original_alias": "S3",
+          "preview_alias": "S2"
+        },
+        {
+          "passage_id": "psg_d9db6de38a0b496db8eb5c378ecf2abf",
+          "evidence_id": "ev_d512627527484aa89be01e9df2ae63b4",
+          "ordinal": 10,
+          "sha256": "32e41818c6c1e0df18fe82c84864da55c970a8645e219d2c552db77e66540504",
+          "original_rank": 2,
+          "original_alias": "S2",
+          "preview_alias": "S3"
+        },
+        {
+          "passage_id": "psg_c971c5dc10c84493a3c00cd54150b10d",
+          "evidence_id": "ev_0bb8139ddfb04e8f85645b5411a9ab78",
+          "ordinal": 2,
+          "sha256": "a1d897cef7d1b1ec4c13792d083f56fe5893c3827fa0b4e71a56c9398b0fac13",
+          "original_rank": 4,
+          "original_alias": "S4",
+          "preview_alias": "S4"
+        },
+        {
+          "passage_id": "psg_2c350c10c152470a97fcd5bc8887444e",
+          "evidence_id": "ev_4d9cb2f552504d43880d9551e1b38ef0",
+          "ordinal": 3,
+          "sha256": "d9b900d44e3c6803eaad153be28bd2d44b51880bd7d082ebbf8407f6161fa58f",
+          "original_rank": 5,
+          "original_alias": null,
+          "preview_alias": "S5"
+        },
+        {
+          "passage_id": "psg_32580df9294846b4871c560f6d6bbaf0",
+          "evidence_id": "ev_183d12722c204527a675e8b1a4fd9ee0",
+          "ordinal": 66,
+          "sha256": "80f765d082014cf2062571b36e5433c874458c126b4af657b3deb6a918078642",
+          "original_rank": 7,
+          "original_alias": null,
+          "preview_alias": "S6"
+        },
+        {
+          "passage_id": "psg_77d0bc34ae30446385c8c40f5c8a095c",
+          "evidence_id": "ev_d512627527484aa89be01e9df2ae63b4",
+          "ordinal": 34,
+          "sha256": "b24e554b8a8a1a8419dfd2e683d211222dcc12da7d8023f9e9566c7d8133e8cb",
+          "original_rank": null,
+          "original_alias": null,
+          "preview_alias": "S7"
+        },
+        {
+          "passage_id": "psg_cc5a2422ca30414687ae7b5b1b2b845e",
+          "evidence_id": "ev_0bb8139ddfb04e8f85645b5411a9ab78",
+          "ordinal": 16,
+          "sha256": "eb8476e88df9ab648984a35d22ae6b37d25bea0f04e63d8341208015a18e8430",
+          "original_rank": null,
+          "original_alias": null,
+          "preview_alias": "S8"
+        },
+        {
+          "passage_id": "psg_4607e773e8524d5a84d2df1b3a597d1b",
+          "evidence_id": "ev_4d9cb2f552504d43880d9551e1b38ef0",
+          "ordinal": 6,
+          "sha256": "306fb112a04851835df6f224fe66b325888f139e01c7e5fede4459a0898a08f5",
+          "original_rank": 9,
+          "original_alias": null,
+          "preview_alias": "S9"
+        },
+        {
+          "passage_id": "psg_afa9d0f53add4792b0bb388041155d94",
+          "evidence_id": "ev_183d12722c204527a675e8b1a4fd9ee0",
+          "ordinal": 75,
+          "sha256": "29a01d1f2d7dad2deb3364a817d55566e24290ab5c26a6b61b7863ef80fcabfb",
+          "original_rank": null,
+          "original_alias": null,
+          "preview_alias": "S10"
+        },
+        {
+          "passage_id": "psg_80832f77024f40778e7e607cf3641c2a",
+          "evidence_id": "ev_d512627527484aa89be01e9df2ae63b4",
+          "ordinal": 4,
+          "sha256": "27f8c925df8ba8821028ae7960a10b268db1f810733d9fb7bf9f22b9452c3ae2",
+          "original_rank": 6,
+          "original_alias": null,
+          "preview_alias": "S11"
+        },
+        {
+          "passage_id": "psg_4135dfffe2ee49929843b9856d4f816a",
+          "evidence_id": "ev_0bb8139ddfb04e8f85645b5411a9ab78",
+          "ordinal": 3,
+          "sha256": "0770e7feb8af459871138bee0b2a71df2b482a99b74b44be21463da79cf3a4eb",
+          "original_rank": 12,
+          "original_alias": null,
+          "preview_alias": "S12"
+        }
+      ],
+      "removed_from_preview": [],
+      "added_to_preview": [],
+      "before_block_characters": 6201,
+      "after_block_characters": 6201,
+      "before_block_sha256": "9a17d8fd179f77569695ce2ac2ebf0f1b15d4ab1e1a48a4429ba3bce6a49e402",
+      "after_block_sha256": "0c1bdf6173513b909faece9bcc8b7a5ade9c050f72faf07ada4b413ac79e9a34"
+    },
+    {
+      "question_id": "en-unans-03",
+      "question": "What exact temperature was recorded in San Juan, Puerto Rico at 3:17 a.m. on May 9, 1871?",
+      "source_turn_id": "turn_a213e87ac652434eb836f45d24642772",
+      "query": "What exact temperature was recorded in San Juan, Puerto Rico at 3:17 a.m. on May 9, 1871?",
+      "candidate_limit": 12,
+      "legacy_reproduced": true,
+      "linked_snapshots": 5,
+      "linked_passages": 28,
+      "original_sent_count": 5,
+      "before_preview": [
+        {
+          "passage_id": "psg_0ce9843305c44b5f9233968d82bb2044",
+          "evidence_id": "ev_5955cfb4f4d044e09a89e954c1d7903b",
+          "ordinal": 2,
+          "sha256": "b2fa2715611ad32d721e5710b10aa26f4f12d29b1b4f1b733cab2e97f527f189",
+          "original_rank": 1,
+          "original_alias": "S1",
+          "preview_alias": "S1"
+        },
+        {
+          "passage_id": "psg_752b348cded3439cac765b5a8dfb0e42",
+          "evidence_id": "ev_59aa422d17224f1698852980a2848e0e",
+          "ordinal": 1,
+          "sha256": "c1a76dbb1f9cce9433274362cafa779c15d92bbc61a69910f8f5d2a1442971cf",
+          "original_rank": 2,
+          "original_alias": "S2",
+          "preview_alias": "S2"
+        },
+        {
+          "passage_id": "psg_cc9915ccae9c449b8382a3179c82c625",
+          "evidence_id": "ev_5638bc20908943d1811e2c1e5d5b604b",
+          "ordinal": 1,
+          "sha256": "d2be5a6497cb1941b8d151cec1a88753f583adcdaeac50fff3745e8ee1723943",
+          "original_rank": 3,
+          "original_alias": "S3",
+          "preview_alias": "S3"
+        },
+        {
+          "passage_id": "psg_45982fb817f64e6fabaec5f1947a5b4c",
+          "evidence_id": "ev_37f5eabfc4c34b47b7bfe0021d52f756",
+          "ordinal": 1,
+          "sha256": "d9775a11afa12e10de9cffbaca8785b2599858e3fdc2d93536b731c23da10786",
+          "original_rank": 4,
+          "original_alias": "S4",
+          "preview_alias": "S4"
+        },
+        {
+          "passage_id": "psg_3c270a1a9c134b03b69bfe38a99632db",
+          "evidence_id": "ev_d7d00a9f09c24e1e84bc1b2c40d87ced",
+          "ordinal": 1,
+          "sha256": "bc5c40ccb8bc7227d1c1a49874937b4337430261c7daa8db770386cd5f48f432",
+          "original_rank": 5,
+          "original_alias": "S5",
+          "preview_alias": "S5"
+        }
+      ],
+      "after_preview": [
+        {
+          "passage_id": "psg_0ce9843305c44b5f9233968d82bb2044",
+          "evidence_id": "ev_5955cfb4f4d044e09a89e954c1d7903b",
+          "ordinal": 2,
+          "sha256": "b2fa2715611ad32d721e5710b10aa26f4f12d29b1b4f1b733cab2e97f527f189",
+          "original_rank": 1,
+          "original_alias": "S1",
+          "preview_alias": "S1"
+        },
+        {
+          "passage_id": "psg_752b348cded3439cac765b5a8dfb0e42",
+          "evidence_id": "ev_59aa422d17224f1698852980a2848e0e",
+          "ordinal": 1,
+          "sha256": "c1a76dbb1f9cce9433274362cafa779c15d92bbc61a69910f8f5d2a1442971cf",
+          "original_rank": 2,
+          "original_alias": "S2",
+          "preview_alias": "S2"
+        },
+        {
+          "passage_id": "psg_cc9915ccae9c449b8382a3179c82c625",
+          "evidence_id": "ev_5638bc20908943d1811e2c1e5d5b604b",
+          "ordinal": 1,
+          "sha256": "d2be5a6497cb1941b8d151cec1a88753f583adcdaeac50fff3745e8ee1723943",
+          "original_rank": 3,
+          "original_alias": "S3",
+          "preview_alias": "S3"
+        },
+        {
+          "passage_id": "psg_45982fb817f64e6fabaec5f1947a5b4c",
+          "evidence_id": "ev_37f5eabfc4c34b47b7bfe0021d52f756",
+          "ordinal": 1,
+          "sha256": "d9775a11afa12e10de9cffbaca8785b2599858e3fdc2d93536b731c23da10786",
+          "original_rank": 4,
+          "original_alias": "S4",
+          "preview_alias": "S4"
+        },
+        {
+          "passage_id": "psg_3c270a1a9c134b03b69bfe38a99632db",
+          "evidence_id": "ev_d7d00a9f09c24e1e84bc1b2c40d87ced",
+          "ordinal": 1,
+          "sha256": "bc5c40ccb8bc7227d1c1a49874937b4337430261c7daa8db770386cd5f48f432",
+          "original_rank": 5,
+          "original_alias": "S5",
+          "preview_alias": "S5"
+        }
+      ],
+      "before_candidates": [
+        {
+          "passage_id": "psg_0ce9843305c44b5f9233968d82bb2044",
+          "evidence_id": "ev_5955cfb4f4d044e09a89e954c1d7903b",
+          "ordinal": 2,
+          "sha256": "b2fa2715611ad32d721e5710b10aa26f4f12d29b1b4f1b733cab2e97f527f189",
+          "original_rank": 1,
+          "original_alias": "S1",
+          "preview_alias": "S1"
+        },
+        {
+          "passage_id": "psg_752b348cded3439cac765b5a8dfb0e42",
+          "evidence_id": "ev_59aa422d17224f1698852980a2848e0e",
+          "ordinal": 1,
+          "sha256": "c1a76dbb1f9cce9433274362cafa779c15d92bbc61a69910f8f5d2a1442971cf",
+          "original_rank": 2,
+          "original_alias": "S2",
+          "preview_alias": "S2"
+        },
+        {
+          "passage_id": "psg_cc9915ccae9c449b8382a3179c82c625",
+          "evidence_id": "ev_5638bc20908943d1811e2c1e5d5b604b",
+          "ordinal": 1,
+          "sha256": "d2be5a6497cb1941b8d151cec1a88753f583adcdaeac50fff3745e8ee1723943",
+          "original_rank": 3,
+          "original_alias": "S3",
+          "preview_alias": "S3"
+        },
+        {
+          "passage_id": "psg_45982fb817f64e6fabaec5f1947a5b4c",
+          "evidence_id": "ev_37f5eabfc4c34b47b7bfe0021d52f756",
+          "ordinal": 1,
+          "sha256": "d9775a11afa12e10de9cffbaca8785b2599858e3fdc2d93536b731c23da10786",
+          "original_rank": 4,
+          "original_alias": "S4",
+          "preview_alias": "S4"
+        },
+        {
+          "passage_id": "psg_3c270a1a9c134b03b69bfe38a99632db",
+          "evidence_id": "ev_d7d00a9f09c24e1e84bc1b2c40d87ced",
+          "ordinal": 1,
+          "sha256": "bc5c40ccb8bc7227d1c1a49874937b4337430261c7daa8db770386cd5f48f432",
+          "original_rank": 5,
+          "original_alias": "S5",
+          "preview_alias": "S5"
+        },
+        {
+          "passage_id": "psg_98406dd8f322409fb67332224568834d",
+          "evidence_id": "ev_5955cfb4f4d044e09a89e954c1d7903b",
+          "ordinal": 21,
+          "sha256": "efebd442e5dbc610ef00c79244702c99026458bc333171c7d7f8e5d9d87c927d",
+          "original_rank": 6,
+          "original_alias": null,
+          "preview_alias": "S6"
+        },
+        {
+          "passage_id": "psg_c6b5ba7cf6594b8695dc5cd96372daef",
+          "evidence_id": "ev_5955cfb4f4d044e09a89e954c1d7903b",
+          "ordinal": 6,
+          "sha256": "19d86feacb0e71842f1b16bdff36367dfff902030bf4700677fed600fc62acf6",
+          "original_rank": 7,
+          "original_alias": null,
+          "preview_alias": "S7"
+        },
+        {
+          "passage_id": "psg_9931c54c91ce43bbbf18789385daaa34",
+          "evidence_id": "ev_5955cfb4f4d044e09a89e954c1d7903b",
+          "ordinal": 7,
+          "sha256": "e7ae5eec03dbe3ef187ee3b8dd11ab7190cbb072425413b378b7d18321768d65",
+          "original_rank": 8,
+          "original_alias": null,
+          "preview_alias": "S8"
+        },
+        {
+          "passage_id": "psg_b770055d30bc4640a2146e47fea27a24",
+          "evidence_id": "ev_5955cfb4f4d044e09a89e954c1d7903b",
+          "ordinal": 8,
+          "sha256": "936630b5205d57c9d9f81c414228c2172fc7e47bf90aa02759f166ce6f966598",
+          "original_rank": 9,
+          "original_alias": null,
+          "preview_alias": "S9"
+        },
+        {
+          "passage_id": "psg_4fb08c9f760b4785a9827e25ada0ac42",
+          "evidence_id": "ev_5955cfb4f4d044e09a89e954c1d7903b",
+          "ordinal": 14,
+          "sha256": "2151fa46e39b559775b7d903ad8cce9c3fd614d0e7910754ec20501b0e5ff505",
+          "original_rank": 10,
+          "original_alias": null,
+          "preview_alias": "S10"
+        },
+        {
+          "passage_id": "psg_4fdd6714c59640d8912db8757ffbd249",
+          "evidence_id": "ev_5955cfb4f4d044e09a89e954c1d7903b",
+          "ordinal": 4,
+          "sha256": "bb4eed05414874a18154d425de4d20e4ab40213cf95eeaa9ea741e4093ee0edc",
+          "original_rank": 11,
+          "original_alias": null,
+          "preview_alias": "S11"
+        },
+        {
+          "passage_id": "psg_3ea7db85c58944d4ace8b420f462adb2",
+          "evidence_id": "ev_5955cfb4f4d044e09a89e954c1d7903b",
+          "ordinal": 3,
+          "sha256": "9683dfc1f7be079358124c27c7d6cc238d43d52cdf2d35919b3e8e26c79313d4",
+          "original_rank": 12,
+          "original_alias": null,
+          "preview_alias": "S12"
+        }
+      ],
+      "after_candidates": [
+        {
+          "passage_id": "psg_0ce9843305c44b5f9233968d82bb2044",
+          "evidence_id": "ev_5955cfb4f4d044e09a89e954c1d7903b",
+          "ordinal": 2,
+          "sha256": "b2fa2715611ad32d721e5710b10aa26f4f12d29b1b4f1b733cab2e97f527f189",
+          "original_rank": 1,
+          "original_alias": "S1",
+          "preview_alias": "S1"
+        },
+        {
+          "passage_id": "psg_752b348cded3439cac765b5a8dfb0e42",
+          "evidence_id": "ev_59aa422d17224f1698852980a2848e0e",
+          "ordinal": 1,
+          "sha256": "c1a76dbb1f9cce9433274362cafa779c15d92bbc61a69910f8f5d2a1442971cf",
+          "original_rank": 2,
+          "original_alias": "S2",
+          "preview_alias": "S2"
+        },
+        {
+          "passage_id": "psg_cc9915ccae9c449b8382a3179c82c625",
+          "evidence_id": "ev_5638bc20908943d1811e2c1e5d5b604b",
+          "ordinal": 1,
+          "sha256": "d2be5a6497cb1941b8d151cec1a88753f583adcdaeac50fff3745e8ee1723943",
+          "original_rank": 3,
+          "original_alias": "S3",
+          "preview_alias": "S3"
+        },
+        {
+          "passage_id": "psg_45982fb817f64e6fabaec5f1947a5b4c",
+          "evidence_id": "ev_37f5eabfc4c34b47b7bfe0021d52f756",
+          "ordinal": 1,
+          "sha256": "d9775a11afa12e10de9cffbaca8785b2599858e3fdc2d93536b731c23da10786",
+          "original_rank": 4,
+          "original_alias": "S4",
+          "preview_alias": "S4"
+        },
+        {
+          "passage_id": "psg_3c270a1a9c134b03b69bfe38a99632db",
+          "evidence_id": "ev_d7d00a9f09c24e1e84bc1b2c40d87ced",
+          "ordinal": 1,
+          "sha256": "bc5c40ccb8bc7227d1c1a49874937b4337430261c7daa8db770386cd5f48f432",
+          "original_rank": 5,
+          "original_alias": "S5",
+          "preview_alias": "S5"
+        },
+        {
+          "passage_id": "psg_98406dd8f322409fb67332224568834d",
+          "evidence_id": "ev_5955cfb4f4d044e09a89e954c1d7903b",
+          "ordinal": 21,
+          "sha256": "efebd442e5dbc610ef00c79244702c99026458bc333171c7d7f8e5d9d87c927d",
+          "original_rank": 6,
+          "original_alias": null,
+          "preview_alias": "S6"
+        },
+        {
+          "passage_id": "psg_9931c54c91ce43bbbf18789385daaa34",
+          "evidence_id": "ev_5955cfb4f4d044e09a89e954c1d7903b",
+          "ordinal": 7,
+          "sha256": "e7ae5eec03dbe3ef187ee3b8dd11ab7190cbb072425413b378b7d18321768d65",
+          "original_rank": 8,
+          "original_alias": null,
+          "preview_alias": "S7"
+        },
+        {
+          "passage_id": "psg_c6b5ba7cf6594b8695dc5cd96372daef",
+          "evidence_id": "ev_5955cfb4f4d044e09a89e954c1d7903b",
+          "ordinal": 6,
+          "sha256": "19d86feacb0e71842f1b16bdff36367dfff902030bf4700677fed600fc62acf6",
+          "original_rank": 7,
+          "original_alias": null,
+          "preview_alias": "S8"
+        },
+        {
+          "passage_id": "psg_b770055d30bc4640a2146e47fea27a24",
+          "evidence_id": "ev_5955cfb4f4d044e09a89e954c1d7903b",
+          "ordinal": 8,
+          "sha256": "936630b5205d57c9d9f81c414228c2172fc7e47bf90aa02759f166ce6f966598",
+          "original_rank": 9,
+          "original_alias": null,
+          "preview_alias": "S9"
+        },
+        {
+          "passage_id": "psg_4fb08c9f760b4785a9827e25ada0ac42",
+          "evidence_id": "ev_5955cfb4f4d044e09a89e954c1d7903b",
+          "ordinal": 14,
+          "sha256": "2151fa46e39b559775b7d903ad8cce9c3fd614d0e7910754ec20501b0e5ff505",
+          "original_rank": 10,
+          "original_alias": null,
+          "preview_alias": "S10"
+        },
+        {
+          "passage_id": "psg_be8f9b56ddea4652a6c2332a463be49d",
+          "evidence_id": "ev_5955cfb4f4d044e09a89e954c1d7903b",
+          "ordinal": 17,
+          "sha256": "1e7c544fb02b992c3242289888975e6d299d2b3b6e0c63385ad34dd2c1b5276a",
+          "original_rank": null,
+          "original_alias": null,
+          "preview_alias": "S11"
+        },
+        {
+          "passage_id": "psg_35e41604924247e19c5d3d310cfab0a1",
+          "evidence_id": "ev_5955cfb4f4d044e09a89e954c1d7903b",
+          "ordinal": 15,
+          "sha256": "737698b7bcee5c3e89a2b404949a1274fde2ef0005dcc98f14740ae98937f169",
+          "original_rank": null,
+          "original_alias": null,
+          "preview_alias": "S12"
+        }
+      ],
+      "removed_from_preview": [],
+      "added_to_preview": [],
+      "before_block_characters": 5541,
+      "after_block_characters": 5541,
+      "before_block_sha256": "cabdcbf9f3ca36a1931bd5ab4590fe4364ccc64c4e624d737ecbfd24da9b6eb3",
+      "after_block_sha256": "cabdcbf9f3ca36a1931bd5ab4590fe4364ccc64c4e624d737ecbfd24da9b6eb3"
+    },
+    {
+      "question_id": "es-stable-03",
+      "question": "¿Quién escribió Don Quijote de la Mancha?",
+      "source_turn_id": "turn_6bedd5f1cf084a639921b13cf783b3fe",
+      "query": "¿Quién escribió Don Quijote de la Mancha?",
+      "candidate_limit": 12,
+      "legacy_reproduced": true,
+      "linked_snapshots": 5,
+      "linked_passages": 196,
+      "original_sent_count": 5,
+      "before_preview": [
+        {
+          "passage_id": "psg_4452aa761b0b45458fb2c5630978aa12",
+          "evidence_id": "ev_59fcf21837c1477392628acd111c4222",
+          "ordinal": 66,
+          "sha256": "058913a1d906ca55c158fe338d801daf0dc9664d4e722573ce5013cde59cf488",
+          "original_rank": 1,
+          "original_alias": "S1",
+          "preview_alias": "S1"
+        },
+        {
+          "passage_id": "psg_37d32796efb44c20aa362ad2a6ea35b4",
+          "evidence_id": "ev_4cc7e1eafcfd453790b78c0b5c0b5354",
+          "ordinal": 3,
+          "sha256": "ac370f9bb6f156e7b7dd3a24f683a7e3f40dfb1a87126c1e36042c69ebe36737",
+          "original_rank": 2,
+          "original_alias": "S2",
+          "preview_alias": "S2"
+        },
+        {
+          "passage_id": "psg_521ada7a5ded4edf8326a9fa7d78a60b",
+          "evidence_id": "ev_b4a5e08cd10448649655212083dd1b02",
+          "ordinal": 1,
+          "sha256": "2d9b44d7152e950ab64fda1abe21f4d718fb0cf2a1d82a506655bf7c7fd5dc01",
+          "original_rank": 3,
+          "original_alias": "S3",
+          "preview_alias": "S3"
+        },
+        {
+          "passage_id": "psg_4bdffc2761e54be6b6c2e813ad88b362",
+          "evidence_id": "ev_f6dda79c9ac74dedb4b42be04a4bc42e",
+          "ordinal": 1,
+          "sha256": "63715db4defc4abe1c11aa97a3c8a72fd3a5f0dc06a2e8d664c1e04e027e4529",
+          "original_rank": 4,
+          "original_alias": "S4",
+          "preview_alias": "S4"
+        },
+        {
+          "passage_id": "psg_181550587ec147f5a4dd6354987f7c1c",
+          "evidence_id": "ev_626b4cf5c2844a96970e03a3569a1147",
+          "ordinal": 1,
+          "sha256": "ea41640a9b3256c5ecb21bfe9eb68c6c47c8a67732931b29467fbedc3d89715a",
+          "original_rank": 5,
+          "original_alias": "S5",
+          "preview_alias": "S5"
+        }
+      ],
+      "after_preview": [
+        {
+          "passage_id": "psg_4452aa761b0b45458fb2c5630978aa12",
+          "evidence_id": "ev_59fcf21837c1477392628acd111c4222",
+          "ordinal": 66,
+          "sha256": "058913a1d906ca55c158fe338d801daf0dc9664d4e722573ce5013cde59cf488",
+          "original_rank": 1,
+          "original_alias": "S1",
+          "preview_alias": "S1"
+        },
+        {
+          "passage_id": "psg_37d32796efb44c20aa362ad2a6ea35b4",
+          "evidence_id": "ev_4cc7e1eafcfd453790b78c0b5c0b5354",
+          "ordinal": 3,
+          "sha256": "ac370f9bb6f156e7b7dd3a24f683a7e3f40dfb1a87126c1e36042c69ebe36737",
+          "original_rank": 2,
+          "original_alias": "S2",
+          "preview_alias": "S2"
+        },
+        {
+          "passage_id": "psg_521ada7a5ded4edf8326a9fa7d78a60b",
+          "evidence_id": "ev_b4a5e08cd10448649655212083dd1b02",
+          "ordinal": 1,
+          "sha256": "2d9b44d7152e950ab64fda1abe21f4d718fb0cf2a1d82a506655bf7c7fd5dc01",
+          "original_rank": 3,
+          "original_alias": "S3",
+          "preview_alias": "S3"
+        },
+        {
+          "passage_id": "psg_181550587ec147f5a4dd6354987f7c1c",
+          "evidence_id": "ev_626b4cf5c2844a96970e03a3569a1147",
+          "ordinal": 1,
+          "sha256": "ea41640a9b3256c5ecb21bfe9eb68c6c47c8a67732931b29467fbedc3d89715a",
+          "original_rank": 5,
+          "original_alias": "S5",
+          "preview_alias": "S4"
+        },
+        {
+          "passage_id": "psg_c4e331b5839a48af8db7d936cece5fd8",
+          "evidence_id": "ev_f6dda79c9ac74dedb4b42be04a4bc42e",
+          "ordinal": 2,
+          "sha256": "2daabf363e5d4e7cc4245b865c9ce52f4ee925e80210943e060fb1ccab92957d",
+          "original_rank": 9,
+          "original_alias": null,
+          "preview_alias": "S5"
+        }
+      ],
+      "before_candidates": [
+        {
+          "passage_id": "psg_4452aa761b0b45458fb2c5630978aa12",
+          "evidence_id": "ev_59fcf21837c1477392628acd111c4222",
+          "ordinal": 66,
+          "sha256": "058913a1d906ca55c158fe338d801daf0dc9664d4e722573ce5013cde59cf488",
+          "original_rank": 1,
+          "original_alias": "S1",
+          "preview_alias": "S1"
+        },
+        {
+          "passage_id": "psg_37d32796efb44c20aa362ad2a6ea35b4",
+          "evidence_id": "ev_4cc7e1eafcfd453790b78c0b5c0b5354",
+          "ordinal": 3,
+          "sha256": "ac370f9bb6f156e7b7dd3a24f683a7e3f40dfb1a87126c1e36042c69ebe36737",
+          "original_rank": 2,
+          "original_alias": "S2",
+          "preview_alias": "S2"
+        },
+        {
+          "passage_id": "psg_521ada7a5ded4edf8326a9fa7d78a60b",
+          "evidence_id": "ev_b4a5e08cd10448649655212083dd1b02",
+          "ordinal": 1,
+          "sha256": "2d9b44d7152e950ab64fda1abe21f4d718fb0cf2a1d82a506655bf7c7fd5dc01",
+          "original_rank": 3,
+          "original_alias": "S3",
+          "preview_alias": "S3"
+        },
+        {
+          "passage_id": "psg_4bdffc2761e54be6b6c2e813ad88b362",
+          "evidence_id": "ev_f6dda79c9ac74dedb4b42be04a4bc42e",
+          "ordinal": 1,
+          "sha256": "63715db4defc4abe1c11aa97a3c8a72fd3a5f0dc06a2e8d664c1e04e027e4529",
+          "original_rank": 4,
+          "original_alias": "S4",
+          "preview_alias": "S4"
+        },
+        {
+          "passage_id": "psg_181550587ec147f5a4dd6354987f7c1c",
+          "evidence_id": "ev_626b4cf5c2844a96970e03a3569a1147",
+          "ordinal": 1,
+          "sha256": "ea41640a9b3256c5ecb21bfe9eb68c6c47c8a67732931b29467fbedc3d89715a",
+          "original_rank": 5,
+          "original_alias": "S5",
+          "preview_alias": "S5"
+        },
+        {
+          "passage_id": "psg_ab84e23315414699921af3bfd2a18a87",
+          "evidence_id": "ev_59fcf21837c1477392628acd111c4222",
+          "ordinal": 65,
+          "sha256": "1700971a9bcc7147c090aa5894a6d3174ed82cc8e0296541ff7fe324e2451108",
+          "original_rank": 6,
+          "original_alias": null,
+          "preview_alias": "S6"
+        },
+        {
+          "passage_id": "psg_f3137af7ee084976a5d8bba6f6c3b503",
+          "evidence_id": "ev_4cc7e1eafcfd453790b78c0b5c0b5354",
+          "ordinal": 30,
+          "sha256": "a2b2237c489e2ac843b5066f58445564ddd0b5dc1d5abbc145702bbb726be365",
+          "original_rank": 7,
+          "original_alias": null,
+          "preview_alias": "S7"
+        },
+        {
+          "passage_id": "psg_93e7e4d1ecd94bd8a6376d7fd0d804de",
+          "evidence_id": "ev_b4a5e08cd10448649655212083dd1b02",
+          "ordinal": 2,
+          "sha256": "60c0a5ee12b01cd0ea82a85058f038fc3021307108a6b4c2bc9f8c5184ea8df0",
+          "original_rank": 8,
+          "original_alias": null,
+          "preview_alias": "S8"
+        },
+        {
+          "passage_id": "psg_c4e331b5839a48af8db7d936cece5fd8",
+          "evidence_id": "ev_f6dda79c9ac74dedb4b42be04a4bc42e",
+          "ordinal": 2,
+          "sha256": "2daabf363e5d4e7cc4245b865c9ce52f4ee925e80210943e060fb1ccab92957d",
+          "original_rank": 9,
+          "original_alias": null,
+          "preview_alias": "S9"
+        },
+        {
+          "passage_id": "psg_596e0d48a519472db2997896c24d3ccd",
+          "evidence_id": "ev_59fcf21837c1477392628acd111c4222",
+          "ordinal": 75,
+          "sha256": "f886d9f502548fe3b7db461ac713a3b0bec14513cab5bfaf9323dd15435df9d4",
+          "original_rank": 10,
+          "original_alias": null,
+          "preview_alias": "S10"
+        },
+        {
+          "passage_id": "psg_298802f5454d4db78bb9e7afbfdd1384",
+          "evidence_id": "ev_4cc7e1eafcfd453790b78c0b5c0b5354",
+          "ordinal": 28,
+          "sha256": "c340525e2c6db736ed7a570fc7e95ca9c5addfecccb637ddd183350bbb90135f",
+          "original_rank": 11,
+          "original_alias": null,
+          "preview_alias": "S11"
+        },
+        {
+          "passage_id": "psg_a7d67725177043bbb1813e1195c120bc",
+          "evidence_id": "ev_b4a5e08cd10448649655212083dd1b02",
+          "ordinal": 6,
+          "sha256": "eaf90698974e8ea9f17577bdadcc38485ded88bc75c3f63e79aecc7c8b4c210a",
+          "original_rank": 12,
+          "original_alias": null,
+          "preview_alias": "S12"
+        }
+      ],
+      "after_candidates": [
+        {
+          "passage_id": "psg_4452aa761b0b45458fb2c5630978aa12",
+          "evidence_id": "ev_59fcf21837c1477392628acd111c4222",
+          "ordinal": 66,
+          "sha256": "058913a1d906ca55c158fe338d801daf0dc9664d4e722573ce5013cde59cf488",
+          "original_rank": 1,
+          "original_alias": "S1",
+          "preview_alias": "S1"
+        },
+        {
+          "passage_id": "psg_37d32796efb44c20aa362ad2a6ea35b4",
+          "evidence_id": "ev_4cc7e1eafcfd453790b78c0b5c0b5354",
+          "ordinal": 3,
+          "sha256": "ac370f9bb6f156e7b7dd3a24f683a7e3f40dfb1a87126c1e36042c69ebe36737",
+          "original_rank": 2,
+          "original_alias": "S2",
+          "preview_alias": "S2"
+        },
+        {
+          "passage_id": "psg_521ada7a5ded4edf8326a9fa7d78a60b",
+          "evidence_id": "ev_b4a5e08cd10448649655212083dd1b02",
+          "ordinal": 1,
+          "sha256": "2d9b44d7152e950ab64fda1abe21f4d718fb0cf2a1d82a506655bf7c7fd5dc01",
+          "original_rank": 3,
+          "original_alias": "S3",
+          "preview_alias": "S3"
+        },
+        {
+          "passage_id": "psg_181550587ec147f5a4dd6354987f7c1c",
+          "evidence_id": "ev_626b4cf5c2844a96970e03a3569a1147",
+          "ordinal": 1,
+          "sha256": "ea41640a9b3256c5ecb21bfe9eb68c6c47c8a67732931b29467fbedc3d89715a",
+          "original_rank": 5,
+          "original_alias": "S5",
+          "preview_alias": "S4"
+        },
+        {
+          "passage_id": "psg_c4e331b5839a48af8db7d936cece5fd8",
+          "evidence_id": "ev_f6dda79c9ac74dedb4b42be04a4bc42e",
+          "ordinal": 2,
+          "sha256": "2daabf363e5d4e7cc4245b865c9ce52f4ee925e80210943e060fb1ccab92957d",
+          "original_rank": 9,
+          "original_alias": null,
+          "preview_alias": "S5"
+        },
+        {
+          "passage_id": "psg_ab84e23315414699921af3bfd2a18a87",
+          "evidence_id": "ev_59fcf21837c1477392628acd111c4222",
+          "ordinal": 65,
+          "sha256": "1700971a9bcc7147c090aa5894a6d3174ed82cc8e0296541ff7fe324e2451108",
+          "original_rank": 6,
+          "original_alias": null,
+          "preview_alias": "S6"
+        },
+        {
+          "passage_id": "psg_9f7fa7ba026f4276a824b1173303327c",
+          "evidence_id": "ev_4cc7e1eafcfd453790b78c0b5c0b5354",
+          "ordinal": 14,
+          "sha256": "a0218895186b977bdabdca613de535d24b7f42804afd1f0ad2554ddda82523e6",
+          "original_rank": null,
+          "original_alias": null,
+          "preview_alias": "S7"
+        },
+        {
+          "passage_id": "psg_93e7e4d1ecd94bd8a6376d7fd0d804de",
+          "evidence_id": "ev_b4a5e08cd10448649655212083dd1b02",
+          "ordinal": 2,
+          "sha256": "60c0a5ee12b01cd0ea82a85058f038fc3021307108a6b4c2bc9f8c5184ea8df0",
+          "original_rank": 8,
+          "original_alias": null,
+          "preview_alias": "S8"
+        },
+        {
+          "passage_id": "psg_4bdffc2761e54be6b6c2e813ad88b362",
+          "evidence_id": "ev_f6dda79c9ac74dedb4b42be04a4bc42e",
+          "ordinal": 1,
+          "sha256": "63715db4defc4abe1c11aa97a3c8a72fd3a5f0dc06a2e8d664c1e04e027e4529",
+          "original_rank": 4,
+          "original_alias": "S4",
+          "preview_alias": "S9"
+        },
+        {
+          "passage_id": "psg_596e0d48a519472db2997896c24d3ccd",
+          "evidence_id": "ev_59fcf21837c1477392628acd111c4222",
+          "ordinal": 75,
+          "sha256": "f886d9f502548fe3b7db461ac713a3b0bec14513cab5bfaf9323dd15435df9d4",
+          "original_rank": 10,
+          "original_alias": null,
+          "preview_alias": "S10"
+        },
+        {
+          "passage_id": "psg_8f8af1d816164a088c52752bdf5f0212",
+          "evidence_id": "ev_4cc7e1eafcfd453790b78c0b5c0b5354",
+          "ordinal": 10,
+          "sha256": "9075d2093bdfd0e6da81d48a25adb0ab7537bd8679cc7f78f2eea6928ab85129",
+          "original_rank": null,
+          "original_alias": null,
+          "preview_alias": "S11"
+        },
+        {
+          "passage_id": "psg_a7d67725177043bbb1813e1195c120bc",
+          "evidence_id": "ev_b4a5e08cd10448649655212083dd1b02",
+          "ordinal": 6,
+          "sha256": "eaf90698974e8ea9f17577bdadcc38485ded88bc75c3f63e79aecc7c8b4c210a",
+          "original_rank": 12,
+          "original_alias": null,
+          "preview_alias": "S12"
+        }
+      ],
+      "removed_from_preview": [
+        "psg_4bdffc2761e54be6b6c2e813ad88b362"
+      ],
+      "added_to_preview": [
+        "psg_c4e331b5839a48af8db7d936cece5fd8"
+      ],
+      "before_block_characters": 6609,
+      "after_block_characters": 6913,
+      "before_block_sha256": "136c0cb394e71918931f7a55f799470be56f64e30d3649acd33f760c85073fef",
+      "after_block_sha256": "14bfb7bc48ab87a69afee8cb6a2b1e5706dba4b1d30372eb9f1f8b45bfd89170"
+    },
+    {
+      "question_id": "es-stable-04",
+      "question": "¿Cuál es el río más largo de la península ibérica?",
+      "source_turn_id": "turn_5fe71cdea68140d58e3eb93984ad3943",
+      "query": "¿Cuál es el río más largo de la península ibérica?",
+      "candidate_limit": 12,
+      "legacy_reproduced": true,
+      "linked_snapshots": 5,
+      "linked_passages": 94,
+      "original_sent_count": 5,
+      "before_preview": [
+        {
+          "passage_id": "psg_d683d424199443998211e666a8646389",
+          "evidence_id": "ev_acab4d348b8a412b93407eb5591518e4",
+          "ordinal": 2,
+          "sha256": "255ca5569af31f905f9205b132a44e7479f76617ebaaf0d06b9fcc06bdf94c46",
+          "original_rank": 1,
+          "original_alias": "S1",
+          "preview_alias": "S1"
+        },
+        {
+          "passage_id": "psg_767fe50f96d04188ad6041dba4101549",
+          "evidence_id": "ev_876f73f12f4c468b85a45973d7f80023",
+          "ordinal": 1,
+          "sha256": "00a5332d38285d15633c3222f215d4b73d8f8b41d4bec8541cce9e0e2edbe3bd",
+          "original_rank": 2,
+          "original_alias": "S2",
+          "preview_alias": "S2"
+        },
+        {
+          "passage_id": "psg_8ce988d5e9de42cb8c92d7abb0c1f506",
+          "evidence_id": "ev_1662cd7c2fd543799164917f4f4cbeb4",
+          "ordinal": 3,
+          "sha256": "2fe894b92a6b0a406c8039903394f45829c12cc5d03afe0a9b47af52f9ed6f97",
+          "original_rank": 3,
+          "original_alias": "S3",
+          "preview_alias": "S3"
+        },
+        {
+          "passage_id": "psg_2d44705a17cb4dab9144e55134d06913",
+          "evidence_id": "ev_772dc39f0d1f4aa38b78feb9a5672158",
+          "ordinal": 2,
+          "sha256": "52a1583e5f2b9808579c57fe7c537edcf58ce0e67ae3f065638653c305109c42",
+          "original_rank": 4,
+          "original_alias": "S4",
+          "preview_alias": "S4"
+        },
+        {
+          "passage_id": "psg_24ffffdb3d61453ab76c0b691fc016b8",
+          "evidence_id": "ev_f6f854b953ed4bcf8e346c88cfbf9eae",
+          "ordinal": 43,
+          "sha256": "8184306f820c7ab1a66b848a9b6371bfef80e68552c790f4ebbd90d4b71d6c67",
+          "original_rank": 5,
+          "original_alias": "S5",
+          "preview_alias": "S5"
+        }
+      ],
+      "after_preview": [
+        {
+          "passage_id": "psg_767fe50f96d04188ad6041dba4101549",
+          "evidence_id": "ev_876f73f12f4c468b85a45973d7f80023",
+          "ordinal": 1,
+          "sha256": "00a5332d38285d15633c3222f215d4b73d8f8b41d4bec8541cce9e0e2edbe3bd",
+          "original_rank": 2,
+          "original_alias": "S2",
+          "preview_alias": "S1"
+        },
+        {
+          "passage_id": "psg_8ce988d5e9de42cb8c92d7abb0c1f506",
+          "evidence_id": "ev_1662cd7c2fd543799164917f4f4cbeb4",
+          "ordinal": 3,
+          "sha256": "2fe894b92a6b0a406c8039903394f45829c12cc5d03afe0a9b47af52f9ed6f97",
+          "original_rank": 3,
+          "original_alias": "S3",
+          "preview_alias": "S2"
+        },
+        {
+          "passage_id": "psg_d683d424199443998211e666a8646389",
+          "evidence_id": "ev_acab4d348b8a412b93407eb5591518e4",
+          "ordinal": 2,
+          "sha256": "255ca5569af31f905f9205b132a44e7479f76617ebaaf0d06b9fcc06bdf94c46",
+          "original_rank": 1,
+          "original_alias": "S1",
+          "preview_alias": "S3"
+        },
+        {
+          "passage_id": "psg_2d44705a17cb4dab9144e55134d06913",
+          "evidence_id": "ev_772dc39f0d1f4aa38b78feb9a5672158",
+          "ordinal": 2,
+          "sha256": "52a1583e5f2b9808579c57fe7c537edcf58ce0e67ae3f065638653c305109c42",
+          "original_rank": 4,
+          "original_alias": "S4",
+          "preview_alias": "S4"
+        },
+        {
+          "passage_id": "psg_24ffffdb3d61453ab76c0b691fc016b8",
+          "evidence_id": "ev_f6f854b953ed4bcf8e346c88cfbf9eae",
+          "ordinal": 43,
+          "sha256": "8184306f820c7ab1a66b848a9b6371bfef80e68552c790f4ebbd90d4b71d6c67",
+          "original_rank": 5,
+          "original_alias": "S5",
+          "preview_alias": "S5"
+        }
+      ],
+      "before_candidates": [
+        {
+          "passage_id": "psg_d683d424199443998211e666a8646389",
+          "evidence_id": "ev_acab4d348b8a412b93407eb5591518e4",
+          "ordinal": 2,
+          "sha256": "255ca5569af31f905f9205b132a44e7479f76617ebaaf0d06b9fcc06bdf94c46",
+          "original_rank": 1,
+          "original_alias": "S1",
+          "preview_alias": "S1"
+        },
+        {
+          "passage_id": "psg_767fe50f96d04188ad6041dba4101549",
+          "evidence_id": "ev_876f73f12f4c468b85a45973d7f80023",
+          "ordinal": 1,
+          "sha256": "00a5332d38285d15633c3222f215d4b73d8f8b41d4bec8541cce9e0e2edbe3bd",
+          "original_rank": 2,
+          "original_alias": "S2",
+          "preview_alias": "S2"
+        },
+        {
+          "passage_id": "psg_8ce988d5e9de42cb8c92d7abb0c1f506",
+          "evidence_id": "ev_1662cd7c2fd543799164917f4f4cbeb4",
+          "ordinal": 3,
+          "sha256": "2fe894b92a6b0a406c8039903394f45829c12cc5d03afe0a9b47af52f9ed6f97",
+          "original_rank": 3,
+          "original_alias": "S3",
+          "preview_alias": "S3"
+        },
+        {
+          "passage_id": "psg_2d44705a17cb4dab9144e55134d06913",
+          "evidence_id": "ev_772dc39f0d1f4aa38b78feb9a5672158",
+          "ordinal": 2,
+          "sha256": "52a1583e5f2b9808579c57fe7c537edcf58ce0e67ae3f065638653c305109c42",
+          "original_rank": 4,
+          "original_alias": "S4",
+          "preview_alias": "S4"
+        },
+        {
+          "passage_id": "psg_24ffffdb3d61453ab76c0b691fc016b8",
+          "evidence_id": "ev_f6f854b953ed4bcf8e346c88cfbf9eae",
+          "ordinal": 43,
+          "sha256": "8184306f820c7ab1a66b848a9b6371bfef80e68552c790f4ebbd90d4b71d6c67",
+          "original_rank": 5,
+          "original_alias": "S5",
+          "preview_alias": "S5"
+        },
+        {
+          "passage_id": "psg_eeeb5d23db9249768153bfe65aac80ca",
+          "evidence_id": "ev_acab4d348b8a412b93407eb5591518e4",
+          "ordinal": 6,
+          "sha256": "021514badf765fe6ea0522144db3f7383773700057ada7d0a4e1cf01acb9b246",
+          "original_rank": 6,
+          "original_alias": null,
+          "preview_alias": "S6"
+        },
+        {
+          "passage_id": "psg_c9e8a2d1b0004a688216eb98555e8759",
+          "evidence_id": "ev_1662cd7c2fd543799164917f4f4cbeb4",
+          "ordinal": 2,
+          "sha256": "935da76cfef452cd2cb229e5ea796054b02d23487b08b56e74ad1e664fc1b019",
+          "original_rank": 7,
+          "original_alias": null,
+          "preview_alias": "S7"
+        },
+        {
+          "passage_id": "psg_8a15597cf4bc460b9a4140f331486bc9",
+          "evidence_id": "ev_772dc39f0d1f4aa38b78feb9a5672158",
+          "ordinal": 10,
+          "sha256": "97defe8638c56bb79b722a01ae6d75f560efa3bc6ff49beb88f66dca487912b6",
+          "original_rank": 8,
+          "original_alias": null,
+          "preview_alias": "S8"
+        },
+        {
+          "passage_id": "psg_ee784fc273db463cb422bb2f6d17534d",
+          "evidence_id": "ev_f6f854b953ed4bcf8e346c88cfbf9eae",
+          "ordinal": 1,
+          "sha256": "7f07c0f5f2b036fe15c8de093266eba92b849313d58f89b738d0683da621be8c",
+          "original_rank": 9,
+          "original_alias": null,
+          "preview_alias": "S9"
+        },
+        {
+          "passage_id": "psg_90c3b892f39a4917bf6b4c9b240bad21",
+          "evidence_id": "ev_acab4d348b8a412b93407eb5591518e4",
+          "ordinal": 3,
+          "sha256": "01d6e9cbf55230cdd84713b55013e4ed8cff0c1eb7b7667f0577127779c10bfb",
+          "original_rank": 10,
+          "original_alias": null,
+          "preview_alias": "S10"
+        },
+        {
+          "passage_id": "psg_d37e9d0386a243fc8677e30a3cb8d7a0",
+          "evidence_id": "ev_1662cd7c2fd543799164917f4f4cbeb4",
+          "ordinal": 6,
+          "sha256": "45b541edd083ba5b1bc0a08e69eb265d4165b538014f7859505c3ab5d2d684bc",
+          "original_rank": 11,
+          "original_alias": null,
+          "preview_alias": "S11"
+        },
+        {
+          "passage_id": "psg_5d19fcac6dc24f5987bdc23a1bad9ce8",
+          "evidence_id": "ev_772dc39f0d1f4aa38b78feb9a5672158",
+          "ordinal": 5,
+          "sha256": "4865f87b120371d3f2c35704b40bc2379ebb8031988958d72f074fd332198244",
+          "original_rank": 12,
+          "original_alias": null,
+          "preview_alias": "S12"
+        }
+      ],
+      "after_candidates": [
+        {
+          "passage_id": "psg_767fe50f96d04188ad6041dba4101549",
+          "evidence_id": "ev_876f73f12f4c468b85a45973d7f80023",
+          "ordinal": 1,
+          "sha256": "00a5332d38285d15633c3222f215d4b73d8f8b41d4bec8541cce9e0e2edbe3bd",
+          "original_rank": 2,
+          "original_alias": "S2",
+          "preview_alias": "S1"
+        },
+        {
+          "passage_id": "psg_8ce988d5e9de42cb8c92d7abb0c1f506",
+          "evidence_id": "ev_1662cd7c2fd543799164917f4f4cbeb4",
+          "ordinal": 3,
+          "sha256": "2fe894b92a6b0a406c8039903394f45829c12cc5d03afe0a9b47af52f9ed6f97",
+          "original_rank": 3,
+          "original_alias": "S3",
+          "preview_alias": "S2"
+        },
+        {
+          "passage_id": "psg_d683d424199443998211e666a8646389",
+          "evidence_id": "ev_acab4d348b8a412b93407eb5591518e4",
+          "ordinal": 2,
+          "sha256": "255ca5569af31f905f9205b132a44e7479f76617ebaaf0d06b9fcc06bdf94c46",
+          "original_rank": 1,
+          "original_alias": "S1",
+          "preview_alias": "S3"
+        },
+        {
+          "passage_id": "psg_2d44705a17cb4dab9144e55134d06913",
+          "evidence_id": "ev_772dc39f0d1f4aa38b78feb9a5672158",
+          "ordinal": 2,
+          "sha256": "52a1583e5f2b9808579c57fe7c537edcf58ce0e67ae3f065638653c305109c42",
+          "original_rank": 4,
+          "original_alias": "S4",
+          "preview_alias": "S4"
+        },
+        {
+          "passage_id": "psg_24ffffdb3d61453ab76c0b691fc016b8",
+          "evidence_id": "ev_f6f854b953ed4bcf8e346c88cfbf9eae",
+          "ordinal": 43,
+          "sha256": "8184306f820c7ab1a66b848a9b6371bfef80e68552c790f4ebbd90d4b71d6c67",
+          "original_rank": 5,
+          "original_alias": "S5",
+          "preview_alias": "S5"
+        },
+        {
+          "passage_id": "psg_c9e8a2d1b0004a688216eb98555e8759",
+          "evidence_id": "ev_1662cd7c2fd543799164917f4f4cbeb4",
+          "ordinal": 2,
+          "sha256": "935da76cfef452cd2cb229e5ea796054b02d23487b08b56e74ad1e664fc1b019",
+          "original_rank": 7,
+          "original_alias": null,
+          "preview_alias": "S6"
+        },
+        {
+          "passage_id": "psg_eeeb5d23db9249768153bfe65aac80ca",
+          "evidence_id": "ev_acab4d348b8a412b93407eb5591518e4",
+          "ordinal": 6,
+          "sha256": "021514badf765fe6ea0522144db3f7383773700057ada7d0a4e1cf01acb9b246",
+          "original_rank": 6,
+          "original_alias": null,
+          "preview_alias": "S7"
+        },
+        {
+          "passage_id": "psg_8a15597cf4bc460b9a4140f331486bc9",
+          "evidence_id": "ev_772dc39f0d1f4aa38b78feb9a5672158",
+          "ordinal": 10,
+          "sha256": "97defe8638c56bb79b722a01ae6d75f560efa3bc6ff49beb88f66dca487912b6",
+          "original_rank": 8,
+          "original_alias": null,
+          "preview_alias": "S8"
+        },
+        {
+          "passage_id": "psg_ee784fc273db463cb422bb2f6d17534d",
+          "evidence_id": "ev_f6f854b953ed4bcf8e346c88cfbf9eae",
+          "ordinal": 1,
+          "sha256": "7f07c0f5f2b036fe15c8de093266eba92b849313d58f89b738d0683da621be8c",
+          "original_rank": 9,
+          "original_alias": null,
+          "preview_alias": "S9"
+        },
+        {
+          "passage_id": "psg_4505c681eaab48b4b3d29541abe628bb",
+          "evidence_id": "ev_1662cd7c2fd543799164917f4f4cbeb4",
+          "ordinal": 5,
+          "sha256": "e2b9989570edf3d8662a957916d3301076d5fca49429687c3f0f7fbd113dbff1",
+          "original_rank": null,
+          "original_alias": null,
+          "preview_alias": "S10"
+        },
+        {
+          "passage_id": "psg_90c3b892f39a4917bf6b4c9b240bad21",
+          "evidence_id": "ev_acab4d348b8a412b93407eb5591518e4",
+          "ordinal": 3,
+          "sha256": "01d6e9cbf55230cdd84713b55013e4ed8cff0c1eb7b7667f0577127779c10bfb",
+          "original_rank": 10,
+          "original_alias": null,
+          "preview_alias": "S11"
+        },
+        {
+          "passage_id": "psg_5d19fcac6dc24f5987bdc23a1bad9ce8",
+          "evidence_id": "ev_772dc39f0d1f4aa38b78feb9a5672158",
+          "ordinal": 5,
+          "sha256": "4865f87b120371d3f2c35704b40bc2379ebb8031988958d72f074fd332198244",
+          "original_rank": 12,
+          "original_alias": null,
+          "preview_alias": "S12"
+        }
+      ],
+      "removed_from_preview": [],
+      "added_to_preview": [],
+      "before_block_characters": 6241,
+      "after_block_characters": 6241,
+      "before_block_sha256": "227f95b6c7933adf168e6e2e708213b7d5fd4ec2517666e1b14f62432054d45c",
+      "after_block_sha256": "7ae21c275f709d72121ed7a1cf9ddeda3c94440f7d9a229825bcd1466b2d6b25"
+    },
+    {
+      "question_id": "en-stable-08",
+      "question": "In what year was the Treaty of Paris that ended the Spanish-American War signed?",
+      "source_turn_id": "turn_0b78958af3814ab6ad0ec288cf940327",
+      "query": "In what year was the Treaty of Paris that ended the Spanish-American War signed?",
+      "candidate_limit": 12,
+      "legacy_reproduced": true,
+      "linked_snapshots": 5,
+      "linked_passages": 73,
+      "original_sent_count": 5,
+      "before_preview": [
+        {
+          "passage_id": "psg_0975227c6ada455abecb668d826ec3a8",
+          "evidence_id": "ev_50d47e54da5043229d9622cfc18d2dae",
+          "ordinal": 1,
+          "sha256": "3ebd9352c7963e0c2ecdb93007c0b4fd62771a55aaf862e421af137e0f531749",
+          "original_rank": 1,
+          "original_alias": "S1",
+          "preview_alias": "S1"
+        },
+        {
+          "passage_id": "psg_8ada9edfd4a542ea9d07152b015ae6cc",
+          "evidence_id": "ev_c410256e2a0447edb969b0edc7f1f7b8",
+          "ordinal": 1,
+          "sha256": "3d1b7cae52e9c01a4763d6966f1a04f70ed59e4f6f85bafa3811c15a2fd2630c",
+          "original_rank": 2,
+          "original_alias": "S2",
+          "preview_alias": "S2"
+        },
+        {
+          "passage_id": "psg_7e86e21b61254585b687c5bac3fd2056",
+          "evidence_id": "ev_bc8a8e94de7b4b6a9abfa9281711139f",
+          "ordinal": 9,
+          "sha256": "e84c9348f0fd52bbb9a3aeffd0f88d3b5a9d6c5b56540044c878ccf97aa58146",
+          "original_rank": 3,
+          "original_alias": "S3",
+          "preview_alias": "S3"
+        },
+        {
+          "passage_id": "psg_78e859084ebe4cb9bae9cd826ccf0e24",
+          "evidence_id": "ev_eb0fcf5ad83d4af8aba0c60733ffa505",
+          "ordinal": 6,
+          "sha256": "8ac9def5179ebe5387cabfa5bada329f0fc47c0f90edcaeceedb6ed36e23d889",
+          "original_rank": 4,
+          "original_alias": "S4",
+          "preview_alias": "S4"
+        },
+        {
+          "passage_id": "psg_b7a101ed606c4037a239c657139e6098",
+          "evidence_id": "ev_46d903cfc7d64c94977a547aaec56335",
+          "ordinal": 1,
+          "sha256": "f364d84efa2d736505509c9b0ccaa7cb2178ce64a1c4d617f6db2e852cb004e7",
+          "original_rank": 5,
+          "original_alias": "S5",
+          "preview_alias": "S5"
+        }
+      ],
+      "after_preview": [
+        {
+          "passage_id": "psg_0975227c6ada455abecb668d826ec3a8",
+          "evidence_id": "ev_50d47e54da5043229d9622cfc18d2dae",
+          "ordinal": 1,
+          "sha256": "3ebd9352c7963e0c2ecdb93007c0b4fd62771a55aaf862e421af137e0f531749",
+          "original_rank": 1,
+          "original_alias": "S1",
+          "preview_alias": "S1"
+        },
+        {
+          "passage_id": "psg_8ada9edfd4a542ea9d07152b015ae6cc",
+          "evidence_id": "ev_c410256e2a0447edb969b0edc7f1f7b8",
+          "ordinal": 1,
+          "sha256": "3d1b7cae52e9c01a4763d6966f1a04f70ed59e4f6f85bafa3811c15a2fd2630c",
+          "original_rank": 2,
+          "original_alias": "S2",
+          "preview_alias": "S2"
+        },
+        {
+          "passage_id": "psg_f91085a5d08b440585eb1812f7d4713a",
+          "evidence_id": "ev_bc8a8e94de7b4b6a9abfa9281711139f",
+          "ordinal": 2,
+          "sha256": "060d61354089aa2a623c03c12c1717691ff7ced67952cd4ced80d00e6a111f49",
+          "original_rank": 9,
+          "original_alias": null,
+          "preview_alias": "S3"
+        },
+        {
+          "passage_id": "psg_78e859084ebe4cb9bae9cd826ccf0e24",
+          "evidence_id": "ev_eb0fcf5ad83d4af8aba0c60733ffa505",
+          "ordinal": 6,
+          "sha256": "8ac9def5179ebe5387cabfa5bada329f0fc47c0f90edcaeceedb6ed36e23d889",
+          "original_rank": 4,
+          "original_alias": "S4",
+          "preview_alias": "S4"
+        },
+        {
+          "passage_id": "psg_b7a101ed606c4037a239c657139e6098",
+          "evidence_id": "ev_46d903cfc7d64c94977a547aaec56335",
+          "ordinal": 1,
+          "sha256": "f364d84efa2d736505509c9b0ccaa7cb2178ce64a1c4d617f6db2e852cb004e7",
+          "original_rank": 5,
+          "original_alias": "S5",
+          "preview_alias": "S5"
+        }
+      ],
+      "before_candidates": [
+        {
+          "passage_id": "psg_0975227c6ada455abecb668d826ec3a8",
+          "evidence_id": "ev_50d47e54da5043229d9622cfc18d2dae",
+          "ordinal": 1,
+          "sha256": "3ebd9352c7963e0c2ecdb93007c0b4fd62771a55aaf862e421af137e0f531749",
+          "original_rank": 1,
+          "original_alias": "S1",
+          "preview_alias": "S1"
+        },
+        {
+          "passage_id": "psg_8ada9edfd4a542ea9d07152b015ae6cc",
+          "evidence_id": "ev_c410256e2a0447edb969b0edc7f1f7b8",
+          "ordinal": 1,
+          "sha256": "3d1b7cae52e9c01a4763d6966f1a04f70ed59e4f6f85bafa3811c15a2fd2630c",
+          "original_rank": 2,
+          "original_alias": "S2",
+          "preview_alias": "S2"
+        },
+        {
+          "passage_id": "psg_7e86e21b61254585b687c5bac3fd2056",
+          "evidence_id": "ev_bc8a8e94de7b4b6a9abfa9281711139f",
+          "ordinal": 9,
+          "sha256": "e84c9348f0fd52bbb9a3aeffd0f88d3b5a9d6c5b56540044c878ccf97aa58146",
+          "original_rank": 3,
+          "original_alias": "S3",
+          "preview_alias": "S3"
+        },
+        {
+          "passage_id": "psg_78e859084ebe4cb9bae9cd826ccf0e24",
+          "evidence_id": "ev_eb0fcf5ad83d4af8aba0c60733ffa505",
+          "ordinal": 6,
+          "sha256": "8ac9def5179ebe5387cabfa5bada329f0fc47c0f90edcaeceedb6ed36e23d889",
+          "original_rank": 4,
+          "original_alias": "S4",
+          "preview_alias": "S4"
+        },
+        {
+          "passage_id": "psg_b7a101ed606c4037a239c657139e6098",
+          "evidence_id": "ev_46d903cfc7d64c94977a547aaec56335",
+          "ordinal": 1,
+          "sha256": "f364d84efa2d736505509c9b0ccaa7cb2178ce64a1c4d617f6db2e852cb004e7",
+          "original_rank": 5,
+          "original_alias": "S5",
+          "preview_alias": "S5"
+        },
+        {
+          "passage_id": "psg_36f93ff9e52842028e23ad1521d9f1dc",
+          "evidence_id": "ev_bc8a8e94de7b4b6a9abfa9281711139f",
+          "ordinal": 6,
+          "sha256": "ca46d32e920e24a8b360f16450b4b5293da6c1a0dc0d2c395ced60c7c2d39977",
+          "original_rank": 6,
+          "original_alias": null,
+          "preview_alias": "S6"
+        },
+        {
+          "passage_id": "psg_d73bda4d70924af19bf9f10f3c129421",
+          "evidence_id": "ev_eb0fcf5ad83d4af8aba0c60733ffa505",
+          "ordinal": 4,
+          "sha256": "a2a3385b19354a3104e118275863b611132a41635a86df6c46898831c5b946a0",
+          "original_rank": 7,
+          "original_alias": null,
+          "preview_alias": "S7"
+        },
+        {
+          "passage_id": "psg_5481f1cca5a04fbbb9dc516e364c81f1",
+          "evidence_id": "ev_46d903cfc7d64c94977a547aaec56335",
+          "ordinal": 2,
+          "sha256": "c399e501da6b34be678fafa40cc0fda6680fedb2d6661f349864ca203eda06dc",
+          "original_rank": 8,
+          "original_alias": null,
+          "preview_alias": "S8"
+        },
+        {
+          "passage_id": "psg_f91085a5d08b440585eb1812f7d4713a",
+          "evidence_id": "ev_bc8a8e94de7b4b6a9abfa9281711139f",
+          "ordinal": 2,
+          "sha256": "060d61354089aa2a623c03c12c1717691ff7ced67952cd4ced80d00e6a111f49",
+          "original_rank": 9,
+          "original_alias": null,
+          "preview_alias": "S9"
+        },
+        {
+          "passage_id": "psg_c1cc92fbf70c4ae7bcec6bb94f3230e3",
+          "evidence_id": "ev_eb0fcf5ad83d4af8aba0c60733ffa505",
+          "ordinal": 1,
+          "sha256": "b35c18514685c8ad76b1f7b6de2a920d8e539e9fcc3fdbae8119f03c90323a90",
+          "original_rank": 10,
+          "original_alias": null,
+          "preview_alias": "S10"
+        },
+        {
+          "passage_id": "psg_b6fb2b6b8fee4cce93b53e297af7d92c",
+          "evidence_id": "ev_46d903cfc7d64c94977a547aaec56335",
+          "ordinal": 4,
+          "sha256": "77c1a689a443336202980d5417ad3afd404127136bd9dd16343e8eac1f4389eb",
+          "original_rank": 11,
+          "original_alias": null,
+          "preview_alias": "S11"
+        },
+        {
+          "passage_id": "psg_37b09d89e1ac4c44ac7c96ae167b25f1",
+          "evidence_id": "ev_bc8a8e94de7b4b6a9abfa9281711139f",
+          "ordinal": 5,
+          "sha256": "73ae7d29ca900942fabe8f0341a91748f4895bdf99f81534aaf27661aafc9603",
+          "original_rank": 12,
+          "original_alias": null,
+          "preview_alias": "S12"
+        }
+      ],
+      "after_candidates": [
+        {
+          "passage_id": "psg_0975227c6ada455abecb668d826ec3a8",
+          "evidence_id": "ev_50d47e54da5043229d9622cfc18d2dae",
+          "ordinal": 1,
+          "sha256": "3ebd9352c7963e0c2ecdb93007c0b4fd62771a55aaf862e421af137e0f531749",
+          "original_rank": 1,
+          "original_alias": "S1",
+          "preview_alias": "S1"
+        },
+        {
+          "passage_id": "psg_8ada9edfd4a542ea9d07152b015ae6cc",
+          "evidence_id": "ev_c410256e2a0447edb969b0edc7f1f7b8",
+          "ordinal": 1,
+          "sha256": "3d1b7cae52e9c01a4763d6966f1a04f70ed59e4f6f85bafa3811c15a2fd2630c",
+          "original_rank": 2,
+          "original_alias": "S2",
+          "preview_alias": "S2"
+        },
+        {
+          "passage_id": "psg_f91085a5d08b440585eb1812f7d4713a",
+          "evidence_id": "ev_bc8a8e94de7b4b6a9abfa9281711139f",
+          "ordinal": 2,
+          "sha256": "060d61354089aa2a623c03c12c1717691ff7ced67952cd4ced80d00e6a111f49",
+          "original_rank": 9,
+          "original_alias": null,
+          "preview_alias": "S3"
+        },
+        {
+          "passage_id": "psg_78e859084ebe4cb9bae9cd826ccf0e24",
+          "evidence_id": "ev_eb0fcf5ad83d4af8aba0c60733ffa505",
+          "ordinal": 6,
+          "sha256": "8ac9def5179ebe5387cabfa5bada329f0fc47c0f90edcaeceedb6ed36e23d889",
+          "original_rank": 4,
+          "original_alias": "S4",
+          "preview_alias": "S4"
+        },
+        {
+          "passage_id": "psg_b7a101ed606c4037a239c657139e6098",
+          "evidence_id": "ev_46d903cfc7d64c94977a547aaec56335",
+          "ordinal": 1,
+          "sha256": "f364d84efa2d736505509c9b0ccaa7cb2178ce64a1c4d617f6db2e852cb004e7",
+          "original_rank": 5,
+          "original_alias": "S5",
+          "preview_alias": "S5"
+        },
+        {
+          "passage_id": "psg_37b09d89e1ac4c44ac7c96ae167b25f1",
+          "evidence_id": "ev_bc8a8e94de7b4b6a9abfa9281711139f",
+          "ordinal": 5,
+          "sha256": "73ae7d29ca900942fabe8f0341a91748f4895bdf99f81534aaf27661aafc9603",
+          "original_rank": 12,
+          "original_alias": null,
+          "preview_alias": "S6"
+        },
+        {
+          "passage_id": "psg_d73bda4d70924af19bf9f10f3c129421",
+          "evidence_id": "ev_eb0fcf5ad83d4af8aba0c60733ffa505",
+          "ordinal": 4,
+          "sha256": "a2a3385b19354a3104e118275863b611132a41635a86df6c46898831c5b946a0",
+          "original_rank": 7,
+          "original_alias": null,
+          "preview_alias": "S7"
+        },
+        {
+          "passage_id": "psg_5481f1cca5a04fbbb9dc516e364c81f1",
+          "evidence_id": "ev_46d903cfc7d64c94977a547aaec56335",
+          "ordinal": 2,
+          "sha256": "c399e501da6b34be678fafa40cc0fda6680fedb2d6661f349864ca203eda06dc",
+          "original_rank": 8,
+          "original_alias": null,
+          "preview_alias": "S8"
+        },
+        {
+          "passage_id": "psg_47718927a7764ce396834d139ef9b955",
+          "evidence_id": "ev_bc8a8e94de7b4b6a9abfa9281711139f",
+          "ordinal": 16,
+          "sha256": "a1f701068cef365173e99884bd18ac7d318ed652047607ad8d2eada1f63b6575",
+          "original_rank": null,
+          "original_alias": null,
+          "preview_alias": "S9"
+        },
+        {
+          "passage_id": "psg_c1cc92fbf70c4ae7bcec6bb94f3230e3",
+          "evidence_id": "ev_eb0fcf5ad83d4af8aba0c60733ffa505",
+          "ordinal": 1,
+          "sha256": "b35c18514685c8ad76b1f7b6de2a920d8e539e9fcc3fdbae8119f03c90323a90",
+          "original_rank": 10,
+          "original_alias": null,
+          "preview_alias": "S10"
+        },
+        {
+          "passage_id": "psg_b6fb2b6b8fee4cce93b53e297af7d92c",
+          "evidence_id": "ev_46d903cfc7d64c94977a547aaec56335",
+          "ordinal": 4,
+          "sha256": "77c1a689a443336202980d5417ad3afd404127136bd9dd16343e8eac1f4389eb",
+          "original_rank": 11,
+          "original_alias": null,
+          "preview_alias": "S11"
+        },
+        {
+          "passage_id": "psg_7e86e21b61254585b687c5bac3fd2056",
+          "evidence_id": "ev_bc8a8e94de7b4b6a9abfa9281711139f",
+          "ordinal": 9,
+          "sha256": "e84c9348f0fd52bbb9a3aeffd0f88d3b5a9d6c5b56540044c878ccf97aa58146",
+          "original_rank": 3,
+          "original_alias": "S3",
+          "preview_alias": "S12"
+        }
+      ],
+      "removed_from_preview": [
+        "psg_7e86e21b61254585b687c5bac3fd2056"
+      ],
+      "added_to_preview": [
+        "psg_f91085a5d08b440585eb1812f7d4713a"
+      ],
+      "before_block_characters": 6448,
+      "after_block_characters": 5693,
+      "before_block_sha256": "349d8dcda23fcc717cd953459644ce313072c6490cd00e775803aa65fa1524f8",
+      "after_block_sha256": "39d40896f1068094ecde09446977770063f5f25f653a4350db8c8f85cd934738"
+    },
+    {
+      "question_id": "es-stable-05",
+      "question": "¿En qué año entró en vigor la Constitución del Estado Libre Asociado de Puerto Rico?",
+      "source_turn_id": "turn_5fd02ced8ded486f8a380a2571c9af0e",
+      "query": "¿En qué año entró en vigor la Constitución del Estado Libre Asociado de Puerto Rico?",
+      "candidate_limit": 12,
+      "legacy_reproduced": true,
+      "linked_snapshots": 5,
+      "linked_passages": 54,
+      "original_sent_count": 5,
+      "before_preview": [
+        {
+          "passage_id": "psg_01c168d7931448ceb441195d52e3a867",
+          "evidence_id": "ev_8871a7a5698c4c81b91681fb4b232e0e",
+          "ordinal": 2,
+          "sha256": "ccf7d3cb4e7b4f30ec883a253dc13abe73f7fb7677091a57a15977aebc4f1045",
+          "original_rank": 1,
+          "original_alias": "S1",
+          "preview_alias": "S1"
+        },
+        {
+          "passage_id": "psg_dac78457f8cb47c08b3f0041679bee6a",
+          "evidence_id": "ev_f268eb51950b44b8bf57a5dc05f42a6c",
+          "ordinal": 4,
+          "sha256": "6487b3cbcd618db107bab3d834aa8b4fa344cd18286e1e6c07f740a05caf3497",
+          "original_rank": 2,
+          "original_alias": "S2",
+          "preview_alias": "S2"
+        },
+        {
+          "passage_id": "psg_9e0ef9a25a2f435299363f187c1d9aae",
+          "evidence_id": "ev_264986e34e1f46a6977b3f5f93a82396",
+          "ordinal": 7,
+          "sha256": "723e3c503dadcf50782c8539bff3fc07e873c58a7a643307cfa6cb04a86fbefa",
+          "original_rank": 3,
+          "original_alias": "S3",
+          "preview_alias": "S3"
+        },
+        {
+          "passage_id": "psg_0cf71c4fc5e34a5e80ecf2b4c131cfa7",
+          "evidence_id": "ev_e20a53b97054498e9660334d344851dd",
+          "ordinal": 5,
+          "sha256": "d560badf3e7ce1c26faa8d2212cca24d194331572a2a8184df713bf9e6019f2e",
+          "original_rank": 4,
+          "original_alias": "S4",
+          "preview_alias": "S4"
+        },
+        {
+          "passage_id": "psg_fcf8e62e03fd4635a272432e696b9a64",
+          "evidence_id": "ev_a3de184c1abb49df9017ee59c8919767",
+          "ordinal": 1,
+          "sha256": "5fd0e2dfe323df815c3a55376aadf36a3029218876e99476cc6ded24bb2c9ef4",
+          "original_rank": 5,
+          "original_alias": "S5",
+          "preview_alias": "S5"
+        }
+      ],
+      "after_preview": [
+        {
+          "passage_id": "psg_18fd88f1345f457dad406068ede65860",
+          "evidence_id": "ev_8871a7a5698c4c81b91681fb4b232e0e",
+          "ordinal": 5,
+          "sha256": "1c52c1ae2a59415574eb8bb6d44af0fcdd8d859680e087dc34e2df03b2a52481",
+          "original_rank": 6,
+          "original_alias": null,
+          "preview_alias": "S1"
+        },
+        {
+          "passage_id": "psg_dac78457f8cb47c08b3f0041679bee6a",
+          "evidence_id": "ev_f268eb51950b44b8bf57a5dc05f42a6c",
+          "ordinal": 4,
+          "sha256": "6487b3cbcd618db107bab3d834aa8b4fa344cd18286e1e6c07f740a05caf3497",
+          "original_rank": 2,
+          "original_alias": "S2",
+          "preview_alias": "S2"
+        },
+        {
+          "passage_id": "psg_dbd424a6a69d43559d264880f1e4cc45",
+          "evidence_id": "ev_264986e34e1f46a6977b3f5f93a82396",
+          "ordinal": 6,
+          "sha256": "a6e3b30f58310ba90008505d984963602e177d6fdb43c2681d562e8cc2509725",
+          "original_rank": 8,
+          "original_alias": null,
+          "preview_alias": "S3"
+        },
+        {
+          "passage_id": "psg_0cf71c4fc5e34a5e80ecf2b4c131cfa7",
+          "evidence_id": "ev_e20a53b97054498e9660334d344851dd",
+          "ordinal": 5,
+          "sha256": "d560badf3e7ce1c26faa8d2212cca24d194331572a2a8184df713bf9e6019f2e",
+          "original_rank": 4,
+          "original_alias": "S4",
+          "preview_alias": "S4"
+        },
+        {
+          "passage_id": "psg_fcf8e62e03fd4635a272432e696b9a64",
+          "evidence_id": "ev_a3de184c1abb49df9017ee59c8919767",
+          "ordinal": 1,
+          "sha256": "5fd0e2dfe323df815c3a55376aadf36a3029218876e99476cc6ded24bb2c9ef4",
+          "original_rank": 5,
+          "original_alias": "S5",
+          "preview_alias": "S5"
+        }
+      ],
+      "before_candidates": [
+        {
+          "passage_id": "psg_01c168d7931448ceb441195d52e3a867",
+          "evidence_id": "ev_8871a7a5698c4c81b91681fb4b232e0e",
+          "ordinal": 2,
+          "sha256": "ccf7d3cb4e7b4f30ec883a253dc13abe73f7fb7677091a57a15977aebc4f1045",
+          "original_rank": 1,
+          "original_alias": "S1",
+          "preview_alias": "S1"
+        },
+        {
+          "passage_id": "psg_dac78457f8cb47c08b3f0041679bee6a",
+          "evidence_id": "ev_f268eb51950b44b8bf57a5dc05f42a6c",
+          "ordinal": 4,
+          "sha256": "6487b3cbcd618db107bab3d834aa8b4fa344cd18286e1e6c07f740a05caf3497",
+          "original_rank": 2,
+          "original_alias": "S2",
+          "preview_alias": "S2"
+        },
+        {
+          "passage_id": "psg_9e0ef9a25a2f435299363f187c1d9aae",
+          "evidence_id": "ev_264986e34e1f46a6977b3f5f93a82396",
+          "ordinal": 7,
+          "sha256": "723e3c503dadcf50782c8539bff3fc07e873c58a7a643307cfa6cb04a86fbefa",
+          "original_rank": 3,
+          "original_alias": "S3",
+          "preview_alias": "S3"
+        },
+        {
+          "passage_id": "psg_0cf71c4fc5e34a5e80ecf2b4c131cfa7",
+          "evidence_id": "ev_e20a53b97054498e9660334d344851dd",
+          "ordinal": 5,
+          "sha256": "d560badf3e7ce1c26faa8d2212cca24d194331572a2a8184df713bf9e6019f2e",
+          "original_rank": 4,
+          "original_alias": "S4",
+          "preview_alias": "S4"
+        },
+        {
+          "passage_id": "psg_fcf8e62e03fd4635a272432e696b9a64",
+          "evidence_id": "ev_a3de184c1abb49df9017ee59c8919767",
+          "ordinal": 1,
+          "sha256": "5fd0e2dfe323df815c3a55376aadf36a3029218876e99476cc6ded24bb2c9ef4",
+          "original_rank": 5,
+          "original_alias": "S5",
+          "preview_alias": "S5"
+        },
+        {
+          "passage_id": "psg_18fd88f1345f457dad406068ede65860",
+          "evidence_id": "ev_8871a7a5698c4c81b91681fb4b232e0e",
+          "ordinal": 5,
+          "sha256": "1c52c1ae2a59415574eb8bb6d44af0fcdd8d859680e087dc34e2df03b2a52481",
+          "original_rank": 6,
+          "original_alias": null,
+          "preview_alias": "S6"
+        },
+        {
+          "passage_id": "psg_45976a81de2d4675be5cedfd22e5f2fd",
+          "evidence_id": "ev_f268eb51950b44b8bf57a5dc05f42a6c",
+          "ordinal": 1,
+          "sha256": "832cf547a3209ea9970db49fdca80a249b3c7cc9f444515433508e88bccb5483",
+          "original_rank": 7,
+          "original_alias": null,
+          "preview_alias": "S7"
+        },
+        {
+          "passage_id": "psg_dbd424a6a69d43559d264880f1e4cc45",
+          "evidence_id": "ev_264986e34e1f46a6977b3f5f93a82396",
+          "ordinal": 6,
+          "sha256": "a6e3b30f58310ba90008505d984963602e177d6fdb43c2681d562e8cc2509725",
+          "original_rank": 8,
+          "original_alias": null,
+          "preview_alias": "S8"
+        },
+        {
+          "passage_id": "psg_b40bf8fb0ced4302bd64314ff1fae00b",
+          "evidence_id": "ev_e20a53b97054498e9660334d344851dd",
+          "ordinal": 6,
+          "sha256": "c3320fe8e7f446ea8ac3c9799da2a38ee4e55b3e2240dbff93b03e0cffe6b00c",
+          "original_rank": 9,
+          "original_alias": null,
+          "preview_alias": "S9"
+        },
+        {
+          "passage_id": "psg_f3399065830e443cb7f548261c059318",
+          "evidence_id": "ev_8871a7a5698c4c81b91681fb4b232e0e",
+          "ordinal": 9,
+          "sha256": "fcc5fc21578b68aecb865406b8cc0e43e4acdde4f5083b4a7ccc0a06f03dd055",
+          "original_rank": 10,
+          "original_alias": null,
+          "preview_alias": "S10"
+        },
+        {
+          "passage_id": "psg_9086dfa33122432d9b1a23964ba27248",
+          "evidence_id": "ev_f268eb51950b44b8bf57a5dc05f42a6c",
+          "ordinal": 5,
+          "sha256": "3bccbb2819046ce9165891882106ea3b84ad34990fed1436447783232b7f1d0a",
+          "original_rank": 11,
+          "original_alias": null,
+          "preview_alias": "S11"
+        },
+        {
+          "passage_id": "psg_f31eaa27e5214e48ac0505b7b94c3434",
+          "evidence_id": "ev_264986e34e1f46a6977b3f5f93a82396",
+          "ordinal": 8,
+          "sha256": "2243c31b1b1c14fea2cdf3ad7bfa8841c6033fe8b6a646c5a5754f65d2128bf7",
+          "original_rank": 12,
+          "original_alias": null,
+          "preview_alias": "S12"
+        }
+      ],
+      "after_candidates": [
+        {
+          "passage_id": "psg_18fd88f1345f457dad406068ede65860",
+          "evidence_id": "ev_8871a7a5698c4c81b91681fb4b232e0e",
+          "ordinal": 5,
+          "sha256": "1c52c1ae2a59415574eb8bb6d44af0fcdd8d859680e087dc34e2df03b2a52481",
+          "original_rank": 6,
+          "original_alias": null,
+          "preview_alias": "S1"
+        },
+        {
+          "passage_id": "psg_dac78457f8cb47c08b3f0041679bee6a",
+          "evidence_id": "ev_f268eb51950b44b8bf57a5dc05f42a6c",
+          "ordinal": 4,
+          "sha256": "6487b3cbcd618db107bab3d834aa8b4fa344cd18286e1e6c07f740a05caf3497",
+          "original_rank": 2,
+          "original_alias": "S2",
+          "preview_alias": "S2"
+        },
+        {
+          "passage_id": "psg_dbd424a6a69d43559d264880f1e4cc45",
+          "evidence_id": "ev_264986e34e1f46a6977b3f5f93a82396",
+          "ordinal": 6,
+          "sha256": "a6e3b30f58310ba90008505d984963602e177d6fdb43c2681d562e8cc2509725",
+          "original_rank": 8,
+          "original_alias": null,
+          "preview_alias": "S3"
+        },
+        {
+          "passage_id": "psg_0cf71c4fc5e34a5e80ecf2b4c131cfa7",
+          "evidence_id": "ev_e20a53b97054498e9660334d344851dd",
+          "ordinal": 5,
+          "sha256": "d560badf3e7ce1c26faa8d2212cca24d194331572a2a8184df713bf9e6019f2e",
+          "original_rank": 4,
+          "original_alias": "S4",
+          "preview_alias": "S4"
+        },
+        {
+          "passage_id": "psg_fcf8e62e03fd4635a272432e696b9a64",
+          "evidence_id": "ev_a3de184c1abb49df9017ee59c8919767",
+          "ordinal": 1,
+          "sha256": "5fd0e2dfe323df815c3a55376aadf36a3029218876e99476cc6ded24bb2c9ef4",
+          "original_rank": 5,
+          "original_alias": "S5",
+          "preview_alias": "S5"
+        },
+        {
+          "passage_id": "psg_01c168d7931448ceb441195d52e3a867",
+          "evidence_id": "ev_8871a7a5698c4c81b91681fb4b232e0e",
+          "ordinal": 2,
+          "sha256": "ccf7d3cb4e7b4f30ec883a253dc13abe73f7fb7677091a57a15977aebc4f1045",
+          "original_rank": 1,
+          "original_alias": "S1",
+          "preview_alias": "S6"
+        },
+        {
+          "passage_id": "psg_45976a81de2d4675be5cedfd22e5f2fd",
+          "evidence_id": "ev_f268eb51950b44b8bf57a5dc05f42a6c",
+          "ordinal": 1,
+          "sha256": "832cf547a3209ea9970db49fdca80a249b3c7cc9f444515433508e88bccb5483",
+          "original_rank": 7,
+          "original_alias": null,
+          "preview_alias": "S7"
+        },
+        {
+          "passage_id": "psg_9e0ef9a25a2f435299363f187c1d9aae",
+          "evidence_id": "ev_264986e34e1f46a6977b3f5f93a82396",
+          "ordinal": 7,
+          "sha256": "723e3c503dadcf50782c8539bff3fc07e873c58a7a643307cfa6cb04a86fbefa",
+          "original_rank": 3,
+          "original_alias": "S3",
+          "preview_alias": "S8"
+        },
+        {
+          "passage_id": "psg_b40bf8fb0ced4302bd64314ff1fae00b",
+          "evidence_id": "ev_e20a53b97054498e9660334d344851dd",
+          "ordinal": 6,
+          "sha256": "c3320fe8e7f446ea8ac3c9799da2a38ee4e55b3e2240dbff93b03e0cffe6b00c",
+          "original_rank": 9,
+          "original_alias": null,
+          "preview_alias": "S9"
+        },
+        {
+          "passage_id": "psg_f3399065830e443cb7f548261c059318",
+          "evidence_id": "ev_8871a7a5698c4c81b91681fb4b232e0e",
+          "ordinal": 9,
+          "sha256": "fcc5fc21578b68aecb865406b8cc0e43e4acdde4f5083b4a7ccc0a06f03dd055",
+          "original_rank": 10,
+          "original_alias": null,
+          "preview_alias": "S10"
+        },
+        {
+          "passage_id": "psg_9086dfa33122432d9b1a23964ba27248",
+          "evidence_id": "ev_f268eb51950b44b8bf57a5dc05f42a6c",
+          "ordinal": 5,
+          "sha256": "3bccbb2819046ce9165891882106ea3b84ad34990fed1436447783232b7f1d0a",
+          "original_rank": 11,
+          "original_alias": null,
+          "preview_alias": "S11"
+        },
+        {
+          "passage_id": "psg_f31eaa27e5214e48ac0505b7b94c3434",
+          "evidence_id": "ev_264986e34e1f46a6977b3f5f93a82396",
+          "ordinal": 8,
+          "sha256": "2243c31b1b1c14fea2cdf3ad7bfa8841c6033fe8b6a646c5a5754f65d2128bf7",
+          "original_rank": 12,
+          "original_alias": null,
+          "preview_alias": "S12"
+        }
+      ],
+      "removed_from_preview": [
+        "psg_01c168d7931448ceb441195d52e3a867",
+        "psg_9e0ef9a25a2f435299363f187c1d9aae"
+      ],
+      "added_to_preview": [
+        "psg_18fd88f1345f457dad406068ede65860",
+        "psg_dbd424a6a69d43559d264880f1e4cc45"
+      ],
+      "before_block_characters": 6023,
+      "after_block_characters": 6925,
+      "before_block_sha256": "5ca5fdcff0cd8bfb20d01c312ec5f5acbbeeac10c0783c490a831ec657206ee0",
+      "after_block_sha256": "0e18a7cfa42730d07e7b6f8627e7fb65d5e6cfc882160108b4b50cb6853c52df"
+    }
+  ]
+}

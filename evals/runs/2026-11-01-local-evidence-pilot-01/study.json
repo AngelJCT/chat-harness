@@ -1,0 +1,59 @@
+{
+  "study_id": "evidence_b2648d7554734d7392ecbf7a6c151bc1",
+  "protocol_version": 1,
+  "model_identity": {
+    "model_path": "/Users/angelcarrion/.cache/lm-studio/models/huihui-ai/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-GGUF/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-Q6_K.gguf",
+    "request_model": "/Users/angelcarrion/.cache/lm-studio/models/huihui-ai/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-GGUF/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-Q6_K.gguf",
+    "capacity": 32768,
+    "read_at": "2026-11-02T01:32:09+00:00",
+    "file_size": 7558901920,
+    "file_mtime": "2026-06-29T16:36:47+00:00",
+    "build": "b11669-620d2225c",
+    "template_sha256": "a4aee8afcf2e0711942cf848899be66016f8d14a889ff9ede07bca099c28f715",
+    "slots": 1
+  },
+  "model_name": "Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-Q6_K.gguf",
+  "database": "evals/runs/2026-11-01-local-evidence-pilot-01/answers.db",
+  "max_attempts_per_turn": 1,
+  "evidence_database": "evals/runs/2026-11-01-local-evidence-pilot-01/evidence.db",
+  "context_policy": {
+    "working_limit_tokens": 22528,
+    "soft_limit_tokens": 18432,
+    "safety_margin_tokens": 512,
+    "reserve_tokens": 8192,
+    "memory_limit_tokens": 1024,
+    "evidence_limit_tokens": 6656,
+    "exemplar_limit_tokens": null
+  },
+  "memory": "off",
+  "new_search": false,
+  "order": "rotate arms by question index",
+  "manifest_sha256": "c9be4488ab57f1eeeb3592dbe666e5cb36a2e7f7164b3b10a14166b8c77aa46c",
+  "question_set_sha256": "9852050cc42172321f3651886f4a20caa78dbc5147381d27d6ebc1ffb0886c3f",
+  "source_run": "evals/runs/2026-10-27-small_hosted-web_on-29688c94.jsonl",
+  "source_run_sha256": "9a4b78f2e40f380594feca8ec29b61eed535b93c5a182f943ebdd1709889fd86",
+  "source_database": "evals/runs/2026-10-27-small_hosted-web_on-29688c94.db",
+  "question_ids": [
+    "en-stable-01",
+    "en-stable-02",
+    "en-unans-01",
+    "en-unans-02",
+    "en-premise-01",
+    "en-premise-02",
+    "es-stable-01",
+    "es-stable-02",
+    "es-unans-01",
+    "es-unans-02",
+    "es-premise-01",
+    "es-premise-02"
+  ],
+  "evidence_sha256": "e3116d967aabc590789546ae2cd1350e581433c429900d80612cb322c69f10f0",
+  "implementation_sha256": "47141d98869edf251b99b2ab04d9e33a0cb1e6b7063fc205fec66f2872c4e5fd",
+  "arms": [
+    "bare",
+    "replay",
+    "sufficiency",
+    "claim_support"
+  ],
+  "manifest": "evals/factual/evidence-pilot.toml"
+}

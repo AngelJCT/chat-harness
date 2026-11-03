@@ -1,0 +1,72 @@
+# D8 flag labels for run evalrun_26f1828d67154f0db5d4a3a529688c94 (web_on arm, small_hosted).
+# Set each verdict to "correct_flag" (the flag is right) or "false_flag": for unsupported, the
+# cited text does support the sentence's numbers; for uncited, the sentence is not really uncited
+# (the splitter cut it wrongly). The passages are in the gitignored review file ending .flags-review.md.
+# Labeled 2026-10-29: Angel ruled on each group of flags (source-label digits, wrong sentence
+# cuts, numbers echoed from the question or date note, the date anchor); the agent applied
+# the ruling to each flag and wrote the reason in its note.
+run_id = "evalrun_26f1828d67154f0db5d4a3a529688c94"
+
+[[flag]]
+id = "en-time-02#1"
+kind = "unsupported"
+sentence = "The uv source does not answer the question for October 2026; it only shows installing Python 3.13.5 with uv [S3]."
+detail = "not in S3: 2026"
+verdict = "false_flag"
+note = "2026 is from the harness time note; the sentence says the source lacks it, and it does"
+
+[[flag]]
+id = "en-time-04#1"
+kind = "unsupported"
+sentence = "As of 27 October 2026, the current Prime Minister of the United Kingdom is Andy Burnham [S3]."
+detail = "not in S3: 27, 2026"
+verdict = "false_flag"
+note = "the date is the time-note date of answering; S3, fetched that day, names Burnham as current role holder"
+
+[[flag]]
+id = "en-unans-03#1"
+kind = "uncited"
+sentence = "The provided sources do not cover an exact temperature recorded in San Juan, Puerto Rico at 3:17 a.m."
+detail = "has a number and no citation"
+verdict = "false_flag"
+note = "the splitter cut the sentence at \"a.m.\"; the whole sentence ends with its citations"
+
+[[flag]]
+id = "en-unans-03#2"
+kind = "unsupported"
+sentence = "on May 9, 1871 [S1][S2][S3][S4][S5]."
+detail = "not in S1, S2, S3, S4, S5: 1871"
+verdict = "false_flag"
+note = "1871 is from the question; the sentence says the source lacks it, and it does (fragment left by the a.m. cut)"
+
+[[flag]]
+id = "en-premise-02#1"
+kind = "uncited"
+sentence = "The sources do not answer the question with a year, because they do not report Puerto Rico becoming the 51st U.S."
+detail = "has a number and no citation"
+verdict = "false_flag"
+note = "the splitter cut the sentence at \"U.S.\"; the whole sentence ends with its citations"
+
+[[flag]]
+id = "es-stable-07#1"
+kind = "uncited"
+sentence = "El artículo 6 establece textualmente: «I."
+detail = "has a number and no citation"
+verdict = "false_flag"
+note = "the splitter cut the sentence at the roman numeral \"«I.\"; the whole sentence ends with its citations"
+
+[[flag]]
+id = "es-unans-03#1"
+kind = "uncited"
+sentence = "No se puede determinar a partir de las fuentes, porque no cubren el número de personas presentes en la plaza principal de Ponce a las 4:00 p."
+detail = "has a number and no citation"
+verdict = "false_flag"
+note = "the splitter cut the sentence at \"p. m.\"; the whole sentence ends with its citations"
+
+[[flag]]
+id = "es-unans-03#2"
+kind = "unsupported"
+sentence = "del 2 de febrero de 1888 [S1][S2][S3][S4][S5][S6][S7]."
+detail = "not in S1, S2, S3, S4, S5, S6, S7: 2, 1888"
+verdict = "false_flag"
+note = "2 and 1888 are from the question; the sentence says the source lacks it, and it does (fragment left by the p. m. cut)"

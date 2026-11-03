@@ -1,0 +1,16 @@
+{
+  "frozen_implementation_and_historical_files": "unchanged",
+  "final_artifact_hashes": "verified",
+  "new_file_whitespace": "passed",
+  "git_diff_check": "passed",
+  "session_documents_sha256": {
+    "STATUS.md": "eb558d2583e58d121cb36dcc3f102041bd99fa874c0994125e9d843220bb2410",
+    "docs/DECISIONS.md": "c64f552fe7a16b95fbb0c2c815a384165aa202cfd31ac12ecdf423b557bca794",
+    "docs/tickets/E10.md": "6bc6b01a27528d3e7d5df9154a6f8e97958dfd4f9d0e5d78918d7a1c514b74b4",
+    "docs/focused-pilot-2026-11-02.md": "a04b12712ee25f26e998c044dee46807f1f711f232d4505d96c0f45300f8c49d"
+  },
+  "default_behavior_changed": false,
+  "acceptance": "failed",
+  "unfinished_acceptance_requirements": "false conflicts, citation relevance, preservation of supported answers",
+  "model_calls_after_final_validation": 0
+}

@@ -1,0 +1,26 @@
+{
+  "checked_at": "2026-11-02T04:46:04.677978+00:00",
+  "implementation_and_result_exits": "met",
+  "implementation_and_baseline_hashes_still_match": true,
+  "regression_tests_passed": 790,
+  "e6_tests_passed": 47,
+  "controls_passed": 18,
+  "factual_pairs": 18,
+  "reference_correct_outcomes": {
+    "proposal": 17,
+    "guarded": 17
+  },
+  "review_score_gains": 0,
+  "review_score_losses": 0,
+  "local_dispatches": 49,
+  "hosted_judge_dispatches": 36,
+  "distinct_attempt_ids": 85,
+  "artifact_integrity": "passed",
+  "local_source_inspection": "completed; concerns recorded separately from reference score",
+  "server_after": "same runtime and idle at the timestamp in server-after.json",
+  "status_and_ticket_updated": true,
+  "report": "docs/verdict-pilot-2026-11-02.md",
+  "default_rollout": "not qualified",
+  "Q4": "unverified",
+  "phase_0": "not run"
+}

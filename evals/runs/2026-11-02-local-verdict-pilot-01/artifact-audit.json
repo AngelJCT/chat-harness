@@ -1,0 +1,24 @@
+{
+  "checked_at": "2026-11-02T04:39:30.315033+00:00",
+  "status": "passed",
+  "scope": "artifact integrity and reconstruction, not independent semantic verification",
+  "controls": 18,
+  "controls_passed": 18,
+  "control_dispatch_time_s": {
+    "sum": 16.69,
+    "median": 0.9005000000000001
+  },
+  "factual_pairs": 18,
+  "pilot_dispatches": 31,
+  "total_local_dispatches": 49,
+  "reconstructed_prompt_counting_generation_payloads": 49,
+  "frozen_ceiling": 2,
+  "input_count_exactness": "estimate",
+  "memory": "off",
+  "new_search": false,
+  "integrity_check": "ok",
+  "foreign_key_violations": 0,
+  "live_attempts": 0,
+  "implementation_baseline_and_source_hashes": "matched",
+  "source_and_run_database_access": "read-only URI"
+}

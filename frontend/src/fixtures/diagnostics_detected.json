@@ -1,0 +1,71 @@
+{
+  "turn_id": "turn_27c3df5b86ac4210a92ac41d93428afa",
+  "conversation_id": "conv_a8737a6e70c4442cb7d8f3877cc22b14",
+  "seq": 2,
+  "binding": "detected",
+  "model_id": "Orchard-3B-Q8_0.gguf",
+  "model": {
+    "file": "Orchard-3B-Q8_0.gguf",
+    "build": "b0000-fixture",
+    "template_sha256": "99ad1ebfd3350d60b6ea6c20ed011a46a8255eb6a9443d7444c8cb6fb487da83"
+  },
+  "notices": [
+    "llama-server now serves Orchard-3B-Q8_0.gguf (was Garden-7B-Q4_K_M.gguf)"
+  ],
+  "destination": "local",
+  "budget": {
+    "max_attempts": 2,
+    "max_output_tokens": 64,
+    "attempt_deadline_s": 5.0
+  },
+  "context": {
+    "working": 4096,
+    "soft": null,
+    "margin": 32,
+    "output_reserve": 64,
+    "input_allowance": 4000,
+    "memory_limit": null,
+    "exemplar_limit": null,
+    "evidence_limit": null
+  },
+  "wall_time": "wall seconds between the attempt's stored start and finish, by this machine's clock",
+  "attempts": [
+    {
+      "id": "att_d35b62c7632a4d6c80661f73aedc4a9a",
+      "seq": 1,
+      "status": "completed",
+      "finish_reason": "stop",
+      "interrupted": false,
+      "error_kind": null,
+      "error_message": null,
+      "http_status": null,
+      "reported_model": "fixture-model",
+      "delivered_chars": 15,
+      "started_at": "2026-11-01T06:40:40.995+00:00",
+      "finished_at": "2026-11-01T06:40:40.995+00:00",
+      "wall_s": 0.0,
+      "admitted_input": {
+        "value": 13,
+        "method": "llama_server_tokenize",
+        "exactness": "estimate",
+        "label": "13 (llama_server_tokenize, estimate)"
+      },
+      "input": null,
+      "output": null,
+      "context_exchanges": 1,
+      "context_left_out": 0,
+      "server": {
+        "prompt": 13,
+        "cached": 0,
+        "generated": 3,
+        "label": "as llama-server reported them"
+      },
+      "memory_sent": [],
+      "model": {
+        "file": "Orchard-3B-Q8_0.gguf",
+        "build": "b0000-fixture",
+        "template_sha256": "99ad1ebfd3350d60b6ea6c20ed011a46a8255eb6a9443d7444c8cb6fb487da83"
+      }
+    }
+  ]
+}

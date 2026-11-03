@@ -1,0 +1,7 @@
+{
+  "status": "canary_failed_pilot_not_started",
+  "canaries_passed": false,
+  "pilot_items": 0,
+  "pilot_dispatches": 0,
+  "canary_dispatches": 6
+}

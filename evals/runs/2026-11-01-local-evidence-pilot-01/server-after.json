@@ -1,0 +1,13 @@
+{
+  "observed_at": "2026-11-02T02:48:32+00:00",
+  "same_model_path": true,
+  "same_build": true,
+  "same_template": true,
+  "slot_count": 1,
+  "processing": [
+    false
+  ],
+  "capacity": [
+    32768
+  ]
+}

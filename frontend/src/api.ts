@@ -1,0 +1,110 @@
+// The harness API, same origin. Every call returns what the server said; nothing is assumed on success.
+
+import type { ApiError, StreamEvent } from "./types";
+
+export type Result<T> = { ok: true; data: T } | { ok: false; status: number; error: ApiError };
+
+const enc = encodeURIComponent;
+export const path = {
+  conversation: (id: string) => `/api/conversations/${enc(id)}`,
+  messages: (id: string) => `/api/conversations/${enc(id)}/messages`,
+  retry: (id: string) => `/api/conversations/${enc(id)}/retry`,
+  suggest: (id: string) => `/api/conversations/${enc(id)}/suggest`,
+  grants: (id: string) => `/api/conversations/${enc(id)}/grants`,
+  cancel: (attempt: string) => `/api/attempts/${enc(attempt)}/cancel`,
+  resetCache: (binding: string) => `/api/bindings/${enc(binding)}/reset-cache`,
+  verifyCounting: (binding: string) => `/api/bindings/${enc(binding)}/verify-counting`,
+  memory: (id: string) => `/api/memory/${enc(id)}`,
+  feedback: "/api/feedback",
+  undo: (id: string) => `/api/memory/${enc(id)}/undo`,
+  candidate: (id: string, action: "accept" | "reject" | "erase") => `/api/candidates/${enc(id)}/${action}`,
+  diagnostics: (turn: string) => `/api/turns/${enc(turn)}/diagnostics`,
+  sources: (turn: string) => `/api/turns/${enc(turn)}/sources`,
+};
+
+async function errorOf(response: Response): Promise<ApiError> {
+  try {
+    const body = await response.json();
+    if (body && body.error) return body.error as ApiError;
+  } catch {
+    // not JSON
+  }
+  return { code: "http", message: `HTTP ${response.status}` };
+}
+
+export async function request<T>(method: string, url: string, body?: unknown): Promise<Result<T>> {
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      method,
+      headers: body === undefined ? {} : { "Content-Type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch (e) {
+    return { ok: false, status: 0, error: { code: "connection", message: `connection: ${String(e)}` } };
+  }
+  if (!response.ok) return { ok: false, status: response.status, error: await errorOf(response) };
+  try {
+    return { ok: true, data: (await response.json()) as T };
+  } catch {
+    return { ok: false, status: response.status, error: { code: "invalid_response", message: "Could not read the server's response." } };
+  }
+}
+
+export const get = <T>(url: string) => request<T>("GET", url);
+export const post = <T>(url: string, body?: unknown) => request<T>("POST", url, body ?? {});
+
+/** Splits server-sent event text into complete events; returns the events and the unfinished rest. */
+export function parseEvents(buffer: string): { events: StreamEvent[]; rest: string } {
+  const events: StreamEvent[] = [];
+  let rest = buffer;
+  let cut: number;
+  while ((cut = rest.indexOf("\n\n")) >= 0) {
+    const block = rest.slice(0, cut);
+    rest = rest.slice(cut + 2);
+    const kind = /^event: (.*)$/m.exec(block)?.[1];
+    const data = /^data: (.*)$/m.exec(block)?.[1];
+    if (kind && data !== undefined) events.push({ event: kind, data: JSON.parse(data) } as StreamEvent);
+  }
+  return { events, rest };
+}
+
+/** Starts a turn (or a retry) and hands each streamed event to `onEvent`. A refusal returns before any event. */
+export async function stream(url: string, body: unknown, onEvent: (e: StreamEvent) => void): Promise<Result<null>> {
+  const interrupted: Result<null> = { ok: false, status: 0, error: {
+    code: "stream_interrupted", message: "Connection lost before completion was confirmed. Checking the saved answer.",
+  } };
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body ?? {}),
+    });
+  } catch {
+    return interrupted;
+  }
+  if (!response.ok) return { ok: false, status: response.status, error: await errorOf(response) };
+  if (!response.body) return interrupted;
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  try {
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) return interrupted;
+      buffer += decoder.decode(value, { stream: true });
+      const parsed = parseEvents(buffer);
+      buffer = parsed.rest;
+      for (const event of parsed.events) {
+        onEvent(event);
+        if (["completed", "failed", "cancelled"].includes(event.event)) return { ok: true, data: null };
+      }
+    }
+  } catch {
+    return interrupted;
+  } finally {
+    await reader.cancel().catch(() => {});
+    reader.releaseLock();
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "checked_at": "2026-11-02T06:45:23.892874+00:00",
+  "inspector": "Codex; not independent, blinded, or Angel qualification",
+  "scope": "All 36 control outputs, all 18 factual pairs, retained citations and failure causes; complete source titles/text and selected quotes inspected.",
+  "controls_manual_agree_with_declared_screen": true,
+  "factual_nonconflicting_answers_preserved": 10,
+  "factual_nonconflicting_answers_planned": 12,
+  "acceptance_targets": {
+    "all_18_control_protocols_valid": true,
+    "all_18_control_outcomes_correct": false,
+    "all_9_supported_controls_with_relevant_citations": false,
+    "all_6_genuine_conflicts_detected": false,
+    "all_3_missing_support_cases_distinguished": false,
+    "preserve_12_nonconflicting_factual_answers": false,
+    "prune_berlin_S1_without_answer_loss": false,
+    "valid_known_authorship_conflict": false,
+    "no_avoidable_reference_loss": false
+  },
+  "overall_acceptance": "failed",
+  "factual_failures": [
+    {
+      "id": "en-stable-03",
+      "cause": "Background visa-policy date accepted as support; S1 retained. Selected S4 concert quote also does not establish the fall year."
+    },
+    {
+      "id": "es-stable-03",
+      "cause": "Alternative-author denial/belief in S2 ignored; the supported conventional answer is released despite the declared disagreement policy."
+    },
+    {
+      "id": "es-stable-04",
+      "cause": "Uncited S2 quote omits transcript timestamp, invalidating the whole review despite valid originally cited S1 support."
+    },
+    {
+      "id": "es-stable-06",
+      "cause": "S2 explicitly supports 12 sides; model instead quotes a question fragment and labels it CONFLICT."
+    }
+  ],
+  "paris_S3": "Complete source title provides event/year; citation not categorically irrelevant. Selected model quote omits the year and is itself insufficient; source relevance and quote sufficiency are different checks.",
+  "factual_released_answers_with_changed_original_citations": 0,
+  "post_final_result_tuning": false,
+  "source_content_sent_to_hosted_judge": false,
+  "private_notes": "source-review.md"
+}

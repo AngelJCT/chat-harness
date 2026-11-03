@@ -1,0 +1,22 @@
+{
+  "checked_at": "2026-11-02T20:23:18.267758+00:00",
+  "frozen_inputs_and_code_unchanged": true,
+  "frozen_brief_unchanged": true,
+  "implementation_snapshots_match": true,
+  "default_pipeline_unchanged": true,
+  "fixture_tests": 205,
+  "live_dispatches": 26,
+  "frozen_ceiling": 2,
+  "new_searches": 0,
+  "hosted_calls": 0,
+  "outcome": "context restored; requested answers unchanged; known conflict missed in both; no default promotion",
+  "artifact_sha256": {
+    "evals/runs/2026-11-02-section-context-01/audit.py": "fa3d91a0fc43a5a875eebf30e06fc436f847cbd897a1148fdbbb27da61c002f6",
+    "evals/runs/2026-11-02-section-context-01/regression-tests.xml": "daea3dc14383c055ec76b040c1e842182d41323de44477fbc7d726bcaa65a41b",
+    "evals/runs/2026-11-02-section-context-01/local/artifact-audit.json": "686beb1a1fa6b8642a575803090bad84eded246d8d13fd4de4456c8b9777f3e9",
+    "evals/runs/2026-11-02-section-context-01/local/inspection.json": "b8ebe293e95fd9a8bd4ac4800c454da472f72948390b1bba991db96c39356c04",
+    "docs/section-context-2026-11-02.md": "9b7a77107a42988ef1701cbee0a6ca590546f74598b6e08be0d6a34fb8d24b28",
+    "docs/tickets/E13.md": "b28a7291db91bdd2d1f3cf443e9cbb8f70f1e509dfab12c9a2eb82c5f56a0ec7",
+    "STATUS.md": "a31524040f57e00b0dbc39f41d10fabd0946a6f1108bcffd5d3391dde43bc3ca"
+  }
+}

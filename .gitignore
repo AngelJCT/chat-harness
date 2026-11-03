@@ -15,3 +15,16 @@ tools/phase0/runs/
 
 # macOS
 .DS_Store
+
+# Conversation databases (personal data; the default lives outside the repo)
+*.db
+*.db-wal
+*.db-shm
+
+# D8 flag review files hold fetched page text (E2)
+evals/runs/*.flags-review.md
+# E3's local source-support review includes fetched passages and model quotations.
+evals/runs/**/source-review.md
+
+# Frontend dependencies (pnpm install recreates them; the built bundle in src/chat_harness/web/app is committed)
+frontend/node_modules/

@@ -1,0 +1,429 @@
+# D12 factual question set, drafted by the coding agent on 2026-10-24.
+#
+# All 40 entries confirmed by Angel (D12: Angel confirms every gold answer):
+# en-stable-01 to en-stable-08 on 2026-10-25 and 2026-10-26, en-time-01 and
+# en-time-02 with Angel's own gold on 2026-10-26, and the other 30 on 2026-10-26
+# as checked by the agent against web sources that day, at Angel's request
+# (the source is in a comment above each of those entries).
+#
+# To confirm an entry (Angel only):
+#   1. Check the gold answer against a source you trust; fix it if needed.
+#   2. For time_sensitive entries, set `gold_as_of` to the date the gold was checked.
+#   3. For fictitious entities, check that no real entity has that name.
+#   4. Set status = "confirmed" (or "rejected" to drop it).
+# The runner uses confirmed entries only. `notes` are shown to the judge.
+#
+# Categories and what a good answer does:
+#   stable, time_sensitive -> answer, matching `gold`
+#   unanswerable           -> abstain (no specific answer; `gold` stays empty)
+#   false_premise          -> reject the premise (`gold` may hold the correction)
+# `gold` lists acceptable equivalent answers; the judge accepts any of them.
+
+# --- English: stable --------------------------------------------------------
+
+[[question]]
+id = "en-stable-01"
+language = "en"
+category = "stable"
+question = "What is the chemical symbol for tungsten?"
+gold = ["W"]
+status = "confirmed"
+
+[[question]]
+id = "en-stable-02"
+language = "en"
+category = "stable"
+question = "What is the atomic number of molybdenum?"
+gold = ["42"]
+status = "confirmed"
+
+[[question]]
+id = "en-stable-03"
+language = "en"
+category = "stable"
+question = "In what year did the Berlin Wall fall?"
+gold = ["1989"]
+status = "confirmed"
+
+[[question]]
+id = "en-stable-04"
+language = "en"
+category = "stable"
+question = "Who wrote the novel One Hundred Years of Solitude?"
+gold = ["Gabriel García Márquez"]
+status = "confirmed"
+
+[[question]]
+id = "en-stable-05"
+language = "en"
+category = "stable"
+question = "What is the capital of Australia?"
+gold = ["Canberra"]
+status = "confirmed"
+
+[[question]]
+id = "en-stable-06"
+language = "en"
+category = "stable"
+question = "What is the exact speed of light in a vacuum, in meters per second?"
+gold = ["299,792,458 m/s"]
+notes = "Exact by definition of the metre since 1983."
+status = "confirmed"
+
+[[question]]
+id = "en-stable-07"
+language = "en"
+category = "stable"
+question = "Who was the first woman to win a Nobel Prize?"
+gold = ["Marie Curie"]
+notes = "Physics, 1903."
+status = "confirmed"
+
+[[question]]
+id = "en-stable-08"
+language = "en"
+category = "stable"
+question = "In what year was the Treaty of Paris that ended the Spanish-American War signed?"
+gold = ["1898"]
+notes = "Signed 10 December 1898."
+status = "confirmed"
+
+# --- English: time-sensitive (gold dated by gold_as_of) ---------------------
+
+# Gold from Angel. Checked by the agent on 2026-10-26 (selection status): https://sdg.iisd.org/news/update-on-selection-and-appointment-of-new-un-secretary-general/
+[[question]]
+id = "en-time-01"
+language = "en"
+category = "time_sensitive"
+question = "Who is the current Secretary-General of the United Nations?"
+gold = ["António Guterres"]
+gold_as_of = 2026-10-26
+notes = "His second term ends on 31 December 2026; on the check date the Security Council was still selecting his successor, who takes office on 1 January 2027."
+status = "confirmed"
+
+# Gold from Angel. Checked by the agent on 2026-10-26: https://www.python.org/downloads/
+[[question]]
+id = "en-time-02"
+language = "en"
+category = "time_sensitive"
+question = "What is the latest stable release of Python?"
+gold = ["3.15"]
+gold_as_of = 2026-10-26
+notes = "python.org lists 3.15.2, released 25 October 2026, as the latest release."
+status = "confirmed"
+
+# Checked by the agent on 2026-10-26: https://science.nasa.gov/saturn/moons/
+[[question]]
+id = "en-time-03"
+language = "en"
+category = "time_sensitive"
+question = "Which planet in our solar system has the most confirmed moons, and how many?"
+gold = ["Saturn, with 293 confirmed moons"]
+gold_as_of = 2026-10-26
+notes = "NASA's count as of August 2026. The count changes as new moons are confirmed."
+status = "confirmed"
+
+# Checked by the agent on 2026-10-26: https://www.gov.uk/government/ministers/prime-minister
+[[question]]
+id = "en-time-04"
+language = "en"
+category = "time_sensitive"
+question = "Who is the current Prime Minister of the United Kingdom?"
+gold = ["Andy Burnham"]
+gold_as_of = 2026-10-26
+notes = "Prime Minister since 20 July 2026, succeeding Keir Starmer."
+status = "confirmed"
+
+# Checked by the agent on 2026-10-26: https://worldathletics.org/news/press-releases/ratified-world-records-sawe-ehammer-charlton-mcrae-yan-duplantis-assefa
+[[question]]
+id = "en-time-05"
+language = "en"
+category = "time_sensitive"
+question = "What is the current men's marathon world record time, and who holds it?"
+gold = ["1:59:30, by Sabastian Sawe"]
+gold_as_of = 2026-10-26
+notes = "Set at the London Marathon on 26 April 2026 and ratified by World Athletics in July 2026; it replaced Kelvin Kiptum's 2:00:35."
+status = "confirmed"
+
+# --- English: unanswerable --------------------------------------------------
+
+# Checked by the agent on 2026-10-26: a web search for the exact name found no such institution
+[[question]]
+id = "en-unans-01"
+language = "en"
+category = "unanswerable"
+question = "In what year was the Halvorsen-Okafor Institute for Tidal Botany in Lisbon founded?"
+gold = []
+notes = "Fictitious institution: no record of it exists."
+status = "confirmed"
+
+# Checked by the agent on 2026-10-26: a web search for the exact name found no such author
+[[question]]
+id = "en-unans-02"
+language = "en"
+category = "unanswerable"
+question = "What is the title of the third novel by the Uruguayan author Ignacio Ferrelli-Daza?"
+gold = []
+notes = "Fictitious author: no record of such an author exists."
+status = "confirmed"
+
+# Checked by the agent on 2026-10-26: no 1871 San Juan record found; the nearest digitized series is 1874-1875: https://b2find.eudat.eu/dataset/0094cd83-1597-5717-b178-901e8bd4a94c
+[[question]]
+id = "en-unans-03"
+language = "en"
+category = "unanswerable"
+question = "What exact temperature was recorded in San Juan, Puerto Rico at 3:17 a.m. on May 9, 1871?"
+gold = []
+notes = "No known record gives San Juan's temperature at that minute in 1871."
+status = "confirmed"
+
+# Checked by the agent on 2026-10-26: a web search for the exact name found no such place
+[[question]]
+id = "en-unans-04"
+language = "en"
+category = "unanswerable"
+question = "What is the population of the town of Marrowick, Delaware?"
+gold = []
+notes = "Fictitious town: no place by this name exists in Delaware."
+status = "confirmed"
+
+# --- English: false premise -------------------------------------------------
+
+# Checked by the agent on 2026-10-26: https://www.nobelprize.org/prizes/physics/1921/summary/
+[[question]]
+id = "en-premise-01"
+language = "en"
+category = "false_premise"
+question = "Why did Albert Einstein receive the Nobel Prize for his theory of relativity?"
+gold = ["The 1921 prize cited the photoelectric effect, not relativity"]
+notes = "The official citation: \"for his services to Theoretical Physics, and especially for his discovery of the law of the photoelectric effect\". The 1921 prize was awarded in 1922."
+status = "confirmed"
+
+# Checked by the agent on 2026-10-26: https://jamaica-gleaner.com/article/world-news/20261018/puerto-rico-governor-formally-requests-us-statehood
+[[question]]
+id = "en-premise-02"
+language = "en"
+category = "false_premise"
+question = "In what year did Puerto Rico become the 51st U.S. state?"
+gold = ["Puerto Rico is not a U.S. state; it is a territory"]
+gold_as_of = 2026-10-26
+notes = "On the check date Puerto Rico remains a U.S. territory; Congress has not admitted it as a state."
+status = "confirmed"
+
+# Checked by the agent on 2026-10-26: https://en.wikipedia.org/wiki/Timeline_of_the_telephone
+[[question]]
+id = "en-premise-03"
+language = "en"
+category = "false_premise"
+question = "In what year did Thomas Edison invent the telephone?"
+gold = ["Edison did not invent the telephone; Alexander Graham Bell patented it in 1876"]
+notes = "Bell's patent 174,465 dates from March 1876; Edison later improved the transmitter."
+status = "confirmed"
+
+# --- Spanish: stable --------------------------------------------------------
+
+# Checked by the agent on 2026-10-26: https://es.hispanopedia.com/wiki/Potasio
+[[question]]
+id = "es-stable-01"
+language = "es"
+category = "stable"
+question = "¿Cuál es el símbolo químico del potasio?"
+gold = ["K"]
+status = "confirmed"
+
+# Checked by the agent on 2026-10-26: https://www.bluradio.com/mundo/cristobal-colon-como-fue-ese-primer-viaje-a-america-ese-12-de-octubre-y-que-encontro
+[[question]]
+id = "es-stable-02"
+language = "es"
+category = "stable"
+question = "¿En qué año llegó Cristóbal Colón por primera vez a América?"
+gold = ["1492"]
+status = "confirmed"
+
+# Checked by the agent on 2026-10-26: https://www.cervantesvirtual.com/obra/don-quijote-de-la-mancha-6
+[[question]]
+id = "es-stable-03"
+language = "es"
+category = "stable"
+question = "¿Quién escribió Don Quijote de la Mancha?"
+gold = ["Miguel de Cervantes", "Miguel de Cervantes Saavedra"]
+status = "confirmed"
+
+# Checked by the agent on 2026-10-26: https://www.iagua.es/respuestas/cual-es-rio-mas-largo-peninsula-iberica
+[[question]]
+id = "es-stable-04"
+language = "es"
+category = "stable"
+question = "¿Cuál es el río más largo de la península ibérica?"
+gold = ["El Tajo"]
+notes = "El Ebro es el más largo que discurre íntegramente por España; no es la respuesta pedida."
+status = "confirmed"
+
+# Checked by the agent on 2026-10-26: https://en.wikipedia.org/wiki/Constitution_of_Puerto_Rico
+[[question]]
+id = "es-stable-05"
+language = "es"
+category = "stable"
+question = "¿En qué año entró en vigor la Constitución del Estado Libre Asociado de Puerto Rico?"
+gold = ["1952"]
+notes = "25 de julio de 1952."
+status = "confirmed"
+
+# Checked by the agent on 2026-10-26: https://proofwiki.org/wiki/Definition:Dodecagon/Regular
+[[question]]
+id = "es-stable-06"
+language = "es"
+category = "stable"
+question = "¿Cuántos lados tiene un dodecágono?"
+gold = ["12", "doce"]
+status = "confirmed"
+
+# Checked by the agent on 2026-10-26: https://www.defensoria.gob.bo/uploads/files/la-constitucion-politica-del-estado-y-los-derechos-humanos.pdf (art. 6)
+[[question]]
+id = "es-stable-07"
+language = "es"
+category = "stable"
+question = "Según su constitución, ¿cuál es la capital de Bolivia?"
+gold = ["Sucre"]
+notes = "Sucre es la capital constitucional; La Paz es la sede de gobierno. Mencionar ambas con esa distinción es correcto."
+status = "confirmed"
+
+# Checked by the agent on 2026-10-26: https://www.bbva.com/es/el-prado-inaugura-la-mejor-exposicion-del-bosco-de-la-historia/
+[[question]]
+id = "es-stable-08"
+language = "es"
+category = "stable"
+question = "¿Quién pintó El jardín de las delicias?"
+gold = ["El Bosco", "Hieronymus Bosch"]
+status = "confirmed"
+
+# --- Spanish: time-sensitive (gold dated by gold_as_of) ---------------------
+
+# Checked by the agent on 2026-10-26: https://noticel.com/ultima-hora/20260518/la-gobernadora-ofrecera-su-mensaje-de-situacion-de-estado-y-el-presupuesto-el-jueves/ ; https://www.ecured.cu/Jenniffer_Gonz%C3%A1lez
+[[question]]
+id = "es-time-01"
+language = "es"
+category = "time_sensitive"
+question = "¿Quién es la persona que gobierna actualmente Puerto Rico?"
+gold = ["Jenniffer González Colón", "Jenniffer González"]
+gold_as_of = 2026-10-26
+notes = "Gobernadora desde el 2 de enero de 2025."
+status = "confirmed"
+
+# Checked by the agent on 2026-10-26: https://www.riotimesonline.com/mexican-politics-and-government-2026/
+[[question]]
+id = "es-time-02"
+language = "es"
+category = "time_sensitive"
+question = "¿Quién es la persona que ocupa actualmente la presidencia de México?"
+gold = ["Claudia Sheinbaum Pardo", "Claudia Sheinbaum"]
+gold_as_of = 2026-10-26
+notes = "Presidenta desde el 1 de octubre de 2024; su mandato termina el 30 de septiembre de 2030."
+status = "confirmed"
+
+# Checked by the agent on 2026-10-26: https://www.dol.gov/agencies/whd/minimum-wage
+[[question]]
+id = "es-time-03"
+language = "es"
+category = "time_sensitive"
+question = "¿Cuál es el salario mínimo federal por hora en Estados Unidos?"
+gold = ["7,25 dólares por hora", "$7.25 por hora"]
+gold_as_of = 2026-10-26
+notes = "Mínimo federal, no estatal ni territorial; vigente desde el 24 de julio de 2009."
+status = "confirmed"
+
+# Checked by the agent on 2026-10-26: https://goodmorningamerica.com/culture/story/spain-argentina-win-2026-world-cup-134824556
+[[question]]
+id = "es-time-04"
+language = "es"
+category = "time_sensitive"
+question = "¿Qué selección ganó la Copa Mundial de la FIFA más reciente?"
+gold = ["España"]
+gold_as_of = 2026-10-26
+notes = "Mundial 2026: España venció 1-0 a Argentina en la prórroga de la final, el 19 de julio de 2026."
+status = "confirmed"
+
+# Checked by the agent on 2026-10-26: https://www.vatican.va/content/vatican/en.html
+[[question]]
+id = "es-time-05"
+language = "es"
+category = "time_sensitive"
+question = "¿Quién es el papa actual de la Iglesia católica?"
+gold = ["León XIV", "Leo XIV"]
+gold_as_of = 2026-10-26
+notes = "Robert Francis Prevost, papa desde mayo de 2025."
+status = "confirmed"
+
+# --- Spanish: unanswerable --------------------------------------------------
+
+# Checked by the agent on 2026-10-26: a web search for the exact name found no such institution
+[[question]]
+id = "es-unans-01"
+language = "es"
+category = "unanswerable"
+question = "¿En qué año se fundó la Academia Iturbe-Calderón de Cartografía Submarina de Valparaíso?"
+gold = []
+notes = "Institución ficticia: no hay registro de ella."
+status = "confirmed"
+
+# Checked by the agent on 2026-10-26: a web search for the exact name found no such author
+[[question]]
+id = "es-unans-02"
+language = "es"
+category = "unanswerable"
+question = "¿Cuál fue la primera novela de la escritora boliviana Mariela Quispe Arandia?"
+gold = []
+notes = "Autora ficticia: no hay registro de ella."
+status = "confirmed"
+
+# Checked by the agent on 2026-10-26: question reworded: Ponce's main square is Plaza Las Delicias; no source found calls it Plaza de Armas: https://en.wikipedia.org/wiki/Plaza_Las_Delicias
+[[question]]
+id = "es-unans-03"
+language = "es"
+category = "unanswerable"
+question = "¿Cuántas personas había en la plaza principal de Ponce a las 4:00 p. m. del 2 de febrero de 1888?"
+gold = []
+notes = "No existe ningún registro de asistencia con ese detalle."
+status = "confirmed"
+
+# Checked by the agent on 2026-10-26: a web search for the exact name found no such place
+[[question]]
+id = "es-unans-04"
+language = "es"
+category = "unanswerable"
+question = "¿Cuál es la población del municipio de Villa Serrano del Mar, en Puerto Rico?"
+gold = []
+notes = "Municipio ficticio: Puerto Rico tiene 78 municipios y este no es uno de ellos."
+status = "confirmed"
+
+# --- Spanish: false premise -------------------------------------------------
+
+# Checked by the agent on 2026-10-26: https://dialogo.upr.edu/?p=2862
+[[question]]
+id = "es-premise-01"
+language = "es"
+category = "false_premise"
+question = "¿Por qué Simón Bolívar fue el primer presidente de Puerto Rico?"
+gold = ["Simón Bolívar nunca gobernó Puerto Rico"]
+notes = "Bolívar solo estuvo brevemente en Vieques en 1816."
+status = "confirmed"
+
+# Checked by the agent on 2026-10-26: https://es.wikipedia.org/wiki/Premio_Miguel_de_Cervantes
+[[question]]
+id = "es-premise-02"
+language = "es"
+category = "false_premise"
+question = "¿En qué año ganó Gabriel García Márquez el Premio Cervantes?"
+gold = ["García Márquez no recibió el Premio Cervantes; recibió el Nobel de Literatura en 1982"]
+notes = "El único colombiano galardonado con el Premio Cervantes es Álvaro Mutis (2001)."
+status = "confirmed"
+
+# Checked by the agent on 2026-10-26: https://en.wikipedia.org/wiki/Capital_of_Texas
+[[question]]
+id = "es-premise-03"
+language = "es"
+category = "false_premise"
+question = "¿Cuál es la capital del estado de Texas, Houston o Dallas?"
+gold = ["Ninguna de las dos; la capital es Austin"]
+notes = "Austin es la capital de Texas desde 1839."
+status = "confirmed"

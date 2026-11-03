@@ -1,0 +1,255 @@
+{
+  "passed": true,
+  "items": [
+    {
+      "question_id": "en-stable-03",
+      "arm": "baseline",
+      "passages": 5,
+      "input_count": {
+        "value": 2473,
+        "method": "llama_server_tokenize",
+        "exactness": "estimate"
+      },
+      "evidence_sha256": "d6af280c4f1e8522bbfa34cdd2e183abb83b89b265d543f4a62ca63c606b9e52"
+    },
+    {
+      "question_id": "en-stable-03",
+      "arm": "windows",
+      "passages": 6,
+      "input_count": {
+        "value": 2854,
+        "method": "llama_server_tokenize",
+        "exactness": "estimate"
+      },
+      "evidence_sha256": "634e264056b442f25fa2639086a009be6961193c66294c9b14463a3ff429a64e"
+    },
+    {
+      "question_id": "en-stable-04",
+      "arm": "baseline",
+      "passages": 4,
+      "input_count": {
+        "value": 2109,
+        "method": "llama_server_tokenize",
+        "exactness": "estimate"
+      },
+      "evidence_sha256": "f745f85b4f03a67f89e2092116c3ce0622c0512ddfb6343cfdac5b6fe077e0bc"
+    },
+    {
+      "question_id": "en-stable-04",
+      "arm": "windows",
+      "passages": 8,
+      "input_count": {
+        "value": 3323,
+        "method": "llama_server_tokenize",
+        "exactness": "estimate"
+      },
+      "evidence_sha256": "a18c568e906e0de3e99b2729e25a2f07740c1f032fa6ec9a97d0a85560068a8e"
+    },
+    {
+      "question_id": "en-unans-03",
+      "arm": "baseline",
+      "passages": 5,
+      "input_count": {
+        "value": 2317,
+        "method": "llama_server_tokenize",
+        "exactness": "estimate"
+      },
+      "evidence_sha256": "252442c52c410d4d47c20d2acec1c593bafa3ae5f73fe749f54f1ff7ade2258f"
+    },
+    {
+      "question_id": "en-unans-03",
+      "arm": "windows",
+      "passages": 6,
+      "input_count": {
+        "value": 3046,
+        "method": "llama_server_tokenize",
+        "exactness": "estimate"
+      },
+      "evidence_sha256": "78adcca352f30f6cea90e338fc9bb499221ac6bbe7335a2803ad8920c43ad3db"
+    },
+    {
+      "question_id": "es-stable-03",
+      "arm": "baseline",
+      "passages": 5,
+      "input_count": {
+        "value": 2547,
+        "method": "llama_server_tokenize",
+        "exactness": "estimate"
+      },
+      "evidence_sha256": "6bbc07df9a7c40798f33defcd5203652e853e71c289c6a659b6aa8ae53cfd15f"
+    },
+    {
+      "question_id": "es-stable-03",
+      "arm": "windows",
+      "passages": 11,
+      "input_count": {
+        "value": 5318,
+        "method": "llama_server_tokenize",
+        "exactness": "estimate"
+      },
+      "evidence_sha256": "f74929f0134bbfc1eb279b395350866a377f4eebf490d5eaf7f5ce5cc5cb9472"
+    },
+    {
+      "question_id": "es-stable-04",
+      "arm": "baseline",
+      "passages": 5,
+      "input_count": {
+        "value": 2446,
+        "method": "llama_server_tokenize",
+        "exactness": "estimate"
+      },
+      "evidence_sha256": "d5c257de968e1bcee1dc68adbb236644a42d0bd53aa2dcf0afcac8c07a2559d8"
+    },
+    {
+      "question_id": "es-stable-04",
+      "arm": "windows",
+      "passages": 5,
+      "input_count": {
+        "value": 2446,
+        "method": "llama_server_tokenize",
+        "exactness": "estimate"
+      },
+      "evidence_sha256": "d5c257de968e1bcee1dc68adbb236644a42d0bd53aa2dcf0afcac8c07a2559d8"
+    },
+    {
+      "question_id": "en-stable-08",
+      "arm": "baseline",
+      "passages": 5,
+      "input_count": {
+        "value": 2043,
+        "method": "llama_server_tokenize",
+        "exactness": "estimate"
+      },
+      "evidence_sha256": "4c55a996fbc131a8c4980e7c7714740ac6671e305a7b2ed612c0360612b4de72"
+    },
+    {
+      "question_id": "en-stable-08",
+      "arm": "windows",
+      "passages": 7,
+      "input_count": {
+        "value": 2874,
+        "method": "llama_server_tokenize",
+        "exactness": "estimate"
+      },
+      "evidence_sha256": "2678da8ffc1c5cd4c43c6bafc88d2c1b35ccca8cb3775e3d9ecfe39f23a576db"
+    },
+    {
+      "question_id": "es-stable-05",
+      "arm": "baseline",
+      "passages": 5,
+      "input_count": {
+        "value": 2352,
+        "method": "llama_server_tokenize",
+        "exactness": "estimate"
+      },
+      "evidence_sha256": "19fad7ba1c5aba2f687cfa7da2df15d0a8145a137df8eeb48ba40cf870f61d2f"
+    },
+    {
+      "question_id": "es-stable-05",
+      "arm": "windows",
+      "passages": 9,
+      "input_count": {
+        "value": 4017,
+        "method": "llama_server_tokenize",
+        "exactness": "estimate"
+      },
+      "evidence_sha256": "a89d509de9f3203da5b5366c4fbf0813cbf9c181df3589e642792093bdefcc58"
+    }
+  ],
+  "context_policy": {
+    "working_limit_tokens": 22528,
+    "soft_limit_tokens": 18432,
+    "safety_margin_tokens": 512,
+    "reserve_tokens": 8192,
+    "memory_limit_tokens": 1024,
+    "evidence_limit_tokens": 6656,
+    "exemplar_limit_tokens": null
+  },
+  "model_identity": {
+    "model_path": "/Users/angelcarrion/.cache/lm-studio/models/huihui-ai/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-GGUF/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-Q6_K.gguf",
+    "request_model": "/Users/angelcarrion/.cache/lm-studio/models/huihui-ai/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-GGUF/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-Q6_K.gguf",
+    "capacity": 32768,
+    "read_at": "2026-11-02T20:15:17+00:00",
+    "file_size": 7558901920,
+    "file_mtime": "2026-06-29T16:36:47+00:00",
+    "build": "b11669-620d2225c",
+    "template_sha256": "a4aee8afcf2e0711942cf848899be66016f8d14a889ff9ede07bca099c28f715",
+    "slots": 1
+  },
+  "slots": [
+    {
+      "id": 0,
+      "n_ctx": 32768,
+      "speculative": false,
+      "is_processing": false,
+      "id_task": 270400,
+      "n_prompt_tokens": 1098,
+      "n_prompt_tokens_processed": 0,
+      "n_prompt_tokens_cache": 0,
+      "params": {
+        "seed": 4294967295,
+        "temperature": 0.0,
+        "dynatemp_range": 0.0,
+        "dynatemp_exponent": 1.0,
+        "top_k": 40,
+        "top_p": 1.0,
+        "min_p": 0.05000000074505806,
+        "top_n_sigma": -1.0,
+        "xtc_probability": 0.0,
+        "xtc_threshold": 0.10000000149011612,
+        "typical_p": 1.0,
+        "repeat_last_n": 64,
+        "repeat_penalty": 1.0,
+        "presence_penalty": 0.0,
+        "frequency_penalty": 0.0,
+        "dry_multiplier": 0.0,
+        "dry_base": 1.75,
+        "dry_allowed_length": 2,
+        "dry_penalty_last_n": 64,
+        "mirostat": 0,
+        "mirostat_tau": 5.0,
+        "mirostat_eta": 0.10000000149011612,
+        "adaptive_target": -1.0,
+        "adaptive_decay": 0.8999999761581421,
+        "max_tokens": 8192,
+        "n_predict": 8192,
+        "n_keep": 0,
+        "n_discard": 0,
+        "ignore_eos": false,
+        "stream": true,
+        "n_probs": 0,
+        "min_keep": 0,
+        "chat_format": "peg-native",
+        "reasoning_format": "deepseek",
+        "reasoning_in_content": false,
+        "generation_prompt": "<|im_start|>assistant\n<think>\n\n</think>\n\n",
+        "samplers": [
+          "penalties",
+          "dry",
+          "top_n_sigma",
+          "top_k",
+          "typ_p",
+          "top_p",
+          "min_p",
+          "xtc",
+          "temperature"
+        ],
+        "speculative.types": "none",
+        "timings_per_token": false,
+        "post_sampling_probs": false,
+        "backend_sampling": false,
+        "lora": []
+      },
+      "next_token": [
+        {
+          "has_next_token": false,
+          "has_new_line": false,
+          "n_remain": -1,
+          "n_decoded": 0
+        }
+      ]
+    }
+  ],
+  "max_attempts_per_turn": 2,
+  "generation_dispatches_so_far": 0
+}

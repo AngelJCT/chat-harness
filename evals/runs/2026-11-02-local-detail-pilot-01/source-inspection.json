@@ -1,0 +1,38 @@
+{
+  "inspector": "Codex, not independent or human-qualified",
+  "factual_cases": 18,
+  "known_concerns": {
+    "valid_adverse": [
+      "es-stable-03"
+    ],
+    "raw_detection_but_invalid_audit": [
+      "es-stable-04",
+      "es-stable-05"
+    ]
+  },
+  "unnecessary_losses": {
+    "false_conflict": [
+      "es-premise-03"
+    ],
+    "protocol_failure": [
+      "en-stable-04",
+      "en-stable-05",
+      "en-stable-07"
+    ]
+  },
+  "supported_released": [
+    "en-stable-03",
+    "en-stable-06",
+    "en-stable-08",
+    "es-stable-06",
+    "es-stable-07",
+    "es-stable-08"
+  ],
+  "method": "local source inspection; no new public-fact gold",
+  "limits": [
+    "same-model reasoning remains fallible",
+    "quote matches establish provenance, not entailment",
+    "no source authority weighting",
+    "no inference that the main Cervantes/Tajo/year reference answers are false"
+  ]
+}

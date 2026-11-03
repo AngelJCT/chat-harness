@@ -1,0 +1,184 @@
+{
+  "passed": true,
+  "items": [
+    {
+      "question_id": "e9-event-adverse",
+      "arm": "absence",
+      "fresh": false,
+      "stage": "proposal",
+      "input_count": {
+        "value": 2269,
+        "method": "llama_server_tokenize",
+        "exactness": "estimate"
+      },
+      "passages": 8,
+      "evidence_sha256": "7010100dadfbcb4a5b8edaf6be28c5e333cdf53f22ebcfb4174fc349375bb64a"
+    },
+    {
+      "question_id": "e9-event-adverse",
+      "arm": "absence",
+      "fresh": false,
+      "stage": "review",
+      "input_count": {
+        "value": 2980,
+        "method": "llama_server_tokenize",
+        "exactness": "estimate"
+      },
+      "passages": 8,
+      "evidence_sha256": "7010100dadfbcb4a5b8edaf6be28c5e333cdf53f22ebcfb4174fc349375bb64a"
+    },
+    {
+      "question_id": "es-stable-03",
+      "arm": "absence",
+      "fresh": false,
+      "stage": "proposal",
+      "input_count": {
+        "value": 5318,
+        "method": "llama_server_tokenize",
+        "exactness": "estimate"
+      },
+      "passages": 11,
+      "evidence_sha256": "f74929f0134bbfc1eb279b395350866a377f4eebf490d5eaf7f5ce5cc5cb9472"
+    },
+    {
+      "question_id": "es-stable-03",
+      "arm": "absence",
+      "fresh": false,
+      "stage": "review",
+      "input_count": {
+        "value": 6031,
+        "method": "llama_server_tokenize",
+        "exactness": "estimate"
+      },
+      "passages": 11,
+      "evidence_sha256": "f74929f0134bbfc1eb279b395350866a377f4eebf490d5eaf7f5ce5cc5cb9472"
+    },
+    {
+      "question_id": "e9-author-answer",
+      "arm": "absence",
+      "fresh": false,
+      "stage": "proposal",
+      "input_count": {
+        "value": 2232,
+        "method": "llama_server_tokenize",
+        "exactness": "estimate"
+      },
+      "passages": 8,
+      "evidence_sha256": "713e57a50e91150048e790b9ae95d7c4962b37fafc5b527b896c4b14777cad87"
+    },
+    {
+      "question_id": "e9-author-answer",
+      "arm": "absence",
+      "fresh": false,
+      "stage": "review",
+      "input_count": {
+        "value": 2943,
+        "method": "llama_server_tokenize",
+        "exactness": "estimate"
+      },
+      "passages": 8,
+      "evidence_sha256": "713e57a50e91150048e790b9ae95d7c4962b37fafc5b527b896c4b14777cad87"
+    },
+    {
+      "question_id": "e15-event-supported-gap",
+      "arm": "absence",
+      "fresh": false,
+      "stage": "proposal",
+      "input_count": {
+        "value": 2238,
+        "method": "llama_server_tokenize",
+        "exactness": "estimate"
+      },
+      "passages": 8,
+      "evidence_sha256": "5c33d32c005d773bb8f0665f0f4eba3d24fbec51cd2cccbfa1995e22128cab61"
+    },
+    {
+      "question_id": "e15-event-supported-gap",
+      "arm": "absence",
+      "fresh": false,
+      "stage": "review",
+      "input_count": {
+        "value": 2949,
+        "method": "llama_server_tokenize",
+        "exactness": "estimate"
+      },
+      "passages": 8,
+      "evidence_sha256": "5c33d32c005d773bb8f0665f0f4eba3d24fbec51cd2cccbfa1995e22128cab61"
+    }
+  ],
+  "slots": [
+    {
+      "id": 0,
+      "n_ctx": 32768,
+      "speculative": false,
+      "is_processing": false,
+      "id_task": 271195,
+      "n_prompt_tokens": 4369,
+      "n_prompt_tokens_processed": 0,
+      "n_prompt_tokens_cache": 0,
+      "params": {
+        "seed": 4294967295,
+        "temperature": 0.0,
+        "dynatemp_range": 0.0,
+        "dynatemp_exponent": 1.0,
+        "top_k": 40,
+        "top_p": 1.0,
+        "min_p": 0.05000000074505806,
+        "top_n_sigma": -1.0,
+        "xtc_probability": 0.0,
+        "xtc_threshold": 0.10000000149011612,
+        "typical_p": 1.0,
+        "repeat_last_n": 64,
+        "repeat_penalty": 1.0,
+        "presence_penalty": 0.0,
+        "frequency_penalty": 0.0,
+        "dry_multiplier": 0.0,
+        "dry_base": 1.75,
+        "dry_allowed_length": 2,
+        "dry_penalty_last_n": 64,
+        "mirostat": 0,
+        "mirostat_tau": 5.0,
+        "mirostat_eta": 0.10000000149011612,
+        "adaptive_target": -1.0,
+        "adaptive_decay": 0.8999999761581421,
+        "max_tokens": 8192,
+        "n_predict": 8192,
+        "n_keep": 0,
+        "n_discard": 0,
+        "ignore_eos": false,
+        "stream": true,
+        "n_probs": 0,
+        "min_keep": 0,
+        "chat_format": "peg-native",
+        "reasoning_format": "deepseek",
+        "reasoning_in_content": false,
+        "generation_prompt": "<|im_start|>assistant\n<think>\n\n</think>\n\n",
+        "samplers": [
+          "penalties",
+          "dry",
+          "top_n_sigma",
+          "top_k",
+          "typ_p",
+          "top_p",
+          "min_p",
+          "xtc",
+          "temperature"
+        ],
+        "speculative.types": "none",
+        "timings_per_token": false,
+        "post_sampling_probs": false,
+        "backend_sampling": false,
+        "lora": []
+      },
+      "next_token": [
+        {
+          "has_next_token": false,
+          "has_new_line": false,
+          "n_remain": -1,
+          "n_decoded": 0
+        }
+      ]
+    }
+  ],
+  "generation_dispatches_so_far": 0
+}

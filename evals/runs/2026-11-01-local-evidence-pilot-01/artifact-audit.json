@@ -1,0 +1,7 @@
+{
+  "completed_raw_answers_verified": 48,
+  "pilot_implementation_sha256": "47141d98869edf251b99b2ab04d9e33a0cb1e6b7063fc205fec66f2872c4e5fd",
+  "current_implementation_sha256": "5e810ea5afaab5ebb10d9c2bcec9b147200373946f24055be8d10db8cb1d09b2",
+  "only_core_change_since_pilot": "raw_output_location is null for failed/cancelled attempts; no generation/prompt/parser change",
+  "pilot_implementation_reconstructed_and_hash_verified": true
+}

@@ -1,0 +1,462 @@
+"""Binding configuration, loaded from TOML.
+
+A binding is one connection + model/capability profile + execution profile
+(plan §2). Limits are configured values with a source note, or absent for
+unknown; nothing here supplies a default context size, price, or hardware
+assumption (D7). Unknown keys are rejected so a misspelled setting cannot be
+silently ignored.
+"""
+
+from __future__ import annotations
+
+import ipaddress
+import tomllib
+import zoneinfo
+from pathlib import Path
+from typing import Any, Literal
+from urllib.parse import urlsplit
+
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
+
+from chat_harness.domain import Capability, ConfigError, ContextPolicy, ExecutionBudget, Support
+
+PLACEHOLDER_MODEL_ID = "CHANGE-ME"
+
+
+class _Frozen(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+
+class Connection(_Frozen):
+    base_url: str
+    api_key_env: str | None = None
+    connect_timeout_s: float = Field(gt=0)
+    read_timeout_s: float = Field(gt=0)
+    # UNVERIFIED: some OpenAI-shaped APIs reject max_tokens and require
+    # max_completion_tokens; which one a binding needs is checked when it is qualified.
+    output_limit_param: Literal["max_tokens", "max_completion_tokens"] = "max_tokens"
+
+    @model_validator(mode="after")
+    def _http_url(self) -> Connection:
+        if not self.base_url.startswith(("http://", "https://")):
+            raise ValueError("base_url must start with http:// or https://")
+        return self
+
+
+class ModelProfile(_Frozen):
+    model_id: str | None = Field(default=None, min_length=1)
+    # T13a (D15): read the model and its capacity from llama-server instead of naming them here.
+    detect: bool = False
+    context_limit_tokens: int | None = Field(default=None, gt=0)
+    context_limit_source: str | None = None
+    max_output_tokens_limit: int | None = Field(default=None, gt=0)
+    max_output_tokens_limit_source: str | None = None
+    usage_exactness: Literal["exact", "estimate"] = "estimate"
+    temperature: float | None = Field(default=None, ge=0)
+    top_p: float | None = Field(default=None, gt=0, le=1)
+
+    @model_validator(mode="after")
+    def _limits_have_sources(self) -> ModelProfile:
+        if self.detect:
+            if self.model_id is not None:
+                raise ValueError("model.detect reads the model from llama-server; remove model_id")
+            if self.context_limit_tokens is not None:
+                raise ValueError("model.detect reads the capacity from llama-server (its slot context); "
+                                 "remove context_limit_tokens")
+        elif self.model_id is None:
+            raise ValueError("model needs model_id, or detect = true for a llama-server binding")
+        if self.context_limit_tokens is not None and not self.context_limit_source:
+            raise ValueError("context_limit_tokens needs context_limit_source")
+        if self.max_output_tokens_limit is not None and not self.max_output_tokens_limit_source:
+            raise ValueError("max_output_tokens_limit needs max_output_tokens_limit_source")
+        return self
+
+
+class Capabilities(_Frozen):
+    stream_usage: Support = Support.UNVERIFIED
+    structured_output: Support = Support.UNVERIFIED
+    thinking_control: Support = Support.UNVERIFIED
+    native_tools: Support = Support.UNVERIFIED
+
+    def get(self, capability: Capability) -> Support:
+        return getattr(self, capability.value)
+
+
+class LlamaServer(_Frozen):
+    """llama-server native extension (T2n). Its presence enables it for the binding."""
+
+    base_url: str  # native root, e.g. http://127.0.0.1:8080 (not the /v1 path)
+    input_counting: Literal["exact", "estimate"] = "estimate"
+    input_counting_source: str | None = None
+
+    @model_validator(mode="after")
+    def _checked(self) -> LlamaServer:
+        if not self.base_url.startswith(("http://", "https://")):
+            raise ValueError("llama_server.base_url must start with http:// or https://")
+        if self.input_counting == "exact" and not self.input_counting_source:
+            raise ValueError("input_counting = 'exact' needs input_counting_source (the qualification measurement)")
+        return self
+
+
+class ExecutionProfile(_Frozen):
+    max_attempts_per_turn: int = Field(ge=1)
+    max_output_tokens: int = Field(ge=1)
+    attempt_deadline_s: float = Field(gt=0)
+    # Context admission (T6): policy totals, not measurements. The output
+    # reserve is max_output_tokens.
+    working_limit_tokens: int | None = Field(default=None, gt=0)
+    soft_limit_tokens: int | None = Field(default=None, gt=0)
+    safety_margin_tokens: int | None = Field(default=None, ge=0)
+    # Retrieved memory's share of the input (T9), a policy choice. Absent: no memory for this binding.
+    memory_limit_tokens: int | None = Field(default=None, gt=0)
+    # Web evidence's share of the input (T7), a policy choice. Absent: this binding's turns are not searched.
+    evidence_limit_tokens: int | None = Field(default=None, gt=0)
+    # What saved examples may add (T12a, D11's length cap), inside memory_limit_tokens; a policy choice.
+    # Absent: this binding's turns send no exemplars.
+    exemplar_limit_tokens: int | None = Field(default=None, gt=0)
+
+    @model_validator(mode="after")
+    def _context_limits_fit(self) -> ExecutionProfile:
+        working, soft, margin = self.working_limit_tokens, self.soft_limit_tokens, self.safety_margin_tokens
+        exemplars, memory = self.exemplar_limit_tokens, self.memory_limit_tokens
+        if exemplars is not None and (memory is None or exemplars > memory):
+            raise ValueError(f"exemplar_limit_tokens {exemplars} must fit inside memory_limit_tokens "
+                             f"({'not set' if memory is None else memory}): exemplars ride in the memory allowance")
+        if working is None:
+            shares = (soft, margin, self.memory_limit_tokens, self.evidence_limit_tokens)
+            if any(value is not None for value in shares):
+                raise ValueError(
+                    "soft_limit_tokens, safety_margin_tokens, memory_limit_tokens, and evidence_limit_tokens "
+                    "need working_limit_tokens"
+                )
+            return self
+        if margin is None:
+            raise ValueError("working_limit_tokens needs safety_margin_tokens")
+        floor = self.max_output_tokens + margin
+        for name, total in (("working_limit_tokens", working), ("soft_limit_tokens", soft)):
+            if total is not None and total <= floor:
+                raise ValueError(
+                    f"{name} {total} leaves no input room after max_output_tokens + safety_margin_tokens ({floor})"
+                )
+        if soft is not None and soft > working:
+            raise ValueError(f"soft_limit_tokens {soft} exceeds working_limit_tokens {working}")
+        return self
+
+    def budget(self) -> ExecutionBudget:
+        return ExecutionBudget(
+            max_attempts=self.max_attempts_per_turn,
+            max_output_tokens=self.max_output_tokens,
+            attempt_deadline_s=self.attempt_deadline_s,
+        )
+
+
+class Binding(_Frozen):
+    name: str
+    connection: Connection
+    model: ModelProfile
+    capabilities: Capabilities = Capabilities()
+    execution: ExecutionProfile
+    llama_server: LlamaServer | None = None
+
+    @property
+    def detects(self) -> bool:
+        return self.model.detect
+
+    @model_validator(mode="after")
+    def _output_cap_fits(self) -> Binding:
+        if self.detects:
+            if self.llama_server is None:
+                raise ValueError("model.detect needs a [llama_server] section")
+            if self.llama_server.input_counting == "exact":
+                raise ValueError("model.detect labels counts exact only from a passing Verify counting record "
+                                 "for the loaded model; remove input_counting = 'exact'")
+        cap = self.execution.max_output_tokens
+        limit = self.model.max_output_tokens_limit
+        if limit is not None and cap > limit:
+            raise ValueError(f"execution.max_output_tokens {cap} exceeds model.max_output_tokens_limit {limit}")
+        context = self.model.context_limit_tokens
+        if context is not None and cap >= context:
+            raise ValueError(f"execution.max_output_tokens {cap} leaves no input room in context_limit_tokens {context}")
+        # A working limit may be configured before the capacity is known (the
+        # capacity is looked up once a model is chosen); context_policy() refuses
+        # to admit turns until it is.
+        working = self.execution.working_limit_tokens
+        if working is not None and context is not None and working > context:
+            raise ValueError(f"execution.working_limit_tokens {working} exceeds model.context_limit_tokens {context}")
+        return self
+
+    def check_limits(self) -> None:
+        """Refuse a binding whose turns could not be admitted, as far as its configuration can tell. A detecting
+        binding's capacity is read from the server when it is prepared."""
+        if self.detects:
+            if self.execution.working_limit_tokens is None or self.execution.safety_margin_tokens is None:
+                raise ConfigError(f"binding {self.name!r} has no context limits: set "
+                                  "execution.working_limit_tokens and execution.safety_margin_tokens")
+            return
+        self.context_policy()
+
+    def fitted(self, *, model_name: str, capacity: int, read_at: str) -> Binding:
+        """A detecting binding as it applies to the loaded model (T13a): the model's name, its capacity, and the
+        profile's working and soft limits cut to that capacity, never raised. The output reserve, margin, and
+        shares are not changed. Refused when the reserve and margin leave no input room."""
+        self.check_limits()
+        execution = self.execution
+        working = min(execution.working_limit_tokens, capacity)
+        soft = None if execution.soft_limit_tokens is None else min(execution.soft_limit_tokens, working)
+        floor = execution.max_output_tokens + execution.safety_margin_tokens
+        if working <= floor:
+            cut = "" if working == execution.working_limit_tokens else f", cut to the slot context {capacity},"
+            raise ConfigError(
+                f"binding {self.name!r}: working_limit_tokens {working}{cut} leaves no input room after "
+                f"max_output_tokens + safety_margin_tokens ({floor})"
+            )
+        model = self.model.model_copy(update={
+            "model_id": model_name, "context_limit_tokens": capacity,
+            "context_limit_source": f"llama-server /props slot context (n_ctx), read {read_at}",
+        })
+        fitted = execution.model_copy(update={"working_limit_tokens": working, "soft_limit_tokens": soft})
+        return self.model_copy(update={"model": model, "execution": fitted})
+
+    def context_policy(self) -> ContextPolicy:
+        """The admission limits for a new turn. Unknown capacity is not infinity."""
+        execution = self.execution
+        if execution.working_limit_tokens is None or execution.safety_margin_tokens is None:
+            raise ConfigError(
+                f"binding {self.name!r} has no context limits: set model.context_limit_tokens (with "
+                "context_limit_source), execution.working_limit_tokens, and execution.safety_margin_tokens"
+            )
+        if self.model.context_limit_tokens is None:
+            if self.detects:
+                raise ConfigError(f"binding {self.name!r} reads its capacity from llama-server, and has not read "
+                                  "it yet")
+            raise ConfigError(
+                f"binding {self.name!r} has no known capacity: set model.context_limit_tokens and "
+                "context_limit_source (for a hosted model, from the provider's model page)"
+            )
+        return ContextPolicy(
+            working_limit_tokens=execution.working_limit_tokens,
+            soft_limit_tokens=execution.soft_limit_tokens,
+            safety_margin_tokens=execution.safety_margin_tokens,
+            reserve_tokens=execution.max_output_tokens,
+            memory_limit_tokens=execution.memory_limit_tokens,
+            evidence_limit_tokens=execution.evidence_limit_tokens,
+            exemplar_limit_tokens=execution.exemplar_limit_tokens,
+        )
+
+
+class WebSettings(_Frozen):
+    """Web search (T7). Every bound is a policy value, not a measurement."""
+
+    provider: Literal["tavily"] = "tavily"
+    base_url: str = "https://api.tavily.com"
+    api_key_env: str = "TAVILY_API_KEY"
+    timezone: str = "America/Puerto_Rico"  # IANA name for the per-turn temporal envelope
+    max_results: int = Field(ge=1)  # search results requested per query
+    max_pages: int = Field(ge=0)  # pages fetched per turn, supplied URLs first
+    concurrent_fetches: int = Field(ge=1)
+    search_timeout_s: float = Field(gt=0)
+    fetch_timeout_s: float = Field(gt=0)  # whole-page deadline, redirects included
+    max_page_bytes: int = Field(ge=1024)
+    max_redirects: int = Field(ge=0)
+    max_query_chars: int = Field(ge=16)
+    passage_words: int = Field(ge=20)  # passage size cap in words; prompt tokens are counted separately
+    max_passages: int = Field(ge=1)  # candidates offered to packing
+    search_cache_ttl_s: float = Field(ge=0)
+    page_cache_ttl_s: float = Field(ge=0)
+
+    @model_validator(mode="after")
+    def _checked(self) -> WebSettings:
+        if not self.base_url.startswith(("http://", "https://")):
+            raise ValueError("web.base_url must start with http:// or https://")
+        try:
+            zoneinfo.ZoneInfo(self.timezone)
+        except (zoneinfo.ZoneInfoNotFoundError, ValueError):
+            raise ValueError(f"web.timezone {self.timezone!r} is not a known IANA time zone") from None
+        return self
+
+
+class ExtractionSettings(_Frozen):
+    """Candidate extraction (T10b), under the maintenance bounds. A policy value, not a measurement."""
+
+    max_candidates_per_message: int = Field(ge=1)  # blocks after this are dropped and counted
+
+
+class MaintenanceSettings(_Frozen):
+    """Background maintenance (T10a). Every bound is a policy value, not a measurement. Extraction (T10b)
+    uses the same bounds, per message."""
+
+    binding: str  # one of the configured bindings serves the maintenance role
+    max_input_tokens: int = Field(ge=1)  # per call, counted by the binding's own counter
+    max_output_tokens: int = Field(ge=1)
+    attempt_deadline_s: float = Field(gt=0)
+    max_attempts_per_note: int = Field(ge=1)  # every dispatch counts, retries included
+    max_notes_per_job: int = Field(ge=1)
+    poll_s: float = Field(gt=0)  # how often the worker looks for changes made by other processes
+    extraction: ExtractionSettings | None = None  # absent: no message is queued for extraction
+
+
+class LocalModelsSettings(_Frozen):
+    """Models `serve` may load (T13b, D15): GGUF files found in `folders`, each started as
+    `executable -m <file> *args`, one at a time, for one detecting llama-server binding. The deadlines are policy
+    values with no default, not measurements."""
+
+    binding: str  # the detecting binding the server is for
+    folders: list[str] = Field(min_length=1)  # scanned recursively; `~` is expanded
+    executable: str = Field(min_length=1)  # llama-server: a path, or a name looked up on PATH
+    args: list[str]  # the launch flags, without -m; an argument starting with `~/` is expanded
+    startup_deadline_s: float = Field(gt=0)  # from start until /props reports the model
+    stop_deadline_s: float = Field(gt=0)  # from the polite signal (SIGTERM) until the forced stop (SIGKILL)
+
+    @model_validator(mode="after")
+    def _checked(self) -> LocalModelsSettings:
+        chosen = sorted(set(_flags(self.args)) & _MODEL_FLAGS)
+        if chosen:
+            raise ValueError(f"local_models.args must not choose the model ({', '.join(chosen)}): the app passes "
+                             "-m with the file you load, and names it by its file")
+        for flag in ("--host", "--port"):
+            if _flag(self.args, flag) is None:
+                raise ValueError(f"local_models.args needs {flag} <value>, so the binding's URLs can be checked "
+                                 "against it")
+        host = _flag(self.args, "--host")
+        if not _loopback(host):
+            raise ValueError(f"local_models.args --host {host!r}: the app starts llama-server on one loopback host "
+                             "only (127.0.0.1, localhost, or ::1)")
+        if not _flag(self.args, "--port").isdigit():
+            raise ValueError(f"local_models.args --port {_flag(self.args, '--port')!r} is not a port number")
+        return self
+
+    @property
+    def host(self) -> str:
+        return _flag(self.args, "--host")
+
+    @property
+    def port(self) -> int:
+        return int(_flag(self.args, "--port"))
+
+
+# llama-server's flags that pick or name a model (b11669's --help), and its multi-model router (out of scope).
+_MODEL_FLAGS = {"-m", "--model", "-mu", "--model-url", "-hf", "-hfr", "--hf-repo", "-hff", "--hf-file", "-dr",
+                "--docker-repo", "-a", "--alias", "--models-dir", "--models-preset"}
+
+
+def _flags(args: list[str]) -> list[str]:
+    return [a.split("=", 1)[0] for a in args if a.startswith("-")]
+
+
+def _flag(args: list[str], name: str) -> str | None:
+    """The value of `name value` or `name=value` in a launch argument list."""
+    for i, arg in enumerate(args):
+        if arg == name and i + 1 < len(args):
+            return args[i + 1]
+        if arg.startswith(name + "="):
+            return arg.split("=", 1)[1]
+    return None
+
+
+def _loopback(host: str) -> bool:
+    if host == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(host.strip("[]")).is_loopback
+    except ValueError:
+        return False
+
+
+def check_local_models(settings: LocalModelsSettings, bindings: dict[str, Binding]) -> Binding:
+    """The binding the loaded models are for: it detects its model, and its URLs reach the launch host and port."""
+    binding = bindings.get(settings.binding)
+    if binding is None:
+        raise ValueError(f"local_models.binding {settings.binding!r} is not a configured binding")
+    if not binding.detects:
+        raise ValueError(f"local_models.binding {binding.name!r} must set model.detect = true: a loaded model is read "
+                         "from llama-server, not named in config")
+    for name, url in (("llama_server.base_url", binding.llama_server.base_url),
+                      ("connection.base_url", binding.connection.base_url)):
+        parts = urlsplit(url)
+        if (parts.hostname, parts.port) != (settings.host.strip("[]"), settings.port):
+            raise ValueError(f"{binding.name}'s {name} {url} does not match local_models.args --host "
+                             f"{settings.host} --port {settings.port}")
+    return binding
+
+
+class HarnessConfig(_Frozen):
+    default_binding: str | None = None
+    bindings: dict[str, Binding] = Field(min_length=1)
+    web: WebSettings | None = None  # absent: no conversation is searched
+    maintenance: MaintenanceSettings | None = None  # absent: events are recorded, nothing runs
+    local_models: LocalModelsSettings | None = None  # absent: `serve` loads no model (T13b)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _name_bindings(cls, data: Any) -> Any:
+        if isinstance(data, dict) and isinstance(data.get("bindings"), dict):
+            named = {}
+            for name, body in data["bindings"].items():
+                named[name] = {**body, "name": name} if isinstance(body, dict) else body
+            data = {**data, "bindings": named}
+        return data
+
+    @model_validator(mode="after")
+    def _default_exists(self) -> HarnessConfig:
+        if self.default_binding is not None and self.default_binding not in self.bindings:
+            raise ValueError(f"default_binding {self.default_binding!r} is not a configured binding")
+        if self.maintenance is not None:
+            check_maintenance(self.maintenance, self.bindings)
+        if self.local_models is not None:
+            check_local_models(self.local_models, self.bindings)
+        return self
+
+    def binding(self, name: str | None = None) -> Binding:
+        chosen = name or self.default_binding
+        if chosen is None:
+            if len(self.bindings) == 1:
+                return next(iter(self.bindings.values()))
+            raise ConfigError("no binding given and no default_binding configured")
+        if chosen not in self.bindings:
+            raise ConfigError(f"unknown binding {chosen!r}; configured: {', '.join(sorted(self.bindings))}")
+        return self.bindings[chosen]
+
+
+def check_maintenance(settings: MaintenanceSettings, bindings: dict[str, Binding]) -> Binding:
+    """The maintenance binding, refused when its calls could not fit what is known of it."""
+    binding = bindings.get(settings.binding)
+    if binding is None:
+        raise ValueError(f"maintenance.binding {settings.binding!r} is not a configured binding")
+    if not binding.detects:  # a detecting binding's capacity is checked when it is read (T13a)
+        check_maintenance_capacity(settings, binding)
+    limit = binding.model.max_output_tokens_limit
+    if limit is not None and settings.max_output_tokens > limit:
+        raise ValueError(f"maintenance.max_output_tokens {settings.max_output_tokens} exceeds "
+                         f"{binding.name}'s max_output_tokens_limit {limit}")
+    return binding
+
+
+def check_maintenance_capacity(settings: MaintenanceSettings, binding: Binding) -> None:
+    """Maintenance calls must fit the binding's capacity: at load for a pinned binding, when the capacity is
+    read for a detecting one."""
+    model = binding.model
+    if model.context_limit_tokens is None:
+        raise ValueError(f"maintenance.binding {binding.name!r} has no known capacity (model.context_limit_tokens); "
+                         "unknown capacity is not infinity")
+    total = settings.max_input_tokens + settings.max_output_tokens
+    if total > model.context_limit_tokens:
+        raise ValueError(f"maintenance max_input_tokens + max_output_tokens ({total}) exceed "
+                         f"{binding.name}'s context_limit_tokens {model.context_limit_tokens}")
+
+
+def parse_config(data: dict[str, Any]) -> HarnessConfig:
+    try:
+        return HarnessConfig.model_validate(data)
+    except ValidationError as exc:
+        raise ConfigError(f"invalid configuration:\n{exc}") from None
+
+
+def load_config(path: str | Path) -> HarnessConfig:
+    path = Path(path)
+    try:
+        data = tomllib.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        raise ConfigError(f"config file not found: {path}") from None
+    except tomllib.TOMLDecodeError as exc:
+        raise ConfigError(f"config file {path} is not valid TOML: {exc}") from None
+    return parse_config(data)

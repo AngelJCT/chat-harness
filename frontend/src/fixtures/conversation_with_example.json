@@ -1,0 +1,67 @@
+{
+  "id": "conv_fadbaa9c2b7c4583badfa6a4e25d8446",
+  "title": "Is Ponce warm in winter?",
+  "system_prompt": null,
+  "created_at": "2026-11-01T06:40:40.982+00:00",
+  "updated_at": "2026-11-01T06:40:40.983+00:00",
+  "project": "garden",
+  "memory_enabled": true,
+  "web_mode": "off",
+  "grants": [
+    {
+      "host": "fixture.invalid",
+      "granted_by": "first_turn",
+      "granted_at": "2026-11-01T06:40:40.982+00:00",
+      "revoked_at": null
+    }
+  ],
+  "turns": [
+    {
+      "id": "turn_781f2055ff4c437894e6bde9872ab3bb",
+      "seq": 1,
+      "binding": "hosted",
+      "model_id": "fixture-model",
+      "notices": [],
+      "destination": "fixture.invalid",
+      "user_text": "Is Ponce warm in winter?",
+      "answer_text": "A fixture answer.",
+      "answer_message_id": "msg_e4f521b7baac4d749cab058fa4e00380",
+      "attempts_used": 1,
+      "max_attempts": 2,
+      "last_attempt_status": "completed",
+      "memory_used": [
+        {
+          "id": "mem_be356ac4b75443b6b2fe5858fe1b953f",
+          "revision": 1,
+          "label": "mem_be356ac4 r1",
+          "kind": "exemplar"
+        }
+      ],
+      "feedback": {
+        "given": [],
+        "correct_refused": null,
+        "mark_good_refused": null
+      },
+      "web": {
+        "mode": "off",
+        "searched": false,
+        "reason": "off for this conversation",
+        "query": null,
+        "provider_host": null,
+        "search_status": "not_run",
+        "search_error": null,
+        "results": null,
+        "urls_supplied": 0,
+        "pages_read": 0,
+        "passages_sent": 0,
+        "from_sources": null,
+        "no_source_reason": null,
+        "as_of_utc": "2026-11-01T06:40:40+00:00",
+        "timezone": "Etc/UTC"
+      },
+      "sources": [],
+      "check": null,
+      "citations": []
+    }
+  ]
+}

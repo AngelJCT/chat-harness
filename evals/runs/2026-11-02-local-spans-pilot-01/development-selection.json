@@ -1,0 +1,83 @@
+{
+  "selected_at": "2026-11-02T16:19:01.649049+00:00",
+  "selected_version": 3,
+  "protocol": {
+    "name": "e11_scoped_spans_v3",
+    "review_instruction_sha256": "f75a4f33a8d353f7afb4067b60cf43f4d09b7d8336b9648ca6622f469be24b1c",
+    "span_catalog": "lossless_sentence_boundaries_v1",
+    "support_failure_policy": "drop_invalid_support_only",
+    "response_format": "fact_slots_json_schema_v1",
+    "comparison": "canonical_scope_and_value_equality_v1"
+  },
+  "decision": "Freeze version 3 for the predeclared comparison: highest combined development checks and supported answers with relevant citations. It still fails semantic acceptance and loses genuine conflict detection; this is candidate selection, not qualification.",
+  "tuning_after_final_starts": false,
+  "development": [
+    {
+      "artifact_integrity": "passed",
+      "purpose": "development_only",
+      "dispatches": 18,
+      "checks_passed": 1,
+      "denominator": 18,
+      "protocol": {
+        "name": "e11_scoped_spans_v1",
+        "review_instruction_sha256": "ec4c17c314eaf82f17d6e490cf06eef6db9c277bb2fdefbe2416f947dd432580",
+        "span_catalog": "lossless_sentence_boundaries_v1",
+        "support_failure_policy": "drop_invalid_support_only"
+      },
+      "version": 1,
+      "valid_reviews": 11,
+      "supported_answers_released": 6,
+      "supported_answers_with_relevant_citations": 0,
+      "supported_planned": 9,
+      "genuine_conflict_sources_detected": 1,
+      "conflicts_planned": 6,
+      "false_conflict_labels": 2
+    },
+    {
+      "artifact_integrity": "passed",
+      "purpose": "development_only",
+      "dispatches": 18,
+      "checks_passed": 5,
+      "denominator": 18,
+      "protocol": {
+        "name": "e11_scoped_spans_v2",
+        "review_instruction_sha256": "edd7da761f555bdf25961a7a67ae6b2bd53c6bd36f935a6a7a5bf652c44280f7",
+        "span_catalog": "lossless_sentence_boundaries_v1",
+        "support_failure_policy": "drop_invalid_support_only",
+        "response_format": "per_source_json_schema_v1",
+        "fact_note_max_characters": 200
+      },
+      "version": 2,
+      "valid_reviews": 18,
+      "supported_answers_released": 5,
+      "supported_answers_with_relevant_citations": 0,
+      "supported_planned": 9,
+      "genuine_conflict_sources_detected": 5,
+      "conflicts_planned": 6,
+      "false_conflict_labels": 9
+    },
+    {
+      "artifact_integrity": "passed",
+      "purpose": "development_only",
+      "dispatches": 18,
+      "checks_passed": 11,
+      "denominator": 18,
+      "protocol": {
+        "name": "e11_scoped_spans_v3",
+        "review_instruction_sha256": "f75a4f33a8d353f7afb4067b60cf43f4d09b7d8336b9648ca6622f469be24b1c",
+        "span_catalog": "lossless_sentence_boundaries_v1",
+        "support_failure_policy": "drop_invalid_support_only",
+        "response_format": "fact_slots_json_schema_v1",
+        "comparison": "canonical_scope_and_value_equality_v1"
+      },
+      "version": 3,
+      "valid_reviews": 16,
+      "supported_answers_released": 7,
+      "supported_answers_with_relevant_citations": 7,
+      "supported_planned": 9,
+      "genuine_conflict_sources_detected": 1,
+      "conflicts_planned": 6,
+      "false_conflict_labels": 2
+    }
+  ]
+}

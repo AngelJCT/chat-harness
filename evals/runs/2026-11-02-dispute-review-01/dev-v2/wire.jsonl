@@ -1,0 +1,3 @@
+{"dispatch": 1, "question_id": "es-stable-03", "arm": "dispute", "fresh": false, "generation_payload_sha256": "e19c0ae7c9358bff5812d07833a59af1431e0c7862a783d2ed3d211e8acd0202"}
+{"dispatch": 2, "question_id": "e9-author-answer", "arm": "dispute", "fresh": false, "generation_payload_sha256": "27afb8d970e9ba3a67e09697b21bd8d7fa1587e93f0f53242099d7fdac336904"}
+{"dispatch": 3, "question_id": "e11-period-answer", "arm": "dispute", "fresh": false, "generation_payload_sha256": "b76426f1a50345932360cceae1ac7f0452beae41b03817e2565746fa184bc2c7"}

@@ -1,0 +1,53 @@
+{
+  "id": "conv_d319192229fa4110a7e7aac9369fd349",
+  "title": "hola",
+  "system_prompt": null,
+  "created_at": "2026-11-01T06:40:40.835+00:00",
+  "updated_at": "2026-11-01T06:40:40.849+00:00",
+  "project": null,
+  "memory_enabled": false,
+  "web_mode": "off",
+  "grants": [],
+  "turns": [
+    {
+      "id": "turn_b480c9b828514642a09ff8165f348432",
+      "seq": 1,
+      "binding": "local",
+      "model_id": "fixture-model",
+      "notices": [],
+      "destination": "local",
+      "user_text": "hola",
+      "answer_text": "Una respuesta de prueba.",
+      "answer_message_id": "msg_6bcf624f62554777a8d0ad568a020de9",
+      "attempts_used": 1,
+      "max_attempts": 2,
+      "last_attempt_status": "completed",
+      "memory_used": [],
+      "feedback": {
+        "given": [],
+        "correct_refused": "Remember across chats is off for this conversation: it saves no memory and retrieves none, so an answer here cannot be corrected into memory or marked good; nothing was saved",
+        "mark_good_refused": "Remember across chats is off for this conversation: it saves no memory and retrieves none, so an answer here cannot be corrected into memory or marked good; nothing was saved"
+      },
+      "web": {
+        "mode": "off",
+        "searched": false,
+        "reason": "off for this conversation",
+        "query": null,
+        "provider_host": null,
+        "search_status": "not_run",
+        "search_error": null,
+        "results": null,
+        "urls_supplied": 0,
+        "pages_read": 0,
+        "passages_sent": 0,
+        "from_sources": null,
+        "no_source_reason": null,
+        "as_of_utc": "2026-11-01T06:40:40+00:00",
+        "timezone": "Etc/UTC"
+      },
+      "sources": [],
+      "check": null,
+      "citations": []
+    }
+  ]
+}

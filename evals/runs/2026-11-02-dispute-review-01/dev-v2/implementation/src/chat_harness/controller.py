@@ -1,0 +1,713 @@
+"""Shared controller: what the CLI and the API both do before and around an attempt (T5).
+
+A new turn is checked in this order, and refused before it is stored or
+anything is sent:
+1. the binding has context limits;
+2. the conversation has no other answer in progress (this process, or another
+   live process recorded as an attempt owner), and for a local binding the
+   one local generation pool is free;
+3. the data policy allows its destination for this conversation;
+4. the binding is prepared (llama-server /props, once per process; for a
+   detecting binding, read again before every turn, T13a);
+5. the message is routed by the conversation's web mode (T7); a turn that
+   searches or fetches first checks that the message itself fits, so nothing
+   goes to the search provider for a message that would be refused;
+6. the context is packed within the binding's limits, with web evidence when
+   the turn found some and the binding has an evidence allowance, and with
+   retrieved memory when the conversation's switch is on, the binding has a
+   memory allowance, and the destination is local (or the store is synthetic).
+
+The turn is then admitted with its web record and its sources (T8), and the
+conversation (and the local pool) stay claimed until its attempt ends. A retry
+resolves to the last turn's own binding, model, limits, and destination, under
+the same checks. It resends the passages stored at admission, under the same
+aliases and with no new search, in this process or after a restart; a turn
+stored before evidence storage (v7) that sent passages cannot be retried.
+History goes out with prior answers' citations scoped to their turns, each
+followed by a stub for the sources it cites.
+
+For the API, `start` runs an attempt in its own task so its outcome is
+recorded whether or not anyone is still reading its events.
+
+Remember, edit, and forget (T9) also go through the controller, so the CLI
+and the API apply the same rules; forgetting also erases the slots of the
+configured local llama-server bindings.
+
+Maintenance (T10a) shares the one local generation pool: an answer that
+arrives during a maintenance call waits for that call, and maintenance starts
+no call while an answer holds the pool or waits for it. Forgetting a note
+first cancels this process's maintenance call for it and waits for it to end.
+
+Candidate extraction (T10b): when extraction is configured, a new turn's
+message is checked against the cue rules and, on a match, queued in the same
+transaction as the message (only while the conversation's memory is on).
+Suggest notes queues the rest of a conversation. Accepting a candidate saves
+it as a note through the remember path; switching memory off withdraws the
+conversation's pending candidates and cancels this process's extraction call
+for one of its messages.
+
+Feedback (T12a): Correct saves the user's correction of a stored answer as a
+note or as an exemplar, and Mark good saves the answer as an exemplar
+(storage/feedback.py). Exemplars are retrieved under the same gates as notes,
+and need the binding's exemplar allowance.
+
+Any local model (T13a, D15): a detecting llama-server binding's turns are
+admitted under its limits cut to the loaded model's slot context, and store
+the model they were admitted on. A changed model is noticed when /props is
+read, and the next answer carries a notice line, stored with the turn. A
+retry runs on whatever is loaded, unless the turn's frozen working limit
+exceeds its capacity. Verify counting runs T2n's probes under the local pool
+and stores the outcome (storage/verification.py); a contradiction during use
+marks that record.
+
+Load a model (T13b): with `local_models` (only `serve` passes one), a load
+holds the local pool while the server the app started is stopped and one with
+the chosen file starts, then reads the model as T13a does. A server the app
+started that exited is named in the binding's problem.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import dataclasses
+import datetime as dt
+from typing import Callable, Mapping
+
+from chat_harness import extraction
+from chat_harness.attempt import AttemptStream
+from chat_harness.config import Binding, ExtractionSettings, HarnessConfig, MaintenanceSettings, check_maintenance
+from chat_harness.context import Pack, pack_context, require_fit
+from chat_harness.domain import (
+    AttemptCeilingReached,
+    AttemptEvent,
+    ChatRequest,
+    ConfigError,
+    ContextPolicy,
+    HarnessError,
+    Message,
+    ModelIdentity,
+    Role,
+)
+from chat_harness.local_models import LocalModel, LocalModels, LoadRefused
+from chat_harness.maintenance import Maintenance, MaintenanceRefused
+from chat_harness.memory import MemoryItem, MemoryOff, applicable
+from chat_harness.policy import Destination, DestinationNotGranted, destination_of
+from chat_harness.pool import Busy, LocalPool
+from chat_harness.providers import make_adapter
+from chat_harness.providers.base import ChatAdapter
+from chat_harness.providers.llama_server import LlamaServerAdapter, LlamaServerError, VerificationIncomplete
+from chat_harness.search.pipeline import WebSearch, WebTurn
+from chat_harness.search.routing import Route, WebMode, route, skipped, supplied_urls
+from chat_harness.storage.extraction import Candidate
+from chat_harness.storage.feedback import Feedback, FeedbackStore
+from chat_harness.storage.memory import UNCHANGED, Forgotten, MemoryStore
+from chat_harness.storage.migrations import StoreError
+from chat_harness.storage.verification import VerificationRecord, VerificationStore, basis
+from chat_harness.storage.store import (
+    ConversationRecord,
+    ConversationStore,
+    StoreRecorder,
+    TurnRecord,
+    WebRecord,
+)
+from chat_harness.turn import Turn
+
+AdapterFactory = Callable[[Binding], ChatAdapter]
+
+
+class RetryRefused(HarnessError):
+    pass
+
+
+class UnknownConversation(HarnessError):
+    pass
+
+
+class Running:
+    """An attempt the controller drives in its own task. `events` ends with None."""
+
+    def __init__(self, turn: Turn, stream: AttemptStream) -> None:
+        self.turn = turn
+        self.stream = stream
+        self.events: asyncio.Queue[AttemptEvent | None] = asyncio.Queue()
+        self.error: Exception | None = None  # e.g. the store refused to record the outcome
+        self.task: asyncio.Task[None] | None = None
+
+    @property
+    def attempt_id(self) -> str:
+        return self.stream.attempt_id
+
+    def cancel(self) -> None:
+        self.stream.cancel()
+
+
+class Controller:
+    def __init__(
+        self,
+        store: ConversationStore,
+        bindings: Mapping[str, Binding],
+        *,
+        default_binding: str | None = None,
+        make: AdapterFactory = make_adapter,
+        web: WebSearch | None = None,
+        maintenance: MaintenanceSettings | None = None,
+        extraction: ExtractionSettings | None = None,
+        local_models: LocalModels | None = None,
+    ) -> None:
+        """`extraction` without `maintenance`: a process that runs no maintenance (the CLI chat) but queues
+        messages for extraction and handles candidates; `serve` or `maintain` runs the jobs."""
+        self.store = store
+        self.memory = MemoryStore(store)
+        self.feedback = FeedbackStore(store)
+        self.verifications = VerificationStore(store)
+        self.web = web
+        self.local_models = local_models  # the models `serve` may load (T13b)
+        self.bindings = dict(bindings)
+        self.default_binding = default_binding
+        self._make = make
+        self._adapters: dict[str, ChatAdapter] = {}
+        self._notes: dict[str, list[str]] = {}
+        self._notices: dict[str, list[str]] = {}  # for the binding's next answer, e.g. a change of loaded model
+        self._claimed: set[str] = set()  # conversations with an answer in progress here
+        self.pool = LocalPool()  # the one local generation pool, shared with maintenance
+        self._running: dict[str, Running] = {}
+        if maintenance is not None:
+            try:
+                check_maintenance(maintenance, self.bindings)
+            except ValueError as exc:
+                raise ConfigError(str(exc)) from None
+        name = None if maintenance is None else maintenance.binding
+        self.maintenance = Maintenance(
+            store, maintenance, binding=None if name is None else self.bindings[name],
+            adapter=lambda: self.adapter(name), prepare=lambda: self.prepare(name), pool=self.pool,
+            identity=lambda: self.identity(name),
+        )
+        if maintenance is None and extraction is not None:
+            self.maintenance.extraction = extraction
+
+    @classmethod
+    def from_config(
+        cls,
+        config: HarnessConfig,
+        store: ConversationStore,
+        *,
+        make: AdapterFactory = make_adapter,
+        web: WebSearch | None = None,
+        local_models: LocalModels | None = None,
+    ):
+        if web is None and config.web is not None:
+            web = WebSearch(config.web)
+        return cls(store, config.bindings, default_binding=config.default_binding, make=make, web=web,
+                   maintenance=config.maintenance, local_models=local_models)
+
+    # --- bindings ----------------------------------------------------------------
+
+    def binding(self, name: str | None = None) -> Binding:
+        chosen = name or self.default_binding or (next(iter(self.bindings)) if len(self.bindings) == 1 else None)
+        if chosen is None:
+            raise ConfigError("no binding given and no default_binding configured")
+        if chosen not in self.bindings:
+            raise ConfigError(f"unknown binding {chosen!r}; configured: {', '.join(sorted(self.bindings))}")
+        return self.bindings[chosen]
+
+    def adapter(self, name: str) -> ChatAdapter:
+        if name not in self._adapters:
+            adapter = self._make(self.binding(name))
+            if isinstance(adapter, LlamaServerAdapter) and adapter.detects:
+                adapter.counting_records = lambda identity: basis(self.verifications.latest(identity))
+                adapter.on_contradiction = lambda request: self._contradicted(name, request)
+            self._adapters[name] = adapter
+        return self._adapters[name]
+
+    def detecting(self, name: str) -> LlamaServerAdapter | None:
+        """The binding's adapter, when it detects its model from llama-server (T13a)."""
+        adapter = self.adapter(name)
+        return adapter if isinstance(adapter, LlamaServerAdapter) and adapter.detects else None
+
+    def identity(self, name: str) -> ModelIdentity | None:
+        """The model a detecting binding last read from the server; None for other bindings."""
+        adapter = self.detecting(name)
+        return None if adapter is None else adapter.identity
+
+    def notes(self, name: str) -> list[str] | None:
+        """The binding's startup notes, or None if it has not been prepared in this process."""
+        return self._notes.get(name)
+
+    async def prepare(self, name: str) -> list[str]:
+        """Check the binding's runtime once per process; a failure is not cached, so it is checked again. A
+        detecting binding reads /props again on every call; a change of model is kept for the next answer."""
+        try:
+            adapter = self.adapter(name)
+            if name not in self._notes:
+                self._notes[name] = await adapter.prepare()
+                return self._notes[name]
+            detecting = self.detecting(name)
+            if detecting is not None:
+                notice = await detecting.refresh()
+                if notice is not None:
+                    self._notices.setdefault(name, []).append(notice)
+                    self._notes[name] = detecting.notes
+            return self._notes[name]
+        except LlamaServerError as exc:
+            exited = None if self.local_models is None or name != self.local_models.binding_name else (
+                self.local_models.exit_note())
+            if exited is None:
+                raise
+            raise LlamaServerError(f"{exc} ({exited})") from None
+
+    def _contradicted(self, name: str, request: ChatRequest) -> None:
+        """A report contradicted an exact count on a detecting binding: mark the model's verification record."""
+        try:
+            self.verifications.contradict(request)
+        except StoreError:
+            pass  # the session is demoted to estimate either way; the record is checked again on the next read
+        adapter = self.detecting(name)
+        if adapter is not None:
+            adapter.resolve_counting_basis()
+
+    async def verify_counting(self, name: str) -> VerificationRecord:
+        """Run T2n's probes on the loaded model of a detecting binding and store the outcome. Holds the local
+        pool; refused while an answer, a maintenance call, or another verification holds it."""
+        binding = self.binding(name)
+        if not binding.detects:
+            source = None if binding.llama_server is None else binding.llama_server.input_counting_source
+            raise ConfigError(f"binding {name!r} names its model in config"
+                              + (f" (counting qualified by {source})" if source else "")
+                              + "; Verify counting is for a binding with model.detect = true")
+        local = destination_of(binding).local
+        if local:
+            self.pool.claim_verification(name)
+        try:
+            await self.prepare(name)
+            adapter = self.detecting(name)
+            probed = adapter.identity
+            probes, dispatches = await adapter.verify_counting()
+            await self.prepare(name)  # the record must name the model that answered the probes
+            if adapter.identity is None or adapter.identity.key != probed.key:
+                raise VerificationIncomplete(f"the loaded model changed during the check "
+                                             f"({adapter.identity.change_from(probed)})", dispatches)
+            record = self.verifications.record(name, probed, probes, dispatches)
+            adapter.resolve_counting_basis(verified_now=True)
+            return record
+        finally:
+            if local:
+                self.pool.release_verification()
+
+    # --- models `serve` loads (T13b) ----------------------------------------------------
+
+    def _require_local_models(self) -> LocalModels:
+        if self.local_models is None:
+            raise LoadRefused("no model can be loaded here: add a [local_models] section to the config and use "
+                              "`serve`")
+        return self.local_models
+
+    async def load_model(self, path: str) -> tuple[LocalModel, list[str], str | None]:
+        """Stop the server the app started and start one with `path`, a file in the model list, then read the
+        loaded model. Holds the local pool; refused while an answer, a maintenance call, a verification, or another
+        load holds it. Returns the model, what was done, and why the binding cannot take turns on it (None: it
+        can)."""
+        models = self._require_local_models()
+        model = models.find(path)
+        self.pool.claim_load(f"loading {model.name}")
+        try:
+            lines = await models.load(model)
+            name = models.binding_name
+            try:
+                await self.prepare(name)
+            except HarnessError as exc:
+                return model, lines, str(exc)
+            identity = self.identity(name)
+            if identity is None or identity.model_path != model.path:
+                raise LoadRefused(f"llama-server at {models.binding.llama_server.base_url} reports "
+                                  f"{'no model' if identity is None else identity.file_name}, not {model.name}")
+            return model, lines, None
+        finally:
+            self.pool.release_load()
+
+    async def stop_earlier_server(self) -> list[str]:
+        """Stop the llama-server an earlier run started and left running. Holds the local pool."""
+        models = self._require_local_models()
+        self.pool.claim_load("stopping llama-server")
+        try:
+            return await models.stop_earlier()
+        finally:
+            self.pool.release_load()
+
+    # --- data policy -----------------------------------------------------------------
+
+    def require_destination(self, conversation_id: str, binding: Binding) -> Destination:
+        destination = destination_of(binding)
+        if destination.local or self.store.has_grant(conversation_id, destination.host):
+            return destination
+        if self.store.last_turn(conversation_id) is None:
+            return destination  # the first turn creates its grant when it is admitted
+        raise DestinationNotGranted(conversation_id, destination.host)
+
+    # --- turns ---------------------------------------------------------------------------
+
+    async def new_turn(self, conversation_id: str, text: str, binding_name: str | None = None) -> Turn:
+        """A claimed, admitted turn ready to dispatch. Release it with `release` (or run it with `start`)."""
+        binding = self.binding(binding_name)
+        binding.check_limits()
+        self._require_conversation(conversation_id)
+        await self._claim(conversation_id, binding)
+        try:
+            self.require_destination(conversation_id, binding)
+            await self.prepare(binding.name)
+            binding = self.adapter(binding.name).binding  # a detecting binding, fitted to the loaded model
+            policy = binding.context_policy()  # new turns are admitted under these limits
+            web = await self._web_for(binding, conversation_id, text, policy)
+            # Pack before admitting, so a message that cannot fit leaves nothing behind.
+            pack = await self._pack(binding, conversation_id, text, policy, before_seq=None, web=web)
+            cue = None if self.maintenance.extraction is None else extraction.cue(text)
+            record = self.store.admit_turn(conversation_id, text, binding, context=policy, web=WebRecord.of(pack),
+                                           evidence=pack, extraction_cue=cue, identity=self.identity(binding.name))
+            if cue is not None:
+                self.maintenance.wake()
+            return self._turn(binding, record, pack, prior_attempts=0)
+        except BaseException:
+            self._release(conversation_id)
+            raise
+
+    async def retry_turn(self, conversation_id: str, binding_name: str | None = None) -> Turn:
+        """The conversation's last turn, claimed, for another attempt on its own binding."""
+        self._require_conversation(conversation_id)
+        record = self.store.last_turn(conversation_id)
+        if record is None:
+            raise RetryRefused("nothing to retry")
+        binding = self.bindings.get(binding_name or record.binding_name)
+        # A detecting binding's turn may be retried on whatever model is loaded now, within its frozen limits.
+        if binding is None or record.binding_name != binding.name or (
+                not binding.detects and record.model_id != binding.model.model_id):
+            raise RetryRefused(
+                f"the last turn was admitted on {record.binding_name} ({record.model_id}) and can only be retried "
+                "there; send a new message to start a new turn"
+            )
+        if record.context is None:
+            raise RetryRefused("the last turn was stored before context admission (T6) and cannot be retried; "
+                               "send a new message")
+        destination = destination_of(binding).label
+        if record.destination is not None and record.destination != destination:
+            raise RetryRefused(
+                f"the last turn was admitted for {record.destination}, but {binding.name} now sends to "
+                f"{destination}; send a new message to start a new turn"
+            )
+        if record.attempts >= record.budget.max_attempts:
+            raise AttemptCeilingReached(
+                f"attempt ceiling reached ({record.attempts}/{record.budget.max_attempts}) for turn {record.id}"
+            )
+        await self._claim(conversation_id, binding)
+        try:
+            self.require_destination(conversation_id, binding)  # a revoked grant also refuses retries
+            await self.prepare(binding.name)
+            binding = self.adapter(binding.name).binding
+            capacity = binding.model.context_limit_tokens
+            if binding.detects and record.context.working_limit_tokens > capacity:
+                raise RetryRefused(
+                    f"the last turn was admitted with a working limit of {record.context.working_limit_tokens} "
+                    f"tokens, but llama-server now serves {self.identity(binding.name).file_name} with a slot "
+                    f"context of {capacity}; send a new message to start a new turn"
+                )
+            web = self._retried_web(record)
+            pack = await self._pack(
+                binding, conversation_id, record.user_text, record.context, before_seq=record.seq, web=web
+            )
+            return self._turn(binding, record, pack, prior_attempts=record.attempts)
+        except BaseException:
+            self._release(conversation_id)
+            raise
+
+    def release(self, turn: Turn) -> None:
+        self._release(turn.conversation_id)
+
+    async def _pack(
+        self,
+        binding: Binding,
+        conversation_id: str,
+        text: str,
+        policy: ContextPolicy,
+        *,
+        before_seq: int | None,
+        web: WebTurn | None,
+    ) -> Pack:
+        conversation = self.store.get_conversation(conversation_id)
+        history = self.store.exchanges(conversation_id, before_seq=before_seq, as_sent=True)
+        memory, excluded = self._memory_for(conversation, binding, text, policy)
+        exemplars, exemplars_excluded = self._exemplars_for(conversation, binding, text, policy, excluded)
+        adapter = self.adapter(binding.name)
+        return await pack_context(
+            adapter.count_input, policy, system=conversation.system_prompt, history=history, current=text,
+            memory=memory, memory_excluded=excluded, exemplars=exemplars, exemplars_excluded=exemplars_excluded,
+            web=web,
+        )
+
+    def _route(self, conversation: ConversationRecord, binding: Binding, text: str, policy: ContextPolicy) -> Route:
+        mode = conversation.web_mode
+        if mode is WebMode.OFF:
+            return skipped(mode, "off for this conversation")
+        if self.web is None:
+            return skipped(mode, "web search is not configured (no [web] section)")
+        if policy.evidence_limit_tokens is None:
+            return skipped(mode, f"{binding.name} has no evidence allowance (execution.evidence_limit_tokens)")
+        routed = route(text, mode, max_query_chars=self.web.settings.max_query_chars)
+        missing = self.web.client.missing_key()
+        if routed.search and missing:  # configuration, not a failed search: nothing is sent, D9 does not apply
+            routed = dataclasses.replace(routed, search=False, query=None,
+                                         reason=f"{routed.reason}; not searched: {missing}")
+        return routed
+
+    async def _web_for(self, binding: Binding, conversation_id: str, text: str, policy: ContextPolicy) -> WebTurn:
+        """Route the message, and run its web work when it has some."""
+        conversation = self.store.get_conversation(conversation_id)
+        as_of = dt.datetime.now(dt.timezone.utc)  # the turn's one instant for its temporal envelope
+        routed = self._route(conversation, binding, text, policy)
+        if not routed.runs:
+            return WebTurn(routed, as_of, None if self.web is None else self.web.settings.timezone)
+        # Nothing goes to the search provider or a page for a message that could not be admitted.
+        head = (Message(Role.SYSTEM, conversation.system_prompt),) if conversation.system_prompt else ()
+        await require_fit(self.adapter(binding.name).count_input, policy, head + (Message(Role.USER, text),))
+        return await self.web.run(routed, text, as_of=as_of)
+
+    def _retried_web(self, record: TurnRecord) -> WebTurn | None:
+        """The web work a retry sends again: the passages stored at admission, never a new search."""
+        stored = record.web
+        if stored is None:
+            return None
+        as_of = dt.datetime.fromisoformat(stored.as_of_utc)
+        if not (stored.searched or stored.urls_supplied):
+            return WebTurn(skipped(stored.mode, stored.reason), as_of, stored.timezone)
+        sent = self.store.turn_sources(record.id)
+        if stored.passages_sent and len(sent) != stored.passages_sent:
+            raise RetryRefused(
+                "this turn's web sources were not stored (it predates evidence storage); "
+                "send the message again to search again"
+            )
+        urls = supplied_urls(record.user_text) if stored.urls_supplied else ()
+        route = Route(stored.mode, stored.searched, stored.reason, stored.query, urls)
+        return WebTurn(
+            route, as_of, stored.timezone, provider_host=stored.provider_host, search_status=stored.search_status,
+            search_error=stored.search_error, results=stored.results, candidates=tuple(s.passage for s in sent),
+            restored=True, none_reason=stored.no_source_reason,
+        )
+
+    def _memory_for(
+        self, conversation: ConversationRecord, binding: Binding, text: str, policy: ContextPolicy
+    ) -> tuple[list[MemoryItem], str | None]:
+        """Retrieved memories for this request, or why there are none."""
+        if not conversation.memory_enabled:
+            return [], "off for this conversation"
+        destination = destination_of(binding)
+        if not destination.local and not self.store.synthetic:
+            return [], f"stays on this machine; not sent to {destination.host}"
+        if policy.memory_limit_tokens is None:
+            return [], f"{binding.name} has no memory allowance (execution.memory_limit_tokens)"
+        return self.memory.retrieve(text, project=conversation.project), None
+
+    def _exemplars_for(
+        self, conversation: ConversationRecord, binding: Binding, text: str, policy: ContextPolicy,
+        memory_excluded: str | None,
+    ) -> tuple[list[MemoryItem], str | None]:
+        """The exemplars whose phrase this request covers, under the notes' gates, or why there are none."""
+        if memory_excluded is not None:
+            return [], memory_excluded
+        if policy.exemplar_limit_tokens is None:
+            return [], f"{binding.name} has no exemplar allowance (execution.exemplar_limit_tokens)"
+        return applicable(self.memory.exemplars(project=conversation.project), text), None
+
+    def _turn(self, binding: Binding, record: TurnRecord, pack: Pack, *, prior_attempts: int) -> Turn:
+        notices = self._notices.pop(binding.name, [])
+        self.store.record_notices(record.id, prior_attempts + 1, notices)  # kept past the stream
+        return Turn(
+            self.adapter(binding.name),
+            pack.messages,
+            conversation_id=record.conversation_id,
+            turn_id=record.id,
+            budget=record.budget,
+            prior_attempts=prior_attempts,
+            recorder=StoreRecorder(self.store),
+            context=pack,
+            model_identity=self.identity(binding.name),
+            notices=notices,
+        )
+
+    def _require_conversation(self, conversation_id: str) -> None:
+        if self.store.get_conversation(conversation_id) is None:
+            raise UnknownConversation(f"no stored conversation {conversation_id!r}")
+
+    # --- memory -----------------------------------------------------------------------------
+
+    def remember(
+        self, text: str, *, conversation_id: str | None = None, project: str | None = None, **fields
+    ) -> MemoryItem:
+        """Save the user's literal note (no model call). From a conversation, its switch must be on."""
+        if conversation_id is not None:
+            conversation = self.store.get_conversation(conversation_id)
+            if conversation is None:
+                raise UnknownConversation(f"no stored conversation {conversation_id!r}")
+            if not conversation.memory_enabled:
+                raise MemoryOff(f"Remember across chats is off for conversation {conversation_id}; nothing was saved")
+        item = self.memory.remember(text, project=project, source_conversation_id=conversation_id, **fields)
+        self.maintenance.wake()
+        return item
+
+    def edit(self, memory_id: str, *, revision: int, **fields) -> MemoryItem:
+        """Correct a note (MemoryStore.edit); maintenance sees the change."""
+        item = self.memory.edit(memory_id, revision=revision, **fields)
+        self.maintenance.wake()
+        return item
+
+    def correct(self, message_id: str, text: str, *, saved_as: str, **fields) -> tuple[Feedback, MemoryItem]:
+        """Save the user's correction of a stored answer as a note (a fact) or an exemplar (how to answer)."""
+        feedback, item = self.feedback.correct(message_id, text, saved_as=saved_as, **fields)
+        if not item.is_exemplar:
+            self.maintenance.wake()
+        return feedback, item
+
+    def approve(self, message_id: str, **fields) -> tuple[Feedback, MemoryItem]:
+        """Mark a stored answer good: an exemplar of it, unchanged."""
+        return self.feedback.approve(message_id, **fields)
+
+    async def forget(self, memory_id: str) -> tuple[Forgotten, list[str]]:
+        """Forget a memory, stop this process's maintenance call for it, then erase local llama-server
+        slots that may hold a prompt containing it."""
+        forgotten = self.memory.forget(memory_id)
+        if forgotten.item.is_exemplar:
+            lines = [f"forgot {memory_id}: its request, answer, and phrase are gone from the memory store and its "
+                     "revisions (exemplars are never in the search index)"]
+        else:
+            lines = [f"forgot {memory_id}: its text is gone from the memory store, its revisions, and the search index"]
+        if self.feedback.for_memory(memory_id) is not None:
+            lines.append("the feedback that saved it keeps only ids (its answer, turn, model), no text")
+        if forgotten.log_truncated is False:
+            lines.append("another connection kept the write-ahead log from emptying; older pages may stay in it "
+                         "until the next checkpoint")
+        if await self.maintenance.cancel_note(memory_id):
+            lines.append("its maintenance call was cancelled; the job gets nothing for it")
+        lines += await self._erase_local_caches()
+        lines.append("conversation history is kept separately; messages you typed are not changed")
+        return forgotten, lines
+
+    async def set_memory_enabled(self, conversation_id: str, enabled: bool) -> tuple[ConversationRecord, list[str]]:
+        """Switch Remember across chats. Off also withdraws the conversation's pending candidates (erasing their
+        text) and stops this process's extraction call for one of its messages."""
+        self._require_conversation(conversation_id)
+        before = self.store.get_conversation(conversation_id)
+        record = self.store.set_memory_enabled(conversation_id, enabled)
+        lines = []
+        if before.memory_enabled and not enabled:
+            if await self.maintenance.cancel_conversation(conversation_id):
+                lines.append("its extraction call was cancelled; the job gets nothing from this conversation")
+            if self.store.checkpoint() is False:
+                lines.append("another connection kept the write-ahead log from emptying; older pages may stay in it "
+                             "until the next checkpoint")
+        return record, lines
+
+    # --- candidates (T10b) --------------------------------------------------------------------
+
+    def suggest(self, conversation_id: str) -> int:
+        """Queue the conversation's eligible messages that are not queued yet (Suggest notes)."""
+        self._require_conversation(conversation_id)
+        if self.maintenance.extraction is None:
+            raise MaintenanceRefused(self.maintenance.extraction_problem + "; nothing was queued")
+        queued = self.maintenance.extracts.suggest(conversation_id)
+        self.maintenance.wake()
+        return queued
+
+    def accept(
+        self, candidate_id: str, *, text: str | None = None, kind: str | None = None, project=UNCHANGED
+    ) -> tuple[Candidate, MemoryItem]:
+        """Save a pending candidate, or the user's edit of it, as the user's note."""
+        candidate, item = self.maintenance.extracts.accept(candidate_id, text=text, kind=kind, project=project)
+        self.maintenance.wake()
+        return candidate, item
+
+    def reject(self, candidate_id: str) -> Candidate:
+        return self.maintenance.extracts.reject(candidate_id)
+
+    def erase(self, candidate_id: str) -> tuple[Candidate, list[str]]:
+        candidate, log_truncated = self.maintenance.extracts.erase(candidate_id)
+        lines = [f"erased the text of {candidate.short_id}; the same text may be suggested again"]
+        if log_truncated is False:
+            lines.append("another connection kept the write-ahead log from emptying; older pages may stay in it "
+                         "until the next checkpoint")
+        lines.append("conversation history is kept separately; the message it came from is not changed")
+        return candidate, lines
+
+    async def _erase_local_caches(self) -> list[str]:
+        lines, seen = [], set()
+        for name, binding in self.bindings.items():
+            if binding.llama_server is None or not destination_of(binding).local:
+                continue
+            if binding.llama_server.base_url in seen:
+                continue
+            seen.add(binding.llama_server.base_url)
+            try:
+                adapter = self.adapter(name)
+            except HarnessError as exc:
+                lines.append(f"{name}: slots not erased: {exc}")
+                continue
+            if isinstance(adapter, LlamaServerAdapter):
+                lines += [f"{name}: {line}" for line in await adapter.erase_slots()]
+        return lines
+
+    # --- claims: one answer per conversation, one local generation ------------------------
+
+    async def _claim(self, conversation_id: str, binding: Binding) -> None:
+        if conversation_id in self._claimed:
+            raise Busy(f"conversation {conversation_id} already has an answer in progress")
+        self.store.require_no_other_answer(conversation_id)  # rechecked atomically when dispatch is recorded
+        self._claimed.add(conversation_id)
+        if not destination_of(binding).local:
+            return
+        try:
+            await self.pool.claim_answer(conversation_id)  # waits only for a maintenance call in progress
+        except BaseException:
+            self._claimed.discard(conversation_id)
+            raise
+
+    def _release(self, conversation_id: str) -> None:
+        self._claimed.discard(conversation_id)
+        self.pool.release_answer(conversation_id)
+
+    # --- attempts run for the API ------------------------------------------------------------
+
+    def start(self, turn: Turn) -> Running:
+        """Dispatch a claimed turn's next attempt and drive it in its own task."""
+        try:
+            stream = turn.dispatch()
+        except BaseException:
+            self.release(turn)
+            raise
+        running = Running(turn, stream)
+        self._running[running.attempt_id] = running
+        running.task = asyncio.create_task(self._drive(running))
+        return running
+
+    async def _drive(self, running: Running) -> None:
+        try:
+            async for event in running.stream:
+                running.events.put_nowait(event)
+        except Exception as exc:
+            running.error = exc
+        finally:
+            self._running.pop(running.attempt_id, None)
+            self.release(running.turn)
+            running.events.put_nowait(None)
+
+    def cancel(self, attempt_id: str) -> bool:
+        running = self._running.get(attempt_id)
+        if running is None:
+            return False
+        running.cancel()
+        return True
+
+    async def shutdown(self) -> None:
+        """Cancel every running attempt and maintenance call, wait until their outcomes are recorded, and stop the
+        llama-server this process started."""
+        running = list(self._running.values())
+        for r in running:
+            r.cancel()
+        await asyncio.gather(*(r.task for r in running if r.task is not None), return_exceptions=True)
+        await self.maintenance.shutdown()
+        if self.local_models is not None:
+            await self.local_models.shutdown()  # the server this process started

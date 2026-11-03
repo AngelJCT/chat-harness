@@ -1,0 +1,27 @@
+{
+  "full_regression": [
+    {
+      "name": "pytest",
+      "errors": "0",
+      "failures": "0",
+      "skipped": "0",
+      "tests": "743",
+      "time": "24.186",
+      "timestamp": "2026-11-02T00:22:41.255985-04:00",
+      "hostname": "angels-MacBook-Pro.local"
+    }
+  ],
+  "e5_tests": 29,
+  "initial_sandbox_run": {
+    "passed": 714,
+    "failed": 2,
+    "errors": 15,
+    "wall_time_s": 15.63,
+    "cause": "Existing local socket fixtures could not bind loopback under sandbox; full suite rerun with loopback permission passed."
+  },
+  "live_canaries": "canaries.jsonl; six dispatches, three expected decisions; result acceptance failed",
+  "new_control_live_proposal_review_path": "not run: six-canary precondition failed",
+  "pilot_and_judging": "not run",
+  "phase_0": "not run",
+  "Q4": "not qualified; live runtime is Q6_K"
+}

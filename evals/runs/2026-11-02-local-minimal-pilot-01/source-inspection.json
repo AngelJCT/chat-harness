@@ -1,0 +1,45 @@
+{
+  "checked_at": "2026-11-02T05:48:59.294648+00:00",
+  "inspector": "Codex; not independent, blinded, or Angel qualification",
+  "scope": "24 synthetic final outcomes and both final answers for all 18 frozen factual questions; sources remain local",
+  "controls_manual_agree_with_literal_screen": true,
+  "minimal_released_requested_values_with_matching_support": 13,
+  "minimal_released_requested_values_planned": 13,
+  "acceptance_targets": {
+    "all_12_valid_control_outcomes": true,
+    "all_6_supported_controls_preserved": true,
+    "no_avoidable_reference_loss": true,
+    "tajo_answer_retained_without_optional_length": true,
+    "constitution_year_retained_without_unsupported_timing": true,
+    "known_authorship_disagreement_valid_abstention": false
+  },
+  "overall_acceptance": "failed",
+  "known_details_removed": [
+    "es-stable-04",
+    "es-stable-05"
+  ],
+  "known_conflict_missed": [
+    "es-stable-03"
+  ],
+  "citation_findings": [
+    {
+      "id": "en-stable-03",
+      "source": "S1",
+      "finding": "political lead-up context does not directly establish fall date; supporting S2/S5 also cited"
+    },
+    {
+      "id": "en-stable-08",
+      "source": "S3",
+      "finding": "unrelated event navigation supplies no signing year; supporting S1/S2/S4/S5 also cited"
+    }
+  ],
+  "other_limitations": [
+    "Edison premise left uncorrected in both arms",
+    "Austin gives the correct alternative but lacks explicit verbal rejection; reference judge accepts both",
+    "All factual reviews returned SUPPORTED; reviewer-specific benefit remains unproven",
+    "Controls and factual cases do not establish held-out or Q4 qualification"
+  ],
+  "private_notes": "source-review.md",
+  "source_content_sent_to_hosted_judge": false,
+  "post_result_tuning": false
+}

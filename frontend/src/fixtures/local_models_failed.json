@@ -1,0 +1,11 @@
+{
+  "error": {
+    "code": "start_failed",
+    "message": "llama-server exited with status 1 before it reported Garden-7B-Q4_K_M.gguf. Last lines of its log (/fixture/data/llama-server.log):\nfixture llama-server: loading model /fixture/models/fixture-pub/Garden-7B/Garden-7B-Q4_K_M.gguf\nfixture llama-server: failed to load model",
+    "exit_status": 1,
+    "log": [
+      "fixture llama-server: loading model /fixture/models/fixture-pub/Garden-7B/Garden-7B-Q4_K_M.gguf",
+      "fixture llama-server: failed to load model"
+    ]
+  }
+}

@@ -1,0 +1,564 @@
+// Response shapes of the harness API, as tests/test_ui_fixtures.py records them.
+// The interface shows the labels these carry; it never derives a count or a label itself.
+
+export type Exactness = "exact" | "estimate";
+
+/** A token count as the API types it: the label always carries the method and exactness. */
+export interface Count {
+  value: number;
+  method: string;
+  exactness: Exactness;
+  label: string;
+}
+
+export interface Ref {
+  id: string;
+  revision: number;
+  label: string;
+  kind: string; // a note's kind, or exemplar
+}
+
+export type WebMode = "off" | "auto" | "on";
+
+export interface BindingContext {
+  capacity: number | null;
+  working: number;
+  soft: number | null;
+  margin: number;
+  output_reserve: number;
+  input_allowance: number;
+  // A detecting binding (T13a): where the capacity came from, and the profile the limits were cut from.
+  capacity_source?: string;
+  capacity_read_at?: string;
+  profile_working?: number;
+  profile_soft?: number | null;
+  cut?: boolean;
+}
+
+/** What a detecting llama-server binding found loaded (T13a), as /props reported it. */
+export interface LoadedModel {
+  file: string;
+  path: string;
+  size_bytes: number | null;
+  modified: string | null;
+  build: string | null;
+  template_sha256: string | null;
+  request_model: string;
+  capacity: number;
+  slots: number | null;
+  read_at: string;
+}
+
+export interface Binding {
+  name: string;
+  model_id: string | null;
+  ready: boolean;
+  problem: string | null;
+  destination: string | null;
+  input_counting: string | null;
+  context: BindingContext | null;
+  notes: string[] | null;
+  endpoint?: string;
+  detects: boolean;
+  model: LoadedModel | null;
+  counting_basis: string | null;
+}
+
+/** A detected model as a turn or attempt stored it (T13a). */
+export interface ModelOnRecord {
+  file: string;
+  build: string | null;
+  template_sha256: string | null;
+}
+
+export interface Probe {
+  native: number;
+  prompt_n: number;
+  cache_n: number;
+  matches: boolean;
+}
+
+export interface Verification {
+  id: string;
+  binding_name: string;
+  model_path: string;
+  model_file: string;
+  file_size: number | null;
+  file_mtime: string | null;
+  build: string | null;
+  template_sha256: string | null;
+  outcome: "exact" | "mismatch" | "contradicted";
+  dispatches: number;
+  verified_at: string;
+  contradicted_at: string | null;
+  contradicted_turn_id: string | null;
+  contradicted_attempt_id: string | null;
+  basis: string;
+  probes: Probe[];
+}
+
+export interface VerifyResult {
+  verification: Verification;
+  binding: Binding;
+}
+
+export interface Bindings {
+  default: string | null;
+  bindings: Binding[];
+}
+
+export interface ConversationSummary {
+  id: string;
+  title: string | null;
+  updated_at: string;
+  project: string | null;
+  memory_enabled: boolean;
+  web_mode: WebMode;
+  turns: number;
+  answered: number;
+}
+
+export interface Grant {
+  host: string;
+  granted_by: string;
+  granted_at: string;
+  revoked_at: string | null;
+}
+
+export interface SourceView {
+  aliases: string[];
+  url: string;
+  title: string | null;
+  snippet: boolean;
+  stale: boolean;
+  fetched_at: string | null;
+  published: string | null;
+  modified: string | null;
+  dates: string;
+}
+
+export interface Passage {
+  alias: string;
+  text: string;
+  truncated: boolean;
+  supplied: boolean;
+}
+
+export interface SourceWithPassages extends SourceView {
+  passages: Passage[];
+}
+
+export interface Flag {
+  start: number;
+  end: number;
+  kind: string;
+  detail: string;
+}
+
+export interface Check {
+  checked: number;
+  unsupported: number;
+  uncited: number;
+  unknown_citations: number;
+  label: string;
+  flags: Flag[];
+}
+
+export interface Citation {
+  start: number;
+  end: number;
+  turn: number;
+  alias: string;
+  status: string; // current | earlier | unknown
+  url: string | null;
+  title: string | null;
+}
+
+export interface WebRecord {
+  mode: WebMode;
+  searched: boolean;
+  reason: string;
+  query: string | null;
+  provider_host: string | null;
+  search_status: string;
+  search_error: string | null;
+  results: number | null;
+  urls_supplied: number;
+  pages_read: number;
+  passages_sent: number;
+  from_sources: boolean | null;
+  no_source_reason: string | null;
+  as_of_utc: string;
+}
+
+export interface Turn {
+  id: string;
+  seq: number;
+  binding: string;
+  model_id: string;
+  notices: string[]; // e.g. a change of loaded model (T13a)
+  destination: string | null;
+  user_text: string;
+  answer_text: string | null;
+  answer_message_id: string | null;
+  attempts_used: number;
+  max_attempts: number;
+  last_attempt_status: string | null;
+  memory_used: Ref[]; // notes and exemplars, told apart by kind
+  feedback: AnswerFeedback | null; // null: no stored answer
+  web: WebRecord | null;
+  sources: SourceView[];
+  check: Check | null;
+  citations: Citation[];
+}
+
+export interface Conversation {
+  id: string;
+  title: string | null;
+  system_prompt: string | null;
+  created_at: string;
+  updated_at: string;
+  project: string | null;
+  memory_enabled: boolean;
+  web_mode: WebMode;
+  grants: Grant[];
+  turns: Turn[];
+  lines?: string[];
+}
+
+/** Correct or Mark good (T12a), as stored: references only, never text. */
+export interface Feedback {
+  id: string;
+  feedback_type: "correction" | "approval";
+  saved_as: "note" | "exemplar";
+  memory_id: string;
+  message_id: string;
+  turn_id: string;
+  attempt_id: string;
+  conversation_id: string;
+  binding_name: string;
+  model_id: string;
+  created_at: string;
+}
+
+/** A stored answer's feedback, and the API's reason each action would be refused now (null: offered). */
+export interface AnswerFeedback {
+  given: Feedback[];
+  correct_refused: string | null;
+  mark_good_refused: string | null;
+}
+
+export interface FeedbackSaved {
+  feedback: Feedback;
+  memory: MemoryItem;
+}
+
+export interface MemoryItem {
+  id: string;
+  short_id: string;
+  kind: string;
+  project: string | null;
+  scope: string;
+  original_text: string | null;
+  original_language: string | null;
+  canonical_text_en: string | null;
+  aliases: string[];
+  provenance: string;
+  source_conversation_id: string | null;
+  status: string;
+  revision: number;
+  created_at: string;
+  updated_at: string;
+  deleted_at: string | null;
+  canonical_derived: boolean;
+  aliases_derived: boolean;
+  written_by_job: string | null;
+  undoable: boolean;
+  // An exemplar's (T12a); null on a note. original_text is its answer.
+  request_text: string | null;
+  applicability: string | null;
+  source_message_id: string | null;
+  outcome: "corrected" | "approved" | null;
+  feedback: Feedback | null; // the feedback that saved it
+  lines?: string[];
+}
+
+export interface Revision {
+  revision: number;
+  reason: string;
+  payload: Record<string, unknown> | null;
+  created_at: string;
+  job_id: string | null;
+  restores: number | null;
+  source: string; // user | maintenance | undo
+}
+
+export interface MemoryDetail extends MemoryItem {
+  revisions: Revision[];
+}
+
+export interface MemoryList {
+  synthetic: boolean;
+  memory: MemoryItem[];
+}
+
+export interface Candidate {
+  id: string;
+  short_id: string;
+  scope: string;
+  project: string | null;
+  conversation_id: string;
+  kind: string;
+  text: string | null;
+  status: string;
+  memory_id: string | null;
+  created_at: string;
+  decided_at: string | null;
+  source_text: string | null;
+  model_id: string;
+  label: string;
+}
+
+export interface ApiError {
+  code: string;
+  message: string;
+  host?: string;
+  exit_status?: number | null; // a failed start (T13b)
+  log?: string[];
+}
+
+/** A GGUF file in a configured folder (T13b). */
+export interface LocalModel {
+  path: string;
+  name: string;
+  folder: string;
+  size_bytes: number;
+  parts: number | null;
+  parts_found: number | null;
+  loaded: boolean;
+}
+
+/** What answers on the managed binding's port, and who started it. */
+export interface ServerState {
+  started_by: "app" | "earlier" | "other" | "you" | null;
+  answering: boolean;
+  serving: string | null;
+  serving_file: string | null;
+  pid: number | null;
+  started_at: string | null;
+  command: string[] | null;
+  log: string;
+}
+
+export interface ServerExit {
+  pid: number;
+  model: string;
+  status: number;
+  at: string;
+  log: string[];
+  note: string;
+}
+
+export interface LocalModels {
+  configured: boolean;
+  binding: string | null;
+  folders: string[];
+  problems: string[];
+  loading: string | null;
+  server: ServerState | null;
+  exited: ServerExit | null;
+  models: LocalModel[];
+}
+
+export interface ModelLoaded {
+  loaded: string;
+  lines: string[];
+  binding: Binding;
+  local_models: LocalModels;
+}
+
+export interface ServerStopped {
+  lines: string[];
+  local_models: LocalModels;
+}
+
+export interface Job {
+  id: string;
+  kind: string;
+  scope_key: string;
+  after_event: number;
+  through_event: number;
+  status: string;
+  finished_at: string | null;
+  error: string | null;
+}
+
+export interface ScopeBacklog {
+  scope_key: string;
+  pending_events: number;
+  pending_notes: number;
+  oldest_pending_at: string | null;
+  waiting_for_change: boolean;
+}
+
+export interface DeriveResult {
+  memory_id: string;
+  outcome: string;
+  detail: string | null;
+}
+
+export interface ExtractResult {
+  message_id: string;
+  outcome: string;
+  stored: number;
+  duplicate: number;
+  suppressed: number;
+  ungrounded: number;
+  over_limit: number;
+  detail: string | null;
+}
+
+export interface Maintenance {
+  configured: boolean;
+  binding: string | null;
+  destination: string | null;
+  problem: string | null;
+  paused: boolean;
+  state: string;
+  running: { kind: string; job: Job; notes: number; notes_done: number } | null;
+  pending_events: number;
+  oldest_pending_age_s: number | null;
+  scopes: ScopeBacklog[];
+  last_committed: Job | null;
+  last_failed: Job | null;
+  last_error: string | null;
+  last_results: DeriveResult[];
+  extraction: {
+    configured: boolean;
+    problem: string | null;
+    max_candidates_per_message: number | null;
+    pending_messages: number;
+    pending_candidates: number;
+    oldest_pending_age_s: number | null;
+    scopes: ScopeBacklog[];
+    last_committed: Job | null;
+    last_failed: Job | null;
+    last_results: ExtractResult[];
+  };
+}
+
+export interface ServerCounts {
+  prompt: number | null;
+  cached: number | null;
+  generated: number | null;
+  label: string;
+}
+
+export interface AttemptDiagnostics {
+  id: string;
+  seq: number;
+  status: string;
+  finish_reason: string | null;
+  interrupted: boolean | null;
+  error_kind: string | null;
+  error_message: string | null;
+  http_status: number | null;
+  reported_model: string | null;
+  delivered_chars: number | null;
+  started_at: string | null;
+  finished_at: string | null;
+  wall_s: number | null;
+  admitted_input: Count | null;
+  input: Count | null;
+  output: Count | null;
+  context_exchanges: number | null;
+  context_left_out: number | null;
+  server: ServerCounts | null;
+  memory_sent: Ref[];
+  model: ModelOnRecord | null;
+}
+
+export interface Diagnostics {
+  turn_id: string;
+  conversation_id: string;
+  seq: number;
+  binding: string;
+  model_id: string;
+  model: ModelOnRecord | null;
+  notices: string[];
+  destination: string | null;
+  budget: { max_attempts: number; max_output_tokens: number; attempt_deadline_s: number };
+  context: {
+    working: number;
+    soft: number | null;
+    margin: number;
+    output_reserve: number;
+    input_allowance: number;
+    memory_limit: number | null;
+    exemplar_limit: number | null;
+    evidence_limit: number | null;
+  } | null;
+  wall_time: string;
+  attempts: AttemptDiagnostics[];
+}
+
+// --- the turn stream (server-sent events) ---
+
+export interface WebPack {
+  mode: WebMode;
+  searched: boolean;
+  reason: string;
+  query: string | null;
+  provider_host: string | null;
+  search_status: string;
+  search_error: string | null;
+  results: number | null;
+  sources: SourceView[];
+  from_sources: boolean | null;
+  no_source_reason: string | null;
+  label: string;
+  lines: string[];
+  note: string | null;
+}
+
+export interface TurnEvent {
+  conversation_id: string;
+  turn_id: string;
+  attempt_id: string;
+  attempt: number;
+  max_attempts: number;
+  binding: string;
+  model_id: string;
+  model: ModelOnRecord | null;
+  notices: string[];
+  destination: string;
+  context: string | null;
+  input: Count | null;
+  memory: { used: Ref[]; label: string; exemplars: Ref[]; exemplar_label: string } | null;
+  web: WebPack | null;
+  notes: string[];
+}
+
+export interface UsageEvent {
+  input: Count | null;
+  output: Count | null;
+}
+
+export interface EndEvent {
+  status: string;
+  summary: string;
+  warnings: string[];
+  finish_reason: string | null;
+  interrupted: boolean;
+  error: { kind: string; message: string } | null;
+  check?: Check | null;
+  citations?: Citation[];
+}
+
+export type StreamEvent =
+  | { event: "turn"; data: TurnEvent }
+  | { event: "started"; data: { attempt_id: string } }
+  | { event: "text_delta"; data: { text: string } }
+  | { event: "usage"; data: UsageEvent }
+  | { event: "completed" | "failed" | "cancelled"; data: EndEvent }
+  | { event: "error"; data: { message: string } };

@@ -1,0 +1,169 @@
+{
+  "queued": 1,
+  "maintenance": {
+    "configured": true,
+    "binding": "local",
+    "destination": "local",
+    "problem": null,
+    "paused": false,
+    "worker": false,
+    "state": "not running in this process",
+    "running": null,
+    "pending_events": 3,
+    "oldest_pending_at": "2026-11-01T06:40:40.975+00:00",
+    "oldest_pending_age_s": 0.025844,
+    "scopes": [
+      {
+        "scope_key": "project:garden",
+        "processed_through": 1,
+        "pending_events": 3,
+        "pending_notes": 3,
+        "oldest_pending_at": "2026-11-01T06:40:40.975+00:00",
+        "latest_event": 6,
+        "running_job": null,
+        "waiting_for_change": false
+      }
+    ],
+    "last_committed": {
+      "id": "job_72a51a10847b47e383e29c70cb0519e7",
+      "kind": "derive_note_text",
+      "scope_key": "general",
+      "after_event": 0,
+      "through_event": 3,
+      "binding_name": "local",
+      "model_id": "fixture-model",
+      "destination": "local",
+      "status": "committed",
+      "owner_host": "fixture-host",
+      "owner_pid": 1,
+      "started_at": "2026-11-01T06:40:40.968+00:00",
+      "finished_at": "2026-11-01T06:40:40.971+00:00",
+      "error": null
+    },
+    "last_failed": null,
+    "last_error": null,
+    "last_job": {
+      "id": "job_72a51a10847b47e383e29c70cb0519e7",
+      "kind": "derive_note_text",
+      "scope_key": "general",
+      "after_event": 0,
+      "through_event": 3,
+      "binding_name": "local",
+      "model_id": "fixture-model",
+      "destination": "local",
+      "status": "committed",
+      "owner_host": "fixture-host",
+      "owner_pid": 1,
+      "started_at": "2026-11-01T06:40:40.968+00:00",
+      "finished_at": "2026-11-01T06:40:40.971+00:00",
+      "error": null
+    },
+    "last_results": [
+      {
+        "job_id": "job_72a51a10847b47e383e29c70cb0519e7",
+        "memory_id": "mem_e3a93768dbd74bdcab06de74e6edc5a9",
+        "read_revision": 1,
+        "outcome": "derived",
+        "derived_revision": 2,
+        "detail": "filled English text and aliases"
+      },
+      {
+        "job_id": "job_72a51a10847b47e383e29c70cb0519e7",
+        "memory_id": "mem_e0af6b6c83b34e0695dd24b51d668b69",
+        "read_revision": 1,
+        "outcome": "derived",
+        "derived_revision": 2,
+        "detail": "filled aliases"
+      }
+    ],
+    "extraction": {
+      "configured": true,
+      "problem": null,
+      "max_candidates_per_message": 3,
+      "pending_messages": 1,
+      "oldest_pending_at": "2026-11-01T06:40:41.000+00:00",
+      "oldest_pending_age_s": 0.000844,
+      "scopes": [
+        {
+          "scope_key": "general",
+          "processed_through": 0,
+          "pending_events": 1,
+          "pending_notes": 1,
+          "oldest_pending_at": "2026-11-01T06:40:41.000+00:00",
+          "latest_event": 4,
+          "running_job": null,
+          "waiting_for_change": false
+        }
+      ],
+      "last_committed": {
+        "id": "job_c528b54a5d784cfeab74805ca4eaa885",
+        "kind": "extract_candidates",
+        "scope_key": "project:garden",
+        "after_event": 0,
+        "through_event": 3,
+        "binding_name": "local",
+        "model_id": "fixture-model",
+        "destination": "local",
+        "status": "committed",
+        "owner_host": "fixture-host",
+        "owner_pid": 1,
+        "started_at": "2026-11-01T06:40:40.971+00:00",
+        "finished_at": "2026-11-01T06:40:40.974+00:00",
+        "error": null
+      },
+      "last_failed": null,
+      "last_job": {
+        "id": "job_c528b54a5d784cfeab74805ca4eaa885",
+        "kind": "extract_candidates",
+        "scope_key": "project:garden",
+        "after_event": 0,
+        "through_event": 3,
+        "binding_name": "local",
+        "model_id": "fixture-model",
+        "destination": "local",
+        "status": "committed",
+        "owner_host": "fixture-host",
+        "owner_pid": 1,
+        "started_at": "2026-11-01T06:40:40.971+00:00",
+        "finished_at": "2026-11-01T06:40:40.974+00:00",
+        "error": null
+      },
+      "last_results": [
+        {
+          "job_id": "job_c528b54a5d784cfeab74805ca4eaa885",
+          "message_id": "msg_8686721663224158aa181b9e1a14f924",
+          "outcome": "proposed",
+          "stored": 1,
+          "duplicate": 0,
+          "suppressed": 0,
+          "ungrounded": 0,
+          "over_limit": 0,
+          "detail": null
+        },
+        {
+          "job_id": "job_c528b54a5d784cfeab74805ca4eaa885",
+          "message_id": "msg_11ff85fe8bcc4d42ab250e1d6fc67373",
+          "outcome": "proposed",
+          "stored": 1,
+          "duplicate": 0,
+          "suppressed": 0,
+          "ungrounded": 0,
+          "over_limit": 0,
+          "detail": null
+        },
+        {
+          "job_id": "job_c528b54a5d784cfeab74805ca4eaa885",
+          "message_id": "msg_a03caf0442f64f999620882df94be440",
+          "outcome": "proposed",
+          "stored": 1,
+          "duplicate": 0,
+          "suppressed": 0,
+          "ungrounded": 0,
+          "over_limit": 0,
+          "detail": null
+        }
+      ],
+      "pending_candidates": 1
+    }
+  }
+}

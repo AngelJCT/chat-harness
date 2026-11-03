@@ -3,10 +3,14 @@ name = "chat-harness"
 version = "0.0.0"
 description = "Chat harness for small local models: grounded web answers, scoped memory, honest budgets."
 requires-python = ">=3.11"
-# Approved by Angel 2026-10-24. New dependencies require asking first (AGENTS.md).
+# Approved by Angel 2026-10-24; fastapi and uvicorn 2026-10-25 (T5); httpcore 2026-10-25 (T7).
+# New dependencies require asking first (AGENTS.md).
 dependencies = [
+    "fastapi>=0.162,<0.163", # T5 API routes and SSE streaming
+    "httpcore>=1.0.9,<1.1",  # T7 page fetches: a network backend that connects only to checked public addresses
     "httpx>=0.28.1,<0.29",   # streaming HTTP; MockTransport doubles as the fixture transport
     "pydantic>=2.14,<3",     # typed config/contract validation
+    "uvicorn>=0.54,<0.55",   # serves the T5 API on loopback
 ]
 
 [dependency-groups]

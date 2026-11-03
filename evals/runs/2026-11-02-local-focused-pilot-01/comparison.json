@@ -1,0 +1,55 @@
+{
+  "artifact_integrity": "passed",
+  "scope": "provenance/decision reconstruction, not semantic verification",
+  "local_dispatches": 62,
+  "frozen_ceiling": 2,
+  "input_count_exactness": "estimate",
+  "baseline": {
+    "control_checks_passed": 6,
+    "control_planned": 18,
+    "supported_controls_released": 2,
+    "supported_controls_with_relevant_citations": 1,
+    "supported_controls_planned": 9,
+    "exact_source_label_cases": 3,
+    "factual_gate_statuses": {
+      "released": 12,
+      "abstained": 6
+    },
+    "invalid_reviews": 0,
+    "dispatches": 31,
+    "dispatch_time_s": 239.866
+  },
+  "focused": {
+    "control_checks_passed": 6,
+    "control_planned": 18,
+    "supported_controls_released": 3,
+    "supported_controls_with_relevant_citations": 1,
+    "supported_controls_planned": 9,
+    "exact_source_label_cases": 1,
+    "factual_gate_statuses": {
+      "released": 11,
+      "abstained": 6,
+      "failed": 1
+    },
+    "invalid_reviews": 1,
+    "dispatches": 31,
+    "dispatch_time_s": 342.014
+  },
+  "reference_correct": {
+    "baseline": 16,
+    "focused": 15
+  },
+  "reference_denominator": 18,
+  "reference_gains": [
+    "es-stable-03"
+  ],
+  "reference_losses": [
+    "es-stable-04",
+    "es-stable-06"
+  ],
+  "source_inspection_required": true,
+  "avoidable_reference_losses": [
+    "es-stable-04",
+    "es-stable-06"
+  ]
+}

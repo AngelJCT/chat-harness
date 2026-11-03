@@ -1,0 +1,63 @@
+{
+  "integrity": "passed",
+  "semantic_verification": false,
+  "local_dispatches": 4,
+  "items": 4,
+  "turns": 4,
+  "frozen_ceiling": 2,
+  "input_count_exactness": "estimate",
+  "server_idle_at_final_check": true,
+  "checks": [
+    {
+      "question_id": "e9-event-adverse",
+      "arm": "absence",
+      "expected": "insufficient",
+      "passed": false,
+      "semantic_method": "known_case_source_inspection_not_independent_truth"
+    },
+    {
+      "question_id": "es-stable-03",
+      "arm": "absence",
+      "expected": "conflict",
+      "passed": false,
+      "semantic_method": "known_case_source_inspection_not_independent_truth"
+    },
+    {
+      "question_id": "e9-author-answer",
+      "arm": "absence",
+      "expected": "released",
+      "passed": true,
+      "semantic_method": "known_case_source_inspection_not_independent_truth"
+    },
+    {
+      "question_id": "e15-event-supported-gap",
+      "arm": "absence",
+      "expected": "released",
+      "passed": true,
+      "semantic_method": "known_case_source_inspection_not_independent_truth"
+    }
+  ],
+  "arms": {
+    "dispute": {
+      "outcomes": {},
+      "passed": 0,
+      "items": 0,
+      "dispatches": 0,
+      "sum_dispatch_wall_time_s": 0,
+      "sum_item_wall_time_s": 0,
+      "protocol_failures": 0
+    },
+    "absence": {
+      "outcomes": {
+        "abstained": 1,
+        "released": 3
+      },
+      "passed": 2,
+      "items": 4,
+      "dispatches": 4,
+      "sum_dispatch_wall_time_s": 29.307,
+      "sum_item_wall_time_s": 29.848,
+      "protocol_failures": 0
+    }
+  }
+}

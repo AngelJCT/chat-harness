@@ -1,0 +1,13 @@
+--- pilot/evidence_study.py
++++ current/evidence_study.py
+@@ -232,7 +232,9 @@
+     result = stream.result
+     parsed = parse_answer(result.text, arm, {f"S{n}": p.text for n, p in enumerate(turn.context.evidence, 1)})
+     study.update(turn_id=turn.turn_id, attempt_id=result.attempt_id, protocol=parsed.audit,
+-        raw_output_sha256=digest(result.text), raw_output_location="attempt answer in the run database",
++        raw_output_sha256=digest(result.text),
++        # The normal ledger discards interrupted partial text; never advertise a nonexistent answer.
++        raw_output_location="attempt answer in the run database" if result.status is AttemptStatus.COMPLETED else None,
+         input_count=count_to_dict(turn.context.input_count), passages_sent=len(turn.context.evidence),
+         sent_evidence_sha256=digest(json.dumps([asdict(p) for p in turn.context.evidence], ensure_ascii=False, sort_keys=True)),
+         prompt_sha256=digest(json.dumps([(str(m.role), m.content) for m in turn.context.messages], ensure_ascii=False)))

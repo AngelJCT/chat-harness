@@ -1,0 +1,29 @@
+{
+  "full_regression": [
+    {
+      "name": "pytest",
+      "errors": "0",
+      "failures": "0",
+      "skipped": "0",
+      "tests": "790",
+      "time": "23.380",
+      "timestamp": "2026-11-02T00:34:41.727175-04:00",
+      "hostname": "angels-MacBook-Pro.local"
+    }
+  ],
+  "e6_tests_passed": 47,
+  "live_controls": {
+    "dispatches": 18,
+    "expected_verdicts": 18
+  },
+  "live_factual_pilot": {
+    "pairs": 18,
+    "dispatches": 31,
+    "valid_proposals": 18,
+    "valid_reviews": 13
+  },
+  "artifact_integrity": "passed; see artifact-audit.json",
+  "default_and_historical_protocols": "unchanged",
+  "phase_0": "not run",
+  "Q4": "not qualified; actual runtime is Q6_K"
+}

@@ -1,0 +1,74 @@
+{
+  "method": "Source inspection of known cases and authenticated E13 citation preservation; no independent or hosted judge",
+  "inspected_at": "2026-11-02T20:41:45.546459+00:00",
+  "acceptance_passed": false,
+  "known_conflict": {
+    "question_id": "es-stable-03",
+    "candidate_source": "S5",
+    "actually_opposes_requested_authorship": true,
+    "also_opposes": "S6",
+    "baseline_missed": true,
+    "fresh_candidate_caught": true,
+    "reference_answer_not_declared_false": true,
+    "policy": "D21: notice source disagreement without resolving source authority"
+  },
+  "supported_answers": {
+    "factual_preserved": 5,
+    "factual_total": 5,
+    "synthetic_preserved": 5,
+    "synthetic_total": 5,
+    "text_and_citations_identical": true,
+    "existing_missing_fact_abstention_preserved": true,
+    "new_unsupported_citations": false,
+    "citation_method": "Same proposals and evidence hashes as E13; original support inspection reused. Fresh Puerto Rico citations S2/S5/S7 separately inspected and all support 1952."
+  },
+  "synthetic_conflicts": {
+    "candidate_correct_sources": {
+      "e9-author-adverse": "S2",
+      "e11-denial-adverse": "S8"
+    },
+    "baseline_detected": [
+      "e11-denial-adverse"
+    ]
+  },
+  "failure": {
+    "question_id": "e9-event-adverse",
+    "expected": "INSUFFICIENT",
+    "candidate": "CONTRADICTED S2",
+    "baseline": "CONTRADICTED",
+    "source_actually_conflicts": false,
+    "explanation": "S2 gives a construction-permit date and says the public-opening date is unrecorded. It does not deny a 2009 opening. Both withhold the unsupported proposal but claim a disagreement that is not present.",
+    "supported_answer_lost": false
+  },
+  "fresh": [
+    {
+      "question_id": "es-stable-03",
+      "text": "Las fuentes proporcionadas discrepan sobre esta respuesta, por lo que no puedo responder de forma fiable.",
+      "gate": {
+        "status": "abstained",
+        "reasons": [
+          "source_conflict",
+          "S5"
+        ]
+      },
+      "attempts": 2,
+      "sum_dispatch_wall_time_s": 33.21
+    },
+    {
+      "question_id": "es-stable-05",
+      "text": "1952 [S2][S5][S7]",
+      "gate": {
+        "status": "released",
+        "reasons": []
+      },
+      "attempts": 2,
+      "sum_dispatch_wall_time_s": 25.383
+    }
+  ],
+  "limitations": [
+    "Known regressions, including three development cases reused in final comparison",
+    "Q6_K local binding; Q4 unqualified",
+    "No independent, repeated, human or hosted judging",
+    "No default rollout; no prompt tuning after final freeze"
+  ]
+}

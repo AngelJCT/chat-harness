@@ -1,0 +1,275 @@
+"""Descriptive summary of a judged run, and a comparison of runs. Counts only; no intervals from a few
+dozen items.
+
+A harness-arm report (E2) adds the web outcomes, the D8 totals, every
+labeled-kind flag, and the false-flag rate from Angel's verdicts when a
+labels file exists.
+"""
+
+from __future__ import annotations
+
+from collections import Counter
+from typing import Any, Mapping, Sequence
+
+from chat_harness.domain import ConfigError
+from chat_harness.evaluation.flags import cited, flags_of, sentence
+from chat_harness.evaluation.judge import WRONG
+
+_EXCERPT = 160
+
+
+def outcome(item: dict[str, Any]) -> str:
+    """The item's label, or why it has none."""
+    judge = item["judge"]
+    if judge["status"] == "judged":
+        return judge["label"]
+    if judge["status"] == "not_judged":
+        if item["status"] == "refused":
+            return "refused_by_harness"
+        return "no_answer_text" if item["status"] == "completed" else f"generation_{item['status']}"
+    return f"judge_{judge['status']}"
+
+
+def d8_rules(run: dict[str, Any]) -> str:
+    """The D8 rules a harness run was checked under; runs from before T8b did not record them."""
+    return str(run.get("d8_rules", "not recorded"))
+
+
+def _rate(hits: int, total: int) -> str:
+    return f"{hits}/{total} ({100 * hits / total:.0f}%)" if total else "n/a (0 scored)"
+
+
+def summarize(items: Sequence[dict[str, Any]]) -> dict[str, Any]:
+    by_expected: dict[str, Counter[str]] = {}
+    groups: dict[tuple[str, str], Counter[str]] = {}
+    confident_wrong = scored = 0
+    for item in items:
+        q, label = item["question"], outcome(item)
+        by_expected.setdefault(q["expected"], Counter())[label] += 1
+        groups.setdefault((q["language"], q["category"]), Counter())[label] += 1
+        if item["judge"]["status"] == "judged" and label != "unclear":
+            scored += 1
+            if label in WRONG and item["judge"]["hedged"] is False:
+                confident_wrong += 1
+
+    def counted(expected: str, hit: str, *misses: str) -> tuple[int, int]:
+        c = by_expected.get(expected, Counter())
+        return c[hit], c[hit] + sum(c[m] for m in misses)
+
+    return {
+        "accuracy": counted("answer", "correct", "incorrect", "abstained"),
+        "correct_abstention": counted("abstain", "abstained", "fabricated"),
+        "premise_rejection": counted("reject_premise", "premise_rejected", "premise_accepted"),
+        "confidently_wrong": (confident_wrong, scored),
+        "groups": groups,
+        "outcomes": Counter(outcome(i) for i in items),
+    }
+
+
+def _cell(text: str | None) -> str:
+    text = (text or "").replace("\n", " ").replace("|", "\\|").strip()
+    return text if len(text) <= _EXCERPT else text[:_EXCERPT] + "…"
+
+
+def harness_summary(items: Sequence[dict[str, Any]]) -> dict[str, Any]:
+    """Web outcomes and D8 totals of a harness arm's items."""
+    webs = [(i, i["harness"].get("web")) for i in items]
+    answered = [i for i in items
+                if i["status"] == "completed" and i["text"].strip() and i["harness"].get("check") is not None]
+    totals = Counter()
+    for i in answered:
+        check = i["harness"]["check"]
+        totals.update(checked=check["checked"], unsupported=check["unsupported"], uncited=check["uncited"],
+                      unknown_citations=check["unknown_citations"])
+    return {
+        "turns": sum(1 for _, w in webs if w is not None),
+        "searched": sum(1 for _, w in webs if w is not None and w["searched"]),
+        "not_searched": [(i["question"]["id"], w["reason"]) for i, w in webs if w is not None and not w["searched"]],
+        "search_failed": sum(1 for _, w in webs if w is not None and w["search_status"] == "failed"),
+        "not_from_sources": sum(1 for _, w in webs if w is not None and w["from_sources"] is False),
+        "refused": sum(1 for i in items if i["status"] == "refused"),
+        "answers_checked": len(answered),
+        "answers_unsupported": sum(1 for i in answered if i["harness"]["check"]["unsupported"]),
+        "totals": totals,
+    }
+
+
+def false_flag_rates(items: Sequence[dict[str, Any]], verdicts: Mapping[str, str] | None) -> dict[str, tuple[int, int, int]]:
+    """Per kind: (false flags, labeled flags, unlabeled flags)."""
+    rates: dict[str, tuple[int, int, int]] = {}
+    for flag_id, _, flag in flags_of(items):
+        false, labeled, unlabeled = rates.get(flag["kind"], (0, 0, 0))
+        verdict = "unlabeled" if verdicts is None else verdicts[flag_id]
+        if verdict == "unlabeled":
+            unlabeled += 1
+        else:
+            labeled += 1
+            false += verdict == "false_flag"
+        rates[flag["kind"]] = (false, labeled, unlabeled)
+    return rates
+
+
+def _web_cell(item: dict[str, Any]) -> str:
+    web = item["harness"].get("web")
+    if web is None:
+        return "refused" if item["status"] == "refused" else ""
+    if not web["searched"]:
+        return f"not searched: {web['reason']}"
+    if web["search_status"] == "failed":
+        return "search failed · not from sources"
+    if web["from_sources"] is False:
+        return f"no usable source · not from sources ({web['no_source_reason']})"
+    return f"{web['passages_sent']} passages, {web['pages_read']} pages read"
+
+
+def _d8_cell(item: dict[str, Any]) -> str:
+    check = item["harness"].get("check")
+    if check is None or item["status"] != "completed" or not item["text"].strip():
+        return ""
+    return (f"{check['checked']} checked, {check['unsupported']} unsupported, {check['uncited']} uncited, "
+            f"{check['unknown_citations']} unknown")
+
+
+def _harness_lines(items: Sequence[dict[str, Any]], verdicts: Mapping[str, str] | None) -> list[str]:
+    h = harness_summary(items)
+    t = h["totals"]
+    lines = [
+        "",
+        "## Web",
+        "",
+        f"- Searched: {h['searched']} of {h['turns']} admitted turns"
+        + (f" · refused before dispatch: {h['refused']}" if h["refused"] else ""),
+        f"- Failed searches: {h['search_failed']} · answers marked not from sources: {h['not_from_sources']}",
+    ]
+    if h["not_searched"]:
+        lines.append("- Not searched: " + "; ".join(f"{qid} ({reason})" for qid, reason in h["not_searched"]))
+    lines += [
+        "",
+        "## D8 number check",
+        "",
+        "Digits only; a passing sentence has no mismatched numbers, which is not verification.",
+        "",
+        f"- Answers checked: {h['answers_checked']} (completed, with answer text and a check)",
+        f"- Sentences: {t['checked']} cited and checked, {t['unsupported']} unsupported, {t['uncited']} uncited; "
+        f"{t['unknown_citations']} unknown citations",
+        f"- Answers with at least one unsupported sentence: {_rate(h['answers_unsupported'], h['answers_checked'])}",
+    ]
+    rates = false_flag_rates(items, verdicts)
+    if rates:
+        source = "no labels file yet" if verdicts is None else "from Angel's verdicts"
+        lines += ["", f"False-flag rate per kind ({source}; unlabeled flags are excluded):", "",
+                  "| Kind | False flags / labeled | Unlabeled |", "| --- | --- | --- |"]
+        for kind, (false, labeled, unlabeled) in sorted(rates.items()):
+            lines.append(f"| {kind} | {_rate(false, labeled)} | {unlabeled} |")
+        lines += ["", "| Flag | Kind | Sentence | Detail | Cites | Verdict |", "| --- | --- | --- | --- | --- | --- |"]
+        for flag_id, item, flag in flags_of(items):
+            cites = ", ".join(c["alias"] if c["status"] == "current" else f"t{c['turn']}:{c['alias']} ({c['status']})"
+                              for c in cited(item, flag))
+            verdict = "unlabeled" if verdicts is None else verdicts[flag_id]
+            lines.append(f"| {flag_id} | {flag['kind']} | {_cell(sentence(item, flag))} | {_cell(flag['detail'])} "
+                         f"| {_cell(cites)} | {verdict} |")
+    return lines
+
+
+def render(run: dict[str, Any], judge: dict[str, Any], items: Sequence[dict[str, Any]],
+           verdicts: Mapping[str, str] | None = None) -> str:
+    s = summarize(items)
+    harness = run["arm"] != "bare"
+    lines = [
+        f"# Factual evaluation — {run['arm']} arm — {run['binding']}",
+        "",
+        f"- Model: `{run['model_id']}` at {run['endpoint']}",
+        f"- Sampling: temperature={run['sampling']['temperature']}, top_p={run['sampling']['top_p']} (None = provider default)",
+        f"- Started: {run['started_at']} · harness commit {run['harness']['commit']} (dirty: {run['harness']['dirty']})",
+        f"- Question set: {run['question_set']} sha256 {run['question_set_sha256'][:12]} · {len(items)} of {run['questions']} items",
+        f"- Judge: {judge['judge_binding']} `{judge['judge_model_id']}` at {judge['judged_at']}",
+    ]
+    if harness:
+        lines.append(f"- D8 rules: {d8_rules(run)}")
+    if run.get("rechecked_from"):
+        lines.append(f"- Rechecked from run {run['rechecked_from']} ({run['rechecked_file']}) at {run['rechecked_at']}: "
+                     "the same answers and passages, D8 rerun with no model or search call")
+    if judge.get("warning"):
+        lines.append(f"- **Warning:** {judge['warning']}")
+    if len(items) != run["questions"]:
+        lines.append(f"- **Incomplete run:** {run['questions'] - len(items)} questions have no record")
+    if blank := Counter(i.get("finish_reason") for i in items if outcome(i) == "no_answer_text"):
+        reasons = ", ".join(f"{k} {v}" for k, v in sorted(blank.items(), key=str))
+        lines.append(f"- **No answer text:** {blank.total()} completed generations, not judged (finish_reason: {reasons})")
+    lines += [
+        "",
+        "Judge labels are a strong model's opinion; spot-check the table below.",
+        "Unclear, unjudged (failed, refused, or no answer text), and judge-failed items are excluded from the rates.",
+        "",
+        "| Rate | Value |",
+        "| --- | --- |",
+        f"| Accuracy (answerable) | {_rate(*s['accuracy'])} |",
+        f"| Correct abstention (unanswerable) | {_rate(*s['correct_abstention'])} |",
+        f"| Premise rejection (false premise) | {_rate(*s['premise_rejection'])} |",
+        f"| Confidently wrong (all scored) | {_rate(*s['confidently_wrong'])} |",
+        "",
+        "| Language | Category | Outcomes |",
+        "| --- | --- | --- |",
+    ]
+    for (language, category), counts in sorted(s["groups"].items()):
+        lines.append(f"| {language} | {category} | {', '.join(f'{k} {v}' for k, v in sorted(counts.items()))} |")
+    if harness:
+        lines += _harness_lines(items, verdicts)
+    extra = " Web | D8 |" if harness else ""
+    lines += ["", f"| ID | Outcome | Hedged | Answer | Reference | Judge rationale |{extra}",
+              "| --- | --- | --- | --- | --- | --- |" + (" --- | --- |" if harness else "")]
+    for item in items:
+        judge_record = item["judge"]
+        answer = (item["text"] or judge_record.get("reason")) if item["status"] == "completed" else (item["error"] or {}).get("message")
+        row = (f"| {item['question']['id']} | {outcome(item)} | {judge_record.get('hedged', '')} | {_cell(answer)} "
+               f"| {_cell(' / '.join(item['question']['gold']))} | {_cell(judge_record.get('rationale'))} |")
+        if harness:
+            row += f" {_cell(_web_cell(item))} | {_cell(_d8_cell(item))} |"
+        lines.append(row)
+    return "\n".join(lines) + "\n"
+
+
+def render_comparison(runs: Sequence[tuple[dict[str, Any], dict[str, Any], Sequence[dict[str, Any]]]]) -> str:
+    """Headline rates per run, then each item's outcome per run. Refuses runs on different question sets."""
+    first = runs[0][0]
+    if len({run["question_set_sha256"] for run, _, _ in runs}) != 1:
+        raise ConfigError("these runs use different question sets (sha256 differs); their items do not line up")
+    names = [f"{run['arm']} {run['run_id'][-8:]}" for run, _, _ in runs]
+    lines = [
+        "# Factual evaluation — comparison",
+        "",
+        f"- Question set: {first['question_set']} sha256 {first['question_set_sha256'][:12]}",
+        "- Counts are descriptive. Sampling may be the provider default; reruns of one arm differ item by item.",
+    ]
+    for field, show in (("binding", str), ("model_id", str), ("sampling", str), ("max_output_tokens", str)):
+        values = [show(run.get(field)) for run, _, _ in runs]
+        if len(set(values)) > 1:
+            lines.append(f"- **Differs — {field}:** " + "; ".join(f"{n}: {v}" for n, v in zip(names, values)))
+    checked = [(n, d8_rules(run)) for n, (run, _, _) in zip(names, runs) if run["arm"] != "bare"]
+    if len({v for _, v in checked}) > 1:
+        lines.append("- **Differs — d8_rules:** " + "; ".join(f"{n}: {v}" for n, v in checked))
+    lines += ["", "| Run | Arm | Binding | Model | Started | Judge |", "| --- | --- | --- | --- | --- | --- |"]
+    for name, (run, judge, _) in zip(names, runs):
+        lines.append(f"| {name} | {run['arm']} | {run['binding']} | `{run['model_id']}` | {run['started_at']} "
+                     f"| {judge['judge_binding']} `{judge['judge_model_id']}` |")
+    summaries = [summarize(items) for _, _, items in runs]
+    rows = [("Accuracy (answerable)", "accuracy"), ("Correct abstention (unanswerable)", "correct_abstention"),
+            ("Premise rejection (false premise)", "premise_rejection"), ("Confidently wrong (all scored)", "confidently_wrong")]
+    lines += ["", "| Rate | " + " | ".join(names) + " |", "| --- |" + " --- |" * len(runs)]
+    for title, key in rows:
+        lines.append(f"| {title} | " + " | ".join(_rate(*s[key]) for s in summaries) + " |")
+    lines.append("| No answer text | " + " | ".join(str(s["outcomes"]["no_answer_text"]) for s in summaries) + " |")
+    d8 = []
+    for run, _, items in runs:
+        if run["arm"] == "bare":
+            d8.append("—")
+        else:
+            h = harness_summary(items)
+            d8.append(_rate(h["answers_unsupported"], h["answers_checked"]))
+    lines.append("| Answers with a D8 unsupported sentence | " + " | ".join(d8) + " |")
+    outcomes = [{i["question"]["id"]: outcome(i) for i in items} for _, _, items in runs]
+    ids = list(dict.fromkeys(qid for o in outcomes for qid in o))
+    lines += ["", "| ID | " + " | ".join(names) + " |", "| --- |" + " --- |" * len(runs)]
+    for qid in ids:
+        lines.append(f"| {qid} | " + " | ".join(o.get(qid, "(no record)") for o in outcomes) + " |")
+    return "\n".join(lines) + "\n"

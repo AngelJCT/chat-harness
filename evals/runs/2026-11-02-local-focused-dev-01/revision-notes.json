@@ -1,0 +1,18 @@
+{
+  "outcome": "4/12 development checks; 12 counted reviews, all completed normally and parsed",
+  "observed_errors": [
+    "topic-only headings labeled support",
+    "authorship denial missed",
+    "former/admin capital mislabeled conflict",
+    "other town population and missing opening date mislabeled conflict"
+  ],
+  "revision": "Instruction-only v2: independent-source answerability before relation; worked examples for topic-only headings, event/time/entity/scope mismatches, explicit denial and rejected attribution.",
+  "unchanged": [
+    "schema",
+    "quote provenance validation",
+    "gate and original-answer rendering",
+    "source cases and expected outcomes",
+    "model/sampling/budgets"
+  ],
+  "qualification": false
+}

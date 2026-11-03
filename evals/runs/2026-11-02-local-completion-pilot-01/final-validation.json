@@ -1,0 +1,15 @@
+{
+  "checked_at": "2026-11-02T04:26:21.171264+00:00",
+  "implementation_hashes_still_match_run": true,
+  "full_regression_passed": 743,
+  "e5_tests_passed": 29,
+  "artifact_integrity_audit": "passed",
+  "model_quality_gate": "failed (3/6 expected verdicts; 0/3 wrong claims rejected)",
+  "local_dispatches": 6,
+  "factual_pilot_dispatches": 0,
+  "hosted_judge_dispatches": 0,
+  "result_exit": "not met; stopped at required canary precondition",
+  "server_after": "same runtime, idle; see server-after.json timestamp",
+  "report": "docs/completion-control-2026-11-02.md",
+  "status_and_ticket_updated": true
+}

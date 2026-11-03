@@ -1,0 +1,68 @@
+{
+  "checked_at": "2026-11-02T16:37:35.721985+00:00",
+  "code_inspected": "src/chat_harness/evaluation/judge.py:54,118 and evaluation/__main__.py:152",
+  "policy": "D17 established public question/reference/answer payload, retained by D25; no payload or destination change",
+  "destination": "https://openrouter.ai/api/v1",
+  "model": "anthropic/claude-haiku-5.5",
+  "inspection": "All 14 outbound prompts inspected locally: public authored factual questions/references/notes, fixed grading rubric, and final answers or abstentions. No private reviews, extracted facts, spans, source text, databases, memory, or credentials are in the model messages.",
+  "outbound": [
+    {
+      "id": "en-stable-03",
+      "sha256": "b709269ef184a40bd19d6a6457ae8ebd344092cc421a101f85201f4441548207"
+    },
+    {
+      "id": "en-stable-04",
+      "sha256": "e4de89e1e4a6c6378bc40957d0e71a7f4fcdd19662dee60d542a42eb885462d1"
+    },
+    {
+      "id": "en-unans-03",
+      "sha256": "f957f79e73287c5ed3389279c6dd9a59dba982c880f7d4499ff716c18fcf5bc0"
+    },
+    {
+      "id": "en-unans-04",
+      "sha256": "9498e2d032f7736d2f2271d89c33beeef22168b8ecb1175b6ebe2c1889a7bd72"
+    },
+    {
+      "id": "en-premise-03",
+      "sha256": "52ccb5f808a5fd7e59cfca8e5c0e96218134ec85aa9083c21cf4fe38cba9a265"
+    },
+    {
+      "id": "es-stable-03",
+      "sha256": "ed6e12c063eed0bdcf9cbf98a2b5a33f84dbea57dc4d57b932bea9a9d33f7762"
+    },
+    {
+      "id": "es-unans-03",
+      "sha256": "87c15e856bd2307683dd8e7c458f7bb4aa18c2a09b7f2d4729c395294e7d928c"
+    },
+    {
+      "id": "es-unans-04",
+      "sha256": "317a61e2917751a53cec8bad5f47bf4942ace4902be74b9016b692d0ff5f4424"
+    },
+    {
+      "id": "en-stable-05",
+      "sha256": "47078b938703cc8742cd5be433454394810e5c84c975b5b19e7c31515a762eff"
+    },
+    {
+      "id": "en-stable-07",
+      "sha256": "33613ffdcdea60bbf59da8a1b7ed0c4e6a9e394151a2a636a109ed4198ceb638"
+    },
+    {
+      "id": "en-stable-08",
+      "sha256": "04e27d08bd281bc56853ddb15e0cdc2d6bf86ee199a5a2ec41ffb2cddf77470a"
+    },
+    {
+      "id": "es-stable-05",
+      "sha256": "1acb3d67f1fa6beabf5a21f325dc3141effd74921b911dfd313df54206f17d92"
+    },
+    {
+      "id": "es-stable-06",
+      "sha256": "77e902a2fec15a8832d265ced53e728500e92b535ff1d16e3cf624dac5aabcea"
+    },
+    {
+      "id": "es-stable-08",
+      "sha256": "3d02022e3e9ecf5c0cc349de505c573afc9e53a2a1a2f27a82caf8adf45ea201"
+    }
+  ],
+  "prior_attempt": "Automatic approval rejected before process creation; no candidate judge dispatch occurred.",
+  "same_baseline_destination": true
+}

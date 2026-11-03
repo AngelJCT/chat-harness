@@ -1,0 +1,4 @@
+{"dispatch": 1, "question_id": "e9-event-adverse", "arm": "absence", "fresh": false, "generation_payload_sha256": "213ee34a595020515d011f9725c9bfc4b969780a946c0f54d6489cce91b8f615"}
+{"dispatch": 2, "question_id": "es-stable-03", "arm": "absence", "fresh": false, "generation_payload_sha256": "0ed2b25c789ec1244b7cae9b80e026a33a6f914aade5e26e5fc889ddbc1112c3"}
+{"dispatch": 3, "question_id": "e9-author-answer", "arm": "absence", "fresh": false, "generation_payload_sha256": "c3934af75751abfcd8b1f3f30a2c42040b4614f20d457ce9b4f5061a96b0e1df"}
+{"dispatch": 4, "question_id": "e15-event-supported-gap", "arm": "absence", "fresh": false, "generation_payload_sha256": "cb95342cf7f694d6c557de9b5a51827d8e3aec8c3921f1f22b4801e96a5f35c9"}

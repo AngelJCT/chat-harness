@@ -1,0 +1,12 @@
+{
+  "command": ".venv/bin/python -m pytest -q --junitxml=/private/tmp/chat-harness-e8-regression.xml",
+  "exit_code": 0,
+  "tests": 929,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "pytest_reported_time_s": 27.31,
+  "junit_suite_time_s": 27.153,
+  "e8_cases": 57,
+  "live_results": "separate from fixture test results"
+}

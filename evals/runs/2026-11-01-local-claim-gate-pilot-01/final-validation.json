@@ -1,0 +1,16 @@
+{
+  "final_python_regressions": {"passed": 714, "wall_time_s": 22.0, "E4_cases": 43},
+  "positive_live_smoke": {"passed": 1, "model_dispatches": 2, "wall_time_s": 33.59},
+  "earlier_positive_live_smoke": {"model_dispatches": 2, "result": "model stages passed, fixture-only reopened binding identity assertion failed; test setup corrected"},
+  "negative_live_review_probes": {"passed": 2, "failed": 1, "model_dispatches": 3, "wall_time_s": 423.34, "details": "live-probe-validation.json"},
+  "factual_pilot": {"pairs": 10, "local_dispatches": 12, "hosted_judge_dispatches": 5, "correct_proposals": 3, "correct_guarded": 2},
+  "session_dispatches": {"local": 19, "hosted_judge": 5},
+  "artifact_audit": "passed; artifact-audit.json",
+  "server": "idle, same model/build/template/capacity; server-after.json",
+  "phase_0": "not run",
+  "default_chat_changed": false,
+  "Q4_qualification": false,
+  "semantic_verification_qualified": false,
+  "human_spot_checks": "pending Angel",
+  "implementation_snapshot": "claim_gate_at_run_start.py plus unchanged claim_gate_protocol.py, claim_gate_study.py and evidence_study.py reconstruct the pilot implementation hash"
+}

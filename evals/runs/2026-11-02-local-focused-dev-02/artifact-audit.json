@@ -1,0 +1,12 @@
+{
+  "artifact_integrity": "passed",
+  "purpose": "development_only",
+  "dispatches": 12,
+  "checks_passed": 1,
+  "denominator": 12,
+  "protocol": {
+    "name": "e10_focused_spans_v2",
+    "review_instruction_sha256": "83937e3d1febfd09e31a567c77d8e63187680e84fb14f85761be1505c5470a1d",
+    "quote_max_characters": 600
+  }
+}

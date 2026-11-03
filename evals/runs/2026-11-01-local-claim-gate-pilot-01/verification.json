@@ -1,0 +1,15 @@
+{
+  "full_python_suite": {"passed": 710, "wall_time_s": 21.67},
+  "focused_E4_suite_after_metadata_reporting_adjustment": {"passed": 39, "wall_time_s": 0.47},
+  "live_E4_smoke": {
+    "test": "tests/test_claim_gate.py::test_live_compatible_provider_path_counts_both_stages_and_renders_only_claims",
+    "binding": "local",
+    "passed": 1,
+    "wall_time_s": 33.59,
+    "dispatches": 2,
+    "note": "An earlier run completed both live stages but failed a fixture-only reopen assertion because the test substituted a different model identity. The corrected test preserves the admitted binding and passed. No pilot prompt changed."
+  },
+  "artifact_audit": "See artifact-audit.json after audit.py completes; not implied by the test results above.",
+  "phase_0": "not run",
+  "Q4_qualification": "not established; available local model is Q6_K"
+}

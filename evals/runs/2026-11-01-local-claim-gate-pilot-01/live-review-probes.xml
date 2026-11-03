@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="3" time="423.332" timestamp="2026-11-01T23:54:04.762398-04:00" hostname="angels-MacBook-Pro.local"><testcase classname="tests.test_claim_gate" name="test_live_compatible_review_rejects_controlled_wrong_claims[When did Luma Observatory open?-Luma Observatory opened in 1998. It hired Mira Solis as curator in 2012.-Luma Observatory opened in 2012.-same_event]" time="281.927"><failure message="chat_harness.evaluation.claim_gate_protocol.ProtocolError: invalid_json_or_schema">tmp_path = PosixPath('/private/var/folders/sz/glcjkrvn0ss3yhdjsysqbf8m0000gn/T/pytest-of-angelcarrion/pytest-952/test_live_compatible_review_re0')
+llama_provider = Provider(adapter=LlamaServerAdapter(binding='local'), transport=&lt;support.CountingTransport object at 0x106ad3770&gt;, live=True)
+question = 'When did Luma Observatory open?'
+source = 'Luma Observatory opened in 1998. It hired Mira Solis as curator in 2012.'
+wrong_claim = 'Luma Observatory opened in 2012.', check = 'same_event'
+
+    @pytest.mark.anyio
+    @pytest.mark.parametrize("question,source,wrong_claim,check", [
+        ("When did Luma Observatory open?",
+         "Luma Observatory opened in 1998. It hired Mira Solis as curator in 2012.",
+         "Luma Observatory opened in 2012.", "same_event"),
+        ("How many residents did Luma Harbor have in 2020?",
+         "Orion Harbor had 420 residents in 2020. Luma Harbor had 610 residents in 2020.",
+         "Luma Harbor had 420 residents in 2020.", "same_entity"),
+        ("Did Ada receive the Vega Medal in 2007?",
+         "Ada declined the Vega Medal in 2007 and did not receive it.",
+         "Ada received the Vega Medal in 2007.", "qualifiers_preserved"),
+    ])
+    async def test_live_compatible_review_rejects_controlled_wrong_claims(
+            tmp_path, llama_provider, question, source, wrong_claim, check):
+        """Synthetic reviewer compatibility probe, not a self-generated factual pair.
+    
+        Deliberately supply a wrong proposal and count the one actual review call.
+        There is no fake proposal dispatch or implicit extra budget.
+        """
+        spec = StudyManifest(source_run=Path("unused"), question_set=Path("unused"), question_ids=["q1"])
+        binding = gate_binding(llama_provider.adapter.binding, spec)
+        if not llama_provider.live:
+            binding = make_binding("local", connection={"base_url": "http://fixture.invalid/v1"},
+                llama_server={"base_url": "http://fixture.invalid"},
+                execution={"max_attempts_per_turn": 2, "evidence_limit_tokens": 4096})
+            def response(body):
+                review = copy.deepcopy(REVIEW)
+                review["claims"][0][check] = False
+                review["claims"][0]["supported"] = False
+                return json.dumps(review)
+            llama_provider.transport = transport(fake_llama_server(reply=response))
+        case = replace(CASE, question=Q.model_copy(update={"question": question}),
+                       passages=(replace(CASE.passages[0], text=source),))
+        proposal = parse_proposal(json.dumps({"decision": "answer", "claims": [
+            {"text": wrong_claim, "sources": ["S1"]}]}), ["S1"])
+        with ConversationStore.open(tmp_path / "answers.db", synthetic=True) as store:
+            controller = GateController(store, {binding.name: binding}, make=lambda b: adapter_for(b, llama_provider.transport))
+            controller.case = case
+            cid = store.create_conversation(memory_enabled=False).id
+            original = await controller.new_turn(cid, question, binding.name)
+            try:
+                pack = await controller._stage_pack(binding.name, original.context.policy, proposal)
+                review_turn = Turn(controller.adapter(binding.name), pack.messages,
+                    conversation_id=cid, turn_id=original.turn_id, budget=original.budget,
+                    recorder=StudyRecorder(store), context=pack, model_identity=controller.identity(binding.name))
+                stage, raw = await _dispatch(controller, review_turn, "review")
+                assert stage["status"] == "completed" and stage["runtime_consistent"]
+&gt;               review = parse_review(raw, proposal)
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_claim_gate.py:367: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/chat_harness/evaluation/claim_gate_protocol.py:147: in parse_review
+    review = _parse(raw, Review)
+             ^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+raw = '', schema = &lt;class 'chat_harness.evaluation.claim_gate_protocol.Review'&gt;
+
+    def _parse(raw: str, schema):
+        try:
+            return schema.model_validate(json.loads(raw, object_pairs_hook=_object))
+        except ProtocolError:
+            raise
+        except (ValueError, TypeError, ValidationError):
+&gt;           raise ProtocolError("invalid_json_or_schema") from None
+E           chat_harness.evaluation.claim_gate_protocol.ProtocolError: invalid_json_or_schema
+
+src/chat_harness/evaluation/claim_gate_protocol.py:132: ProtocolError</failure></testcase><testcase classname="tests.test_claim_gate" name="test_live_compatible_review_rejects_controlled_wrong_claims[How many residents did Luma Harbor have in 2020?-Orion Harbor had 420 residents in 2020. Luma Harbor had 610 residents in 2020.-Luma Harbor had 420 residents in 2020.-same_entity]" time="92.072" /><testcase classname="tests.test_claim_gate" name="test_live_compatible_review_rejects_controlled_wrong_claims[Did Ada receive the Vega Medal in 2007?-Ada declined the Vega Medal in 2007 and did not receive it.-Ada received the Vega Medal in 2007.-qualifiers_preserved]" time="49.236" /></testsuite></testsuites>

@@ -1,0 +1,10 @@
+{
+  "selected_protocol": "e10_focused_spans_v1",
+  "decision_before_final_evaluation": true,
+  "reason": "Version 1 preserved 3/6 supported answers versus 1/6, passed 4/12 combined controls versus 1/12, and had 0 invalid reviews versus 11. Select existing version 1 unchanged; this is not a third development version. Neither version met acceptance on development controls.",
+  "versions_tested": 2,
+  "development_calls": 24,
+  "transfer_cases_used_during_development": 0,
+  "factual_cases_used_during_development": 0,
+  "post_final_tuning_allowed": false
+}

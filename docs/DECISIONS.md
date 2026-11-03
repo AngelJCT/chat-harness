@@ -115,3 +115,163 @@ D13 — Runtime: bring your own llama-server through Phase 3.
   profile's expected settings. Harness-managed start, health check, and
   restart is deferred under D3 rules until Phase 5. An LM Studio adapter
   with exact counting through its SDK is unverified and not planned.
+
+D14 — D8 refinements from the measured false-flag rate (T8b). Amends D8.
+  Angel, 2026-10-29. Angel labeled all 35 D8 flags in E2's three small_hosted
+  runs as false flags, and chose these changes.
+  Everywhere: a source mention outside a citation marker (`S4`, `t3:S2`) is
+  not a number.
+  In a cited sentence:
+  - A number from the turn's user message or its current-time line counts
+    as supported when the sentence contains a negation word (English or
+    Spanish). Such a sentence states what a source lacks.
+  - Today's date written as a date (day, month, and year, with English or
+    Spanish month names, or ISO) counts as supported in any sentence.
+  Month names are recognized here only to find today's date. Month words
+  are still not checked as specifics.
+
+D15 — Any local model (T13). Amends D3 and D13. Angel, 2026-10-31.
+  - A llama-server binding may detect its model instead of naming it. Its
+    capacity is the slot context the server reports. Its limits are the
+    binding's execution profile, with the working limit cut to that capacity
+    and never raised. This takes `local_other` out of D3, for llama-server
+    only.
+  - Exact counting for a detected model comes from an in-app verification
+    record for that file, build, and chat template. measurements/ stays the
+    home of Phase 0A results (D5). A binding pinned in config with a cited
+    measurement keeps working as before.
+  - The harness may start and stop llama-server, one model at a time, with
+    a GGUF from folders listed in config, and the launch flags in config. It
+    never stops a server it did not start. It reports a server that exits.
+    Automatic restart stays deferred to Phase 5. Starting llama-server
+    yourself (D13) stays supported.
+  - D2's `local` binding keeps its name and role; it may detect.
+  - No model is called qualified by being loadable (D7).
+
+D16 — Headings and label lines are not D8 sentences. Amends D8 and D14.
+  Angel, 2026-11-01 ("Yes, fix the check"), after Markdown answers showed
+  "## Best Coding Harnesses of 2026" and "**Top 3 performers:**" flagged
+  as uncited.
+  - An uncited sentence on a Markdown heading line (one to six `#` and a
+    space) is not counted or flagged.
+  - Neither is an uncited sentence that ends its line with a colon, before
+    any closing `*` or `_`. It introduces what follows.
+  - A cited heading or label is checked as before.
+  - D8 rules 3. Checks already stored keep the rules they were made under.
+
+D17 — Evidence sufficiency and claim support: experimental local milestone.
+  Angel, 2026-11-01, asked to proceed and test factual answers on local.
+  E3 first compares explicit assessment and quote-linked claims against
+  bare and frozen-evidence controls. Model assessments are not independent
+  verification; a matching quote alone does not establish entailment.
+  Default chat, D8 and D9 stay unchanged pending measured results. No
+  lexical threshold is guessed. The existing approved public question set
+  and saved E2 evidence can be reused locally; the existing factual judge
+  still receives only its established question/reference/answer payload.
+  This request authorizes the agent to run this local E3 pilot. It is not
+  Phase 0 or a new model qualification. D3's deferrals remain in force.
+
+D18 — Buffered claim review and controlled abstention (E4), experimental.
+  Angel, 2026-11-01, said “proceed” to the next step after the E3 result:
+  enforce abstention for missing essential evidence and check entity/event
+  support. E4 may make a proposal and a separate review on the same local
+  model, both counted under a new turn's frozen ceiling of two. It adds no
+  helper binding and cannot extend old ceilings. Only reviewed claims are
+  rendered; failed checks yield a fixed abstention, while invalid output
+  and provider failures remain failures. Same-model review is fallible and
+  correlated with the proposal; passing is not factual verification.
+  The agent may run the predeclared held-out local paired pilot. D17's
+  unchanged default chat, D8/D9 and external judge payload limits remain.
+  D3 deferrals, Q4 acceptance and Angel's qualification spot checks remain.
+
+D19 — Local completion control (E5), experimental. Angel, 2026-11-02,
+  said “proceed” to fixing proposal/review completion before adding checks.
+  The agent may test the existing local template's thinking-off control,
+  consistently applied to generation and counting, under the unchanged
+  E4 protocol, evidence and budgets. This is a local request-level option,
+  not a server restart, model change, hosted payload change or general
+  capability qualification. Default chat and previous results stay intact.
+  Six synthetic compatibility canaries precede the declared regression/new
+  cohort pilot. Native counts remain estimates for the new rendering policy.
+  The existing factual judge payload, D3 deferrals, Q4 acceptance and human
+  spot checks remain unchanged. No blank output counts as abstention.
+
+D20 — Simplified evidence verdict (E6), experimental. Angel, 2026-11-02,
+  said “proceed” after E5 to simplifying review and demonstrating rejection
+  of false claims before another factual pilot. Replace the review protocol
+  only with a single supported/contradicted/insufficient verdict; retain E4
+  proposals and E5's local thinking-off/counting policy and budgets. The
+  agent may run the predeclared synthetic controls, then the existing
+  approved frozen-evidence pilot only if those controls pass. Count every
+  dispatch; preserve failures and old results. No default rollout, new
+  public-fact gold, external judge payload change or D3 exception. Q4 and
+  Angel's qualification checks remain pending.
+
+D21 — Complete-source and detail audit (E7), experimental. Angel, 2026-11-02,
+  explicitly requested fixing unsupported details and conflict handling in
+  longer evidence bundles and testing on local. E7 may replace only review
+  with a source/claim audit, checking cited quote provenance and computing
+  withholding from reported unsupported details and conflicts. A quote match
+  is not entailment; no source authority weights or factual verification are
+  implied. Report unresolved disagreement explicitly without deciding which
+  source is true. Keep E4 proposals and the two-attempt ceiling, E5 inference
+  policy, D17's external-payload limits and D3 deferrals. The agent may run a
+  locked paired diagnostic suite and re-review unchanged E6 proposals locally;
+  these reused cases are regressions, not fresh qualification. Default chat,
+  Q4 acceptance and Angel's qualification checks remain unchanged.
+
+D22 — Minimal-answer proposals with simple review (E8), experimental.
+  Angel, 2026-11-02, agreed to reducing unnecessary answer details and
+  simplifying review after E7's failed acceptance. E8 restores the existing
+  E6 single-label reviewer and tests a flat, minimal-answer proposal against
+  E4 proposals with that same reviewer. Only the proposal protocol varies
+  between arms; D12's one-variable rule remains. The agent may run a locked
+  synthetic/frozen-factual comparison locally and the existing reference
+  judge with its unchanged public payload. Keep E5 inference policy, full
+  evidence, persisted two-attempt ceilings, historical results and default
+  behavior intact. No new public gold, source-policy change, D3 exception,
+  Q4 qualification or automatic rollout is authorized by this experiment.
+
+D23 — Source relevance and conflict review (E9), experimental.
+  Angel, 2026-11-02, explicitly asked to fix citation relevance and conflict
+  detection and test on local. Keep E8 minimal proposals; compare the E6
+  whole-answer reviewer with a complete per-source support/conflict/other
+  map. The harness may prune original citations and withhold conflicts or
+  missing support, without rewriting claims or adding citations. This is
+  the same model's fallible source assessment, not a new helper or reranker.
+  D21's unresolved-disagreement rule remains, without source-authority
+  weighting. The agent may run locked synthetic and E8 fixed-proposal
+  comparisons plus a counted local two-stage smoke; the unchanged reference
+  judge payload remains authorized. Preserve full evidence, E5 policy,
+  two-attempt ceilings, historical code/results, default behavior and D3
+  deferrals. Q4 qualification and human spot checks remain pending.
+
+D24 — Focused evidence review (E10), experimental. Angel, 2026-11-02,
+  explicitly requested fixing false conflicts and unsupported citations
+  while preserving supported answers, and testing again on local. E10 may
+  develop a review that requires short provenance-checked passages for its
+  support/conflict judgments. Keep minimal proposals, full source records,
+  two-attempt ceilings and existing external payloads. A bounded documented
+  development phase precedes a separately frozen comparison; no tuning on
+  final results, no historical rewrites, and no inferred truth guarantee
+  from a quote match. Default behavior, D3 deferrals, Q4 and human
+  qualification remain unchanged.
+
+D25 — Span selection and scoped review (E11), experimental. Angel,
+  2026-11-02, said “proceed” after E10's failed preservation/citation results.
+  The review may select immutable spans from a lossless catalog, assess fact
+  scope separately from agreement, and discard unusable reported support
+  without discarding other valid original support. Invalid counterevidence
+  or unknown/incomplete review structure must still block release. No span
+  match is a truth guarantee. Permit documented bounded development followed
+  by a frozen E9 comparison on synthetic and approved factual regressions.
+  D24's historical/default isolation, E5 inference, two-attempt ceilings,
+  existing public-only judge payload, D3 deferrals and Q4/human qualification
+  limits remain. No data-policy, stable-contract or source-authority change.
+  Within local E11 review, request-level JSON output constraints and bounded
+  private fact-reading notes are permitted implementation choices. They do
+  not change hosted payloads or establish semantic correctness; every
+  dispatch still counts and unsupported runtime behavior must fail visibly.
+  E11's final development revision may extract explicit fact scope/value
+  fields instead of verdict booleans; canonical equality drives comparison.
+  Extraction remains fallible and must be measured, not called verification.

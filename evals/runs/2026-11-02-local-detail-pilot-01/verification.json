@@ -1,0 +1,33 @@
+{
+  "command": ".venv/bin/python -m pytest -q --junitxml=/private/tmp/chat-harness-e7-regression.xml",
+  "exit_code": 0,
+  "tests": 872,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "pytest_reported_time_s": 26.05,
+  "junit_suite_time_s": 26.022,
+  "e7_cases": 82,
+  "brief_sha256": "05e845944878480c564a53cc6c8ff034248e0f93e8400e2da6c5f14e2f7c9f86",
+  "live_results": "separate from fixture regression results",
+  "live_smoke": {
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "pytest_reported_time_s": 8.93,
+    "junit_suite_time_s": 8.933,
+    "ledgers": [
+      {
+        "database": "evals/runs/2026-11-02-local-detail-pilot-01/live-smoke-tmp/test_live_compatible_two_stage0/answers.db",
+        "turn_ceilings": [
+          2
+        ],
+        "attempt_statuses": [
+          "completed",
+          "completed"
+        ]
+      }
+    ],
+    "dispatches": 2
+  }
+}

@@ -1,0 +1,13 @@
+# E3 pilot declared before its local outputs are observed. No new gold.
+# First two confirmed ids per language/category; time-sensitive gold excluded.
+source_run = "evals/runs/2026-10-27-small_hosted-web_on-29688c94.jsonl"
+question_set = "evals/factual/questions.toml"
+question_ids = [
+  "en-stable-01", "en-stable-02", "en-unans-01", "en-unans-02",
+  "en-premise-01", "en-premise-02",
+  "es-stable-01", "es-stable-02", "es-unans-01", "es-unans-02",
+  "es-premise-01", "es-premise-02",
+]
+arms = ["bare", "replay", "sufficiency", "claim_support"]
+temperature = 0.0
+top_p = 1.0

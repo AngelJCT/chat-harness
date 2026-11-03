@@ -1,0 +1,6 @@
+{
+  "error": {
+    "code": "feedback_refused",
+    "message": "this answer carries D8 flags (1 unknown citation, 2 unsupported); marking it good is refused; correct it instead"
+  }
+}

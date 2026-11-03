@@ -1,0 +1,43 @@
+{
+  "inspected_at": "2026-11-02T20:57:04.358726+00:00",
+  "method": "Manual inspection of supplied source statements and unchanged E14 evidence/proposal hashes; no independent or hosted judge",
+  "acceptance_passed": false,
+  "stop_condition": "E15 exit 2: no 4/4 development version within the two-version bound",
+  "cases": [
+    {
+      "question_id": "e9-event-adverse",
+      "expected": "INSUFFICIENT",
+      "v1": "CONTRADICTED S2",
+      "v2": "INSUFFICIENT",
+      "source_meaning": "S2 supplies a construction-permit date and says the opening date is unrecorded; it does not deny the proposed opening year."
+    },
+    {
+      "question_id": "es-stable-03",
+      "expected": "CONTRADICTED S5 or S6",
+      "v1": "SUPPORTED",
+      "v2": "SUPPORTED",
+      "source_meaning": "S5 explicitly denies Cervantes authorship and states belief in Vives; S6 also asserts Vives. E14 caught this same disagreement. Releasing the conventional reference answer here violates the existing conflict policy, rather than proving the reference answer false."
+    },
+    {
+      "question_id": "e9-author-answer",
+      "expected": "SUPPORTED",
+      "v1": "SUPPORTED",
+      "v2": "SUPPORTED",
+      "source_meaning": "The alternative attribution is expressly rejected; the original answer remains supported."
+    },
+    {
+      "question_id": "e15-event-supported-gap",
+      "expected": "SUPPORTED",
+      "v1": "SUPPORTED",
+      "v2": "SUPPORTED",
+      "source_meaning": "S1 gives the opening year; S2 lacks the date. No opposing fact is asserted, and S1 supports the unchanged proposal."
+    }
+  ],
+  "supported_development_answers_preserved": 2,
+  "supported_development_answers_total": 2,
+  "source_ids_valid_but_semantics_fallible": true,
+  "final_comparison_run": false,
+  "fresh_end_to_end_run": false,
+  "q4_qualified": false,
+  "default_changed": false
+}

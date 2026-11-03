@@ -1,0 +1,18 @@
+{
+  "selected": "dev-v2",
+  "selected_at": "2026-11-02T20:36:33.299360+00:00",
+  "passed": true,
+  "review_protocol": {
+    "name": "e14_asserted_disagreement_v2",
+    "review_instruction_sha256": "fa698e4b73e847e06f93f04117ea37f6be461fe7ab93958579d0a807058070bb",
+    "review_footer_sha256": "2a53cd424a70326477c14d7322924322388755926662e781633e947312ec77a9"
+  },
+  "development_dispatches": 6,
+  "v1_passed": 2,
+  "v2_passed": 3,
+  "reason": "The second version identifies actual Cervantes S5 while retaining both supported controls. No further prompt changes.",
+  "audit_sha256": {
+    "evals/runs/2026-11-02-dispute-review-01/dev-v1/artifact-audit.json": "e0d3e4104d106ef7ede6ff445cd21764022fcd211518d3c6f35767dd16e01c13",
+    "evals/runs/2026-11-02-dispute-review-01/dev-v2/artifact-audit.json": "92236a317862d45cf26f9b3234c4e923bc23d632e60b3e60bf41f6dab2ffca86"
+  }
+}

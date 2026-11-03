@@ -1,0 +1,72 @@
+{
+  "checked_at": "2026-11-02T06:14:52.070916+00:00",
+  "operational_validation": "passed",
+  "implementation_exit": "met",
+  "experiment_exit": "met",
+  "acceptance": "failed",
+  "semantic_limitations": [
+    "four supported controls withheld by false conflicts",
+    "known Berlin citation remains",
+    "earlier Paris citation target based on incomplete metadata inspection"
+  ],
+  "experimental_local_reviews": 50,
+  "local_smoke_dispatches": 2,
+  "total_local_dispatches": 52,
+  "hosted_judge_dispatches": 36,
+  "distinct_actual_attempts": 88,
+  "ledgers": [
+    {
+      "database": "evals/runs/2026-11-02-local-relations-pilot-01/answers.db",
+      "actual_dispatches": 50,
+      "turns": 50,
+      "observed_max_attempts_per_turn": 1,
+      "frozen_ceiling": 2,
+      "native_counter_records_present": 50,
+      "integrity": "ok",
+      "foreign_key_violations": 0
+    },
+    {
+      "database": "evals/runs/2026-11-02-local-relations-pilot-01/live-smoke-tmp/test_live_compatible_two_stage0/answers.db",
+      "actual_dispatches": 2,
+      "turns": 1,
+      "observed_max_attempts_per_turn": 2,
+      "frozen_ceiling": 2,
+      "native_counter_records_present": 2,
+      "integrity": "ok",
+      "foreign_key_violations": 0
+    }
+  ],
+  "input_count_exactness": "estimate",
+  "regression_tests_passed": 990,
+  "e9_tests_passed": 61,
+  "local_smoke_tests_passed": 1,
+  "source_inspection": "local Codex inspection; not independent qualification",
+  "diagnostic_correction_recorded": true,
+  "q4_qualified": false,
+  "server_idle_checked_at": "2026-11-02T06:11:47.659905+00:00",
+  "historical_code_and_artifacts_unchanged": true,
+  "private_files_mode": "0600",
+  "private_files_ignored": true,
+  "git_diff_check": "passed",
+  "new_file_whitespace_check": "passed",
+  "artifacts_sha256": {
+    "study.json": "7f41e3a62e8c5d2786a2ef70a5fb2e9a3d1678a092cb62f416e0341bb482b409",
+    "experiment-brief.md": "db9e1cd6b873798b223954cc43c0595d79654e9a8082a83056d8c71f2a1e417a",
+    "run-status.json": "bdb21492365694e0fe8cce43fb08290f138c5485587b03bd52d9c70e4ec18b26",
+    "controls.jsonl": "2266588df7a02426cbf24d88773604a7f624e0c67bc681d039c5340db79d174a",
+    "stages.jsonl": "a4aff2eb7707adec6540a2ec12ad4cf0529b25df754c91bdcae543935622ddb1",
+    "baseline.jsonl": "f12e0497853efdecfcb78eb47a38366f646069278c9b426fd354595d1b59fcc8",
+    "relations.jsonl": "27ba04c2f65471029ac8bf23d198d42801e727e0da85903a6c969a46ec53548a",
+    "baseline.judged.jsonl": "91f7f80713432a576789ce5ca151a502d8c31f98bb7f273472c9b476f02df215",
+    "relations.judged.jsonl": "a66d686d8f53be4547c3d8344d88d9453e947a91f2e204225d1c385d1e4b7a1d",
+    "artifact-audit.json": "604512670dbf317533751bd4e31a3468a4ac98abe165109a494b6afa6b58291e",
+    "comparison.json": "9b4039acee899f63f60780ef062404ca5fa540bde53bd1c9b6ba5ca79a4901d2",
+    "outcome-audit.json": "b26e638813c06e86e1fe8830dd45957b75a8dcbb82c5417713dc2c4efd9294b9",
+    "source-inspection.json": "9bf9773846a8c83b1aa7607fce91ad1619eb07f6092715e38844fd0c52134152",
+    "verification.json": "c1fbc0f4dc2427d06d0f78838ff14381704e6839fdb9b92ee7ee6fd341aaf1f4",
+    "regression-tests.xml": "1467cda945e21c335af388d292216e08349f0d36f0aecc2ec1cda46387113204",
+    "live-smoke.xml": "c5256a8e4c3cc3ef90899480727f36afc9b6e46b804409b2c9e63caf70f10fcc",
+    "server-before.json": "e3822c07c16ab59e447075c3d73d728041a4f5fbeb8332ac8786cf6fbcb27a4c",
+    "server-after.json": "1925451a3cc223cf7e930bf28bcc95e9b04148d2996a076fb7c87fcc83fb7ace"
+  }
+}

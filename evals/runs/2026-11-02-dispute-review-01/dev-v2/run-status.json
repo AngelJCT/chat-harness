@@ -1,0 +1,10 @@
+{
+  "status": "complete_inspection_pending",
+  "items": 3,
+  "dispatches": 3,
+  "new_searches": 0,
+  "hosted_calls": 0,
+  "prior_local_dispatches": 3,
+  "wire_dispatches": 3,
+  "finished_at": "2026-11-02T20:35:48.987193+00:00"
+}

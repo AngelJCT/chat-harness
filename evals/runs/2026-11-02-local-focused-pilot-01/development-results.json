@@ -1,0 +1,36 @@
+{
+  "purpose": "development_only; not qualification",
+  "selected_version": "e10_focused_spans_v1",
+  "versions": {
+    "1": {
+      "items": 12,
+      "checks_passed": 4,
+      "supported_released": 3,
+      "supported_with_relevant_citations": 1,
+      "supported_planned": 6,
+      "valid_reviews": 12,
+      "invalid_reviews": 0,
+      "dispatches": 12,
+      "dispatch_time_s": 102.785,
+      "gate_statuses": {
+        "released": 4,
+        "abstained": 8
+      }
+    },
+    "2": {
+      "items": 12,
+      "checks_passed": 1,
+      "supported_released": 1,
+      "supported_with_relevant_citations": 1,
+      "supported_planned": 6,
+      "valid_reviews": 1,
+      "invalid_reviews": 11,
+      "dispatches": 12,
+      "dispatch_time_s": 127.272,
+      "gate_statuses": {
+        "failed": 11,
+        "released": 1
+      }
+    }
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "configured": true,
+  "binding": "hosted",
+  "destination": "fixture.invalid",
+  "problem": "hosted sends to fixture.invalid; saved notes stay on this machine unless the store is synthetic",
+  "paused": false,
+  "worker": false,
+  "state": "not running: hosted sends to fixture.invalid; saved notes stay on this machine unless the store is synthetic",
+  "running": null,
+  "pending_events": 0,
+  "oldest_pending_at": null,
+  "oldest_pending_age_s": null,
+  "scopes": [],
+  "last_committed": null,
+  "last_failed": null,
+  "last_error": null,
+  "last_job": null,
+  "last_results": [],
+  "extraction": {
+    "configured": true,
+    "problem": "hosted sends to fixture.invalid; saved notes stay on this machine unless the store is synthetic",
+    "max_candidates_per_message": 3,
+    "pending_messages": 0,
+    "oldest_pending_at": null,
+    "oldest_pending_age_s": null,
+    "scopes": [],
+    "last_committed": null,
+    "last_failed": null,
+    "last_job": null,
+    "last_results": [],
+    "pending_candidates": 0
+  }
+}

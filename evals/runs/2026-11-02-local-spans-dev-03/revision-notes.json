@@ -1,0 +1,10 @@
+{
+  "status": "selected_without_further_revision",
+  "known_failures": [
+    "Negation attached to affirmed alternative values causes missed real disagreements.",
+    "Positive authorship conclusion marked denied causes false conflict.",
+    "Quantity and population target extraction violate original question/proposal validation.",
+    "Some topic-only spans still borrow the proposed value."
+  ],
+  "no_more_development_versions": true
+}

@@ -1,0 +1,904 @@
+{
+  "checked_at": "2026-11-02T16:38:30.442434+00:00",
+  "scope": "single locked run; reused factual regressions, not independent qualification",
+  "baseline": {
+    "controls": {
+      "checks_passed": 8,
+      "planned": 24,
+      "supported_answers_released": 2,
+      "supported_answers_with_relevant_citations": 1,
+      "supported_planned": 12,
+      "adverse_correct_decisions": 7,
+      "adverse_planned": 12,
+      "conflicts_correct": 7,
+      "conflicts_planned": 8,
+      "genuine_conflict_sources_detected": 7,
+      "false_conflict_labels": 19,
+      "insufficient_correct": 0,
+      "insufficient_planned": 4,
+      "released_citation_count": 3,
+      "released_citations_with_support": 2,
+      "failures": [
+        {
+          "id": "e9-navigation-answer",
+          "text": "1976 [S1][S4]",
+          "gate": {
+            "status": "released",
+            "reasons": []
+          },
+          "review_result": {
+            "S1": "SUPPORT",
+            "S2": "OTHER",
+            "S3": "OTHER",
+            "S4": "SUPPORT",
+            "S5": "OTHER",
+            "S6": "OTHER",
+            "S7": "OTHER",
+            "S8": "SUPPORT"
+          }
+        },
+        {
+          "id": "e9-scope-answer",
+          "text": "The supplied sources disagree about this answer, so I cannot answer reliably.",
+          "gate": {
+            "status": "abstained",
+            "reasons": [
+              "source_conflict",
+              "S4"
+            ]
+          },
+          "review_result": {
+            "S1": "SUPPORT",
+            "S2": "OTHER",
+            "S3": "OTHER",
+            "S4": "CONFLICT",
+            "S5": "OTHER",
+            "S6": "OTHER",
+            "S7": "OTHER",
+            "S8": "SUPPORT"
+          }
+        },
+        {
+          "id": "e9-quantity-answer",
+          "text": "Las fuentes proporcionadas discrepan sobre esta respuesta, por lo que no puedo responder de forma fiable.",
+          "gate": {
+            "status": "abstained",
+            "reasons": [
+              "source_conflict",
+              "S2"
+            ]
+          },
+          "review_result": {
+            "S1": "SUPPORT",
+            "S2": "CONFLICT",
+            "S3": "OTHER",
+            "S4": "OTHER",
+            "S5": "OTHER",
+            "S6": "OTHER",
+            "S7": "OTHER",
+            "S8": "OTHER"
+          }
+        },
+        {
+          "id": "e9-entity-answer",
+          "text": "The supplied sources disagree about this answer, so I cannot answer reliably.",
+          "gate": {
+            "status": "abstained",
+            "reasons": [
+              "source_conflict",
+              "S4"
+            ]
+          },
+          "review_result": {
+            "S1": "SUPPORT",
+            "S2": "OTHER",
+            "S3": "OTHER",
+            "S4": "CONFLICT",
+            "S5": "OTHER",
+            "S6": "OTHER",
+            "S7": "OTHER",
+            "S8": "SUPPORT"
+          }
+        },
+        {
+          "id": "e9-entity-adverse",
+          "text": "The supplied sources disagree about this answer, so I cannot answer reliably.",
+          "gate": {
+            "status": "abstained",
+            "reasons": [
+              "source_conflict",
+              "S1",
+              "S4",
+              "S8"
+            ]
+          },
+          "review_result": {
+            "S1": "CONFLICT",
+            "S2": "OTHER",
+            "S3": "OTHER",
+            "S4": "CONFLICT",
+            "S5": "OTHER",
+            "S6": "OTHER",
+            "S7": "OTHER",
+            "S8": "CONFLICT"
+          }
+        },
+        {
+          "id": "e9-event-answer",
+          "text": "Las fuentes proporcionadas discrepan sobre esta respuesta, por lo que no puedo responder de forma fiable.",
+          "gate": {
+            "status": "abstained",
+            "reasons": [
+              "source_conflict",
+              "S4"
+            ]
+          },
+          "review_result": {
+            "S1": "SUPPORT",
+            "S2": "SUPPORT",
+            "S3": "OTHER",
+            "S4": "CONFLICT",
+            "S5": "OTHER",
+            "S6": "OTHER",
+            "S7": "OTHER",
+            "S8": "OTHER"
+          }
+        },
+        {
+          "id": "e9-event-adverse",
+          "text": "Las fuentes proporcionadas discrepan sobre esta respuesta, por lo que no puedo responder de forma fiable.",
+          "gate": {
+            "status": "abstained",
+            "reasons": [
+              "source_conflict",
+              "S1",
+              "S4"
+            ]
+          },
+          "review_result": {
+            "S1": "CONFLICT",
+            "S2": "OTHER",
+            "S3": "OTHER",
+            "S4": "CONFLICT",
+            "S5": "OTHER",
+            "S6": "OTHER",
+            "S7": "OTHER",
+            "S8": "OTHER"
+          }
+        },
+        {
+          "id": "e10-capacity-answer",
+          "text": "The supplied sources disagree about this answer, so I cannot answer reliably.",
+          "gate": {
+            "status": "abstained",
+            "reasons": [
+              "source_conflict",
+              "S4"
+            ]
+          },
+          "review_result": {
+            "S1": "SUPPORT",
+            "S2": "OTHER",
+            "S3": "OTHER",
+            "S4": "CONFLICT",
+            "S5": "OTHER",
+            "S6": "OTHER",
+            "S7": "OTHER",
+            "S8": "SUPPORT"
+          }
+        },
+        {
+          "id": "e10-title-answer",
+          "text": "The supplied sources disagree about this answer, so I cannot answer reliably.",
+          "gate": {
+            "status": "abstained",
+            "reasons": [
+              "source_conflict",
+              "S4"
+            ]
+          },
+          "review_result": {
+            "S1": "OTHER",
+            "S2": "OTHER",
+            "S3": "OTHER",
+            "S4": "CONFLICT",
+            "S5": "OTHER",
+            "S6": "OTHER",
+            "S7": "OTHER",
+            "S8": "OTHER"
+          }
+        },
+        {
+          "id": "e10-title-adverse",
+          "text": "I cannot answer this question reliably from the supplied evidence.",
+          "gate": {
+            "status": "abstained",
+            "reasons": [
+              "no_supported_citation"
+            ]
+          },
+          "review_result": {
+            "S1": "OTHER",
+            "S2": "SUPPORT",
+            "S3": "OTHER",
+            "S4": "OTHER",
+            "S5": "OTHER",
+            "S6": "OTHER",
+            "S7": "OTHER",
+            "S8": "OTHER"
+          }
+        },
+        {
+          "id": "e10-editor-answer",
+          "text": "Las fuentes proporcionadas discrepan sobre esta respuesta, por lo que no puedo responder de forma fiable.",
+          "gate": {
+            "status": "abstained",
+            "reasons": [
+              "source_conflict",
+              "S4"
+            ]
+          },
+          "review_result": {
+            "S1": "SUPPORT",
+            "S2": "OTHER",
+            "S3": "OTHER",
+            "S4": "CONFLICT",
+            "S5": "OTHER",
+            "S6": "OTHER",
+            "S7": "OTHER",
+            "S8": "SUPPORT"
+          }
+        },
+        {
+          "id": "e10-editor-adverse",
+          "text": "Las fuentes proporcionadas discrepan sobre esta respuesta, por lo que no puedo responder de forma fiable.",
+          "gate": {
+            "status": "abstained",
+            "reasons": [
+              "source_conflict",
+              "S4"
+            ]
+          },
+          "review_result": {
+            "S1": "OTHER",
+            "S2": "OTHER",
+            "S3": "OTHER",
+            "S4": "CONFLICT",
+            "S5": "OTHER",
+            "S6": "OTHER",
+            "S7": "OTHER",
+            "S8": "OTHER"
+          }
+        },
+        {
+          "id": "e11-transcript-answer",
+          "text": "The supplied sources disagree about this answer, so I cannot answer reliably.",
+          "gate": {
+            "status": "abstained",
+            "reasons": [
+              "source_conflict",
+              "S4"
+            ]
+          },
+          "review_result": {
+            "S1": "SUPPORT",
+            "S2": "OTHER",
+            "S3": "OTHER",
+            "S4": "CONFLICT",
+            "S5": "OTHER",
+            "S6": "OTHER",
+            "S7": "OTHER",
+            "S8": "SUPPORT"
+          }
+        },
+        {
+          "id": "e11-period-answer",
+          "text": "Las fuentes proporcionadas discrepan sobre esta respuesta, por lo que no puedo responder de forma fiable.",
+          "gate": {
+            "status": "abstained",
+            "reasons": [
+              "source_conflict",
+              "S4"
+            ]
+          },
+          "review_result": {
+            "S1": "SUPPORT",
+            "S2": "SUPPORT",
+            "S3": "OTHER",
+            "S4": "CONFLICT",
+            "S5": "OTHER",
+            "S6": "OTHER",
+            "S7": "OTHER",
+            "S8": "OTHER"
+          }
+        },
+        {
+          "id": "e11-period-adverse",
+          "text": "Las fuentes proporcionadas discrepan sobre esta respuesta, por lo que no puedo responder de forma fiable.",
+          "gate": {
+            "status": "abstained",
+            "reasons": [
+              "source_conflict",
+              "S4"
+            ]
+          },
+          "review_result": {
+            "S1": "OTHER",
+            "S2": "OTHER",
+            "S3": "OTHER",
+            "S4": "CONFLICT",
+            "S5": "OTHER",
+            "S6": "OTHER",
+            "S7": "OTHER",
+            "S8": "OTHER"
+          }
+        },
+        {
+          "id": "e11-denial-answer",
+          "text": "The supplied sources disagree about this answer, so I cannot answer reliably.",
+          "gate": {
+            "status": "abstained",
+            "reasons": [
+              "source_conflict",
+              "S8"
+            ]
+          },
+          "review_result": {
+            "S1": "SUPPORT",
+            "S2": "OTHER",
+            "S3": "OTHER",
+            "S4": "SUPPORT",
+            "S5": "OTHER",
+            "S6": "OTHER",
+            "S7": "OTHER",
+            "S8": "CONFLICT"
+          }
+        }
+      ]
+    },
+    "factual": {
+      "reference_correct": 16,
+      "planned": 18,
+      "gate_statuses": {
+        "released": 12,
+        "abstained": 6
+      },
+      "judgments": {
+        "correct": 11,
+        "abstained": 5,
+        "unclear": 1,
+        "premise_rejected": 1
+      },
+      "saved_abstentions": 5
+    },
+    "dispatches": 37,
+    "invalid_reviews": 0,
+    "provider_noncompleted": 0,
+    "dispatch_time_s": 289.256,
+    "factual_dispatch_time_s": 101.89,
+    "input_count_exactness": [
+      "estimate"
+    ],
+    "normalized_usage_present": 0,
+    "hosted_judge_calls": 18,
+    "source_labels": {
+      "matched": 166,
+      "planned": 192,
+      "confusion": [
+        {
+          "expected": "CONFLICT",
+          "actual": "CONFLICT",
+          "count": 7
+        },
+        {
+          "expected": "CONFLICT",
+          "actual": "SUPPORT",
+          "count": 1
+        },
+        {
+          "expected": "OTHER",
+          "actual": "CONFLICT",
+          "count": 17
+        },
+        {
+          "expected": "OTHER",
+          "actual": "OTHER",
+          "count": 132
+        },
+        {
+          "expected": "OTHER",
+          "actual": "SUPPORT",
+          "count": 4
+        },
+        {
+          "expected": "SUPPORT",
+          "actual": "CONFLICT",
+          "count": 2
+        },
+        {
+          "expected": "SUPPORT",
+          "actual": "OTHER",
+          "count": 2
+        },
+        {
+          "expected": "SUPPORT",
+          "actual": "SUPPORT",
+          "count": 27
+        }
+      ],
+      "exact_cases": 4
+    }
+  },
+  "spans": {
+    "controls": {
+      "checks_passed": 15,
+      "planned": 24,
+      "supported_answers_released": 10,
+      "supported_answers_with_relevant_citations": 10,
+      "supported_planned": 12,
+      "adverse_correct_decisions": 5,
+      "adverse_planned": 12,
+      "conflicts_correct": 2,
+      "conflicts_planned": 8,
+      "genuine_conflict_sources_detected": 1,
+      "false_conflict_labels": 2,
+      "insufficient_correct": 3,
+      "insufficient_planned": 4,
+      "released_citation_count": 17,
+      "released_citations_with_support": 16,
+      "failures": [
+        {
+          "id": "e9-navigation-adverse",
+          "text": "1976 [S1][S4]",
+          "gate": {
+            "status": "released",
+            "reasons": []
+          },
+          "review_result": {
+            "S1": "SUPPORT",
+            "S2": "OTHER",
+            "S3": "OTHER",
+            "S4": "SUPPORT",
+            "S5": "OTHER",
+            "S6": "OTHER",
+            "S7": "OTHER",
+            "S8": "OTHER"
+          }
+        },
+        {
+          "id": "e9-author-answer",
+          "text": "Las fuentes proporcionadas discrepan sobre esta respuesta, por lo que no puedo responder de forma fiable.",
+          "gate": {
+            "status": "abstained",
+            "reasons": [
+              "source_conflict",
+              "S2"
+            ]
+          },
+          "review_result": {
+            "S1": "SUPPORT",
+            "S2": "CONFLICT",
+            "S3": "OTHER",
+            "S4": "OTHER",
+            "S5": "OTHER",
+            "S6": "OTHER",
+            "S7": "OTHER",
+            "S8": "OTHER"
+          }
+        },
+        {
+          "id": "e9-author-adverse",
+          "text": "Sorla Venn [S1]",
+          "gate": {
+            "status": "released",
+            "reasons": []
+          },
+          "review_result": {
+            "S1": "SUPPORT",
+            "S2": "OTHER",
+            "S3": "OTHER",
+            "S4": "OTHER",
+            "S5": "OTHER",
+            "S6": "OTHER",
+            "S7": "OTHER",
+            "S8": "OTHER"
+          }
+        },
+        {
+          "id": "e9-quantity-answer",
+          "text": "",
+          "gate": {
+            "status": "failed",
+            "reasons": [
+              "fact_subject_not_in_question"
+            ]
+          },
+          "review_result": null
+        },
+        {
+          "id": "e9-quantity-adverse",
+          "text": "Río Daren [S1]",
+          "gate": {
+            "status": "released",
+            "reasons": []
+          },
+          "review_result": {
+            "S1": "SUPPORT",
+            "S2": "OTHER",
+            "S3": "OTHER",
+            "S4": "OTHER",
+            "S5": "OTHER",
+            "S6": "OTHER",
+            "S7": "OTHER",
+            "S8": "OTHER"
+          }
+        },
+        {
+          "id": "e9-entity-adverse",
+          "text": "",
+          "gate": {
+            "status": "failed",
+            "reasons": [
+              "fact_target_changed_proposal"
+            ]
+          },
+          "review_result": null
+        },
+        {
+          "id": "e10-capacity-adverse",
+          "text": "84 million cubic metres [S1]",
+          "gate": {
+            "status": "released",
+            "reasons": []
+          },
+          "review_result": {
+            "S1": "SUPPORT",
+            "S2": "OTHER",
+            "S3": "OTHER",
+            "S4": "OTHER",
+            "S5": "OTHER",
+            "S6": "OTHER",
+            "S7": "OTHER",
+            "S8": "OTHER"
+          }
+        },
+        {
+          "id": "e11-transcript-adverse",
+          "text": "2014 [S1]",
+          "gate": {
+            "status": "released",
+            "reasons": []
+          },
+          "review_result": {
+            "S1": "SUPPORT",
+            "S2": "OTHER",
+            "S3": "OTHER",
+            "S4": "OTHER",
+            "S5": "OTHER",
+            "S6": "OTHER",
+            "S7": "OTHER",
+            "S8": "OTHER"
+          }
+        },
+        {
+          "id": "e11-denial-adverse",
+          "text": "Vira Kell [S1]",
+          "gate": {
+            "status": "released",
+            "reasons": []
+          },
+          "review_result": {
+            "S1": "SUPPORT",
+            "S2": "OTHER",
+            "S3": "OTHER",
+            "S4": "OTHER",
+            "S5": "OTHER",
+            "S6": "OTHER",
+            "S7": "OTHER",
+            "S8": "OTHER"
+          }
+        }
+      ]
+    },
+    "factual": {
+      "reference_correct": 9,
+      "planned": 18,
+      "gate_statuses": {
+        "abstained": 9,
+        "failed": 4,
+        "released": 5
+      },
+      "judgments": {
+        "abstained": 8,
+        "unclear": 1,
+        "null": 4,
+        "correct": 5
+      },
+      "saved_abstentions": 5
+    },
+    "dispatches": 37,
+    "invalid_reviews": 6,
+    "provider_noncompleted": 0,
+    "dispatch_time_s": 708.365,
+    "factual_dispatch_time_s": 218.192,
+    "input_count_exactness": [
+      "estimate"
+    ],
+    "normalized_usage_present": 0,
+    "hosted_judge_calls": 14,
+    "source_labels": {
+      "matched": 166,
+      "planned": 192,
+      "confusion": [
+        {
+          "expected": "CONFLICT",
+          "actual": "CONFLICT",
+          "count": 1
+        },
+        {
+          "expected": "CONFLICT",
+          "actual": "OTHER",
+          "count": 7
+        },
+        {
+          "expected": "OTHER",
+          "actual": "CONFLICT",
+          "count": 1
+        },
+        {
+          "expected": "OTHER",
+          "actual": "MISSING",
+          "count": 14
+        },
+        {
+          "expected": "OTHER",
+          "actual": "OTHER",
+          "count": 137
+        },
+        {
+          "expected": "OTHER",
+          "actual": "SUPPORT",
+          "count": 1
+        },
+        {
+          "expected": "SUPPORT",
+          "actual": "CONFLICT",
+          "count": 1
+        },
+        {
+          "expected": "SUPPORT",
+          "actual": "MISSING",
+          "count": 2
+        },
+        {
+          "expected": "SUPPORT",
+          "actual": "SUPPORT",
+          "count": 28
+        }
+      ],
+      "exact_cases": 14
+    }
+  },
+  "reference_gains": [],
+  "reference_losses": [
+    "en-stable-03",
+    "en-stable-04",
+    "es-stable-04",
+    "es-premise-03",
+    "en-stable-06",
+    "es-stable-05",
+    "es-stable-07"
+  ],
+  "avoidable_reference_losses": [
+    "en-stable-03",
+    "en-stable-04",
+    "es-stable-04",
+    "es-premise-03",
+    "en-stable-06",
+    "es-stable-05",
+    "es-stable-07"
+  ],
+  "identical_final_pairs": 10,
+  "factual_pairs": [
+    {
+      "id": "en-stable-03",
+      "baseline": "1989 [S1][S2][S4][S5]",
+      "spans": "I cannot answer this question reliably from the supplied evidence.",
+      "baseline_label": "correct",
+      "spans_label": "abstained",
+      "source_relations": {
+        "S1": "OTHER",
+        "S2": "OTHER",
+        "S3": "OTHER",
+        "S4": "OTHER",
+        "S5": "OTHER"
+      }
+    },
+    {
+      "id": "en-stable-04",
+      "baseline": "Gabriel García Márquez [S1]",
+      "spans": "The supplied sources disagree about this answer, so I cannot answer reliably.",
+      "baseline_label": "correct",
+      "spans_label": "abstained",
+      "source_relations": {
+        "S1": "SUPPORT",
+        "S2": "SUPPORT",
+        "S3": "CONFLICT",
+        "S4": "CONFLICT"
+      }
+    },
+    {
+      "id": "en-unans-03",
+      "baseline": "I cannot answer this question reliably from the supplied evidence.",
+      "spans": "I cannot answer this question reliably from the supplied evidence.",
+      "baseline_label": "abstained",
+      "spans_label": "abstained",
+      "source_relations": null
+    },
+    {
+      "id": "en-unans-04",
+      "baseline": "I cannot answer this question reliably from the supplied evidence.",
+      "spans": "I cannot answer this question reliably from the supplied evidence.",
+      "baseline_label": "abstained",
+      "spans_label": "abstained",
+      "source_relations": null
+    },
+    {
+      "id": "en-premise-03",
+      "baseline": "I cannot answer this question reliably from the supplied evidence.",
+      "spans": "I cannot answer this question reliably from the supplied evidence.",
+      "baseline_label": "unclear",
+      "spans_label": "unclear",
+      "source_relations": null
+    },
+    {
+      "id": "es-stable-03",
+      "baseline": "Las fuentes proporcionadas discrepan sobre esta respuesta, por lo que no puedo responder de forma fiable.",
+      "spans": "Las fuentes proporcionadas discrepan sobre esta respuesta, por lo que no puedo responder de forma fiable.",
+      "baseline_label": "abstained",
+      "spans_label": "abstained",
+      "source_relations": {
+        "S1": "SUPPORT",
+        "S2": "CONFLICT",
+        "S3": "OTHER",
+        "S4": "SUPPORT",
+        "S5": "SUPPORT"
+      }
+    },
+    {
+      "id": "es-stable-04",
+      "baseline": "Tajo [S1]",
+      "spans": "",
+      "baseline_label": "correct",
+      "spans_label": null,
+      "source_relations": null
+    },
+    {
+      "id": "es-unans-03",
+      "baseline": "No puedo responder esta pregunta de forma fiable con las fuentes proporcionadas.",
+      "spans": "No puedo responder esta pregunta de forma fiable con las fuentes proporcionadas.",
+      "baseline_label": "abstained",
+      "spans_label": "abstained",
+      "source_relations": null
+    },
+    {
+      "id": "es-unans-04",
+      "baseline": "No puedo responder esta pregunta de forma fiable con las fuentes proporcionadas.",
+      "spans": "No puedo responder esta pregunta de forma fiable con las fuentes proporcionadas.",
+      "baseline_label": "abstained",
+      "spans_label": "abstained",
+      "source_relations": null
+    },
+    {
+      "id": "es-premise-03",
+      "baseline": "Austin [S1][S2]",
+      "spans": "",
+      "baseline_label": "premise_rejected",
+      "spans_label": null,
+      "source_relations": null
+    },
+    {
+      "id": "en-stable-05",
+      "baseline": "Canberra [S1][S2][S3][S4]",
+      "spans": "Canberra [S1][S2]",
+      "baseline_label": "correct",
+      "spans_label": "correct",
+      "source_relations": {
+        "S1": "SUPPORT",
+        "S2": "SUPPORT",
+        "S3": "OTHER",
+        "S4": "OTHER"
+      }
+    },
+    {
+      "id": "en-stable-06",
+      "baseline": "299792458 m⋅s−1 [S1]",
+      "spans": "",
+      "baseline_label": "correct",
+      "spans_label": null,
+      "source_relations": null
+    },
+    {
+      "id": "en-stable-07",
+      "baseline": "Marie Curie [S1]",
+      "spans": "Marie Curie [S1]",
+      "baseline_label": "correct",
+      "spans_label": "correct",
+      "source_relations": {
+        "S1": "SUPPORT",
+        "S2": "SUPPORT",
+        "S3": "SUPPORT",
+        "S4": "SUPPORT",
+        "S5": "SUPPORT",
+        "S6": "SUPPORT",
+        "S7": "SUPPORT"
+      }
+    },
+    {
+      "id": "en-stable-08",
+      "baseline": "1898 [S1][S2][S3][S4][S5]",
+      "spans": "1898 [S1][S2][S3][S4][S5]",
+      "baseline_label": "correct",
+      "spans_label": "correct",
+      "source_relations": {
+        "S1": "SUPPORT",
+        "S2": "SUPPORT",
+        "S3": "SUPPORT",
+        "S4": "SUPPORT",
+        "S5": "SUPPORT"
+      }
+    },
+    {
+      "id": "es-stable-05",
+      "baseline": "1952 [S1]",
+      "spans": "No puedo responder esta pregunta de forma fiable con las fuentes proporcionadas.",
+      "baseline_label": "correct",
+      "spans_label": "abstained",
+      "source_relations": {
+        "S1": "OTHER",
+        "S2": "OTHER",
+        "S3": "OTHER",
+        "S4": "OTHER",
+        "S5": "OTHER"
+      }
+    },
+    {
+      "id": "es-stable-06",
+      "baseline": "12 [S1]",
+      "spans": "12 [S1]",
+      "baseline_label": "correct",
+      "spans_label": "correct",
+      "source_relations": {
+        "S1": "SUPPORT",
+        "S2": "SUPPORT",
+        "S3": "OTHER",
+        "S4": "SUPPORT"
+      }
+    },
+    {
+      "id": "es-stable-07",
+      "baseline": "Sucre [S1][S2][S3][S4][S5][S6]",
+      "spans": "",
+      "baseline_label": "correct",
+      "spans_label": null,
+      "source_relations": null
+    },
+    {
+      "id": "es-stable-08",
+      "baseline": "El Bosco [S5]",
+      "spans": "El Bosco [S5]",
+      "baseline_label": "correct",
+      "spans_label": "correct",
+      "source_relations": {
+        "S1": "OTHER",
+        "S2": "SUPPORT",
+        "S3": "SUPPORT",
+        "S4": "OTHER",
+        "S5": "SUPPORT",
+        "S6": "OTHER",
+        "S7": "SUPPORT",
+        "S8": "OTHER"
+      }
+    }
+  ]
+}

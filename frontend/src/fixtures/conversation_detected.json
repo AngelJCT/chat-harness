@@ -1,0 +1,95 @@
+{
+  "id": "conv_a8737a6e70c4442cb7d8f3877cc22b14",
+  "title": "Which model answers?",
+  "system_prompt": null,
+  "created_at": "2026-11-01T06:40:40.988+00:00",
+  "updated_at": "2026-11-01T06:40:40.995+00:00",
+  "project": null,
+  "memory_enabled": false,
+  "web_mode": "off",
+  "grants": [],
+  "turns": [
+    {
+      "id": "turn_28dbd68d7f7841eca6d084c87062d6c6",
+      "seq": 1,
+      "binding": "detected",
+      "model_id": "Garden-7B-Q4_K_M.gguf",
+      "notices": [],
+      "destination": "local",
+      "user_text": "Which model answers?",
+      "answer_text": "fixture reply 1",
+      "answer_message_id": "msg_2077c177af1b48de9a01bb0d2f2d87db",
+      "attempts_used": 1,
+      "max_attempts": 2,
+      "last_attempt_status": "completed",
+      "memory_used": [],
+      "feedback": {
+        "given": [],
+        "correct_refused": "Remember across chats is off for this conversation: it saves no memory and retrieves none, so an answer here cannot be corrected into memory or marked good; nothing was saved",
+        "mark_good_refused": "Remember across chats is off for this conversation: it saves no memory and retrieves none, so an answer here cannot be corrected into memory or marked good; nothing was saved"
+      },
+      "web": {
+        "mode": "off",
+        "searched": false,
+        "reason": "off for this conversation",
+        "query": null,
+        "provider_host": null,
+        "search_status": "not_run",
+        "search_error": null,
+        "results": null,
+        "urls_supplied": 0,
+        "pages_read": 0,
+        "passages_sent": 0,
+        "from_sources": null,
+        "no_source_reason": null,
+        "as_of_utc": "2026-11-01T06:40:40+00:00",
+        "timezone": "Etc/UTC"
+      },
+      "sources": [],
+      "check": null,
+      "citations": []
+    },
+    {
+      "id": "turn_27c3df5b86ac4210a92ac41d93428afa",
+      "seq": 2,
+      "binding": "detected",
+      "model_id": "Orchard-3B-Q8_0.gguf",
+      "notices": [
+        "llama-server now serves Orchard-3B-Q8_0.gguf (was Garden-7B-Q4_K_M.gguf)"
+      ],
+      "destination": "local",
+      "user_text": "And now?",
+      "answer_text": "fixture reply 2",
+      "answer_message_id": "msg_9840326b488441d4bdc3ebe45f1e43e4",
+      "attempts_used": 1,
+      "max_attempts": 2,
+      "last_attempt_status": "completed",
+      "memory_used": [],
+      "feedback": {
+        "given": [],
+        "correct_refused": "Remember across chats is off for this conversation: it saves no memory and retrieves none, so an answer here cannot be corrected into memory or marked good; nothing was saved",
+        "mark_good_refused": "Remember across chats is off for this conversation: it saves no memory and retrieves none, so an answer here cannot be corrected into memory or marked good; nothing was saved"
+      },
+      "web": {
+        "mode": "off",
+        "searched": false,
+        "reason": "off for this conversation",
+        "query": null,
+        "provider_host": null,
+        "search_status": "not_run",
+        "search_error": null,
+        "results": null,
+        "urls_supplied": 0,
+        "pages_read": 0,
+        "passages_sent": 0,
+        "from_sources": null,
+        "no_source_reason": null,
+        "as_of_utc": "2026-11-01T06:40:40+00:00",
+        "timezone": "Etc/UTC"
+      },
+      "sources": [],
+      "check": null,
+      "citations": []
+    }
+  ]
+}

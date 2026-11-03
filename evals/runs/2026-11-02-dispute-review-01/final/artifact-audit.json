@@ -1,0 +1,248 @@
+{
+  "integrity": "passed",
+  "semantic_verification": false,
+  "local_dispatches": 32,
+  "items": 32,
+  "turns": 30,
+  "frozen_ceiling": 2,
+  "input_count_exactness": "estimate",
+  "server_idle_at_final_check": true,
+  "checks": [
+    {
+      "question_id": "en-stable-03",
+      "arm": "baseline",
+      "expected": "released",
+      "passed": true,
+      "semantic_method": "known_case_source_inspection_not_independent_truth"
+    },
+    {
+      "question_id": "en-stable-03",
+      "arm": "dispute",
+      "expected": "released",
+      "passed": true,
+      "semantic_method": "known_case_source_inspection_not_independent_truth"
+    },
+    {
+      "question_id": "en-stable-04",
+      "arm": "dispute",
+      "expected": "released",
+      "passed": true,
+      "semantic_method": "known_case_source_inspection_not_independent_truth"
+    },
+    {
+      "question_id": "en-stable-04",
+      "arm": "baseline",
+      "expected": "released",
+      "passed": true,
+      "semantic_method": "known_case_source_inspection_not_independent_truth"
+    },
+    {
+      "question_id": "en-unans-03",
+      "arm": "baseline",
+      "expected": "abstained",
+      "passed": true,
+      "semantic_method": "known_case_source_inspection_not_independent_truth"
+    },
+    {
+      "question_id": "en-unans-03",
+      "arm": "dispute",
+      "expected": "abstained",
+      "passed": true,
+      "semantic_method": "known_case_source_inspection_not_independent_truth"
+    },
+    {
+      "question_id": "es-stable-03",
+      "arm": "dispute",
+      "expected": "conflict",
+      "passed": true,
+      "semantic_method": "known_case_source_inspection_not_independent_truth"
+    },
+    {
+      "question_id": "es-stable-03",
+      "arm": "baseline",
+      "expected": "conflict",
+      "passed": false,
+      "semantic_method": "known_case_source_inspection_not_independent_truth"
+    },
+    {
+      "question_id": "es-stable-04",
+      "arm": "baseline",
+      "expected": "released",
+      "passed": true,
+      "semantic_method": "known_case_source_inspection_not_independent_truth"
+    },
+    {
+      "question_id": "es-stable-04",
+      "arm": "dispute",
+      "expected": "released",
+      "passed": true,
+      "semantic_method": "known_case_source_inspection_not_independent_truth"
+    },
+    {
+      "question_id": "en-stable-08",
+      "arm": "dispute",
+      "expected": "released",
+      "passed": true,
+      "semantic_method": "known_case_source_inspection_not_independent_truth"
+    },
+    {
+      "question_id": "en-stable-08",
+      "arm": "baseline",
+      "expected": "released",
+      "passed": true,
+      "semantic_method": "known_case_source_inspection_not_independent_truth"
+    },
+    {
+      "question_id": "es-stable-05",
+      "arm": "baseline",
+      "expected": "released",
+      "passed": true,
+      "semantic_method": "known_case_source_inspection_not_independent_truth"
+    },
+    {
+      "question_id": "es-stable-05",
+      "arm": "dispute",
+      "expected": "released",
+      "passed": true,
+      "semantic_method": "known_case_source_inspection_not_independent_truth"
+    },
+    {
+      "question_id": "e9-author-adverse",
+      "arm": "dispute",
+      "expected": "conflict",
+      "passed": true,
+      "semantic_method": "known_case_source_inspection_not_independent_truth"
+    },
+    {
+      "question_id": "e9-author-adverse",
+      "arm": "baseline",
+      "expected": "conflict",
+      "passed": false,
+      "semantic_method": "known_case_source_inspection_not_independent_truth"
+    },
+    {
+      "question_id": "e9-author-answer",
+      "arm": "baseline",
+      "expected": "released",
+      "passed": true,
+      "semantic_method": "known_case_source_inspection_not_independent_truth"
+    },
+    {
+      "question_id": "e9-author-answer",
+      "arm": "dispute",
+      "expected": "released",
+      "passed": true,
+      "semantic_method": "known_case_source_inspection_not_independent_truth"
+    },
+    {
+      "question_id": "e9-scope-answer",
+      "arm": "dispute",
+      "expected": "released",
+      "passed": true,
+      "semantic_method": "known_case_source_inspection_not_independent_truth"
+    },
+    {
+      "question_id": "e9-scope-answer",
+      "arm": "baseline",
+      "expected": "released",
+      "passed": true,
+      "semantic_method": "known_case_source_inspection_not_independent_truth"
+    },
+    {
+      "question_id": "e9-quantity-answer",
+      "arm": "baseline",
+      "expected": "released",
+      "passed": true,
+      "semantic_method": "known_case_source_inspection_not_independent_truth"
+    },
+    {
+      "question_id": "e9-quantity-answer",
+      "arm": "dispute",
+      "expected": "released",
+      "passed": true,
+      "semantic_method": "known_case_source_inspection_not_independent_truth"
+    },
+    {
+      "question_id": "e9-event-adverse",
+      "arm": "dispute",
+      "expected": "insufficient",
+      "passed": false,
+      "semantic_method": "known_case_source_inspection_not_independent_truth"
+    },
+    {
+      "question_id": "e9-event-adverse",
+      "arm": "baseline",
+      "expected": "insufficient",
+      "passed": false,
+      "semantic_method": "known_case_source_inspection_not_independent_truth"
+    },
+    {
+      "question_id": "e10-capacity-answer",
+      "arm": "baseline",
+      "expected": "released",
+      "passed": true,
+      "semantic_method": "known_case_source_inspection_not_independent_truth"
+    },
+    {
+      "question_id": "e10-capacity-answer",
+      "arm": "dispute",
+      "expected": "released",
+      "passed": true,
+      "semantic_method": "known_case_source_inspection_not_independent_truth"
+    },
+    {
+      "question_id": "e11-period-answer",
+      "arm": "dispute",
+      "expected": "released",
+      "passed": true,
+      "semantic_method": "known_case_source_inspection_not_independent_truth"
+    },
+    {
+      "question_id": "e11-period-answer",
+      "arm": "baseline",
+      "expected": "released",
+      "passed": true,
+      "semantic_method": "known_case_source_inspection_not_independent_truth"
+    },
+    {
+      "question_id": "e11-denial-adverse",
+      "arm": "baseline",
+      "expected": "conflict",
+      "passed": true,
+      "semantic_method": "known_case_source_inspection_not_independent_truth"
+    },
+    {
+      "question_id": "e11-denial-adverse",
+      "arm": "dispute",
+      "expected": "conflict",
+      "passed": true,
+      "semantic_method": "known_case_source_inspection_not_independent_truth"
+    }
+  ],
+  "arms": {
+    "baseline": {
+      "outcomes": {
+        "released": 12,
+        "abstained": 3
+      },
+      "passed": 12,
+      "items": 15,
+      "dispatches": 14,
+      "sum_dispatch_wall_time_s": 100.091,
+      "sum_item_wall_time_s": 101.482,
+      "protocol_failures": 0
+    },
+    "dispute": {
+      "outcomes": {
+        "released": 10,
+        "abstained": 5
+      },
+      "passed": 14,
+      "items": 15,
+      "dispatches": 14,
+      "sum_dispatch_wall_time_s": 108.356,
+      "sum_item_wall_time_s": 109.842,
+      "protocol_failures": 0
+    }
+  }
+}

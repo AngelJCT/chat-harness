@@ -1,0 +1,20 @@
+{
+  "selected": null,
+  "selected_at": "2026-11-02T20:57:04.358234+00:00",
+  "passed": false,
+  "review_protocol": {
+    "name": "e15_missing_information_v2",
+    "review_instruction_sha256": "bac4d15e4cf9c8ef63cce43d5d923e69f40a3ee937d80613de758cebc63eaddf",
+    "review_footer_sha256": "2a53cd424a70326477c14d7322924322388755926662e781633e947312ec77a9"
+  },
+  "development_dispatches": 8,
+  "scores": {
+    "dev-v1": 2,
+    "dev-v2": 3
+  },
+  "reason": "Neither allowed version passes all four development checks. V2 fixes the missing-date classification but loses the actual Cervantes disagreement. Stop under E15 exit 2; no final freeze, comparison or fresh smoke.",
+  "audit_sha256": {
+    "evals/runs/2026-11-02-absence-review-01/dev-v1/artifact-audit.json": "1d58cd018875c3708bcca1b79f24cd251c8d671b3f9a271e0fe784585271d580",
+    "evals/runs/2026-11-02-absence-review-01/dev-v2/artifact-audit.json": "2ad8b5f14fb59b44872bb851c7568557dae298eeff91bf2628b21d0d7c05424d"
+  }
+}

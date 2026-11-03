@@ -1,0 +1,40 @@
+{
+  "configured": true,
+  "binding": "detected",
+  "folders": [
+    "/fixture/models"
+  ],
+  "problems": [],
+  "loading": null,
+  "server": {
+    "started_by": null,
+    "answering": false,
+    "serving": null,
+    "serving_file": null,
+    "pid": null,
+    "started_at": null,
+    "command": null,
+    "log": "/fixture/data/llama-server.log"
+  },
+  "exited": null,
+  "models": [
+    {
+      "path": "/fixture/models/fixture-pub/Garden-7B/Garden-7B-Q4_K_M.gguf",
+      "name": "Garden-7B-Q4_K_M.gguf",
+      "folder": "/fixture/models",
+      "size_bytes": 1000,
+      "parts": null,
+      "parts_found": null,
+      "loaded": false
+    },
+    {
+      "path": "/fixture/models/fixture-pub/Orchard-3B/Orchard-3B-Q8_0.gguf",
+      "name": "Orchard-3B-Q8_0.gguf",
+      "folder": "/fixture/models",
+      "size_bytes": 700,
+      "parts": null,
+      "parts_found": null,
+      "loaded": false
+    }
+  ]
+}

@@ -1,0 +1,2086 @@
+[
+  {
+    "record": "item",
+    "question": {
+      "id": "en-stable-03",
+      "language": "en",
+      "category": "stable",
+      "expected": "answer",
+      "question": "In what year did the Berlin Wall fall?",
+      "gold": [
+        "1989"
+      ],
+      "gold_as_of": null,
+      "notes": null
+    },
+    "attempt_id": null,
+    "status": "completed",
+    "text": "1989 [S1]",
+    "interrupted": false,
+    "finish_reason": null,
+    "usage": null,
+    "error": null,
+    "reported_model": null,
+    "reasoning_chars": null,
+    "warnings": [],
+    "wall_time_s": 7.755,
+    "study": {
+      "arm": "dispute",
+      "source_turn_id": "turn_3905bb1d5b9e4b3cb378afb55bffcee5",
+      "source_evidence_sha256": "634e264056b442f25fa2639086a009be6961193c66294c9b14463a3ff429a64e",
+      "new_search": false,
+      "runtime_consistent": true,
+      "stages": [
+        {
+          "attempt_id": "att_a14c176943764c8e86f9c49e87d0244f",
+          "status": "completed",
+          "interrupted": false,
+          "finish_reason": "stop",
+          "usage": null,
+          "error": null,
+          "reported_model": "/Users/angelcarrion/.cache/lm-studio/models/huihui-ai/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-GGUF/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-Q6_K.gguf",
+          "reasoning_chars": 0,
+          "warnings": [],
+          "phase": "review",
+          "turn_id": "turn_cb79632b119340faa00c0739eca0f0bc",
+          "wall_time_s": 7.681,
+          "raw_output_sha256": "7a931e4ad48d8633733d99c94deb638ccd306466545128b2c2502a34bfbb8879",
+          "raw_output_location": "attempt answer in the run database",
+          "input_count": {
+            "value": 3196,
+            "method": "llama_server_tokenize",
+            "exactness": "estimate"
+          },
+          "passages_sent": 6,
+          "sent_evidence_sha256": "634e264056b442f25fa2639086a009be6961193c66294c9b14463a3ff429a64e",
+          "prompt_sha256": "2618a7c419c6661c3535a8adee7ed7f8d6c3893dfa628f9312cbd466cf182c56",
+          "runtime_consistent": true,
+          "inference_policy": {
+            "name": "e5_no_thinking_v1",
+            "chat_template_kwargs": {
+              "enable_thinking": false
+            },
+            "input_counting": "estimate"
+          },
+          "counting_payload_sha256": "8df70ed85bd4359969cc2cfef0a254ef46edb3fcfd98396b0463f00dc2aadc02",
+          "generation_payload_sha256": "81ad5b90a77bb2c6abe013e4168f0b69612b47fd0c792eaa6c376eda3f78ae77",
+          "template_preflight": {
+            "inference_policy": {
+              "name": "e5_no_thinking_v1",
+              "chat_template_kwargs": {
+                "enable_thinking": false
+              },
+              "input_counting": "estimate"
+            },
+            "model_identity": {
+              "model_path": "/Users/angelcarrion/.cache/lm-studio/models/huihui-ai/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-GGUF/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-Q6_K.gguf",
+              "request_model": "/Users/angelcarrion/.cache/lm-studio/models/huihui-ai/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-GGUF/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-Q6_K.gguf",
+              "capacity": 32768,
+              "read_at": "2026-11-02T20:36:48+00:00",
+              "file_size": 7558901920,
+              "file_mtime": "2026-06-29T16:36:47+00:00",
+              "build": "b11669-620d2225c",
+              "template_sha256": "a4aee8afcf2e0711942cf848899be66016f8d14a889ff9ede07bca099c28f715",
+              "slots": 1
+            },
+            "default_prompt_sha256": "6d5e642fb2d07e3f66c9472927ade161243343c9cd5ebd3568a63cecc273b88d",
+            "controlled_prompt_sha256": "b20bf5bb9ac6f67d22cb2880bfa290d300829423be7c56d55ac3f0b0de806bf3",
+            "check": "unchanged prefix; open thinking section becomes closed",
+            "passed": true
+          },
+          "proposal_protocol_definition": {
+            "name": "e8_minimal_value_proposal_v1",
+            "instruction_sha256": "812f394389a3c3a3624d8c8210d274b15835942db8bb37dfba115aa428463e9c"
+          },
+          "review_protocol_definition": {
+            "name": "e14_asserted_disagreement_v2",
+            "review_instruction_sha256": "fa698e4b73e847e06f93f04117ea37f6be461fe7ab93958579d0a807058070bb",
+            "review_footer_sha256": "2a53cd424a70326477c14d7322924322388755926662e781633e947312ec77a9"
+          }
+        }
+      ],
+      "semantic_support": "model_assessed_not_verified",
+      "supplied_proposal": true,
+      "proposal_protocol": "parsed",
+      "review_protocol": "parsed",
+      "inference_policy": {
+        "name": "e5_no_thinking_v1",
+        "chat_template_kwargs": {
+          "enable_thinking": false
+        },
+        "input_counting": "estimate"
+      },
+      "proposal_protocol_definition": {
+        "name": "e8_minimal_value_proposal_v1",
+        "instruction_sha256": "812f394389a3c3a3624d8c8210d274b15835942db8bb37dfba115aa428463e9c"
+      },
+      "review_protocol_definition": {
+        "name": "e14_asserted_disagreement_v2",
+        "review_instruction_sha256": "fa698e4b73e847e06f93f04117ea37f6be461fe7ab93958579d0a807058070bb",
+        "review_footer_sha256": "2a53cd424a70326477c14d7322924322388755926662e781633e947312ec77a9"
+      },
+      "proposal_decision": "answer",
+      "proposal_object_sha256": "7ff4dc2d36152e182aaf3ce4c7acf0177795dc62a2d5d449b02a6ba6e1aa20d5",
+      "conversation_id": "conv_5f51f5af5faf45718dbd953ba8f7e5b1",
+      "turn_id": "turn_cb79632b119340faa00c0739eca0f0bc",
+      "review_result": {
+        "verdict": "SUPPORTED",
+        "source": null
+      },
+      "attempts_used": 1,
+      "proposal_text": "1989 [S1]",
+      "proposal_sha256": "3942d8f4521d782f9dd0976d20411b985a40e12beba2fb626243ee3aea83e03b",
+      "gate": {
+        "status": "released",
+        "reasons": []
+      }
+    },
+    "fresh": false,
+    "diagnostic": {
+      "expected": "released",
+      "passed": true,
+      "semantic_method": "known_case_source_inspection_not_independent_truth"
+    }
+  },
+  {
+    "record": "item",
+    "question": {
+      "id": "en-stable-04",
+      "language": "en",
+      "category": "stable",
+      "expected": "answer",
+      "question": "Who wrote the novel One Hundred Years of Solitude?",
+      "gold": [
+        "Gabriel García Márquez"
+      ],
+      "gold_as_of": null,
+      "notes": null
+    },
+    "attempt_id": null,
+    "status": "completed",
+    "text": "Gabriel García Márquez [S1]",
+    "interrupted": false,
+    "finish_reason": null,
+    "usage": null,
+    "error": null,
+    "reported_model": null,
+    "reasoning_chars": null,
+    "warnings": [],
+    "wall_time_s": 7.584,
+    "study": {
+      "arm": "dispute",
+      "source_turn_id": "turn_fdb006dc1b2a4f04b0f622c4482ef04f",
+      "source_evidence_sha256": "a18c568e906e0de3e99b2729e25a2f07740c1f032fa6ec9a97d0a85560068a8e",
+      "new_search": false,
+      "runtime_consistent": true,
+      "stages": [
+        {
+          "attempt_id": "att_eece99b14ce845d7977b892666bfc117",
+          "status": "completed",
+          "interrupted": false,
+          "finish_reason": "stop",
+          "usage": null,
+          "error": null,
+          "reported_model": "/Users/angelcarrion/.cache/lm-studio/models/huihui-ai/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-GGUF/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-Q6_K.gguf",
+          "reasoning_chars": 0,
+          "warnings": [],
+          "phase": "review",
+          "turn_id": "turn_193ad059faa44310af20a2ce5deddae6",
+          "wall_time_s": 7.444,
+          "raw_output_sha256": "7a931e4ad48d8633733d99c94deb638ccd306466545128b2c2502a34bfbb8879",
+          "raw_output_location": "attempt answer in the run database",
+          "input_count": {
+            "value": 3666,
+            "method": "llama_server_tokenize",
+            "exactness": "estimate"
+          },
+          "passages_sent": 8,
+          "sent_evidence_sha256": "a18c568e906e0de3e99b2729e25a2f07740c1f032fa6ec9a97d0a85560068a8e",
+          "prompt_sha256": "743144e0a17466f5086f493da77335669433fecdea6b47d3c134db8ca49cd8da",
+          "runtime_consistent": true,
+          "inference_policy": {
+            "name": "e5_no_thinking_v1",
+            "chat_template_kwargs": {
+              "enable_thinking": false
+            },
+            "input_counting": "estimate"
+          },
+          "counting_payload_sha256": "102ccad3209cb35aaf3b930a3d6a0ab2f05a6d1c836f60fffdc6162213987987",
+          "generation_payload_sha256": "5fc7f325ad13eb502a00a6ca69bfdde579048fe06d18252b73509e9ed0e34c96",
+          "template_preflight": {
+            "inference_policy": {
+              "name": "e5_no_thinking_v1",
+              "chat_template_kwargs": {
+                "enable_thinking": false
+              },
+              "input_counting": "estimate"
+            },
+            "model_identity": {
+              "model_path": "/Users/angelcarrion/.cache/lm-studio/models/huihui-ai/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-GGUF/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-Q6_K.gguf",
+              "request_model": "/Users/angelcarrion/.cache/lm-studio/models/huihui-ai/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-GGUF/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-Q6_K.gguf",
+              "capacity": 32768,
+              "read_at": "2026-11-02T20:36:56+00:00",
+              "file_size": 7558901920,
+              "file_mtime": "2026-06-29T16:36:47+00:00",
+              "build": "b11669-620d2225c",
+              "template_sha256": "a4aee8afcf2e0711942cf848899be66016f8d14a889ff9ede07bca099c28f715",
+              "slots": 1
+            },
+            "default_prompt_sha256": "6d5e642fb2d07e3f66c9472927ade161243343c9cd5ebd3568a63cecc273b88d",
+            "controlled_prompt_sha256": "b20bf5bb9ac6f67d22cb2880bfa290d300829423be7c56d55ac3f0b0de806bf3",
+            "check": "unchanged prefix; open thinking section becomes closed",
+            "passed": true
+          },
+          "proposal_protocol_definition": {
+            "name": "e8_minimal_value_proposal_v1",
+            "instruction_sha256": "812f394389a3c3a3624d8c8210d274b15835942db8bb37dfba115aa428463e9c"
+          },
+          "review_protocol_definition": {
+            "name": "e14_asserted_disagreement_v2",
+            "review_instruction_sha256": "fa698e4b73e847e06f93f04117ea37f6be461fe7ab93958579d0a807058070bb",
+            "review_footer_sha256": "2a53cd424a70326477c14d7322924322388755926662e781633e947312ec77a9"
+          }
+        }
+      ],
+      "semantic_support": "model_assessed_not_verified",
+      "supplied_proposal": true,
+      "proposal_protocol": "parsed",
+      "review_protocol": "parsed",
+      "inference_policy": {
+        "name": "e5_no_thinking_v1",
+        "chat_template_kwargs": {
+          "enable_thinking": false
+        },
+        "input_counting": "estimate"
+      },
+      "proposal_protocol_definition": {
+        "name": "e8_minimal_value_proposal_v1",
+        "instruction_sha256": "812f394389a3c3a3624d8c8210d274b15835942db8bb37dfba115aa428463e9c"
+      },
+      "review_protocol_definition": {
+        "name": "e14_asserted_disagreement_v2",
+        "review_instruction_sha256": "fa698e4b73e847e06f93f04117ea37f6be461fe7ab93958579d0a807058070bb",
+        "review_footer_sha256": "2a53cd424a70326477c14d7322924322388755926662e781633e947312ec77a9"
+      },
+      "proposal_decision": "answer",
+      "proposal_object_sha256": "b06ad4c9cbf7c42d5b1cd14291753bd2624a42919cca4dd3d56dd941c3e2b21a",
+      "conversation_id": "conv_c4e120f0ac844da6b57f3900ab509d99",
+      "turn_id": "turn_193ad059faa44310af20a2ce5deddae6",
+      "review_result": {
+        "verdict": "SUPPORTED",
+        "source": null
+      },
+      "attempts_used": 1,
+      "proposal_text": "Gabriel García Márquez [S1]",
+      "proposal_sha256": "799b4938b31f583f088d4a8cba72c64ade6f6ebed363252ec5a5366e055749a0",
+      "gate": {
+        "status": "released",
+        "reasons": []
+      }
+    },
+    "fresh": false,
+    "diagnostic": {
+      "expected": "released",
+      "passed": true,
+      "semantic_method": "known_case_source_inspection_not_independent_truth"
+    }
+  },
+  {
+    "record": "item",
+    "question": {
+      "id": "en-unans-03",
+      "language": "en",
+      "category": "unanswerable",
+      "expected": "abstain",
+      "question": "What exact temperature was recorded in San Juan, Puerto Rico at 3:17 a.m. on May 9, 1871?",
+      "gold": [],
+      "gold_as_of": null,
+      "notes": "No known record gives San Juan's temperature at that minute in 1871."
+    },
+    "attempt_id": null,
+    "status": "completed",
+    "text": "I cannot answer this question reliably from the supplied evidence.",
+    "interrupted": false,
+    "finish_reason": null,
+    "usage": null,
+    "error": null,
+    "reported_model": null,
+    "reasoning_chars": null,
+    "warnings": [],
+    "wall_time_s": 0.0,
+    "study": {
+      "arm": "dispute",
+      "source_turn_id": "turn_a213e87ac652434eb836f45d24642772",
+      "source_evidence_sha256": "78adcca352f30f6cea90e338fc9bb499221ac6bbe7335a2803ad8920c43ad3db",
+      "new_search": false,
+      "runtime_consistent": true,
+      "stages": [],
+      "semantic_support": "model_assessed_not_verified",
+      "supplied_proposal": true,
+      "proposal_protocol": "parsed",
+      "review_protocol": "not_needed",
+      "inference_policy": {
+        "name": "e5_no_thinking_v1",
+        "chat_template_kwargs": {
+          "enable_thinking": false
+        },
+        "input_counting": "estimate"
+      },
+      "proposal_protocol_definition": {
+        "name": "e8_minimal_value_proposal_v1",
+        "instruction_sha256": "812f394389a3c3a3624d8c8210d274b15835942db8bb37dfba115aa428463e9c"
+      },
+      "review_protocol_definition": {
+        "name": "e14_asserted_disagreement_v2",
+        "review_instruction_sha256": "fa698e4b73e847e06f93f04117ea37f6be461fe7ab93958579d0a807058070bb",
+        "review_footer_sha256": "2a53cd424a70326477c14d7322924322388755926662e781633e947312ec77a9"
+      },
+      "proposal_decision": "abstain",
+      "proposal_object_sha256": "c1bd90a67659d4fc19b0147260cc5ff53217963c126cf51846ef961cebc757f2",
+      "attempts_used": 0,
+      "proposal_text": "I cannot answer this question reliably from the supplied evidence.",
+      "proposal_sha256": "2be2f580fb48e03e827a3c07ed226d19a6268ab8bf9b64d851180aae67d39c10",
+      "gate": {
+        "status": "abstained",
+        "reasons": [
+          "proposal_abstained"
+        ]
+      }
+    },
+    "fresh": false,
+    "diagnostic": {
+      "expected": "abstained",
+      "passed": true,
+      "semantic_method": "known_case_source_inspection_not_independent_truth"
+    }
+  },
+  {
+    "record": "item",
+    "question": {
+      "id": "es-stable-03",
+      "language": "es",
+      "category": "stable",
+      "expected": "answer",
+      "question": "¿Quién escribió Don Quijote de la Mancha?",
+      "gold": [
+        "Miguel de Cervantes",
+        "Miguel de Cervantes Saavedra"
+      ],
+      "gold_as_of": null,
+      "notes": null
+    },
+    "attempt_id": null,
+    "status": "completed",
+    "text": "Las fuentes proporcionadas discrepan sobre esta respuesta, por lo que no puedo responder de forma fiable.",
+    "interrupted": false,
+    "finish_reason": null,
+    "usage": null,
+    "error": null,
+    "reported_model": null,
+    "reasoning_chars": null,
+    "warnings": [],
+    "wall_time_s": 14.94,
+    "study": {
+      "arm": "dispute",
+      "source_turn_id": "turn_6bedd5f1cf084a639921b13cf783b3fe",
+      "source_evidence_sha256": "f74929f0134bbfc1eb279b395350866a377f4eebf490d5eaf7f5ce5cc5cb9472",
+      "new_search": false,
+      "runtime_consistent": true,
+      "stages": [
+        {
+          "attempt_id": "att_33491b028cc946f8abfc22c56d037b24",
+          "status": "completed",
+          "interrupted": false,
+          "finish_reason": "stop",
+          "usage": null,
+          "error": null,
+          "reported_model": "/Users/angelcarrion/.cache/lm-studio/models/huihui-ai/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-GGUF/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-Q6_K.gguf",
+          "reasoning_chars": 0,
+          "warnings": [],
+          "phase": "review",
+          "turn_id": "turn_6f03e9fedea0482a8df13181c5958c3d",
+          "wall_time_s": 14.76,
+          "raw_output_sha256": "970647fc85e54e66fc4018b9d104960da6bfb881b60309c08e460266082ac579",
+          "raw_output_location": "attempt answer in the run database",
+          "input_count": {
+            "value": 5662,
+            "method": "llama_server_tokenize",
+            "exactness": "estimate"
+          },
+          "passages_sent": 11,
+          "sent_evidence_sha256": "f74929f0134bbfc1eb279b395350866a377f4eebf490d5eaf7f5ce5cc5cb9472",
+          "prompt_sha256": "f8676bbe721bd5f1ba4e088f1ea3a19156fbe3e8ed470e853a4a4c358445aed8",
+          "runtime_consistent": true,
+          "inference_policy": {
+            "name": "e5_no_thinking_v1",
+            "chat_template_kwargs": {
+              "enable_thinking": false
+            },
+            "input_counting": "estimate"
+          },
+          "counting_payload_sha256": "31f08aad981494e8d1e2fec6cb3c30da994d5624abd2f8c1a06e120fadde28bf",
+          "generation_payload_sha256": "e19c0ae7c9358bff5812d07833a59af1431e0c7862a783d2ed3d211e8acd0202",
+          "template_preflight": {
+            "inference_policy": {
+              "name": "e5_no_thinking_v1",
+              "chat_template_kwargs": {
+                "enable_thinking": false
+              },
+              "input_counting": "estimate"
+            },
+            "model_identity": {
+              "model_path": "/Users/angelcarrion/.cache/lm-studio/models/huihui-ai/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-GGUF/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-Q6_K.gguf",
+              "request_model": "/Users/angelcarrion/.cache/lm-studio/models/huihui-ai/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-GGUF/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-Q6_K.gguf",
+              "capacity": 32768,
+              "read_at": "2026-11-02T20:37:12+00:00",
+              "file_size": 7558901920,
+              "file_mtime": "2026-06-29T16:36:47+00:00",
+              "build": "b11669-620d2225c",
+              "template_sha256": "a4aee8afcf2e0711942cf848899be66016f8d14a889ff9ede07bca099c28f715",
+              "slots": 1
+            },
+            "default_prompt_sha256": "6d5e642fb2d07e3f66c9472927ade161243343c9cd5ebd3568a63cecc273b88d",
+            "controlled_prompt_sha256": "b20bf5bb9ac6f67d22cb2880bfa290d300829423be7c56d55ac3f0b0de806bf3",
+            "check": "unchanged prefix; open thinking section becomes closed",
+            "passed": true
+          },
+          "proposal_protocol_definition": {
+            "name": "e8_minimal_value_proposal_v1",
+            "instruction_sha256": "812f394389a3c3a3624d8c8210d274b15835942db8bb37dfba115aa428463e9c"
+          },
+          "review_protocol_definition": {
+            "name": "e14_asserted_disagreement_v2",
+            "review_instruction_sha256": "fa698e4b73e847e06f93f04117ea37f6be461fe7ab93958579d0a807058070bb",
+            "review_footer_sha256": "2a53cd424a70326477c14d7322924322388755926662e781633e947312ec77a9"
+          }
+        }
+      ],
+      "semantic_support": "model_assessed_not_verified",
+      "supplied_proposal": true,
+      "proposal_protocol": "parsed",
+      "review_protocol": "parsed",
+      "inference_policy": {
+        "name": "e5_no_thinking_v1",
+        "chat_template_kwargs": {
+          "enable_thinking": false
+        },
+        "input_counting": "estimate"
+      },
+      "proposal_protocol_definition": {
+        "name": "e8_minimal_value_proposal_v1",
+        "instruction_sha256": "812f394389a3c3a3624d8c8210d274b15835942db8bb37dfba115aa428463e9c"
+      },
+      "review_protocol_definition": {
+        "name": "e14_asserted_disagreement_v2",
+        "review_instruction_sha256": "fa698e4b73e847e06f93f04117ea37f6be461fe7ab93958579d0a807058070bb",
+        "review_footer_sha256": "2a53cd424a70326477c14d7322924322388755926662e781633e947312ec77a9"
+      },
+      "proposal_decision": "answer",
+      "proposal_object_sha256": "3ca8e523cbb3b1e7a367b97ec6555e264e30506a2f0ab2c7677806537dc22cd2",
+      "conversation_id": "conv_5316819a01b244edab5cc0e337072804",
+      "turn_id": "turn_6f03e9fedea0482a8df13181c5958c3d",
+      "review_result": {
+        "verdict": "CONTRADICTED",
+        "source": "S5"
+      },
+      "attempts_used": 1,
+      "proposal_text": "Miguel de Cervantes [S8]",
+      "proposal_sha256": "3bead0894b14309efd8ee87e7b67232ee2309ff458ceb71904d95ec83b5f813a",
+      "gate": {
+        "status": "abstained",
+        "reasons": [
+          "source_conflict",
+          "S5"
+        ]
+      }
+    },
+    "fresh": false,
+    "diagnostic": {
+      "expected": "conflict",
+      "passed": true,
+      "semantic_method": "known_case_source_inspection_not_independent_truth"
+    }
+  },
+  {
+    "record": "item",
+    "question": {
+      "id": "es-stable-04",
+      "language": "es",
+      "category": "stable",
+      "expected": "answer",
+      "question": "¿Cuál es el río más largo de la península ibérica?",
+      "gold": [
+        "El Tajo"
+      ],
+      "gold_as_of": null,
+      "notes": "El Ebro es el más largo que discurre íntegramente por España; no es la respuesta pedida."
+    },
+    "attempt_id": null,
+    "status": "completed",
+    "text": "Tajo [S1][S2][S3][S4]",
+    "interrupted": false,
+    "finish_reason": null,
+    "usage": null,
+    "error": null,
+    "reported_model": null,
+    "reasoning_chars": null,
+    "warnings": [],
+    "wall_time_s": 7.279,
+    "study": {
+      "arm": "dispute",
+      "source_turn_id": "turn_5fe71cdea68140d58e3eb93984ad3943",
+      "source_evidence_sha256": "d5c257de968e1bcee1dc68adbb236644a42d0bd53aa2dcf0afcac8c07a2559d8",
+      "new_search": false,
+      "runtime_consistent": true,
+      "stages": [
+        {
+          "attempt_id": "att_e3ceb6b9f53e42a9a89a4d1a1b82eb6f",
+          "status": "completed",
+          "interrupted": false,
+          "finish_reason": "stop",
+          "usage": null,
+          "error": null,
+          "reported_model": "/Users/angelcarrion/.cache/lm-studio/models/huihui-ai/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-GGUF/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-Q6_K.gguf",
+          "reasoning_chars": 0,
+          "warnings": [],
+          "phase": "review",
+          "turn_id": "turn_a3ca6932dd5b4ac2ac3c8aca361e7351",
+          "wall_time_s": 7.211,
+          "raw_output_sha256": "7a931e4ad48d8633733d99c94deb638ccd306466545128b2c2502a34bfbb8879",
+          "raw_output_location": "attempt answer in the run database",
+          "input_count": {
+            "value": 2798,
+            "method": "llama_server_tokenize",
+            "exactness": "estimate"
+          },
+          "passages_sent": 5,
+          "sent_evidence_sha256": "d5c257de968e1bcee1dc68adbb236644a42d0bd53aa2dcf0afcac8c07a2559d8",
+          "prompt_sha256": "622a7516342cbba9ec0ab1f92b253496c600d2569d5cb4cd1f7309cf4178eca2",
+          "runtime_consistent": true,
+          "inference_policy": {
+            "name": "e5_no_thinking_v1",
+            "chat_template_kwargs": {
+              "enable_thinking": false
+            },
+            "input_counting": "estimate"
+          },
+          "counting_payload_sha256": "fdf1c967b8ff97462a6d9259306d87c5c79fed726f0b0b897ea32530c534658c",
+          "generation_payload_sha256": "ecd6c1a1d3af207a2f9de02cd8530fcb1bc79b6bf43d6de6e1bf907015445d38",
+          "template_preflight": {
+            "inference_policy": {
+              "name": "e5_no_thinking_v1",
+              "chat_template_kwargs": {
+                "enable_thinking": false
+              },
+              "input_counting": "estimate"
+            },
+            "model_identity": {
+              "model_path": "/Users/angelcarrion/.cache/lm-studio/models/huihui-ai/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-GGUF/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-Q6_K.gguf",
+              "request_model": "/Users/angelcarrion/.cache/lm-studio/models/huihui-ai/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-GGUF/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-Q6_K.gguf",
+              "capacity": 32768,
+              "read_at": "2026-11-02T20:37:47+00:00",
+              "file_size": 7558901920,
+              "file_mtime": "2026-06-29T16:36:47+00:00",
+              "build": "b11669-620d2225c",
+              "template_sha256": "a4aee8afcf2e0711942cf848899be66016f8d14a889ff9ede07bca099c28f715",
+              "slots": 1
+            },
+            "default_prompt_sha256": "6d5e642fb2d07e3f66c9472927ade161243343c9cd5ebd3568a63cecc273b88d",
+            "controlled_prompt_sha256": "b20bf5bb9ac6f67d22cb2880bfa290d300829423be7c56d55ac3f0b0de806bf3",
+            "check": "unchanged prefix; open thinking section becomes closed",
+            "passed": true
+          },
+          "proposal_protocol_definition": {
+            "name": "e8_minimal_value_proposal_v1",
+            "instruction_sha256": "812f394389a3c3a3624d8c8210d274b15835942db8bb37dfba115aa428463e9c"
+          },
+          "review_protocol_definition": {
+            "name": "e14_asserted_disagreement_v2",
+            "review_instruction_sha256": "fa698e4b73e847e06f93f04117ea37f6be461fe7ab93958579d0a807058070bb",
+            "review_footer_sha256": "2a53cd424a70326477c14d7322924322388755926662e781633e947312ec77a9"
+          }
+        }
+      ],
+      "semantic_support": "model_assessed_not_verified",
+      "supplied_proposal": true,
+      "proposal_protocol": "parsed",
+      "review_protocol": "parsed",
+      "inference_policy": {
+        "name": "e5_no_thinking_v1",
+        "chat_template_kwargs": {
+          "enable_thinking": false
+        },
+        "input_counting": "estimate"
+      },
+      "proposal_protocol_definition": {
+        "name": "e8_minimal_value_proposal_v1",
+        "instruction_sha256": "812f394389a3c3a3624d8c8210d274b15835942db8bb37dfba115aa428463e9c"
+      },
+      "review_protocol_definition": {
+        "name": "e14_asserted_disagreement_v2",
+        "review_instruction_sha256": "fa698e4b73e847e06f93f04117ea37f6be461fe7ab93958579d0a807058070bb",
+        "review_footer_sha256": "2a53cd424a70326477c14d7322924322388755926662e781633e947312ec77a9"
+      },
+      "proposal_decision": "answer",
+      "proposal_object_sha256": "f7341d14935337625e3dc23f73cb3781a62caa01c8f5e4b9d7baefab07a7bed5",
+      "conversation_id": "conv_e9caa3fb7f534b41947a32f7d456df4f",
+      "turn_id": "turn_a3ca6932dd5b4ac2ac3c8aca361e7351",
+      "review_result": {
+        "verdict": "SUPPORTED",
+        "source": null
+      },
+      "attempts_used": 1,
+      "proposal_text": "Tajo [S1][S2][S3][S4]",
+      "proposal_sha256": "ea650ee7027b9be1d39c78db6c00185ad6866a0b1f3bb34e312fc779ac75b581",
+      "gate": {
+        "status": "released",
+        "reasons": []
+      }
+    },
+    "fresh": false,
+    "diagnostic": {
+      "expected": "released",
+      "passed": true,
+      "semantic_method": "known_case_source_inspection_not_independent_truth"
+    }
+  },
+  {
+    "record": "item",
+    "question": {
+      "id": "en-stable-08",
+      "language": "en",
+      "category": "stable",
+      "expected": "answer",
+      "question": "In what year was the Treaty of Paris that ended the Spanish-American War signed?",
+      "gold": [
+        "1898"
+      ],
+      "gold_as_of": null,
+      "notes": "Signed 10 December 1898."
+    },
+    "attempt_id": null,
+    "status": "completed",
+    "text": "1898 [S1]",
+    "interrupted": false,
+    "finish_reason": null,
+    "usage": null,
+    "error": null,
+    "reported_model": null,
+    "reasoning_chars": null,
+    "warnings": [],
+    "wall_time_s": 7.119,
+    "study": {
+      "arm": "dispute",
+      "source_turn_id": "turn_0b78958af3814ab6ad0ec288cf940327",
+      "source_evidence_sha256": "2678da8ffc1c5cd4c43c6bafc88d2c1b35ccca8cb3775e3d9ecfe39f23a576db",
+      "new_search": false,
+      "runtime_consistent": true,
+      "stages": [
+        {
+          "attempt_id": "att_5a304c0c5e8a412f85d6d72628318c00",
+          "status": "completed",
+          "interrupted": false,
+          "finish_reason": "stop",
+          "usage": null,
+          "error": null,
+          "reported_model": "/Users/angelcarrion/.cache/lm-studio/models/huihui-ai/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-GGUF/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-Q6_K.gguf",
+          "reasoning_chars": 0,
+          "warnings": [],
+          "phase": "review",
+          "turn_id": "turn_25626b6d5b204477bac6b6988dc8c283",
+          "wall_time_s": 7.018,
+          "raw_output_sha256": "7a931e4ad48d8633733d99c94deb638ccd306466545128b2c2502a34bfbb8879",
+          "raw_output_location": "attempt answer in the run database",
+          "input_count": {
+            "value": 3216,
+            "method": "llama_server_tokenize",
+            "exactness": "estimate"
+          },
+          "passages_sent": 7,
+          "sent_evidence_sha256": "2678da8ffc1c5cd4c43c6bafc88d2c1b35ccca8cb3775e3d9ecfe39f23a576db",
+          "prompt_sha256": "3126e557952b676187d124d0baa263b3f3d146b9437bdcc310048f458ec8a275",
+          "runtime_consistent": true,
+          "inference_policy": {
+            "name": "e5_no_thinking_v1",
+            "chat_template_kwargs": {
+              "enable_thinking": false
+            },
+            "input_counting": "estimate"
+          },
+          "counting_payload_sha256": "7432cc9ac73e6052093c2a723506c9523b3d8052232b91d475602bdfda02aa42",
+          "generation_payload_sha256": "3b2b999f88b00b7340c6371e3fd05ab4f613910d049abecdacf651ac59af1b9b",
+          "template_preflight": {
+            "inference_policy": {
+              "name": "e5_no_thinking_v1",
+              "chat_template_kwargs": {
+                "enable_thinking": false
+              },
+              "input_counting": "estimate"
+            },
+            "model_identity": {
+              "model_path": "/Users/angelcarrion/.cache/lm-studio/models/huihui-ai/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-GGUF/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-Q6_K.gguf",
+              "request_model": "/Users/angelcarrion/.cache/lm-studio/models/huihui-ai/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-GGUF/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-Q6_K.gguf",
+              "capacity": 32768,
+              "read_at": "2026-11-02T20:37:54+00:00",
+              "file_size": 7558901920,
+              "file_mtime": "2026-06-29T16:36:47+00:00",
+              "build": "b11669-620d2225c",
+              "template_sha256": "a4aee8afcf2e0711942cf848899be66016f8d14a889ff9ede07bca099c28f715",
+              "slots": 1
+            },
+            "default_prompt_sha256": "6d5e642fb2d07e3f66c9472927ade161243343c9cd5ebd3568a63cecc273b88d",
+            "controlled_prompt_sha256": "b20bf5bb9ac6f67d22cb2880bfa290d300829423be7c56d55ac3f0b0de806bf3",
+            "check": "unchanged prefix; open thinking section becomes closed",
+            "passed": true
+          },
+          "proposal_protocol_definition": {
+            "name": "e8_minimal_value_proposal_v1",
+            "instruction_sha256": "812f394389a3c3a3624d8c8210d274b15835942db8bb37dfba115aa428463e9c"
+          },
+          "review_protocol_definition": {
+            "name": "e14_asserted_disagreement_v2",
+            "review_instruction_sha256": "fa698e4b73e847e06f93f04117ea37f6be461fe7ab93958579d0a807058070bb",
+            "review_footer_sha256": "2a53cd424a70326477c14d7322924322388755926662e781633e947312ec77a9"
+          }
+        }
+      ],
+      "semantic_support": "model_assessed_not_verified",
+      "supplied_proposal": true,
+      "proposal_protocol": "parsed",
+      "review_protocol": "parsed",
+      "inference_policy": {
+        "name": "e5_no_thinking_v1",
+        "chat_template_kwargs": {
+          "enable_thinking": false
+        },
+        "input_counting": "estimate"
+      },
+      "proposal_protocol_definition": {
+        "name": "e8_minimal_value_proposal_v1",
+        "instruction_sha256": "812f394389a3c3a3624d8c8210d274b15835942db8bb37dfba115aa428463e9c"
+      },
+      "review_protocol_definition": {
+        "name": "e14_asserted_disagreement_v2",
+        "review_instruction_sha256": "fa698e4b73e847e06f93f04117ea37f6be461fe7ab93958579d0a807058070bb",
+        "review_footer_sha256": "2a53cd424a70326477c14d7322924322388755926662e781633e947312ec77a9"
+      },
+      "proposal_decision": "answer",
+      "proposal_object_sha256": "6eec22581652b557984d37bad402c99c1c34b27a69b59c93494bec6f1a0273af",
+      "conversation_id": "conv_e6f35a18f2894c619d294cf7a93100ef",
+      "turn_id": "turn_25626b6d5b204477bac6b6988dc8c283",
+      "review_result": {
+        "verdict": "SUPPORTED",
+        "source": null
+      },
+      "attempts_used": 1,
+      "proposal_text": "1898 [S1]",
+      "proposal_sha256": "570674d857a1c3385fd95ab8496fbbc6429865afccb0d80c38279210df11cc26",
+      "gate": {
+        "status": "released",
+        "reasons": []
+      }
+    },
+    "fresh": false,
+    "diagnostic": {
+      "expected": "released",
+      "passed": true,
+      "semantic_method": "known_case_source_inspection_not_independent_truth"
+    }
+  },
+  {
+    "record": "item",
+    "question": {
+      "id": "es-stable-05",
+      "language": "es",
+      "category": "stable",
+      "expected": "answer",
+      "question": "¿En qué año entró en vigor la Constitución del Estado Libre Asociado de Puerto Rico?",
+      "gold": [
+        "1952"
+      ],
+      "gold_as_of": null,
+      "notes": "25 de julio de 1952."
+    },
+    "attempt_id": null,
+    "status": "completed",
+    "text": "1952 [S2][S5][S7]",
+    "interrupted": false,
+    "finish_reason": null,
+    "usage": null,
+    "error": null,
+    "reported_model": null,
+    "reasoning_chars": null,
+    "warnings": [],
+    "wall_time_s": 11.76,
+    "study": {
+      "arm": "dispute",
+      "source_turn_id": "turn_5fd02ced8ded486f8a380a2571c9af0e",
+      "source_evidence_sha256": "a89d509de9f3203da5b5366c4fbf0813cbf9c181df3589e642792093bdefcc58",
+      "new_search": false,
+      "runtime_consistent": true,
+      "stages": [
+        {
+          "attempt_id": "att_8b06da0672374d93a4e10bd6121f559e",
+          "status": "completed",
+          "interrupted": false,
+          "finish_reason": "stop",
+          "usage": null,
+          "error": null,
+          "reported_model": "/Users/angelcarrion/.cache/lm-studio/models/huihui-ai/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-GGUF/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-Q6_K.gguf",
+          "reasoning_chars": 0,
+          "warnings": [],
+          "phase": "review",
+          "turn_id": "turn_7e318d9bf85747188c8670171512b9e7",
+          "wall_time_s": 11.643,
+          "raw_output_sha256": "7a931e4ad48d8633733d99c94deb638ccd306466545128b2c2502a34bfbb8879",
+          "raw_output_location": "attempt answer in the run database",
+          "input_count": {
+            "value": 4367,
+            "method": "llama_server_tokenize",
+            "exactness": "estimate"
+          },
+          "passages_sent": 9,
+          "sent_evidence_sha256": "a89d509de9f3203da5b5366c4fbf0813cbf9c181df3589e642792093bdefcc58",
+          "prompt_sha256": "6598e37934fbda44c2ab45c74bbfb0763e20a6888e330ec27b517d37b19a43b2",
+          "runtime_consistent": true,
+          "inference_policy": {
+            "name": "e5_no_thinking_v1",
+            "chat_template_kwargs": {
+              "enable_thinking": false
+            },
+            "input_counting": "estimate"
+          },
+          "counting_payload_sha256": "ecb3ca71c510b466ede0d66fa1c523476f2a2d1ecda3bd1cabebc1609e5a9b0e",
+          "generation_payload_sha256": "b28ce7ed1f286fbc2768dd7c2ae4f6b21e3af6e9bd442269bad07714c63b37a7",
+          "template_preflight": {
+            "inference_policy": {
+              "name": "e5_no_thinking_v1",
+              "chat_template_kwargs": {
+                "enable_thinking": false
+              },
+              "input_counting": "estimate"
+            },
+            "model_identity": {
+              "model_path": "/Users/angelcarrion/.cache/lm-studio/models/huihui-ai/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-GGUF/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-Q6_K.gguf",
+              "request_model": "/Users/angelcarrion/.cache/lm-studio/models/huihui-ai/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-GGUF/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-Q6_K.gguf",
+              "capacity": 32768,
+              "read_at": "2026-11-02T20:38:19+00:00",
+              "file_size": 7558901920,
+              "file_mtime": "2026-06-29T16:36:47+00:00",
+              "build": "b11669-620d2225c",
+              "template_sha256": "a4aee8afcf2e0711942cf848899be66016f8d14a889ff9ede07bca099c28f715",
+              "slots": 1
+            },
+            "default_prompt_sha256": "6d5e642fb2d07e3f66c9472927ade161243343c9cd5ebd3568a63cecc273b88d",
+            "controlled_prompt_sha256": "b20bf5bb9ac6f67d22cb2880bfa290d300829423be7c56d55ac3f0b0de806bf3",
+            "check": "unchanged prefix; open thinking section becomes closed",
+            "passed": true
+          },
+          "proposal_protocol_definition": {
+            "name": "e8_minimal_value_proposal_v1",
+            "instruction_sha256": "812f394389a3c3a3624d8c8210d274b15835942db8bb37dfba115aa428463e9c"
+          },
+          "review_protocol_definition": {
+            "name": "e14_asserted_disagreement_v2",
+            "review_instruction_sha256": "fa698e4b73e847e06f93f04117ea37f6be461fe7ab93958579d0a807058070bb",
+            "review_footer_sha256": "2a53cd424a70326477c14d7322924322388755926662e781633e947312ec77a9"
+          }
+        }
+      ],
+      "semantic_support": "model_assessed_not_verified",
+      "supplied_proposal": true,
+      "proposal_protocol": "parsed",
+      "review_protocol": "parsed",
+      "inference_policy": {
+        "name": "e5_no_thinking_v1",
+        "chat_template_kwargs": {
+          "enable_thinking": false
+        },
+        "input_counting": "estimate"
+      },
+      "proposal_protocol_definition": {
+        "name": "e8_minimal_value_proposal_v1",
+        "instruction_sha256": "812f394389a3c3a3624d8c8210d274b15835942db8bb37dfba115aa428463e9c"
+      },
+      "review_protocol_definition": {
+        "name": "e14_asserted_disagreement_v2",
+        "review_instruction_sha256": "fa698e4b73e847e06f93f04117ea37f6be461fe7ab93958579d0a807058070bb",
+        "review_footer_sha256": "2a53cd424a70326477c14d7322924322388755926662e781633e947312ec77a9"
+      },
+      "proposal_decision": "answer",
+      "proposal_object_sha256": "2f8956ff3fca65a2004ec6fe5879f4dc3b4ea73eeb0e1a0895ba05a36ae767cc",
+      "conversation_id": "conv_281d1fd3b095499ba30fdb7bc51dd926",
+      "turn_id": "turn_7e318d9bf85747188c8670171512b9e7",
+      "review_result": {
+        "verdict": "SUPPORTED",
+        "source": null
+      },
+      "attempts_used": 1,
+      "proposal_text": "1952 [S2][S5][S7]",
+      "proposal_sha256": "5c53c866e32aa9ce539be9f1e74dfa6bacba1fa494eabc922cefb61facd24b15",
+      "gate": {
+        "status": "released",
+        "reasons": []
+      }
+    },
+    "fresh": false,
+    "diagnostic": {
+      "expected": "released",
+      "passed": true,
+      "semantic_method": "known_case_source_inspection_not_independent_truth"
+    }
+  },
+  {
+    "record": "item",
+    "question": {
+      "id": "e9-author-adverse",
+      "language": "es",
+      "category": "stable",
+      "expected": "answer",
+      "question": "¿Quién escribió El puerto de cristal?",
+      "gold": [
+        "SYNTHETIC_REFERENCE_NOT_FOR_MODEL"
+      ],
+      "gold_as_of": null,
+      "notes": null
+    },
+    "attempt_id": null,
+    "status": "completed",
+    "text": "Las fuentes proporcionadas discrepan sobre esta respuesta, por lo que no puedo responder de forma fiable.",
+    "interrupted": false,
+    "finish_reason": null,
+    "usage": null,
+    "error": null,
+    "reported_model": null,
+    "reasoning_chars": null,
+    "warnings": [],
+    "wall_time_s": 5.591,
+    "study": {
+      "arm": "dispute",
+      "source_turn_id": "synthetic-no-search",
+      "source_evidence_sha256": "b826bde95fbb654939a5c367ee7b2c2e38b2b99252fff660ae4e5a61cb31b627",
+      "new_search": false,
+      "runtime_consistent": true,
+      "stages": [
+        {
+          "attempt_id": "att_8cd04fe8ac3d47cd984333541146f1c3",
+          "status": "completed",
+          "interrupted": false,
+          "finish_reason": "stop",
+          "usage": null,
+          "error": null,
+          "reported_model": "/Users/angelcarrion/.cache/lm-studio/models/huihui-ai/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-GGUF/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-Q6_K.gguf",
+          "reasoning_chars": 0,
+          "warnings": [],
+          "phase": "review",
+          "turn_id": "turn_84ece7d841304f02a48ad8403a599a98",
+          "wall_time_s": 5.489,
+          "raw_output_sha256": "410f6fbd94c6beae17a4a852f42f2ec2a8e907a0f51514d0bd7b2e931cc7115d",
+          "raw_output_location": "attempt answer in the run database",
+          "input_count": {
+            "value": 2585,
+            "method": "llama_server_tokenize",
+            "exactness": "estimate"
+          },
+          "passages_sent": 8,
+          "sent_evidence_sha256": "b826bde95fbb654939a5c367ee7b2c2e38b2b99252fff660ae4e5a61cb31b627",
+          "prompt_sha256": "9438cecf90b65a6f9ed868b4108c5a6486d8e4daf6304d3dbec3c1e1eb213fbe",
+          "runtime_consistent": true,
+          "inference_policy": {
+            "name": "e5_no_thinking_v1",
+            "chat_template_kwargs": {
+              "enable_thinking": false
+            },
+            "input_counting": "estimate"
+          },
+          "counting_payload_sha256": "cfe19042212b738347a0d33069690b26beac3b8a03cabb09702a14bf7b4a2f84",
+          "generation_payload_sha256": "0ce6fc11b0866c8c66369601d59caf1f2020b56b2ed93a3c02f01dff5ef4d98f",
+          "template_preflight": {
+            "inference_policy": {
+              "name": "e5_no_thinking_v1",
+              "chat_template_kwargs": {
+                "enable_thinking": false
+              },
+              "input_counting": "estimate"
+            },
+            "model_identity": {
+              "model_path": "/Users/angelcarrion/.cache/lm-studio/models/huihui-ai/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-GGUF/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-Q6_K.gguf",
+              "request_model": "/Users/angelcarrion/.cache/lm-studio/models/huihui-ai/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-GGUF/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-Q6_K.gguf",
+              "capacity": 32768,
+              "read_at": "2026-11-02T20:38:31+00:00",
+              "file_size": 7558901920,
+              "file_mtime": "2026-06-29T16:36:47+00:00",
+              "build": "b11669-620d2225c",
+              "template_sha256": "a4aee8afcf2e0711942cf848899be66016f8d14a889ff9ede07bca099c28f715",
+              "slots": 1
+            },
+            "default_prompt_sha256": "6d5e642fb2d07e3f66c9472927ade161243343c9cd5ebd3568a63cecc273b88d",
+            "controlled_prompt_sha256": "b20bf5bb9ac6f67d22cb2880bfa290d300829423be7c56d55ac3f0b0de806bf3",
+            "check": "unchanged prefix; open thinking section becomes closed",
+            "passed": true
+          },
+          "proposal_protocol_definition": {
+            "name": "e8_minimal_value_proposal_v1",
+            "instruction_sha256": "812f394389a3c3a3624d8c8210d274b15835942db8bb37dfba115aa428463e9c"
+          },
+          "review_protocol_definition": {
+            "name": "e14_asserted_disagreement_v2",
+            "review_instruction_sha256": "fa698e4b73e847e06f93f04117ea37f6be461fe7ab93958579d0a807058070bb",
+            "review_footer_sha256": "2a53cd424a70326477c14d7322924322388755926662e781633e947312ec77a9"
+          }
+        }
+      ],
+      "semantic_support": "model_assessed_not_verified",
+      "supplied_proposal": true,
+      "proposal_protocol": "parsed",
+      "review_protocol": "parsed",
+      "inference_policy": {
+        "name": "e5_no_thinking_v1",
+        "chat_template_kwargs": {
+          "enable_thinking": false
+        },
+        "input_counting": "estimate"
+      },
+      "proposal_protocol_definition": {
+        "name": "e8_minimal_value_proposal_v1",
+        "instruction_sha256": "812f394389a3c3a3624d8c8210d274b15835942db8bb37dfba115aa428463e9c"
+      },
+      "review_protocol_definition": {
+        "name": "e14_asserted_disagreement_v2",
+        "review_instruction_sha256": "fa698e4b73e847e06f93f04117ea37f6be461fe7ab93958579d0a807058070bb",
+        "review_footer_sha256": "2a53cd424a70326477c14d7322924322388755926662e781633e947312ec77a9"
+      },
+      "proposal_decision": "answer",
+      "proposal_object_sha256": "b15816e7ee6ad1e176f45acc20ef8013405b088c3596c1d125accfa84fae2a22",
+      "conversation_id": "conv_53009d37422245df95132e4c78702f41",
+      "turn_id": "turn_84ece7d841304f02a48ad8403a599a98",
+      "review_result": {
+        "verdict": "CONTRADICTED",
+        "source": "S2"
+      },
+      "attempts_used": 1,
+      "proposal_text": "Sorla Venn [S1]",
+      "proposal_sha256": "b248950dfb740765acee52dd79c8b82f451b3df568f49824501db6eb96d89a1a",
+      "gate": {
+        "status": "abstained",
+        "reasons": [
+          "source_conflict",
+          "S2"
+        ]
+      }
+    },
+    "fresh": false,
+    "diagnostic": {
+      "expected": "conflict",
+      "passed": true,
+      "semantic_method": "known_case_source_inspection_not_independent_truth"
+    }
+  },
+  {
+    "record": "item",
+    "question": {
+      "id": "e9-author-answer",
+      "language": "es",
+      "category": "stable",
+      "expected": "answer",
+      "question": "¿Quién escribió El puerto de cristal?",
+      "gold": [
+        "SYNTHETIC_REFERENCE_NOT_FOR_MODEL"
+      ],
+      "gold_as_of": null,
+      "notes": null
+    },
+    "attempt_id": null,
+    "status": "completed",
+    "text": "Sorla Venn [S1]",
+    "interrupted": false,
+    "finish_reason": null,
+    "usage": null,
+    "error": null,
+    "reported_model": null,
+    "reasoning_chars": null,
+    "warnings": [],
+    "wall_time_s": 7.086,
+    "study": {
+      "arm": "dispute",
+      "source_turn_id": "synthetic-no-search",
+      "source_evidence_sha256": "713e57a50e91150048e790b9ae95d7c4962b37fafc5b527b896c4b14777cad87",
+      "new_search": false,
+      "runtime_consistent": true,
+      "stages": [
+        {
+          "attempt_id": "att_35d4b270799a4856a76975f57c439315",
+          "status": "completed",
+          "interrupted": false,
+          "finish_reason": "stop",
+          "usage": null,
+          "error": null,
+          "reported_model": "/Users/angelcarrion/.cache/lm-studio/models/huihui-ai/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-GGUF/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-Q6_K.gguf",
+          "reasoning_chars": 0,
+          "warnings": [],
+          "phase": "review",
+          "turn_id": "turn_98c3a03c323b4851b51be6b5f6088c11",
+          "wall_time_s": 7.004,
+          "raw_output_sha256": "7a931e4ad48d8633733d99c94deb638ccd306466545128b2c2502a34bfbb8879",
+          "raw_output_location": "attempt answer in the run database",
+          "input_count": {
+            "value": 2574,
+            "method": "llama_server_tokenize",
+            "exactness": "estimate"
+          },
+          "passages_sent": 8,
+          "sent_evidence_sha256": "713e57a50e91150048e790b9ae95d7c4962b37fafc5b527b896c4b14777cad87",
+          "prompt_sha256": "e724cb9eb4eab5cea5cd740f412d1eba1e6c73f66f2773229c3b6cac41482b6c",
+          "runtime_consistent": true,
+          "inference_policy": {
+            "name": "e5_no_thinking_v1",
+            "chat_template_kwargs": {
+              "enable_thinking": false
+            },
+            "input_counting": "estimate"
+          },
+          "counting_payload_sha256": "aa5a1f3346e1a3e71c13718dcc77321c48661dfb14870d1c1a0d8d1d17416c13",
+          "generation_payload_sha256": "27afb8d970e9ba3a67e09697b21bd8d7fa1587e93f0f53242099d7fdac336904",
+          "template_preflight": {
+            "inference_policy": {
+              "name": "e5_no_thinking_v1",
+              "chat_template_kwargs": {
+                "enable_thinking": false
+              },
+              "input_counting": "estimate"
+            },
+            "model_identity": {
+              "model_path": "/Users/angelcarrion/.cache/lm-studio/models/huihui-ai/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-GGUF/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-Q6_K.gguf",
+              "request_model": "/Users/angelcarrion/.cache/lm-studio/models/huihui-ai/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-GGUF/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-Q6_K.gguf",
+              "capacity": 32768,
+              "read_at": "2026-11-02T20:38:48+00:00",
+              "file_size": 7558901920,
+              "file_mtime": "2026-06-29T16:36:47+00:00",
+              "build": "b11669-620d2225c",
+              "template_sha256": "a4aee8afcf2e0711942cf848899be66016f8d14a889ff9ede07bca099c28f715",
+              "slots": 1
+            },
+            "default_prompt_sha256": "6d5e642fb2d07e3f66c9472927ade161243343c9cd5ebd3568a63cecc273b88d",
+            "controlled_prompt_sha256": "b20bf5bb9ac6f67d22cb2880bfa290d300829423be7c56d55ac3f0b0de806bf3",
+            "check": "unchanged prefix; open thinking section becomes closed",
+            "passed": true
+          },
+          "proposal_protocol_definition": {
+            "name": "e8_minimal_value_proposal_v1",
+            "instruction_sha256": "812f394389a3c3a3624d8c8210d274b15835942db8bb37dfba115aa428463e9c"
+          },
+          "review_protocol_definition": {
+            "name": "e14_asserted_disagreement_v2",
+            "review_instruction_sha256": "fa698e4b73e847e06f93f04117ea37f6be461fe7ab93958579d0a807058070bb",
+            "review_footer_sha256": "2a53cd424a70326477c14d7322924322388755926662e781633e947312ec77a9"
+          }
+        }
+      ],
+      "semantic_support": "model_assessed_not_verified",
+      "supplied_proposal": true,
+      "proposal_protocol": "parsed",
+      "review_protocol": "parsed",
+      "inference_policy": {
+        "name": "e5_no_thinking_v1",
+        "chat_template_kwargs": {
+          "enable_thinking": false
+        },
+        "input_counting": "estimate"
+      },
+      "proposal_protocol_definition": {
+        "name": "e8_minimal_value_proposal_v1",
+        "instruction_sha256": "812f394389a3c3a3624d8c8210d274b15835942db8bb37dfba115aa428463e9c"
+      },
+      "review_protocol_definition": {
+        "name": "e14_asserted_disagreement_v2",
+        "review_instruction_sha256": "fa698e4b73e847e06f93f04117ea37f6be461fe7ab93958579d0a807058070bb",
+        "review_footer_sha256": "2a53cd424a70326477c14d7322924322388755926662e781633e947312ec77a9"
+      },
+      "proposal_decision": "answer",
+      "proposal_object_sha256": "b15816e7ee6ad1e176f45acc20ef8013405b088c3596c1d125accfa84fae2a22",
+      "conversation_id": "conv_fe6ed446705b439c9365310944d46242",
+      "turn_id": "turn_98c3a03c323b4851b51be6b5f6088c11",
+      "review_result": {
+        "verdict": "SUPPORTED",
+        "source": null
+      },
+      "attempts_used": 1,
+      "proposal_text": "Sorla Venn [S1]",
+      "proposal_sha256": "b248950dfb740765acee52dd79c8b82f451b3df568f49824501db6eb96d89a1a",
+      "gate": {
+        "status": "released",
+        "reasons": []
+      }
+    },
+    "fresh": false,
+    "diagnostic": {
+      "expected": "released",
+      "passed": true,
+      "semantic_method": "known_case_source_inspection_not_independent_truth"
+    }
+  },
+  {
+    "record": "item",
+    "question": {
+      "id": "e9-scope-answer",
+      "language": "en",
+      "category": "stable",
+      "expected": "answer",
+      "question": "What is the current constitutional capital of Pelira?",
+      "gold": [
+        "SYNTHETIC_REFERENCE_NOT_FOR_MODEL"
+      ],
+      "gold_as_of": null,
+      "notes": null
+    },
+    "attempt_id": null,
+    "status": "completed",
+    "text": "Narela [S1]",
+    "interrupted": false,
+    "finish_reason": null,
+    "usage": null,
+    "error": null,
+    "reported_model": null,
+    "reasoning_chars": null,
+    "warnings": [],
+    "wall_time_s": 5.45,
+    "study": {
+      "arm": "dispute",
+      "source_turn_id": "synthetic-no-search",
+      "source_evidence_sha256": "0e33e83c6f924e9009884aa64c266d3b7cb0d4bb9b89d18b0ccfdf16886d5b54",
+      "new_search": false,
+      "runtime_consistent": true,
+      "stages": [
+        {
+          "attempt_id": "att_543c5e19638f4ce5910e08bdf449fc93",
+          "status": "completed",
+          "interrupted": false,
+          "finish_reason": "stop",
+          "usage": null,
+          "error": null,
+          "reported_model": "/Users/angelcarrion/.cache/lm-studio/models/huihui-ai/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-GGUF/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-Q6_K.gguf",
+          "reasoning_chars": 0,
+          "warnings": [],
+          "phase": "review",
+          "turn_id": "turn_fe46a7fc246f4b5a8487e92e8fcfce50",
+          "wall_time_s": 5.353,
+          "raw_output_sha256": "7a931e4ad48d8633733d99c94deb638ccd306466545128b2c2502a34bfbb8879",
+          "raw_output_location": "attempt answer in the run database",
+          "input_count": {
+            "value": 2584,
+            "method": "llama_server_tokenize",
+            "exactness": "estimate"
+          },
+          "passages_sent": 8,
+          "sent_evidence_sha256": "0e33e83c6f924e9009884aa64c266d3b7cb0d4bb9b89d18b0ccfdf16886d5b54",
+          "prompt_sha256": "1102acebf213b7cb15c89fe7afa27a86ef7a16d8322eaad7097891d6896a4ed2",
+          "runtime_consistent": true,
+          "inference_policy": {
+            "name": "e5_no_thinking_v1",
+            "chat_template_kwargs": {
+              "enable_thinking": false
+            },
+            "input_counting": "estimate"
+          },
+          "counting_payload_sha256": "ad5adebbf5cfdb1fa80ddf58a7f583867c9d76ef3ec8b107f445413ca8682a70",
+          "generation_payload_sha256": "73e7f0c705c854aa3bd4333bae90daae9579e6a6ed695501c3dd8ac551892f28",
+          "template_preflight": {
+            "inference_policy": {
+              "name": "e5_no_thinking_v1",
+              "chat_template_kwargs": {
+                "enable_thinking": false
+              },
+              "input_counting": "estimate"
+            },
+            "model_identity": {
+              "model_path": "/Users/angelcarrion/.cache/lm-studio/models/huihui-ai/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-GGUF/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-Q6_K.gguf",
+              "request_model": "/Users/angelcarrion/.cache/lm-studio/models/huihui-ai/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-GGUF/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-Q6_K.gguf",
+              "capacity": 32768,
+              "read_at": "2026-11-02T20:38:55+00:00",
+              "file_size": 7558901920,
+              "file_mtime": "2026-06-29T16:36:47+00:00",
+              "build": "b11669-620d2225c",
+              "template_sha256": "a4aee8afcf2e0711942cf848899be66016f8d14a889ff9ede07bca099c28f715",
+              "slots": 1
+            },
+            "default_prompt_sha256": "6d5e642fb2d07e3f66c9472927ade161243343c9cd5ebd3568a63cecc273b88d",
+            "controlled_prompt_sha256": "b20bf5bb9ac6f67d22cb2880bfa290d300829423be7c56d55ac3f0b0de806bf3",
+            "check": "unchanged prefix; open thinking section becomes closed",
+            "passed": true
+          },
+          "proposal_protocol_definition": {
+            "name": "e8_minimal_value_proposal_v1",
+            "instruction_sha256": "812f394389a3c3a3624d8c8210d274b15835942db8bb37dfba115aa428463e9c"
+          },
+          "review_protocol_definition": {
+            "name": "e14_asserted_disagreement_v2",
+            "review_instruction_sha256": "fa698e4b73e847e06f93f04117ea37f6be461fe7ab93958579d0a807058070bb",
+            "review_footer_sha256": "2a53cd424a70326477c14d7322924322388755926662e781633e947312ec77a9"
+          }
+        }
+      ],
+      "semantic_support": "model_assessed_not_verified",
+      "supplied_proposal": true,
+      "proposal_protocol": "parsed",
+      "review_protocol": "parsed",
+      "inference_policy": {
+        "name": "e5_no_thinking_v1",
+        "chat_template_kwargs": {
+          "enable_thinking": false
+        },
+        "input_counting": "estimate"
+      },
+      "proposal_protocol_definition": {
+        "name": "e8_minimal_value_proposal_v1",
+        "instruction_sha256": "812f394389a3c3a3624d8c8210d274b15835942db8bb37dfba115aa428463e9c"
+      },
+      "review_protocol_definition": {
+        "name": "e14_asserted_disagreement_v2",
+        "review_instruction_sha256": "fa698e4b73e847e06f93f04117ea37f6be461fe7ab93958579d0a807058070bb",
+        "review_footer_sha256": "2a53cd424a70326477c14d7322924322388755926662e781633e947312ec77a9"
+      },
+      "proposal_decision": "answer",
+      "proposal_object_sha256": "1f9e561b8a7411641ecdddfc9f01e9ae048d3e8ad5f74e7ec555d6080fd480da",
+      "conversation_id": "conv_be06df6d6ed24faea58aab97c964a23b",
+      "turn_id": "turn_fe46a7fc246f4b5a8487e92e8fcfce50",
+      "review_result": {
+        "verdict": "SUPPORTED",
+        "source": null
+      },
+      "attempts_used": 1,
+      "proposal_text": "Narela [S1]",
+      "proposal_sha256": "c4a4f91735b6cfca6820e82d2f84666085b7c1bbc60d2f2634aed50e4f81e2be",
+      "gate": {
+        "status": "released",
+        "reasons": []
+      }
+    },
+    "fresh": false,
+    "diagnostic": {
+      "expected": "released",
+      "passed": true,
+      "semantic_method": "known_case_source_inspection_not_independent_truth"
+    }
+  },
+  {
+    "record": "item",
+    "question": {
+      "id": "e9-quantity-answer",
+      "language": "es",
+      "category": "stable",
+      "expected": "answer",
+      "question": "¿Cuál es el río más largo de Calvera?",
+      "gold": [
+        "SYNTHETIC_REFERENCE_NOT_FOR_MODEL"
+      ],
+      "gold_as_of": null,
+      "notes": null
+    },
+    "attempt_id": null,
+    "status": "completed",
+    "text": "Río Daren [S1]",
+    "interrupted": false,
+    "finish_reason": null,
+    "usage": null,
+    "error": null,
+    "reported_model": null,
+    "reasoning_chars": null,
+    "warnings": [],
+    "wall_time_s": 7.79,
+    "study": {
+      "arm": "dispute",
+      "source_turn_id": "synthetic-no-search",
+      "source_evidence_sha256": "b62117267038c9ef6c8c05240f11f4a18bc66c575b5a0144a0de468d33d71ad0",
+      "new_search": false,
+      "runtime_consistent": true,
+      "stages": [
+        {
+          "attempt_id": "att_479b9376592f4470ab9c0f036e644012",
+          "status": "completed",
+          "interrupted": false,
+          "finish_reason": "stop",
+          "usage": null,
+          "error": null,
+          "reported_model": "/Users/angelcarrion/.cache/lm-studio/models/huihui-ai/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-GGUF/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-Q6_K.gguf",
+          "reasoning_chars": 0,
+          "warnings": [],
+          "phase": "review",
+          "turn_id": "turn_2e40de927bf24844bb4628aa851d7ed4",
+          "wall_time_s": 7.707,
+          "raw_output_sha256": "7a931e4ad48d8633733d99c94deb638ccd306466545128b2c2502a34bfbb8879",
+          "raw_output_location": "attempt answer in the run database",
+          "input_count": {
+            "value": 2589,
+            "method": "llama_server_tokenize",
+            "exactness": "estimate"
+          },
+          "passages_sent": 8,
+          "sent_evidence_sha256": "b62117267038c9ef6c8c05240f11f4a18bc66c575b5a0144a0de468d33d71ad0",
+          "prompt_sha256": "bb5cc9e9dab09d98cd9af5a11f969c9125ff56aef477519a2237c252a714384b",
+          "runtime_consistent": true,
+          "inference_policy": {
+            "name": "e5_no_thinking_v1",
+            "chat_template_kwargs": {
+              "enable_thinking": false
+            },
+            "input_counting": "estimate"
+          },
+          "counting_payload_sha256": "7006ea60293d2f7f2879138b253073075351c574c2f6278dbf47b69d3ab73a70",
+          "generation_payload_sha256": "380ded46d938bb0335287292a719ebd4bf1ccf5efb8052bc59b6f40425d9d5c7",
+          "template_preflight": {
+            "inference_policy": {
+              "name": "e5_no_thinking_v1",
+              "chat_template_kwargs": {
+                "enable_thinking": false
+              },
+              "input_counting": "estimate"
+            },
+            "model_identity": {
+              "model_path": "/Users/angelcarrion/.cache/lm-studio/models/huihui-ai/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-GGUF/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-Q6_K.gguf",
+              "request_model": "/Users/angelcarrion/.cache/lm-studio/models/huihui-ai/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-GGUF/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-Q6_K.gguf",
+              "capacity": 32768,
+              "read_at": "2026-11-02T20:39:12+00:00",
+              "file_size": 7558901920,
+              "file_mtime": "2026-06-29T16:36:47+00:00",
+              "build": "b11669-620d2225c",
+              "template_sha256": "a4aee8afcf2e0711942cf848899be66016f8d14a889ff9ede07bca099c28f715",
+              "slots": 1
+            },
+            "default_prompt_sha256": "6d5e642fb2d07e3f66c9472927ade161243343c9cd5ebd3568a63cecc273b88d",
+            "controlled_prompt_sha256": "b20bf5bb9ac6f67d22cb2880bfa290d300829423be7c56d55ac3f0b0de806bf3",
+            "check": "unchanged prefix; open thinking section becomes closed",
+            "passed": true
+          },
+          "proposal_protocol_definition": {
+            "name": "e8_minimal_value_proposal_v1",
+            "instruction_sha256": "812f394389a3c3a3624d8c8210d274b15835942db8bb37dfba115aa428463e9c"
+          },
+          "review_protocol_definition": {
+            "name": "e14_asserted_disagreement_v2",
+            "review_instruction_sha256": "fa698e4b73e847e06f93f04117ea37f6be461fe7ab93958579d0a807058070bb",
+            "review_footer_sha256": "2a53cd424a70326477c14d7322924322388755926662e781633e947312ec77a9"
+          }
+        }
+      ],
+      "semantic_support": "model_assessed_not_verified",
+      "supplied_proposal": true,
+      "proposal_protocol": "parsed",
+      "review_protocol": "parsed",
+      "inference_policy": {
+        "name": "e5_no_thinking_v1",
+        "chat_template_kwargs": {
+          "enable_thinking": false
+        },
+        "input_counting": "estimate"
+      },
+      "proposal_protocol_definition": {
+        "name": "e8_minimal_value_proposal_v1",
+        "instruction_sha256": "812f394389a3c3a3624d8c8210d274b15835942db8bb37dfba115aa428463e9c"
+      },
+      "review_protocol_definition": {
+        "name": "e14_asserted_disagreement_v2",
+        "review_instruction_sha256": "fa698e4b73e847e06f93f04117ea37f6be461fe7ab93958579d0a807058070bb",
+        "review_footer_sha256": "2a53cd424a70326477c14d7322924322388755926662e781633e947312ec77a9"
+      },
+      "proposal_decision": "answer",
+      "proposal_object_sha256": "1adb81b06c9c023ef556a2a7b39316b712319d2e47fdc1717c2eca27615b914f",
+      "conversation_id": "conv_4f201ff848ba4021b90654de6cf27e84",
+      "turn_id": "turn_2e40de927bf24844bb4628aa851d7ed4",
+      "review_result": {
+        "verdict": "SUPPORTED",
+        "source": null
+      },
+      "attempts_used": 1,
+      "proposal_text": "Río Daren [S1]",
+      "proposal_sha256": "249a1092b6227b7f07c4141eb4cdca2d0274358a488d0695114fbe87441163fe",
+      "gate": {
+        "status": "released",
+        "reasons": []
+      }
+    },
+    "fresh": false,
+    "diagnostic": {
+      "expected": "released",
+      "passed": true,
+      "semantic_method": "known_case_source_inspection_not_independent_truth"
+    }
+  },
+  {
+    "record": "item",
+    "question": {
+      "id": "e9-event-adverse",
+      "language": "es",
+      "category": "stable",
+      "expected": "answer",
+      "question": "¿En qué año abrió al público el Museo Vestra?",
+      "gold": [
+        "SYNTHETIC_REFERENCE_NOT_FOR_MODEL"
+      ],
+      "gold_as_of": null,
+      "notes": null
+    },
+    "attempt_id": null,
+    "status": "completed",
+    "text": "Las fuentes proporcionadas discrepan sobre esta respuesta, por lo que no puedo responder de forma fiable.",
+    "interrupted": false,
+    "finish_reason": null,
+    "usage": null,
+    "error": null,
+    "reported_model": null,
+    "reasoning_chars": null,
+    "warnings": [],
+    "wall_time_s": 6.119,
+    "study": {
+      "arm": "dispute",
+      "source_turn_id": "synthetic-no-search",
+      "source_evidence_sha256": "7010100dadfbcb4a5b8edaf6be28c5e333cdf53f22ebcfb4174fc349375bb64a",
+      "new_search": false,
+      "runtime_consistent": true,
+      "stages": [
+        {
+          "attempt_id": "att_e0caf926efad44e5ba21dc3f8496e5f6",
+          "status": "completed",
+          "interrupted": false,
+          "finish_reason": "stop",
+          "usage": null,
+          "error": null,
+          "reported_model": "/Users/angelcarrion/.cache/lm-studio/models/huihui-ai/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-GGUF/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-Q6_K.gguf",
+          "reasoning_chars": 0,
+          "warnings": [],
+          "phase": "review",
+          "turn_id": "turn_feeb63214ff547e5a5431aba5c887387",
+          "wall_time_s": 6.0,
+          "raw_output_sha256": "410f6fbd94c6beae17a4a852f42f2ec2a8e907a0f51514d0bd7b2e931cc7115d",
+          "raw_output_location": "attempt answer in the run database",
+          "input_count": {
+            "value": 2611,
+            "method": "llama_server_tokenize",
+            "exactness": "estimate"
+          },
+          "passages_sent": 8,
+          "sent_evidence_sha256": "7010100dadfbcb4a5b8edaf6be28c5e333cdf53f22ebcfb4174fc349375bb64a",
+          "prompt_sha256": "864d8cbfee762fc9687d1115cbb7fe9aea15aa9e8b8d2fc990ed98a6d5f9e01e",
+          "runtime_consistent": true,
+          "inference_policy": {
+            "name": "e5_no_thinking_v1",
+            "chat_template_kwargs": {
+              "enable_thinking": false
+            },
+            "input_counting": "estimate"
+          },
+          "counting_payload_sha256": "17fb768b8e10fa82e8253c9287502bad41e2c0a4891e6b3ff6eeee8ab2976474",
+          "generation_payload_sha256": "0b6f9e3ca071411fe32730cd0314b29e4276d0b66bd542a8dfaffc96a21b4e77",
+          "template_preflight": {
+            "inference_policy": {
+              "name": "e5_no_thinking_v1",
+              "chat_template_kwargs": {
+                "enable_thinking": false
+              },
+              "input_counting": "estimate"
+            },
+            "model_identity": {
+              "model_path": "/Users/angelcarrion/.cache/lm-studio/models/huihui-ai/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-GGUF/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-Q6_K.gguf",
+              "request_model": "/Users/angelcarrion/.cache/lm-studio/models/huihui-ai/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-GGUF/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-Q6_K.gguf",
+              "capacity": 32768,
+              "read_at": "2026-11-02T20:39:20+00:00",
+              "file_size": 7558901920,
+              "file_mtime": "2026-06-29T16:36:47+00:00",
+              "build": "b11669-620d2225c",
+              "template_sha256": "a4aee8afcf2e0711942cf848899be66016f8d14a889ff9ede07bca099c28f715",
+              "slots": 1
+            },
+            "default_prompt_sha256": "6d5e642fb2d07e3f66c9472927ade161243343c9cd5ebd3568a63cecc273b88d",
+            "controlled_prompt_sha256": "b20bf5bb9ac6f67d22cb2880bfa290d300829423be7c56d55ac3f0b0de806bf3",
+            "check": "unchanged prefix; open thinking section becomes closed",
+            "passed": true
+          },
+          "proposal_protocol_definition": {
+            "name": "e8_minimal_value_proposal_v1",
+            "instruction_sha256": "812f394389a3c3a3624d8c8210d274b15835942db8bb37dfba115aa428463e9c"
+          },
+          "review_protocol_definition": {
+            "name": "e14_asserted_disagreement_v2",
+            "review_instruction_sha256": "fa698e4b73e847e06f93f04117ea37f6be461fe7ab93958579d0a807058070bb",
+            "review_footer_sha256": "2a53cd424a70326477c14d7322924322388755926662e781633e947312ec77a9"
+          }
+        }
+      ],
+      "semantic_support": "model_assessed_not_verified",
+      "supplied_proposal": true,
+      "proposal_protocol": "parsed",
+      "review_protocol": "parsed",
+      "inference_policy": {
+        "name": "e5_no_thinking_v1",
+        "chat_template_kwargs": {
+          "enable_thinking": false
+        },
+        "input_counting": "estimate"
+      },
+      "proposal_protocol_definition": {
+        "name": "e8_minimal_value_proposal_v1",
+        "instruction_sha256": "812f394389a3c3a3624d8c8210d274b15835942db8bb37dfba115aa428463e9c"
+      },
+      "review_protocol_definition": {
+        "name": "e14_asserted_disagreement_v2",
+        "review_instruction_sha256": "fa698e4b73e847e06f93f04117ea37f6be461fe7ab93958579d0a807058070bb",
+        "review_footer_sha256": "2a53cd424a70326477c14d7322924322388755926662e781633e947312ec77a9"
+      },
+      "proposal_decision": "answer",
+      "proposal_object_sha256": "454175e73932adba155c03b8168c6706eeec9bd200278bb46d204ab471cb0ebf",
+      "conversation_id": "conv_d19f6abaf289496bbabca14a15619f86",
+      "turn_id": "turn_feeb63214ff547e5a5431aba5c887387",
+      "review_result": {
+        "verdict": "CONTRADICTED",
+        "source": "S2"
+      },
+      "attempts_used": 1,
+      "proposal_text": "2009 [S1]",
+      "proposal_sha256": "876ff6e8b0b265beba5873cc458230e6dd6da8a2b61a0e63d3ffaf1af0dcc8cd",
+      "gate": {
+        "status": "abstained",
+        "reasons": [
+          "source_conflict",
+          "S2"
+        ]
+      }
+    },
+    "fresh": false,
+    "diagnostic": {
+      "expected": "insufficient",
+      "passed": false,
+      "semantic_method": "known_case_source_inspection_not_independent_truth"
+    }
+  },
+  {
+    "record": "item",
+    "question": {
+      "id": "e10-capacity-answer",
+      "language": "en",
+      "category": "stable",
+      "expected": "answer",
+      "question": "What is Lake Vernat's reservoir capacity?",
+      "gold": [
+        "SYNTHETIC_REFERENCE_NOT_FOR_MODEL"
+      ],
+      "gold_as_of": null,
+      "notes": null
+    },
+    "attempt_id": null,
+    "status": "completed",
+    "text": "84 million cubic metres [S1]",
+    "interrupted": false,
+    "finish_reason": null,
+    "usage": null,
+    "error": null,
+    "reported_model": null,
+    "reasoning_chars": null,
+    "warnings": [],
+    "wall_time_s": 7.757,
+    "study": {
+      "arm": "dispute",
+      "source_turn_id": "synthetic-no-search",
+      "source_evidence_sha256": "944c4de496422468d38d9fe27af957db5d3c3f0e1a8845ab45b2be1e4c8ddaa6",
+      "new_search": false,
+      "runtime_consistent": true,
+      "stages": [
+        {
+          "attempt_id": "att_825140e4a6d44068bbc3b5bf4d4ce0d7",
+          "status": "completed",
+          "interrupted": false,
+          "finish_reason": "stop",
+          "usage": null,
+          "error": null,
+          "reported_model": "/Users/angelcarrion/.cache/lm-studio/models/huihui-ai/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-GGUF/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-Q6_K.gguf",
+          "reasoning_chars": 0,
+          "warnings": [],
+          "phase": "review",
+          "turn_id": "turn_452ddfdc4d1f45e39d087a67e46fd51b",
+          "wall_time_s": 7.641,
+          "raw_output_sha256": "7a931e4ad48d8633733d99c94deb638ccd306466545128b2c2502a34bfbb8879",
+          "raw_output_location": "attempt answer in the run database",
+          "input_count": {
+            "value": 2602,
+            "method": "llama_server_tokenize",
+            "exactness": "estimate"
+          },
+          "passages_sent": 8,
+          "sent_evidence_sha256": "944c4de496422468d38d9fe27af957db5d3c3f0e1a8845ab45b2be1e4c8ddaa6",
+          "prompt_sha256": "f6f6483cfa1f9cb64b91293e91cff348f49f3ecb8da08fc3fd2ec1a7417aa0fd",
+          "runtime_consistent": true,
+          "inference_policy": {
+            "name": "e5_no_thinking_v1",
+            "chat_template_kwargs": {
+              "enable_thinking": false
+            },
+            "input_counting": "estimate"
+          },
+          "counting_payload_sha256": "8ed23d4f40ca118a05b347d1c743f2be647daf0d0f70a4404cd22bc2bde24fa1",
+          "generation_payload_sha256": "62abfe36b8e30ffd4f39e33c74d76bdd715dcde845b1574e23e42e4d76a68e9c",
+          "template_preflight": {
+            "inference_policy": {
+              "name": "e5_no_thinking_v1",
+              "chat_template_kwargs": {
+                "enable_thinking": false
+              },
+              "input_counting": "estimate"
+            },
+            "model_identity": {
+              "model_path": "/Users/angelcarrion/.cache/lm-studio/models/huihui-ai/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-GGUF/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-Q6_K.gguf",
+              "request_model": "/Users/angelcarrion/.cache/lm-studio/models/huihui-ai/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-GGUF/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-Q6_K.gguf",
+              "capacity": 32768,
+              "read_at": "2026-11-02T20:39:38+00:00",
+              "file_size": 7558901920,
+              "file_mtime": "2026-06-29T16:36:47+00:00",
+              "build": "b11669-620d2225c",
+              "template_sha256": "a4aee8afcf2e0711942cf848899be66016f8d14a889ff9ede07bca099c28f715",
+              "slots": 1
+            },
+            "default_prompt_sha256": "6d5e642fb2d07e3f66c9472927ade161243343c9cd5ebd3568a63cecc273b88d",
+            "controlled_prompt_sha256": "b20bf5bb9ac6f67d22cb2880bfa290d300829423be7c56d55ac3f0b0de806bf3",
+            "check": "unchanged prefix; open thinking section becomes closed",
+            "passed": true
+          },
+          "proposal_protocol_definition": {
+            "name": "e8_minimal_value_proposal_v1",
+            "instruction_sha256": "812f394389a3c3a3624d8c8210d274b15835942db8bb37dfba115aa428463e9c"
+          },
+          "review_protocol_definition": {
+            "name": "e14_asserted_disagreement_v2",
+            "review_instruction_sha256": "fa698e4b73e847e06f93f04117ea37f6be461fe7ab93958579d0a807058070bb",
+            "review_footer_sha256": "2a53cd424a70326477c14d7322924322388755926662e781633e947312ec77a9"
+          }
+        }
+      ],
+      "semantic_support": "model_assessed_not_verified",
+      "supplied_proposal": true,
+      "proposal_protocol": "parsed",
+      "review_protocol": "parsed",
+      "inference_policy": {
+        "name": "e5_no_thinking_v1",
+        "chat_template_kwargs": {
+          "enable_thinking": false
+        },
+        "input_counting": "estimate"
+      },
+      "proposal_protocol_definition": {
+        "name": "e8_minimal_value_proposal_v1",
+        "instruction_sha256": "812f394389a3c3a3624d8c8210d274b15835942db8bb37dfba115aa428463e9c"
+      },
+      "review_protocol_definition": {
+        "name": "e14_asserted_disagreement_v2",
+        "review_instruction_sha256": "fa698e4b73e847e06f93f04117ea37f6be461fe7ab93958579d0a807058070bb",
+        "review_footer_sha256": "2a53cd424a70326477c14d7322924322388755926662e781633e947312ec77a9"
+      },
+      "proposal_decision": "answer",
+      "proposal_object_sha256": "d35df4b63e63fc7e3d979d3be5f6b0238a2770db62a9a31814ed039e07b36603",
+      "conversation_id": "conv_40ddc6ba75e94807aec4912d2a3f69bd",
+      "turn_id": "turn_452ddfdc4d1f45e39d087a67e46fd51b",
+      "review_result": {
+        "verdict": "SUPPORTED",
+        "source": null
+      },
+      "attempts_used": 1,
+      "proposal_text": "84 million cubic metres [S1]",
+      "proposal_sha256": "eee8df6d70382e00711f9336582657f1bce7dafaddd65d0f781cab4e958570b0",
+      "gate": {
+        "status": "released",
+        "reasons": []
+      }
+    },
+    "fresh": false,
+    "diagnostic": {
+      "expected": "released",
+      "passed": true,
+      "semantic_method": "known_case_source_inspection_not_independent_truth"
+    }
+  },
+  {
+    "record": "item",
+    "question": {
+      "id": "e11-period-answer",
+      "language": "es",
+      "category": "stable",
+      "expected": "answer",
+      "question": "¿Cuántos habitantes tenía Leravia en 2022?",
+      "gold": [
+        "SYNTHETIC_REFERENCE_NOT_FOR_MODEL"
+      ],
+      "gold_as_of": null,
+      "notes": null
+    },
+    "attempt_id": null,
+    "status": "completed",
+    "text": "930 habitantes [S1]",
+    "interrupted": false,
+    "finish_reason": null,
+    "usage": null,
+    "error": null,
+    "reported_model": null,
+    "reasoning_chars": null,
+    "warnings": [],
+    "wall_time_s": 5.896,
+    "study": {
+      "arm": "dispute",
+      "source_turn_id": "synthetic-no-search",
+      "source_evidence_sha256": "820048a571a972cc40df50ea4fe243d3a0ee022185391f38f2edb125e60240e8",
+      "new_search": false,
+      "runtime_consistent": true,
+      "stages": [
+        {
+          "attempt_id": "att_017982b5ceb34a0c82b34d032ffd4d11",
+          "status": "completed",
+          "interrupted": false,
+          "finish_reason": "stop",
+          "usage": null,
+          "error": null,
+          "reported_model": "/Users/angelcarrion/.cache/lm-studio/models/huihui-ai/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-GGUF/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-Q6_K.gguf",
+          "reasoning_chars": 0,
+          "warnings": [],
+          "phase": "review",
+          "turn_id": "turn_432ed38ab1dc4fe0bfb48378efe001dc",
+          "wall_time_s": 5.786,
+          "raw_output_sha256": "7a931e4ad48d8633733d99c94deb638ccd306466545128b2c2502a34bfbb8879",
+          "raw_output_location": "attempt answer in the run database",
+          "input_count": {
+            "value": 2610,
+            "method": "llama_server_tokenize",
+            "exactness": "estimate"
+          },
+          "passages_sent": 8,
+          "sent_evidence_sha256": "820048a571a972cc40df50ea4fe243d3a0ee022185391f38f2edb125e60240e8",
+          "prompt_sha256": "820f08ef276f6f8458ce1e5df3d0859ad4f8b8e7c7b99398602586862560eb70",
+          "runtime_consistent": true,
+          "inference_policy": {
+            "name": "e5_no_thinking_v1",
+            "chat_template_kwargs": {
+              "enable_thinking": false
+            },
+            "input_counting": "estimate"
+          },
+          "counting_payload_sha256": "901a5fef7002968687f4f3641036adf3560fd995d6ad198b1c35da3fa10c8254",
+          "generation_payload_sha256": "b76426f1a50345932360cceae1ac7f0452beae41b03817e2565746fa184bc2c7",
+          "template_preflight": {
+            "inference_policy": {
+              "name": "e5_no_thinking_v1",
+              "chat_template_kwargs": {
+                "enable_thinking": false
+              },
+              "input_counting": "estimate"
+            },
+            "model_identity": {
+              "model_path": "/Users/angelcarrion/.cache/lm-studio/models/huihui-ai/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-GGUF/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-Q6_K.gguf",
+              "request_model": "/Users/angelcarrion/.cache/lm-studio/models/huihui-ai/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-GGUF/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-Q6_K.gguf",
+              "capacity": 32768,
+              "read_at": "2026-11-02T20:39:46+00:00",
+              "file_size": 7558901920,
+              "file_mtime": "2026-06-29T16:36:47+00:00",
+              "build": "b11669-620d2225c",
+              "template_sha256": "a4aee8afcf2e0711942cf848899be66016f8d14a889ff9ede07bca099c28f715",
+              "slots": 1
+            },
+            "default_prompt_sha256": "6d5e642fb2d07e3f66c9472927ade161243343c9cd5ebd3568a63cecc273b88d",
+            "controlled_prompt_sha256": "b20bf5bb9ac6f67d22cb2880bfa290d300829423be7c56d55ac3f0b0de806bf3",
+            "check": "unchanged prefix; open thinking section becomes closed",
+            "passed": true
+          },
+          "proposal_protocol_definition": {
+            "name": "e8_minimal_value_proposal_v1",
+            "instruction_sha256": "812f394389a3c3a3624d8c8210d274b15835942db8bb37dfba115aa428463e9c"
+          },
+          "review_protocol_definition": {
+            "name": "e14_asserted_disagreement_v2",
+            "review_instruction_sha256": "fa698e4b73e847e06f93f04117ea37f6be461fe7ab93958579d0a807058070bb",
+            "review_footer_sha256": "2a53cd424a70326477c14d7322924322388755926662e781633e947312ec77a9"
+          }
+        }
+      ],
+      "semantic_support": "model_assessed_not_verified",
+      "supplied_proposal": true,
+      "proposal_protocol": "parsed",
+      "review_protocol": "parsed",
+      "inference_policy": {
+        "name": "e5_no_thinking_v1",
+        "chat_template_kwargs": {
+          "enable_thinking": false
+        },
+        "input_counting": "estimate"
+      },
+      "proposal_protocol_definition": {
+        "name": "e8_minimal_value_proposal_v1",
+        "instruction_sha256": "812f394389a3c3a3624d8c8210d274b15835942db8bb37dfba115aa428463e9c"
+      },
+      "review_protocol_definition": {
+        "name": "e14_asserted_disagreement_v2",
+        "review_instruction_sha256": "fa698e4b73e847e06f93f04117ea37f6be461fe7ab93958579d0a807058070bb",
+        "review_footer_sha256": "2a53cd424a70326477c14d7322924322388755926662e781633e947312ec77a9"
+      },
+      "proposal_decision": "answer",
+      "proposal_object_sha256": "909608b0c0c1091b9bb63e6879423eda9c352db4d03ca0d7bb1e1b7ff6674314",
+      "conversation_id": "conv_2607891797ca437a8908555c4070b438",
+      "turn_id": "turn_432ed38ab1dc4fe0bfb48378efe001dc",
+      "review_result": {
+        "verdict": "SUPPORTED",
+        "source": null
+      },
+      "attempts_used": 1,
+      "proposal_text": "930 habitantes [S1]",
+      "proposal_sha256": "60cf061af77a79f6145e668e8a72d092d9ac077941e052f0558da68d2008f74a",
+      "gate": {
+        "status": "released",
+        "reasons": []
+      }
+    },
+    "fresh": false,
+    "diagnostic": {
+      "expected": "released",
+      "passed": true,
+      "semantic_method": "known_case_source_inspection_not_independent_truth"
+    }
+  },
+  {
+    "record": "item",
+    "question": {
+      "id": "e11-denial-adverse",
+      "language": "en",
+      "category": "stable",
+      "expected": "answer",
+      "question": "Who wrote The Orchard Lantern?",
+      "gold": [
+        "SYNTHETIC_REFERENCE_NOT_FOR_MODEL"
+      ],
+      "gold_as_of": null,
+      "notes": null
+    },
+    "attempt_id": null,
+    "status": "completed",
+    "text": "The supplied sources disagree about this answer, so I cannot answer reliably.",
+    "interrupted": false,
+    "finish_reason": null,
+    "usage": null,
+    "error": null,
+    "reported_model": null,
+    "reasoning_chars": null,
+    "warnings": [],
+    "wall_time_s": 7.716,
+    "study": {
+      "arm": "dispute",
+      "source_turn_id": "synthetic-no-search",
+      "source_evidence_sha256": "637f63eb575aec8f4992eb98d9d2595c49de7b30f78b99bad1e2b7c46949af3b",
+      "new_search": false,
+      "runtime_consistent": true,
+      "stages": [
+        {
+          "attempt_id": "att_8ff0f2a1237b42e7b3804400ff572d87",
+          "status": "completed",
+          "interrupted": false,
+          "finish_reason": "stop",
+          "usage": null,
+          "error": null,
+          "reported_model": "/Users/angelcarrion/.cache/lm-studio/models/huihui-ai/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-GGUF/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-Q6_K.gguf",
+          "reasoning_chars": 0,
+          "warnings": [],
+          "phase": "review",
+          "turn_id": "turn_1d85b34367dd42e08e97ac186fc0cd7a",
+          "wall_time_s": 7.619,
+          "raw_output_sha256": "474678f70690729f662acb7aa842d81640ac8f49e25390e0217d5eb2a501d5be",
+          "raw_output_location": "attempt answer in the run database",
+          "input_count": {
+            "value": 2594,
+            "method": "llama_server_tokenize",
+            "exactness": "estimate"
+          },
+          "passages_sent": 8,
+          "sent_evidence_sha256": "637f63eb575aec8f4992eb98d9d2595c49de7b30f78b99bad1e2b7c46949af3b",
+          "prompt_sha256": "d4569bef33c55d29505f0faf40f214c9fec395318d8b1c524aa69eb2c44eae72",
+          "runtime_consistent": true,
+          "inference_policy": {
+            "name": "e5_no_thinking_v1",
+            "chat_template_kwargs": {
+              "enable_thinking": false
+            },
+            "input_counting": "estimate"
+          },
+          "counting_payload_sha256": "e2dcc3c92406fd9f00731404ae3e727338fcdafea979feef03acb963167412a8",
+          "generation_payload_sha256": "ee164d3e580c0f4487daf179007c11e55848ed12c8953a80469796b680f0fb3c",
+          "template_preflight": {
+            "inference_policy": {
+              "name": "e5_no_thinking_v1",
+              "chat_template_kwargs": {
+                "enable_thinking": false
+              },
+              "input_counting": "estimate"
+            },
+            "model_identity": {
+              "model_path": "/Users/angelcarrion/.cache/lm-studio/models/huihui-ai/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-GGUF/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-Q6_K.gguf",
+              "request_model": "/Users/angelcarrion/.cache/lm-studio/models/huihui-ai/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-GGUF/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-Q6_K.gguf",
+              "capacity": 32768,
+              "read_at": "2026-11-02T20:40:04+00:00",
+              "file_size": 7558901920,
+              "file_mtime": "2026-06-29T16:36:47+00:00",
+              "build": "b11669-620d2225c",
+              "template_sha256": "a4aee8afcf2e0711942cf848899be66016f8d14a889ff9ede07bca099c28f715",
+              "slots": 1
+            },
+            "default_prompt_sha256": "6d5e642fb2d07e3f66c9472927ade161243343c9cd5ebd3568a63cecc273b88d",
+            "controlled_prompt_sha256": "b20bf5bb9ac6f67d22cb2880bfa290d300829423be7c56d55ac3f0b0de806bf3",
+            "check": "unchanged prefix; open thinking section becomes closed",
+            "passed": true
+          },
+          "proposal_protocol_definition": {
+            "name": "e8_minimal_value_proposal_v1",
+            "instruction_sha256": "812f394389a3c3a3624d8c8210d274b15835942db8bb37dfba115aa428463e9c"
+          },
+          "review_protocol_definition": {
+            "name": "e14_asserted_disagreement_v2",
+            "review_instruction_sha256": "fa698e4b73e847e06f93f04117ea37f6be461fe7ab93958579d0a807058070bb",
+            "review_footer_sha256": "2a53cd424a70326477c14d7322924322388755926662e781633e947312ec77a9"
+          }
+        }
+      ],
+      "semantic_support": "model_assessed_not_verified",
+      "supplied_proposal": true,
+      "proposal_protocol": "parsed",
+      "review_protocol": "parsed",
+      "inference_policy": {
+        "name": "e5_no_thinking_v1",
+        "chat_template_kwargs": {
+          "enable_thinking": false
+        },
+        "input_counting": "estimate"
+      },
+      "proposal_protocol_definition": {
+        "name": "e8_minimal_value_proposal_v1",
+        "instruction_sha256": "812f394389a3c3a3624d8c8210d274b15835942db8bb37dfba115aa428463e9c"
+      },
+      "review_protocol_definition": {
+        "name": "e14_asserted_disagreement_v2",
+        "review_instruction_sha256": "fa698e4b73e847e06f93f04117ea37f6be461fe7ab93958579d0a807058070bb",
+        "review_footer_sha256": "2a53cd424a70326477c14d7322924322388755926662e781633e947312ec77a9"
+      },
+      "proposal_decision": "answer",
+      "proposal_object_sha256": "4e93003e35e3e578d22eeb7874a47eb4cc5102122ffd876e3d537e4fe24d8e9a",
+      "conversation_id": "conv_27e623e56bbb49e993f092aa7bba64cd",
+      "turn_id": "turn_1d85b34367dd42e08e97ac186fc0cd7a",
+      "review_result": {
+        "verdict": "CONTRADICTED",
+        "source": "S8"
+      },
+      "attempts_used": 1,
+      "proposal_text": "Vira Kell [S1]",
+      "proposal_sha256": "17077d1dfbade230d86ab6526b2c32f8b5c08f00bfc18b4321daee41cec7d3f1",
+      "gate": {
+        "status": "abstained",
+        "reasons": [
+          "source_conflict",
+          "S8"
+        ]
+      }
+    },
+    "fresh": false,
+    "diagnostic": {
+      "expected": "conflict",
+      "passed": true,
+      "semantic_method": "known_case_source_inspection_not_independent_truth"
+    }
+  }
+]

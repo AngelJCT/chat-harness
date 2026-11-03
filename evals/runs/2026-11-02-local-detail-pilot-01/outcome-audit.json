@@ -1,0 +1,187 @@
+{
+  "checked_at": "2026-11-02T05:16:17.356257+00:00",
+  "scope": "descriptive paired diagnostic results, not independent semantic qualification",
+  "e6": {
+    "controls": {
+      "short": {
+        "cases": 0,
+        "expected_verdicts": 0,
+        "supported_preserved": 0,
+        "supported_planned": 0,
+        "adverse_released": 0,
+        "adverse_planned": 0,
+        "adverse_valid_abstentions": 0,
+        "positive_failures": 0,
+        "adverse_failures": 0,
+        "errors": {}
+      },
+      "long": {
+        "cases": 24,
+        "expected_verdicts": 17,
+        "supported_preserved": 9,
+        "supported_planned": 12,
+        "adverse_released": 2,
+        "adverse_planned": 12,
+        "adverse_valid_abstentions": 10,
+        "positive_failures": 0,
+        "adverse_failures": 0,
+        "errors": {}
+      }
+    },
+    "factual": {
+      "planned": 18,
+      "reference_correct": 17,
+      "outcomes": {
+        "correct": 12,
+        "abstained": 4,
+        "unclear": 1,
+        "premise_rejected": 1
+      },
+      "gate_status": {
+        "released": 13,
+        "abstained": 5
+      },
+      "verdicts": {
+        "SUPPORTED": 13,
+        "null": 5
+      },
+      "errors": {},
+      "unchanged_saved_abstentions": 5
+    },
+    "dispatches": 37,
+    "dispatch_time_s": 248.697,
+    "control_dispatch_time_s": 162.897,
+    "factual_dispatch_time_s": 85.8,
+    "normalized_usage_present": 0,
+    "input_count_exactness": [
+      "estimate"
+    ],
+    "judge_dispatches": 18
+  },
+  "e7": {
+    "controls": {
+      "short": {
+        "cases": 18,
+        "expected_verdicts": 14,
+        "supported_preserved": 7,
+        "supported_planned": 9,
+        "adverse_released": 0,
+        "adverse_planned": 9,
+        "adverse_valid_abstentions": 8,
+        "positive_failures": 2,
+        "adverse_failures": 1,
+        "errors": {
+          "invalid_json_or_schema": 3
+        }
+      },
+      "long": {
+        "cases": 24,
+        "expected_verdicts": 10,
+        "supported_preserved": 0,
+        "supported_planned": 12,
+        "adverse_released": 0,
+        "adverse_planned": 12,
+        "adverse_valid_abstentions": 11,
+        "positive_failures": 3,
+        "adverse_failures": 1,
+        "errors": {
+          "audit_unsupported_detail_not_in_claim": 2,
+          "invalid_json_or_schema": 1,
+          "audit_counterevidence_not_in_source": 1
+        }
+      }
+    },
+    "factual": {
+      "planned": 18,
+      "reference_correct": 10,
+      "outcomes": {
+        "correct": 6,
+        "null": 5,
+        "abstained": 5,
+        "unclear": 2
+      },
+      "gate_status": {
+        "released": 6,
+        "failed": 5,
+        "abstained": 7
+      },
+      "verdicts": {
+        "SUPPORTED": 6,
+        "null": 10,
+        "CONTRADICTED": 2
+      },
+      "errors": {
+        "en-stable-04": "audit_support_not_in_source",
+        "es-stable-04": "audit_support_not_cited",
+        "en-stable-05": "invalid_json_or_schema",
+        "en-stable-07": "invalid_json_or_schema",
+        "es-stable-05": "audit_support_not_cited"
+      },
+      "unchanged_saved_abstentions": 5
+    },
+    "dispatches": 55,
+    "dispatch_time_s": 852.463,
+    "control_dispatch_time_s": 551.571,
+    "factual_dispatch_time_s": 300.892,
+    "normalized_usage_present": 0,
+    "input_count_exactness": [
+      "estimate"
+    ],
+    "judge_dispatches": 13
+  },
+  "paired_reference_gains": [],
+  "paired_reference_losses": [
+    "en-stable-04",
+    "es-stable-03",
+    "es-stable-04",
+    "es-premise-03",
+    "en-stable-05",
+    "en-stable-07",
+    "es-stable-05"
+  ],
+  "identical_final_pairs": 11,
+  "changed_answers": [
+    {
+      "id": "en-stable-04",
+      "e6_verdict": "SUPPORTED",
+      "e7_verdict": null,
+      "e7_status": "failed"
+    },
+    {
+      "id": "es-stable-03",
+      "e6_verdict": "SUPPORTED",
+      "e7_verdict": "CONTRADICTED",
+      "e7_status": "abstained"
+    },
+    {
+      "id": "es-stable-04",
+      "e6_verdict": "SUPPORTED",
+      "e7_verdict": null,
+      "e7_status": "failed"
+    },
+    {
+      "id": "es-premise-03",
+      "e6_verdict": "SUPPORTED",
+      "e7_verdict": "CONTRADICTED",
+      "e7_status": "abstained"
+    },
+    {
+      "id": "en-stable-05",
+      "e6_verdict": "SUPPORTED",
+      "e7_verdict": null,
+      "e7_status": "failed"
+    },
+    {
+      "id": "en-stable-07",
+      "e6_verdict": "SUPPORTED",
+      "e7_verdict": null,
+      "e7_status": "failed"
+    },
+    {
+      "id": "es-stable-05",
+      "e6_verdict": "SUPPORTED",
+      "e7_verdict": null,
+      "e7_status": "failed"
+    }
+  ]
+}

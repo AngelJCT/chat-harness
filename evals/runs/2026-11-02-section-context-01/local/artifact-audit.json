@@ -1,0 +1,31 @@
+{
+  "integrity": "passed",
+  "semantic_verification": false,
+  "local_dispatches": 26,
+  "turns": 14,
+  "frozen_ceiling": 2,
+  "input_count_exactness": "estimate",
+  "arms": {
+    "baseline": {
+      "outcomes": {
+        "released": 6,
+        "abstained": 1
+      },
+      "dispatches": 13,
+      "sum_dispatch_wall_time_s": 81.048,
+      "sum_item_wall_time_s": 82.65,
+      "protocol_failures": 0
+    },
+    "windows": {
+      "outcomes": {
+        "released": 6,
+        "abstained": 1
+      },
+      "dispatches": 13,
+      "sum_dispatch_wall_time_s": 115.484,
+      "sum_item_wall_time_s": 117.8,
+      "protocol_failures": 0
+    }
+  },
+  "server_idle_at_final_check": true
+}

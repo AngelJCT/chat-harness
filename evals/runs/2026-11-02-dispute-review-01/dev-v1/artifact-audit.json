@@ -1,0 +1,56 @@
+{
+  "integrity": "passed",
+  "semantic_verification": false,
+  "local_dispatches": 3,
+  "items": 3,
+  "turns": 3,
+  "frozen_ceiling": 2,
+  "input_count_exactness": "estimate",
+  "server_idle_at_final_check": true,
+  "checks": [
+    {
+      "question_id": "es-stable-03",
+      "arm": "dispute",
+      "expected": "conflict",
+      "passed": true,
+      "semantic_method": "known_case_source_inspection_not_independent_truth"
+    },
+    {
+      "question_id": "e9-author-answer",
+      "arm": "dispute",
+      "expected": "released",
+      "passed": false,
+      "semantic_method": "known_case_source_inspection_not_independent_truth"
+    },
+    {
+      "question_id": "e11-period-answer",
+      "arm": "dispute",
+      "expected": "released",
+      "passed": true,
+      "semantic_method": "known_case_source_inspection_not_independent_truth"
+    }
+  ],
+  "arms": {
+    "baseline": {
+      "outcomes": {},
+      "passed": 0,
+      "items": 0,
+      "dispatches": 0,
+      "sum_dispatch_wall_time_s": 0,
+      "sum_item_wall_time_s": 0,
+      "protocol_failures": 0
+    },
+    "dispute": {
+      "outcomes": {
+        "abstained": 2,
+        "released": 1
+      },
+      "passed": 2,
+      "items": 3,
+      "dispatches": 3,
+      "sum_dispatch_wall_time_s": 23.212,
+      "sum_item_wall_time_s": 23.576,
+      "protocol_failures": 0
+    }
+  }
+}

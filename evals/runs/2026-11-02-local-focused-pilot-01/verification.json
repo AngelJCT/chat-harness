@@ -1,0 +1,11 @@
+{
+  "tests": 1062,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "command": ".venv/bin/python -m pytest -q --junitxml=/private/tmp/e10-regression-tests-final.xml",
+  "exit_code": 0,
+  "junit_suite_time_s": 32.275,
+  "e10_cases": 72,
+  "live_results": "separate from fixture results"
+}

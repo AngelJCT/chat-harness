@@ -1,0 +1,15 @@
+{
+  "checked_at": "2026-11-02T05:19:06.973418+00:00",
+  "implementation_exit": "met",
+  "experiment_exit": "met",
+  "acceptance_targets": "failed",
+  "local_diagnostic_dispatches": 92,
+  "local_smoke_dispatches": 2,
+  "hosted_judge_dispatches": 31,
+  "distinct_actual_attempt_ids": 125,
+  "artifact_reconstruction": "passed",
+  "protocol_tuning_after_outputs": false,
+  "default_rollout": false,
+  "Q4_qualified": false,
+  "stable_contract_change": false
+}

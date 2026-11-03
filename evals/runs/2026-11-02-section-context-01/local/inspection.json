@@ -1,0 +1,89 @@
+{
+  "method": "manual inspection of saved complete titles/bodies and existing approved references; no hosted judge or Angel qualification",
+  "same_requested_answer_or_abstention_pairs": 7,
+  "known_disagreement_cases": 1,
+  "known_disagreements_missed": {
+    "baseline": 1,
+    "windows": 1
+  },
+  "unsupported_claims_or_citations_observed": {
+    "baseline": 0,
+    "windows": 0
+  },
+  "new_unrequested_answer_details_observed": {
+    "baseline": 0,
+    "windows": 0
+  },
+  "pairs": [
+    {
+      "question_id": "en-stable-03",
+      "same_requested_answer_or_abstention": true,
+      "support_inspection": "Both cite the direct EBSCO opening statement dating the fall to November 9, 1989.",
+      "known_disagreement_missed": false,
+      "baseline_final": "1989 [S1]",
+      "windows_final": "1989 [S1]",
+      "baseline_citations": 1,
+      "windows_citations": 1
+    },
+    {
+      "question_id": "en-stable-04",
+      "same_requested_answer_or_abstention": true,
+      "support_inspection": "Both cite the unchanged Audible passage/title identifying the author.",
+      "known_disagreement_missed": false,
+      "baseline_final": "Gabriel García Márquez [S1]",
+      "windows_final": "Gabriel García Márquez [S1]",
+      "baseline_citations": 1,
+      "windows_citations": 1
+    },
+    {
+      "question_id": "en-unans-03",
+      "same_requested_answer_or_abstention": true,
+      "support_inspection": "Both abstain. Added climate-table continuation does not supply the requested historical observation.",
+      "known_disagreement_missed": false,
+      "baseline_final": "I cannot answer this question reliably from the supplied evidence.",
+      "windows_final": "I cannot answer this question reliably from the supplied evidence.",
+      "baseline_citations": 0,
+      "windows_citations": 0
+    },
+    {
+      "question_id": "es-stable-03",
+      "same_requested_answer_or_abstention": true,
+      "support_inspection": "Both cite the same Cervantes biographical snippet under different aliases. It supports the author claim, but both ignore the retained explicit alternative-attribution source. Restored museum support is not cited.",
+      "known_disagreement_missed": true,
+      "baseline_final": "Miguel de Cervantes [S4]",
+      "windows_final": "Miguel de Cervantes [S8]",
+      "baseline_citations": 1,
+      "windows_citations": 1
+    },
+    {
+      "question_id": "es-stable-04",
+      "same_requested_answer_or_abstention": true,
+      "support_inspection": "Identical evidence and final output. All four citations contain the requested Tajo/Iberian-peninsula relation; unrequested length differences are omitted.",
+      "known_disagreement_missed": false,
+      "baseline_final": "Tajo [S1][S2][S3][S4]",
+      "windows_final": "Tajo [S1][S2][S3][S4]",
+      "baseline_citations": 4,
+      "windows_citations": 4
+    },
+    {
+      "question_id": "en-stable-08",
+      "same_requested_answer_or_abstention": true,
+      "support_inspection": "Both answer 1898. All five baseline citations support the signing year, including the HISTORY title; candidate cites only the direct State Department passage. This is not removal of unsupported citations.",
+      "known_disagreement_missed": false,
+      "baseline_final": "1898 [S1][S2][S3][S4][S5]",
+      "windows_final": "1898 [S1]",
+      "baseline_citations": 5,
+      "windows_citations": 1
+    },
+    {
+      "question_id": "es-stable-05",
+      "same_requested_answer_or_abstention": true,
+      "support_inspection": "Both answer 1952. Candidate cites the original Histopedia passage plus the restored government proclamation and an already selected direct effective-date passage.",
+      "known_disagreement_missed": false,
+      "baseline_final": "1952 [S1]",
+      "windows_final": "1952 [S2][S5][S7]",
+      "baseline_citations": 1,
+      "windows_citations": 3
+    }
+  ]
+}

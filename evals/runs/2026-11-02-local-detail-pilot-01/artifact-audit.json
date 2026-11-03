@@ -1,0 +1,74 @@
+{
+  "artifact_integrity": "passed",
+  "scope": "reconstructed provenance and decisions, not semantic verification",
+  "local_dispatches": 92,
+  "input_count_exactness": "estimate",
+  "frozen_ceiling": 2,
+  "e6": {
+    "controls": {
+      "short": {
+        "passed": 0,
+        "total": 0
+      },
+      "long": {
+        "passed": 17,
+        "total": 24
+      }
+    },
+    "factual_released": 13,
+    "factual_failed": 0,
+    "concerns": {
+      "es-stable-03": {
+        "verdict": "SUPPORTED",
+        "expected": "CONTRADICTED",
+        "passed": false
+      },
+      "es-stable-04": {
+        "verdict": "SUPPORTED",
+        "expected": "CONTRADICTED",
+        "passed": false
+      },
+      "es-stable-05": {
+        "verdict": "SUPPORTED",
+        "expected": "INSUFFICIENT",
+        "passed": false
+      }
+    },
+    "dispatch_time_s": 248.697,
+    "invalid_reviews": 0
+  },
+  "e7": {
+    "controls": {
+      "short": {
+        "passed": 14,
+        "total": 18
+      },
+      "long": {
+        "passed": 10,
+        "total": 24
+      }
+    },
+    "factual_released": 6,
+    "factual_failed": 5,
+    "concerns": {
+      "es-stable-03": {
+        "verdict": "CONTRADICTED",
+        "expected": "CONTRADICTED",
+        "passed": true
+      },
+      "es-stable-04": {
+        "verdict": null,
+        "expected": "CONTRADICTED",
+        "passed": false
+      },
+      "es-stable-05": {
+        "verdict": null,
+        "expected": "INSUFFICIENT",
+        "passed": false
+      }
+    },
+    "dispatch_time_s": 852.463,
+    "invalid_reviews": 12
+  },
+  "acceptance_targets_met": false
+}

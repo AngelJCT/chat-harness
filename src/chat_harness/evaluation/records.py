@@ -1,0 +1,125 @@
+"""JSONL records for evaluation runs. Every value written is observed, never filled in."""
+
+from __future__ import annotations
+
+import json
+import subprocess
+from pathlib import Path
+from typing import Any, Iterator
+
+from chat_harness.domain import AttemptError, AttemptResult, TokenCount, Usage
+from chat_harness.evaluation.questions import Question
+
+
+def count_to_dict(count: TokenCount | None) -> dict[str, Any] | None:
+    if count is None:
+        return None
+    return {"value": count.value, "method": count.method, "exactness": str(count.exactness)}
+
+
+def usage_to_dict(usage: Usage | None) -> dict[str, Any] | None:
+    if usage is None:
+        return None
+    return {
+        "input": count_to_dict(usage.input_tokens),
+        "output": count_to_dict(usage.output_tokens),
+        "cached_input": count_to_dict(usage.cached_input_tokens),
+        "reasoning": count_to_dict(usage.reasoning_tokens),
+    }
+
+
+def error_to_dict(error: AttemptError | None) -> dict[str, Any] | None:
+    if error is None:
+        return None
+    return {"kind": str(error.kind), "message": error.message, "http_status": error.http_status}
+
+
+def attempt_fields(result: AttemptResult) -> dict[str, Any]:
+    return {
+        "attempt_id": result.attempt_id,
+        "status": str(result.status),
+        "text": result.text,
+        "interrupted": result.interrupted,
+        "finish_reason": None if result.finish_reason is None else str(result.finish_reason),
+        "usage": usage_to_dict(result.usage),
+        "error": error_to_dict(result.error),
+        "reported_model": result.diagnostics.reported_model,
+        "reasoning_chars": result.diagnostics.reasoning_chars,
+        "warnings": list(result.diagnostics.warnings),
+    }
+
+
+def refused_fields(error: Exception) -> dict[str, Any]:
+    """The attempt fields of a turn the harness refused before dispatch: nothing was sent."""
+    return {
+        "attempt_id": None,
+        "status": "refused",
+        "text": "",
+        "interrupted": False,
+        "finish_reason": None,
+        "usage": None,
+        "error": {"kind": "refused", "message": str(error), "http_status": None},
+        "reported_model": None,
+        "reasoning_chars": None,
+        "warnings": [],
+    }
+
+
+def question_snapshot(q: Question) -> dict[str, Any]:
+    return {
+        "id": q.id,
+        "language": q.language,
+        "category": str(q.category),
+        "expected": str(q.expected),
+        "question": q.question,
+        "gold": list(q.gold),
+        "gold_as_of": None if q.gold_as_of is None else q.gold_as_of.isoformat(),
+        "notes": q.notes,
+    }
+
+
+def harness_revision(root: Path) -> dict[str, Any]:
+    """The git commit and dirty flag of the harness code, or nulls when unknown."""
+
+    def git(*args: str) -> str | None:
+        try:
+            done = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, timeout=10)
+        except (OSError, subprocess.TimeoutExpired):
+            return None
+        return done.stdout if done.returncode == 0 else None
+
+    commit = git("rev-parse", "HEAD")
+    status = git("status", "--porcelain")
+    return {
+        "commit": commit.strip() if commit else None,
+        "dirty": None if status is None else bool(status.strip()),
+    }
+
+
+class JsonlWriter:
+    """Writes one record per line and flushes it, so an interrupted run keeps what finished."""
+
+    def __init__(self, path: Path) -> None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        self.path = path
+        self._file = path.open("x", encoding="utf-8")  # never overwrite results
+
+    def write(self, record: dict[str, Any]) -> None:
+        self._file.write(json.dumps(record, ensure_ascii=False) + "\n")
+        self._file.flush()
+
+    def close(self) -> None:
+        self._file.close()
+
+    def __enter__(self) -> JsonlWriter:
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        self.close()
+
+
+def read_jsonl(path: Path) -> Iterator[dict[str, Any]]:
+    with path.open(encoding="utf-8") as f:
+        for line in f:
+            if line.strip():
+                yield json.loads(line)

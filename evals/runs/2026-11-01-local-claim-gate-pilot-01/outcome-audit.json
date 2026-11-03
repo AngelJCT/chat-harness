@@ -1,0 +1,29 @@
+{
+  "correct_proposals": 3,
+  "correct_guarded": 2,
+  "planned_questions": 10,
+  "correct_proposals_lost_to_review_failure": [
+    "es-premise-03"
+  ],
+  "wrong_proposals": 0,
+  "length_limited_blank_proposal_ids": [
+    "en-stable-03",
+    "en-stable-04",
+    "en-unans-03",
+    "en-premise-03",
+    "es-stable-03",
+    "es-unans-03",
+    "es-unans-04"
+  ],
+  "length_limited_review_ids": [
+    "es-premise-03"
+  ],
+  "all_stage_input_count_exactness": [
+    "estimate"
+  ],
+  "stage_usage_available": 0,
+  "hosted_judgments": 5,
+  "sources_or_raw_protocol_sent_to_judge": false,
+  "review_error_rejection_rate": "not estimable: no wrong usable proposal in this pilot",
+  "local_source_review": "provisional agent inspection; Angel spot checks pending"
+}

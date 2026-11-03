@@ -1,0 +1,141 @@
+{
+  "recorded_items": 48,
+  "planned_items": 48,
+  "statuses": {
+    "completed": 48
+  },
+  "runtime_consistent": true,
+  "evidence_identical": true,
+  "new_search": false,
+  "arms": {
+    "bare": {
+      "items": 12,
+      "blank": 0,
+      "blank_finish_reasons": {},
+      "protocol_statuses": {
+        "not_requested": 12
+      },
+      "model_assessments": {
+        "not_assessed": 12
+      },
+      "claims": 0,
+      "claims_in_answer": 0,
+      "quotes": 0,
+      "quote_checks": {},
+      "answers_with_all_claims_located": 0,
+      "answers_with_unmapped_characters": 0,
+      "wall_time_s": {
+        "sum": 193.876,
+        "median": 12.993500000000001,
+        "min": 5.723,
+        "max": 34.021
+      }
+    },
+    "replay": {
+      "items": 12,
+      "blank": 0,
+      "blank_finish_reasons": {},
+      "protocol_statuses": {
+        "not_requested": 12
+      },
+      "model_assessments": {
+        "not_assessed": 12
+      },
+      "claims": 0,
+      "claims_in_answer": 0,
+      "quotes": 0,
+      "quote_checks": {},
+      "answers_with_all_claims_located": 0,
+      "answers_with_unmapped_characters": 0,
+      "wall_time_s": {
+        "sum": 1150.859,
+        "median": 88.08500000000001,
+        "min": 39.231,
+        "max": 235.222
+      }
+    },
+    "sufficiency": {
+      "items": 12,
+      "blank": 2,
+      "blank_finish_reasons": {
+        "length": 2
+      },
+      "protocol_statuses": {
+        "parsed": 10,
+        "invalid_output": 2
+      },
+      "model_assessments": {
+        "sufficient": 4,
+        "not_assessed": 2,
+        "partial": 5,
+        "insufficient": 1
+      },
+      "claims": 0,
+      "claims_in_answer": 0,
+      "quotes": 0,
+      "quote_checks": {},
+      "answers_with_all_claims_located": 0,
+      "answers_with_unmapped_characters": 0,
+      "wall_time_s": {
+        "sum": 1181.04,
+        "median": 64.107,
+        "min": 35.076,
+        "max": 305.896
+      }
+    },
+    "claim_support": {
+      "items": 12,
+      "blank": 1,
+      "blank_finish_reasons": {
+        "length": 1
+      },
+      "protocol_statuses": {
+        "parsed": 11,
+        "invalid_output": 1
+      },
+      "model_assessments": {
+        "sufficient": 5,
+        "not_assessed": 1,
+        "partial": 6
+      },
+      "claims": 18,
+      "claims_in_answer": 15,
+      "quotes": 18,
+      "quote_checks": {
+        "quote_found": 12,
+        "quote_not_found": 6
+      },
+      "answers_with_all_claims_located": 5,
+      "answers_with_unmapped_characters": 3,
+      "wall_time_s": {
+        "sum": 1824.468,
+        "median": 130.6135,
+        "min": 77.688,
+        "max": 291.094
+      }
+    }
+  },
+  "database": {
+    "integrity": "ok",
+    "foreign_key_violations": 0,
+    "attempt_statuses": {
+      "completed": 48
+    },
+    "frozen_ceilings": [
+      1
+    ],
+    "max_attempts_per_turn": 1,
+    "ceiling_violations": 0,
+    "memory_enabled_conversations": 0,
+    "admitted_input_count_exactness": [
+      "estimate"
+    ],
+    "runtime_identity_variants": 1
+  },
+  "source_passages": 62,
+  "original_inputs_still_match": true,
+  "private_database_modes": {
+    "answers.db": "0o600",
+    "evidence.db": "0o600"
+  }
+}

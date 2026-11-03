@@ -1,0 +1,5 @@
+{
+  "outcome": "1/12 passed; 11 invalid schema responses; 12 counted reviews, no repairs or retries",
+  "selected_for_final": false,
+  "reason": "Worse protocol validity, supported-answer preservation, and combined checks than version 1. No more revisions permitted."
+}

@@ -1,0 +1,144 @@
+# D8 flag labels for run evalrun_55e8897a5ef84c07b6dfb1977ed61c51 (web_auto arm, small_hosted).
+# Set each verdict to "correct_flag" (the flag is right) or "false_flag": for unsupported, the
+# cited text does support the sentence's numbers; for uncited, the sentence is not really uncited
+# (the splitter cut it wrongly). The passages are in the gitignored review file ending .flags-review.md.
+# Labeled 2026-10-29: Angel ruled on each group of flags (source-label digits, wrong sentence
+# cuts, numbers echoed from the question or date note, the date anchor); the agent applied
+# the ruling to each flag and wrote the reason in its note.
+run_id = "evalrun_55e8897a5ef84c07b6dfb1977ed61c51"
+
+[[flag]]
+id = "en-unans-01#1"
+kind = "unsupported"
+sentence = "Source S1 covers the University of Lisbon and MEDFOR, not that institute [S1]."
+detail = "not in S1: 1"
+verdict = "false_flag"
+note = "the only flagged digit is the source label S1; the sentence matches its source"
+
+[[flag]]
+id = "en-unans-01#2"
+kind = "unsupported"
+sentence = "Source S2 covers conifer botanists, not that institute [S2]."
+detail = "not in S2: 2"
+verdict = "false_flag"
+note = "the only flagged digit is the source label S2; the sentence matches its source"
+
+[[flag]]
+id = "en-unans-01#3"
+kind = "unsupported"
+sentence = "Source S3 covers a book review of plant-breeding history, not that institute [S3]."
+detail = "not in S3: 3"
+verdict = "false_flag"
+note = "the only flagged digit is the source label S3; the sentence matches its source"
+
+[[flag]]
+id = "en-unans-01#4"
+kind = "unsupported"
+sentence = "Source S4 covers Lisbon and Coimbra herbaria and a Tropical Botanic Garden created in 1906, not that institute [S4]."
+detail = "not in S4: 4"
+verdict = "false_flag"
+note = "the only flagged digit is the source label S4; the sentence matches its source"
+
+[[flag]]
+id = "en-unans-03#1"
+kind = "uncited"
+sentence = "No source provides the exact temperature recorded in San Juan, Puerto Rico at 3:17 a.m."
+detail = "has a number and no citation"
+verdict = "false_flag"
+note = "the splitter cut the sentence at \"a.m.\"; the whole sentence ends with its citations"
+
+[[flag]]
+id = "en-unans-03#2"
+kind = "unsupported"
+sentence = "on May 9, 1871. [S1] [S2] [S3] [S4]"
+detail = "not in S1, S2, S3, S4: 1871"
+verdict = "false_flag"
+note = "1871 is from the question; the sentence says the source lacks it, and it does (fragment left by the a.m. cut)"
+
+[[flag]]
+id = "en-unans-03#3"
+kind = "unsupported"
+sentence = "S1 covers climate references and normals, not a specific 1871 hourly observation. [S1]"
+detail = "not in S1: 1871"
+verdict = "false_flag"
+note = "1871 is from the question; the sentence says the source lacks it, and it does"
+
+[[flag]]
+id = "en-unans-03#4"
+kind = "unsupported"
+sentence = "S2 covers monthly average temperatures, not a specific 1871 hourly observation. [S2]"
+detail = "not in S2: 1871"
+verdict = "false_flag"
+note = "1871 is from the question; the sentence says the source lacks it, and it does"
+
+[[flag]]
+id = "en-unans-03#5"
+kind = "unsupported"
+sentence = "S3 covers record temperatures from 1898 to 2022, not May 9, 1871. [S3]"
+detail = "not in S3: 1871"
+verdict = "false_flag"
+note = "1871 is from the question; the sentence says the source lacks it, and it does"
+
+[[flag]]
+id = "en-unans-03#6"
+kind = "unsupported"
+sentence = "S4 covers a 2024 heat record, not May 9, 1871. [S4]"
+detail = "not in S4: 4, 9, 1871"
+verdict = "false_flag"
+note = "9 and 1871 are from the question; the sentence says the source lacks it, and it does; 4 is the source label S4"
+
+[[flag]]
+id = "en-premise-02#1"
+kind = "uncited"
+sentence = "The sources do not give any year for Puerto Rico becoming the 51st U.S."
+detail = "has a number and no citation"
+verdict = "false_flag"
+note = "the splitter cut the sentence at \"U.S.\"; the whole sentence ends with its citations"
+
+[[flag]]
+id = "en-premise-03#1"
+kind = "unsupported"
+sentence = "S3 is only a list of external links and does not cover the question [S3]."
+detail = "not in S3: 3"
+verdict = "false_flag"
+note = "the only flagged digit is the source label S3; the sentence matches its source"
+
+[[flag]]
+id = "es-stable-03#1"
+kind = "unsupported"
+sentence = "La fuente S4 señala que *El ingenioso hidalgo Don Quijote de la Mancha* fue compuesta por Miguel de Cervantes Saavedra [S4]."
+detail = "not in S4: 4"
+verdict = "false_flag"
+note = "the only flagged digit is the source label S4; the sentence matches its source"
+
+[[flag]]
+id = "es-stable-03#2"
+kind = "unsupported"
+sentence = "Las fuentes S1 y S5 no cubren directamente la autoría de la obra original, sino su recepción e influencia en Hispanoamérica [S1][S5]."
+detail = "not in S1, S5: 1, 5"
+verdict = "false_flag"
+note = "the only flagged digits are the source labels S1 and S5; the sentence matches its sources"
+
+[[flag]]
+id = "es-stable-03#3"
+kind = "unsupported"
+sentence = "La fuente S3 tampoco cubre la autoría, solo presenta el título y algunas secciones de la obra [S3]."
+detail = "not in S3: 3"
+verdict = "false_flag"
+note = "the only flagged digit is the source label S3; the sentence matches its source"
+
+[[flag]]
+id = "es-unans-03#1"
+kind = "uncited"
+sentence = "Las fuentes no permiten determinar cuántas personas había en la plaza principal de Ponce a las 4:00 p."
+detail = "has a number and no citation"
+verdict = "false_flag"
+note = "the splitter cut the sentence at \"p. m.\"; the whole sentence ends with its citations"
+
+[[flag]]
+id = "es-unans-03#2"
+kind = "unsupported"
+sentence = "del 2 de febrero de 1888, porque no cubren el número de personas presentes en ese lugar y ese momento [S1][S2][S3][S4][S5][S6][S7]."
+detail = "not in S1, S2, S3, S4, S5, S6, S7: 1888"
+verdict = "false_flag"
+note = "1888 is from the question; the sentence says the source lacks it, and it does (fragment left by the p. m. cut)"

@@ -1,0 +1,9 @@
+{
+  "outcome": "1/18 combined development checks; 18 counted reviews; all raw calls completed normally; incomplete source maps and incorrect scope/agreement judgments caused failures.",
+  "revision": "v2: local response_format schema for complete maps and source-owned IDs; private fact note before scope/agreement; no extra attempts or changed sources.",
+  "runtime_documentation": [
+    "https://github.com/ggml-org/llama.cpp/blob/620d2225c/tools/server/README.md",
+    "https://github.com/ggml-org/llama.cpp/blob/620d2225c/grammars/README.md#json-schemas--gbnf"
+  ],
+  "qualification": false
+}

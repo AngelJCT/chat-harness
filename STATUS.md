@@ -1,24 +1,1647 @@
 # Status — updated every session
 
+## Latest session
+- E15 missing-information review stopped after bounded development
+  (2026-11-02, Angel's request to fix missing evidence mislabeled as conflict
+  without losing supported answers or adding calls). Isolated successor keeps
+  E14's parser/rendering and unchanged E8 proposal/full-evidence/two-attempt
+  paths. V1 passed 2/4; V2 passed 3/4: missing museum date now correctly yields
+  `INSUFFICIENT`, both supported development answers/citations are preserved,
+  but both versions miss the actual Cervantes disagreement and release S8.
+  **Exit 2 failed; no candidate selected.** No final 19-case comparison or
+  fresh live end-to-end run. Neither revision replaces E14 or default chat.
+  Eight actual local review calls across eight turns, all frozen ceilings of
+  two; no retries. 231 targeted fixture tests passed (16 new, rerun after V2).
+  Both development phases pass actual HTTP payload, full-source, raw-output,
+  decision and ledger audits; same Q6_K server idle. Summed dispatch time
+  29.307/29.257 seconds, 58.564 total. Move prototype/development artifacts to
+  Implemented experimental; semantic acceptance, broader preservation, final
+  comparisons, fresh live lifecycle, default, independent/human and Q4 checks
+  stay Pending. Prepared final runner/audit branches are unexercised, not
+  results. No hosted calls, searches, dependency, schema, stable-contract or
+  policy changes. Prior code/artifacts are intact. See
+  `docs/absence-review-2026-11-02.md`, `docs/tickets/E15.md`, and
+  `evals/runs/2026-11-02-absence-review-01/{dev-v1,dev-v2}/`.
+- E14 disagreement review completed experimentally (2026-11-02, Angel's
+  request to fix the missed conflict without losing supported answers or
+  adding calls). A compact verdict names one opposing source, replacing the
+  existing review within the frozen two-attempt turn. Development v1 passed
+  2/3; v2 passed 3/3 and was frozen. Final E6 versus E14: 12/15 versus 14/15
+  known-case diagnostics; controls 6/8 versus 7/8. Candidate catches Cervantes
+  S5 and both actual synthetic disagreements while preserving all five
+  nonconflicting factual and all five supported synthetic answers/citations.
+  Existing missing-fact abstention unchanged. **Full acceptance failed:**
+  both arms misclassify an unrecorded museum opening date as a conflict;
+  candidate S2 is a real source but not opposing evidence. No tuning after
+  freeze. Fresh Cervantes conflict and Puerto Rico answer checks pass with
+  two calls each; reopening both turns refuses a third attempt. 38 actual
+  local dispatches across 36 turns (6 development, 28 comparison, 4 smoke),
+  all counted under frozen ceilings of two. 215 targeted fixture tests
+  passed (31 new, also rerun after v2). Actual HTTP payload, raw-output,
+  decision, ledger and complete-source audits pass; same Q6_K server idle.
+  Fourteen reviews per arm take 100.091 versus 108.356 summed dispatch
+  seconds. Move implementation to Implemented experimental; failed semantic
+  exit, default, independent/human and Q4 qualification stay Pending.
+  No hosted calls, searches, retries, dependency, schema, stable-contract or
+  policy changes. Prior implementations/results and default chat are intact.
+  See `docs/dispute-review-2026-11-02.md`, `docs/tickets/E14.md`, and
+  `evals/runs/2026-11-02-dispute-review-01/`.
+- E13 section-context step completed experimentally (2026-11-02, Angel's
+  “proceed” after E12). Opt-in same-section neighbors restore the museum
+  authorship and government effective-date passages, retain every E12 focus
+  and the opposing attribution, and preserve original source objects/text.
+  Complete packs fit the existing 12-passage cap and local allowances;
+  incomplete admission refuses rather than clipping a qualifier. 205 fixture
+  tests passed. One bounded seven-case paired run on the unchanged Q6_K
+  binding used 14 turns/26 dispatches, all frozen ceilings of two respected.
+  Requested answers and abstention decisions were identical; both arms miss
+  the authorship disagreement. Candidate cites the restored government source,
+  but summed model dispatch time increases from 81.048 to 115.484 seconds.
+  No factual-quality gain established; keep windowing opt-in. Prompt/payload/
+  raw-output/decision/ledger audits, source hashes and private artifacts pass;
+  same server idle. Move the window utility to Implemented experimental;
+  default, general-quality, independent/human and Q4 qualification stay Pending.
+  No hosted calls, searches, retries, policy, dependency, schema or stable-
+  contract changes. E12 and previous implementations/results are intact.
+  See `docs/section-context-2026-11-02.md`, `docs/tickets/E13.md`, and
+  `evals/runs/2026-11-02-section-context-01/{prepared,local}/`.
+- E12 evidence-preparation step completed offline (2026-11-02, Angel's
+  “let’s proceed with the plan”). Added an opt-in body/context lexical
+  selector; default chat still uses the original behavior. Seven old E2
+  candidate lists reconstructed exactly from 778 linked extracted passages.
+  Before/after previews recover direct Berlin and coherent Paris passages,
+  but omit direct support from the Cervantes museum and Puerto Rico
+  government pages. The known authorship disagreement remains. Keep the
+  candidate disabled: these omissions are visible without another model
+  experiment. 136 search/evidence/context/API fixture tests passed; source
+  hashes, full-source persistence, stored replay and private artifacts were
+  checked. Zero live model calls/new searches; no token-admission, latency
+  or factual-quality measurement. Move the offline preview to Implemented;
+  quality/default/Q4 qualification remain pending. No policy, dependency,
+  schema, model, external-payload or stable-contract changes. See
+  `docs/evidence-preparation-2026-11-02.md`, `docs/tickets/E12.md`, and
+  `evals/runs/2026-11-02-evidence-preparation-01/final/`.
+- Planning reset (2026-11-02, Angel): pause further test/evaluation
+  implementation and model runs to reconsider the harness architecture.
+  Reviewed existing E8–E11 results and current retrieval/context code.
+  Proposed priority: improve evidence preparation before generation, retain
+  a minimal answer contract, and separate mechanical checks from fallible
+  semantic judgments. Title-aware selection and coherent source excerpts
+  are concrete design candidates; their benefit is not yet measured.
+  Source-credibility/disagreement policy needs an explicit decision before
+  changing D21/D23/D25. No application changes, new tests, model runs,
+  measurements or policy changes occurred. E11 remains failed acceptance;
+  no items move columns and stable-contract status is unchanged. See
+  `docs/harness-direction-2026-11-02.md` for the proposed sequence, boundaries
+  and open questions. This planning document is not an implementation brief.
+- E11 completed experimentally (2026-11-02, Angel's “proceed”, D25);
+  **acceptance failed**. Lossless source spans, constrained fact extraction,
+  scope/value comparison and source-local invalid-support isolation are
+  implemented with versioned audits. Development versions passed 1/18, 5/18
+  and 11/18 checks; v3 was selected unchanged before the final comparison.
+  Fresh E9 versus E11: 8/24 versus 15/24 combined controls; clean supported
+  answers 1/12 versus 10/12; false conflict labels 19 versus 2. Actual
+  disagreeing sources detected fell from 7/8 to 1/8 (E11's second conflict
+  withholding was caused by a false conflict at another source). Factual
+  preservation fell from 12/12 to 5/12 and reference outcomes from 16/18 to
+  9/18, with seven avoidable losses. Target phrase/time errors and alias
+  mismatches lose valid answers; negation/value binding misses real conflicts.
+  Dodecagon recovers and the known Cervantes disagreement is retained, but
+  Tajo fails a new target check and Berlin is lost rather than cleanly cited.
+  The one pruned released factual answer, Canberra, loses valid citations.
+  1,183 fixture tests (121 E11), two-call live smoke/reopened-ceiling refusal,
+  and source/payload/ledger audits passed. 130 local calls plus 32 existing-
+  payload hosted judgments; 162 distinct attempts, all frozen ceilings held.
+  Candidate hosted grading was initially blocked by automatic review; exact
+  outbound public-only payload inspection allowed the unchanged retry.
+  Implementation/experiment exits met: move E11 to Implemented experimental;
+  semantic acceptance/default use stay Pending qualification. Same Q6_K
+  model remains idle; Q4 and independent/repeated checks remain unverified.
+  Historical code/results, default chat, schemas, dependencies and stable
+  contracts are unchanged. See `docs/spans-pilot-2026-11-02.md`,
+  `docs/tickets/E11.md`, `evals/runs/2026-11-02-local-spans-pilot-01/`.
+- E10 completed experimentally (2026-11-02, D24); **acceptance failed**.
+  Quote-backed complete source reviews validate provenance and preserve the
+  existing answer/pruning/counting rules. Two bounded development versions
+  passed 4/12 and 1/12; the first was selected unchanged before final freeze.
+  Fresh E9 versus E10: 6/18 combined controls each, supported answers released
+  2/9 versus 3/9, with relevant citations 1/9 each; false conflict labels
+  15 versus 17. Both detect 5/6 genuine conflicts and misclassify all three
+  missing-support cases. E10 preserves 10/12 nonconflicting factual answers
+  versus E9's 12/12; reference outcomes 15/18 versus 16/18. Berlin S1 remains,
+  known authorship disagreement is missed, Tajo fails an uncited quote-copy
+  check, and dodecagon is wrongly withheld as conflicting. No released factual
+  answer had citations pruned. Full title/body/quote inspection keeps the
+  Paris metadata correction. 1,062 fixture tests (72 E10), the two-call live
+  smoke/reopened-ceiling check and artifact audits passed. 88 local calls plus
+  35 judge calls; 123 distinct attempts, all frozen ceilings respected.
+  Q6_K remains loaded and idle; Q4 remains unqualified. Default chat, prior
+  implementations/artifacts, schemas, dependencies and stable contracts are
+  unchanged. E10 moved to Implemented experimental; acceptance stays Pending
+  qualification. See `docs/focused-pilot-2026-11-02.md`, `docs/tickets/E10.md`
+  and `evals/runs/2026-11-02-local-focused-pilot-01/`.
+- E9 completed experimentally; acceptance failed (2026-11-02, Angel's
+  explicit request to fix citation relevance/conflict detection and test
+  local). Complete source-label review now drives citation pruning and
+  conflict/missing-support withholding, with unchanged E8 proposals. The
+  locked comparison passed 5/12 combined control checks versus baseline
+  3/12, but preserved only 2/6 supported answers versus 5/6; only 1/6 had
+  exclusively supporting citations. Ten false conflict labels outweighed
+  detection of all four genuine control conflicts. The known authorship
+  disagreement now produces a valid response, while the other 17 factual
+  finals remain identical. Reference scores: 16/18 versus 17/18; the sole
+  loss is the predeclared conflict tradeoff. Berlin S1 remains wrongly cited.
+  Correction to E8's assessment: Treaty of Paris S3's supplied title names
+  the event and 1898, so its body-only irrelevant-citation label was unsound.
+  Historical artifacts/expectations remain unchanged; the correction is in
+  the E9 report. Validation: 990 tests (61 E9), the two-call live smoke and
+  reopened-ceiling refusal passed. All 50 review calls audited; 52 local
+  calls including smoke and 36 existing-payload hosted judgments. Counts
+  remain estimates, no protocol/provider failures. Moved E9 to Implemented
+  experimental because implementation/experiment exits are met; semantic,
+  default and Q4 qualification remain pending. No default, historical code,
+  schema, dependency or stable-contract changes; same server idle. See
+  `docs/relations-pilot-2026-11-02.md`, `docs/tickets/E9.md` and D23.
+- E8 completed experimentally; acceptance partially met (2026-11-02,
+  Angel: “agree” after E7). A flat minimal-answer proposal with the unchanged
+  E6 reviewer passed all 12 new long-bundle controls versus baseline 10/12,
+  preserving 6/6 supported controls versus 5/6. Fresh factual reference
+  outcomes stayed 17/18 in both arms. The two known unnecessary details
+  disappeared while Tajo/1952 remained, but the authorship disagreement
+  still passed review. Local inspection also found excessive citations,
+  including an irrelevant Treaty of Paris passage. Overall acceptance
+  remains failed; reviewer-specific benefit is unproven. Validation: 929
+  regression tests passed (57 E8); all 98 local calls reconstructed/audited
+  across 60 turns with frozen ceilings of two; 36 existing-payload hosted
+  judgments. No invalid protocols or provider failures. Input counts remain
+  estimates. Moved E8 to Implemented experimental because implementation/
+  experiment exits are met; conflict/citation reliability, default and Q4
+  qualification remain pending. Historical implementations, default chat,
+  schemas, dependencies and stable contracts unchanged; same server idle.
+  See `docs/minimal-pilot-2026-11-02.md`, `docs/tickets/E8.md` and D22.
+- E7 completed experimentally; acceptance failed (2026-11-02, Angel's
+  explicit request to fix unsupported details/conflicts and test local).
+  Complete source/detail auditing is implemented with strict provenance,
+  counted one/two-stage paths and conservative release. The locked run
+  passed 24/42 expected controls (14/18 short, 10/24 long); supported long
+  answers preserved 0/12 versus E6's 9/12. Fresh paired factual reference
+  outcomes fell from E6's 17/18 to E7's 10/18, with five protocol failures
+  and a false Austin conflict. Raw audits noticed all three E6 concerns,
+  but only one produced a valid adverse outcome; two failed citation rules.
+  Four other supported answers were unnecessarily lost. Validation: 872
+  regression tests passed (82 E7), local two-stage smoke passed, all 92
+  diagnostic dispatches reconstructed/audited; 94 local calls including
+  smoke, 31 existing-payload hosted judgments. Native counts remain
+  estimates. Moved to Implemented experimental; implementation/experiment
+  exits met, acceptance and default/Q4 qualification remain pending.
+  Historical implementations, default chat, schemas, dependencies and stable
+  contracts unchanged. Same server remains idle. See
+  `docs/detail-pilot-2026-11-02.md`, `docs/tickets/E7.md` and D21.
+- E6 completed experimentally (2026-11-02, Angel: “proceed” after E5):
+  single whole-answer evidence verdict passed all 18 predeclared local
+  controls, including the three false claims E5 approved. The frozen
+  factual pilot and judging completed: proposals and guarded answers both
+  scored 17/18 reference outcomes; ten-case regression 9/10 (historical E4:
+  3/10 proposal, 2/10 guarded), eight new stable facts 8/8. All 18 proposals
+  and 13 reviews parsed; five direct abstentions, with the Edison premise
+  left uncorrected. Review changed no answers, so added factual benefit is
+  unproven. Local inspection found two unsurfaced source disagreements,
+  an unsupported added timing detail, and five English answers to Spanish
+  questions; the reference-only judge does not measure these adequately.
+  Validation: 790 tests passed (47 E6), all 49 local payloads/ledger entries
+  reconstructed and audited, 36 existing-payload hosted judgments. Factual
+  paired item time 211.543s; all native input counts remain estimates.
+  Moved E6 to Implemented experimental; implementation/result exits met,
+  default/review-quality and Q4 qualification still pending. E4/E5 code,
+  default chat, schemas, dependencies and stable contracts unchanged. The
+  same Q6_K server remains running idle. See `docs/verdict-pilot-2026-11-02.md`.
+- E5 implementation complete, result exit not met (2026-11-02, Angel:
+  “proceed” after E4). The opt-in local thinking-off control completed all
+  six synthetic reviews in 14.165 seconds of total dispatch/stream time,
+  but released all three deliberately wrong claims as well as all three
+  correct claims. Expected decisions 3/6; required gate 6/6. The runner
+  stopped before the 18-question pilot or hosted judging; neither factual
+  quality nor the live two-stage E5 path is qualified. All 743 regression
+  tests passed (29 E5); the artifact audit reconstructed every prompt and
+  payload hash, raw verdict, count and frozen ceiling. Each canary used one
+  counted dispatch under a ceiling of two. Input counts remain estimates.
+  Moved the implementation to Implemented experimental; the failed result
+  exit remains Pending qualification. No protocol tuning after failure,
+  default rollout, schema/dependency or stable-contract changes. The same
+  Q6_K server remains running and idle. See
+  `docs/completion-control-2026-11-02.md`.
+- E4 completed experimentally (2026-11-02, Angel: “proceed” after E3):
+  moved from In progress to Implemented experimental after the declared
+  ten-question held-out pilot and final validation. Correct outcomes fell
+  from 3/10 proposals to 2/10 guarded answers on the same 9B Q6_K runtime.
+  Seven proposals produced no final text at the output limit; a review
+  likewise failed and withheld the correct Austin answer. No wrong usable
+  proposal existed, so error-rejection benefit is not measured. The 12
+  local pilot dispatches took 2661.011 seconds of paired item wall time.
+  All source/prompt/runtime hashes, integrity checks and frozen ceilings
+  passed; memory off, no new search or retries. Validation: 714 regression
+  tests (43 E4) passed; the live positive path passed; three separate live
+  error probes passed two cases and failed the wrong-event case at the
+  output limit. A reproduced library-caller identity-freeze bug was fixed;
+  the pilot's CLI already froze identity and its original code is saved.
+  Keep E4 opt-in: local completion reliability, factual quality, Q4 and
+  Angel's spot checks remain unqualified. No schema, dependency, default
+  chat, UI, D8/D9 or stable-contract changes. The server remains running
+  idle and unchanged. See `docs/claim-gate-pilot-2026-11-01.md`.
+- E3 completed (2026-11-01, Angel: proceed with evidence sufficiency and
+  claim support, and test local factual answers): moved from Drafted to
+  Implemented after the declared 48-generation local pilot and judging.
+  On Huihui-Qwythos-9B Q6_K / b11669-620d2225c, correct outcomes were bare
+  5/12, frozen-evidence replay 5/12, sufficiency 6/12, and claim support 4/12.
+  Sufficiency gained one correct abstention over bare; two sufficiency
+  answers and one claim-support answer exhausted output without final text.
+  Three factually wrong answers passed all literal claim/quote checks.
+  The small gain does not qualify either protocol for default use. All
+  evidence arms used identical archived passages; all 48 attempts had a
+  frozen ceiling of one, memory off, no new search, and unchanged runtime.
+  The original server remains running idle. Validation: 671 Python tests,
+  including 24 E3 cases, and four live protocol/controller/store checks.
+  A post-pilot reporting fix makes failed/cancelled raw-output locations null
+  rather than naming an answer the normal store does not retain; its new
+  regression failed before the fix. No schema, dependency, default-chat,
+  D8/D9 or stable-contract changes. Q4 qualification, held-out/repeated
+  evaluation and Angel's spot checks remain pending. See
+  `docs/evidence-pilot-2026-11-01.md` and the artifacts it links.
+- Product direction discussion (2026-11-01): Angel described the goal as
+  improving factual outcomes through the environment around a fixed-weight
+  model. Proposed priorities: evaluate evidence sufficiency, bind claims to
+  their supporting passages, keep context focused, and compare changes
+  against the same bare local model. Deterministic task tools and further
+  memory safeguards are roadmap suggestions, not authorized implementation.
+  No items moved between columns; no application changes, new measurements,
+  qualifications or changes to D3's deferred scope.
+- Live reliability smoke completed (2026-11-01, Angel's request): moved
+  coverage of the recent fixes from fixtures-only to exercised live for
+  the currently loaded Huihui-Qwythos-9B Q6_K model on llama.cpp
+  b11669-620d2225c. Both live cross-process race cases passed; seven browser
+  assertions passed for send/persistence, Unicode spans, chat switching,
+  missing-terminal recovery, read-error recovery and malformed URLs.
+  Approval and correction named the answering attempt's model. Integrity,
+  foreign-key and frozen-ceiling checks passed; no attempt remained live.
+  Separate synthetic stores only; no hosted calls or Phase 0 benchmarks.
+  One long probe was cancelled before visible text; a shorter probe passed.
+  The temporary app/browser were closed; the original llama-server was
+  left running idle. No application code changed. New findings added to
+  Confirmed bugs: initial send bypasses the new-chat options, failed URLs
+  are labelled as read, and the select chevron is blocked by CSP.
+  Q4 acceptance, a real retry model swap and a live legacy upgrade remain
+  unverified. Full scope and evidence: `docs/local-smoke-2026-11-01.md`.
+- Remaining P2 review fixes completed (2026-11-01, Angel: "proceed with
+  p2"): moved all five P2 findings to Implemented. The React app handles
+  interrupted streams and reconciles the stored attempt, scopes live text
+  and late refreshes to the right chat, and converts Unicode annotation
+  offsets. Invalid URLs fail per source. Schema v13 records each attempt's
+  model name and attributes feedback to the answering attempt; it repairs
+  legacy feedback when the stored model files establish a swap.
+  Validation: 647 pytest cases and 72 Vitest cases passed; TypeScript check
+  and production build passed, and the packaged frontend was rebuilt.
+  New regressions reproduced the failures before their fixes. No new
+  dependencies, live-provider calls, or Phase 0 benchmarks. Old aliases
+  that were never stored cannot be reconstructed: legacy detected attempts
+  use their recorded filenames, with no invented alias. The React fixes
+  target the main app; the frozen `/thin` fallback was not changed.
+- P1 attempt-ceiling race fixed (2026-11-01, at Angel's request): moved
+  the P1 from Confirmed bugs to Implemented. Dispatch now checks the
+  persisted frozen limit and other live process owners inside the same
+  SQLite write transaction that records the attempt. No schema or
+  dependency change. The CLI handles a late busy refusal without crashing.
+  `tests/test_retry_race.py` synchronizes two real processes after both
+  prepare a retry: only one can dispatch the last available attempt, the
+  loser sends no model request, and the stored total remains two even with
+  a higher current profile limit. A second case checks exclusivity when
+  attempts remain. Both cases failed before the fix and pass now.
+  Validation: all 633 pytest cases passed with loopback access for fixture
+  servers. The new regression supports opt-in `--binding=<name>`; no live
+  binding or Phase 0 benchmark ran. The five P2 findings remain pending.
+- Reliability review (2026-11-01, at Angel's request; no implementation
+  ticket): six confirmed bugs, subsequently fixed under Implemented.
+  Synthetic probes reproduced a cross-process retry exceeding the frozen
+  attempt ceiling, HTTP 500s on malformed URLs, and feedback naming the
+  wrong model after a retry. Four focused Vitest assertions reproduced
+  Unicode span drift, silent premature stream EOF, an uncaught stream-read
+  error, and live text appearing in another conversation. Probe files were
+  kept outside the repository. No implementation items moved between
+  columns because this was a review; application code is unchanged and
+  the fixes remain pending. No live providers, Phase 0 benchmarks, or new
+  model qualifications were run. The earlier passing suite below does
+  not cover these reproduced cases.
+- Context review (2026-11-01, at Angel's request; no implementation ticket):
+  traced the shared CLI/API controller, context admission, provider attempts,
+  SQLite persistence, web evidence and D8, memory and maintenance, model
+  loading, evaluation, and the React client. No items moved between columns:
+  this session gathered context and changed no application code.
+  Validation: 614 pytest cases passed in the sandbox; 17 socket-dependent
+  cases were blocked by loopback permissions and all passed when rerun with
+  loopback access (631 passed across the two runs). Vitest: 62 passed;
+  TypeScript typecheck passed. No live provider calls, Phase 0 benchmarks,
+  or new model qualifications were run; the pending qualifications below
+  remain unchanged.
+
 ## Implemented
-(none)
+- E15 (2026-11-02): isolated absence-aware compact review prototype, retaining
+  original parser/decisions, supported text/citations and two-call ceiling.
+  231 fixture tests and eight audited local development calls. V2 correctly
+  labels the known missing date and preserves 2/2 supported development
+  answers, but misses the real authorship disagreement. Development exit
+  failed; final comparison and fresh live smoke gated off. No promotion.
+- E14 (2026-11-02): opt-in compact disagreement review with a strict source
+  witness, lossless supported output and unchanged E8 proposal/two-call
+  ceiling. 215 fixture checks and 38 audited local dispatches. The known
+  disagreement is caught in replay and fresh paths; all ten supported
+  factual/synthetic proposals retain exact text/citations. Full acceptance
+  fails because missing support is still mislabeled a conflict. Keep
+  experimental; no default promotion or broad factual-quality claim.
+- E13 (2026-11-02): opt-in neighboring section windows with ownership and
+  metadata boundaries, overlap merging and complete-evidence admission via
+  the existing experimental controller. Both E12 support omissions restored.
+  205 fixture checks and one seven-case local comparison (26 dispatches)
+  audited. Answers unchanged, known conflict still missed, additional model
+  time observed; no default promotion or factual-benefit claim.
+- E12 (2026-11-02): opt-in lexical selection separating bodies from
+  titles/headings, preserving different titles during deduplication, with
+  original-passage provenance intact. Reproducible seven-case offline
+  before/after packs; 136 relevant fixture tests passed. Offline exits met,
+  but two observed direct-support omissions prevent default promotion.
+  No model experiment or factual improvement claim.
+- E11 (2026-11-02, D25): opt-in lossless span catalog, local constrained
+  fact extraction, canonical scope/value comparison and invalid-support
+  isolation; immutable development snapshots and versioned reconstruction.
+  1,183 tests, live two-stage/reopened-ceiling smoke and 130-call local
+  experiment audited. Implementation/experiment exits met. Acceptance failed:
+  15/24 controls and only 5/12 nonconflicting factual answers preserved;
+  actual synthetic conflict-source detection regressed to 1/8. Keep experimental.
+- E10 (2026-11-02, D24): opt-in complete source maps with verbatim support/
+  conflict spans, title/text provenance checks, bounded versioned development,
+  E9 paired replay and read-only audits. 1,062 tests and live two-stage smoke
+  passed; both implementation and experiment exits met. Acceptance failed:
+  6/18 controls, two supported factual answers lost, known citation/conflict
+  issues remain. Keep experimental; default behavior unchanged.
+- E9 (2026-11-02, D23): opt-in complete per-source relation maps, pruning of
+  original citations without answer rewriting, and deterministic decisions
+  from reported conflicts/missing support. Includes supplied-proposal and
+  fresh two-stage paths, frozen provenance guards, paired runner and audit.
+  990 tests, live two-stage/reopened-ceiling smoke and the complete 50-review
+  experiment passed operational checks. Acceptance failed: 5/12 controls,
+  four supported control answers lost, and Berlin citation still retained.
+  Known authorship disagreement detected without other factual answer losses.
+  Implementation/experiment exits met; keep experimental, default unchanged.
+- E8 (2026-11-02, D22): opt-in minimal-answer proposals with strict flat
+  parsing, unchanged E6 review, full evidence, persisted counting and a
+  paired fresh-generation runner/auditor. 929 tests passed; the locked
+  98-call local experiment and 36 judgments completed. Controls improved
+  10/12 to 12/12, factual reference outcomes stayed 17/18, and two known
+  unnecessary details were omitted without losing the requested answers.
+  The authorship conflict remains missed and citation precision is weak.
+  Implementation/experiment exits met; keep experimental, default unchanged.
+- E7 (2026-11-02, D21): opt-in source/detail audit with full source/claim
+  coverage, quote provenance, conflict/unsupported-detail withholding,
+  persisted counting and paired fixed-proposal diagnostics. 872 tests and
+  the local two-stage smoke passed; the complete 92-call experiment was
+  audited, but acceptance failed (24/42 controls; 10/18 factual reference
+  outcomes versus E6's 17/18). The candidate over-rejects supported answers
+  and has format/provenance failures. Keep experimental; default unchanged.
+- E6 (2026-11-02, D20): strict whole-answer supported/contradicted/
+  insufficient review, reusing E4 admission/proposals and E5 local control.
+  All 18 live controls passed; the 18-pair pilot, judging and source/ledger
+  audits completed. 17/18 correct reference outcomes in both arms, no
+  review gains/losses; longer-source conflict/detail and language issues
+  remain. 790 tests passed, including 47 E6. Default remains unchanged;
+  the experiment is complete, semantic/default qualification is not.
+- E5 (2026-11-02, D19): experimental local request-level thinking-off
+  adapter with matching native-counting payloads, renderer/runtime guards,
+  qualification isolation, counted canaries and a gated frozen-evidence
+  runner. Default adapters and E4 prompts are unchanged. All 743 Python
+  tests passed, including 29 E5 tests. The live controls completed but
+  rejected none of three wrong claims, so the result exit failed and the
+  planned factual pilot was not started. Keep opt-in and unqualified.
+- E4 (2026-11-02, D18): experimental claims-only proposals, a separate
+  same-model review, and controlled release/abstention. Invalid protocol
+  and provider failures remain failures, not credited abstentions. Both
+  stages share a persisted frozen ceiling of two and full identical
+  evidence; old ceilings cannot be enlarged. The paired runner preserves
+  stage records, raw outputs, runtime identity and hashes without changing
+  default chat. The declared local pilot completed with a negative result:
+  3/10 correct proposals versus 2/10 guarded answers. 714 regression tests
+  passed, including 43 E4 cases; one positive live smoke passed, while
+  supplementary negative live probes passed 2/3. Experimental mechanics
+  and measurement are implemented; local protocol compatibility and
+  factual-quality acceptance are not qualified. See the E4 report.
+- E3 (2026-11-01, D17): opt-in evidence-sufficiency and claim-support
+  protocols, shape/literal-quote/claim-occurrence audits, and a local runner
+  that replays full frozen E2 passages under a single persisted attempt.
+  It refuses different evidence fits, checks runtime identity around every
+  item, preserves completed raw output separately from exported final text,
+  and records blank/invalid/failed outcomes without repair calls. The report
+  keeps failures in all-item denominators and shows paired outcome changes.
+  The predeclared 12-question EN/ES pilot completed on the loaded 9B Q6_K:
+  bare 5/12, replay 5/12, sufficiency 6/12, claim support 4/12. Local review
+  confirmed that exact quotes can refer to the wrong entity or event.
+  671 Python tests passed (24 E3); four live path checks passed. Functional
+  implementation and result exits met; factual-quality qualification and
+  default rollout remain pending. `docs/evidence-pilot-2026-11-01.md` records
+  limits, raw artifacts, source review and the post-pilot metadata fix.
+- Five P2 review fixes (2026-11-01):
+  - `frontend/src/api.ts` requires a terminal stream event and contains
+    read/parse failures. `App.tsx` checks the stored attempt and refreshes
+    the answer after a disconnect. `Log.tsx` distinguishes an unconfirmed
+    partial answer from a failed attempt whose text was not kept; a saved
+    completed answer replaces the partial stream.
+  - Live state carries its conversation id. Navigation and refreshes use
+    a selection/request guard, so background chunks stay in their own chat
+    and late responses do not change the selected conversation.
+  - `search/fetch.py` contains malformed URL and redirect errors per source;
+    `search/tavily.py` drops unusable result URLs while keeping valid results.
+    Malformed supplied URLs reach the existing no-sources path, not HTTP 500.
+  - Migration v13 adds `attempts.model_id`, fixed at dispatch, and updates
+    feedback's read path and enforcing trigger to name that attempt.
+    Legacy feedback whose recorded model file differs from the admitted
+    turn is repaired using that file. Other feedback and forgotten memory
+    are preserved; missing historical aliases stay unknown.
+  - `Answer.tsx` converts Python code-point offsets to JavaScript UTF-16
+    offsets before citation/flag slicing and Markdown layout. Stored spans
+    and eval output keep their existing coordinate convention.
+  Regressions cover disconnect/EOF/invalid JSON, saved outcome recovery,
+  navigation and stale loads, emoji and Markdown annotations, malformed
+  supplied/result/redirect URLs alongside valid sources, approval and
+  correction after model swaps (with/without aliases), and v12 -> v13
+  upgrades with forgotten memory and finality triggers. 647 pytest and
+  72 Vitest cases passed; typecheck and build passed. No live qualification.
+- P1 review fix (2026-11-01): `storage/store.py:record_dispatch` reads the
+  stored attempt count and frozen ceiling under `BEGIN IMMEDIATE`, checks
+  other live process owners, then inserts the reservation under that same
+  lock before any provider request. `controller.py` shares the owner check
+  for early refusal; `cli.py` also handles dispatch-time busy refusals.
+  Failed, cancelled, and abandoned attempts still count. Refusal rolls back
+  without adding an attempt. Two synchronized process regressions in
+  `tests/test_retry_race.py` cover the exhausted ceiling and an active owner
+  with attempts remaining, plus no request from the loser and claim cleanup.
+  633 pytest cases passed; no live-model qualification was added.
+- T0 (2026-10-24): contracts (src/chat_harness/domain.py), TOML config
+  (config.py), attempt lifecycle (attempt.py), turn ceiling (turn.py),
+  OpenAI-shaped streaming adapter (providers/openai_chat.py), CLI (cli.py).
+  53 fixture tests pass. No binding has been exercised live yet.
+- E1 (2026-10-24, brief drafted by agent from D12): bare-arm runner, judge,
+  report, CLI (src/chat_harness/evaluation/), 40-question EN/ES candidate set
+  (evals/factual/questions.toml, all `candidate`). 71 fixture tests pass in total.
+  2026-10-27, after the first live run: a completed generation with no answer
+  text is not judged (outcome `no_answer_text`, excluded from the rates), and
+  the report counts such items by finish_reason. Before this, a blank answer
+  would have gone to the judge and could have been scored as an abstention.
+- T4 (2026-10-24, brief drafted by agent): conversation store
+  (src/chat_harness/storage/: SQLite, migration v1, finality triggers), turn
+  recorder hook (turn.py, attempt.py), CLI `--db`, `--resume`, `conversations`.
+  2026-10-25, per Angel: owner-only database files, and crashed attempts
+  marked abandoned (still counted). Exit condition shown by fixture tests
+  (tests/test_store.py, tests/test_cli.py) and real-process smoke tests
+  (restart, Ctrl-C, kill -9 then resume) against a local SSE server.
+  100 tests pass in total.
+- T6 (2026-10-25, brief drafted by agent; estimate path only): context policy
+  (domain.py, config.py), `utf8_bytes` estimate (counting.py, adapter
+  `count_input`), packer (context.py), store migration v2 (frozen policy per
+  turn, admitted count per attempt), CLI limits and refusal. Exit condition
+  shown by fixture tests (tests/test_context.py, tests/test_cli.py,
+  tests/test_store.py, tests/test_config.py) and a real-process smoke test.
+  140 tests pass in total.
+- T2n (2026-10-25, brief drafted by agent; fixtures only, llama.cpp not
+  installed): llama-server extension (providers/llama_server.py, factory in
+  providers/__init__.py). It checks /props at startup (D13) and counts through
+  /apply-template and /tokenize, labeled `estimate` unless qualified. Each
+  attempt reconciles its admitted count against the reported input total, on
+  both adapters. Store migration v3 holds the server cache counters, and the
+  CLI gains `/reset-cache`. Fixture tests (tests/test_llama_server.py,
+  tests/test_llama_compat.py) and a real-process smoke test against a
+  synthetic stdlib server. 158 tests pass in total.
+  2026-10-25 live, at Angel's request: llama.cpp 0.7.0 (b11669) installed with
+  Homebrew. Non-2xx native answers now pass on llama-server's error message
+  (slot actions need --slot-save-path). 159 tests pass in total.
+- T5 (2026-10-25, brief drafted by agent; dependencies, data policy, and
+  client approved by Angel): shared controller (controller.py) used by the
+  CLI and an HTTP API (api.py, FastAPI, `serve` on 127.0.0.1), and a
+  self-contained web page (web/index.html). Data policy (policy.py): a binding
+  is local only with literal loopback hosts. External turns need a
+  per-conversation grant; a first turn creates it, and a grant can be
+  revoked. Store migration v4 adds grants and each turn's destination, with
+  triggers. One answer per conversation (across live processes), one local
+  generation per process, refused, not queued. Exit condition shown by
+  fixture tests (tests/test_api.py, tests/test_policy.py, tests/test_cli.py).
+  Real-process smoke test: `serve` with the qualified local llama-server and
+  a synthetic hosted server, driven over HTTP and through the page in a
+  browser. 188 tests pass in total.
+  Limits, by design:
+  - a host name that resolves to loopback (e.g. `localhost.`) counts as
+    external;
+  - an attempt owner on another machine cannot be checked, so it does not
+    block;
+  - the local pool does not span processes (a CLI and `serve` can both
+    generate locally; D3).
+- T9 (2026-10-25, brief drafted by agent; data policy, scope, and the
+  exemplar deferral chosen by Angel): explicit memory.
+  - Code: memory.py, storage/memory.py, store migration v5.
+  - Notes: remember, edit (with a revision guard), and forget, with whole
+    revisions and no model call.
+  - Projects plus General, and the Remember across chats switch per
+    conversation.
+  - Retrieval: FTS5 over original text, canonical English, and aliases;
+    diacritics folded, EN/ES stopwords dropped.
+  - Admission: a per-binding `memory_limit_tokens`, frozen per turn. Notes
+    go into an attachment after the current message, never into stored
+    history.
+  - Each attempt records the memory revisions it sent. Triggers refuse the
+    dispatch when a note changed, left scope, the switch is off, or a store
+    that is not synthetic would send memory to an external host.
+  - Forget redacts the note and every revision and removes its index row,
+    with secure_delete and a log checkpoint. It also erases local
+    llama-server slots.
+  - Interfaces: CLI flags and commands, API routes, and the page's memory
+    panel.
+
+  Exit condition shown by fixture tests (tests/test_memory.py,
+  tests/test_memory_api.py, tests/test_cli.py). Real-process smoke test:
+  - `serve --synthetic` with the qualified local llama-server and a
+    synthetic hosted server: save → restart → recall on hosted → correct →
+    restart → recall on local. The local model answered from revision 2.
+  - Forget erased the server's slot, the next turn sent no note, and the
+    note's text was gone from the database files.
+  - A store that is not synthetic sent the hosted server no note.
+  - The page was exercised in a browser.
+
+  235 tests pass at T9.
+  Limits, by design:
+  - retrieval is lexical: a note is found only through shared words, and
+    its quality is unmeasured;
+  - canonical text and aliases come only from the user (generation is T10);
+  - forgetting does not change conversation messages that contain the same
+    words, and cannot reach backups.
+- T7 (2026-10-25, brief drafted by agent; Tavily, the stdlib extractor, the
+  planner deferral, and Web Auto by default chosen by Angel): web search.
+  - Code: src/chat_harness/search/ (routing, tavily, fetch, extract,
+    passages, pipeline), store migration v6.
+  - Web mode per conversation: Off, Auto, On. New conversations start in
+    Auto; conversations stored before v6 start Off (confirmed by Angel).
+  - Routing: D10 rules in English and Spanish, no model call. A message
+    whose only subject is a pronoun is not searched in Auto, and the turn
+    says why. Supplied URLs are fetched in Auto and On. The query is the
+    current message without its URLs; memory never enters it.
+  - Search: one Tavily request per searched turn, no generated answer, no
+    raw content, no retries. Errors are failed searches, never empty ones.
+  - Fetch: public addresses only, checked before every connection and
+    redirect hop. Page, byte, redirect, time, and concurrency bounds.
+    In-process search and page caches, with revalidation and labeled stale
+    copies.
+  - Passages: cut at headings and a word cap; BM25 selection, round-robin
+    across sources, near-duplicates dropped. Snippets are labeled.
+  - Admission: a per-binding `evidence_limit_tokens`, frozen per turn.
+    Evidence goes before memory and history in the current-turn attachment,
+    with the temporal envelope and source ids.
+  - D9 trigger 1: when nothing usable reached the prompt, the attachment
+    carries the "say what was not found" instruction and the controller
+    marks the answer "not from sources".
+  - Each turn records its routing and web outcome once. A retry resends the
+    turn's own evidence; after a restart it is refused until T8 stores
+    evidence (T8 now does; see below).
+  - Interfaces: `--web`, `/web`, a web line and sources per turn in the CLI;
+    `web_mode` and the turn's web section in the API; a web control and
+    source links on the page.
+
+  Exit condition shown by fixture tests (tests/test_web_api.py,
+  tests/test_search.py). Real-process smoke test: `serve` with the
+  qualified local llama-server and a synthetic search server on loopback.
+  - One real page fetch (https://example.com/) through the address check.
+  - A loopback result was refused before connecting: its server saw no
+    request.
+  - A result whose host did not resolve kept its snippet, labeled.
+  - The local model answered with [S1][S2] citations.
+  - A failed search and an empty search each got the D9 instruction and
+    the "not from sources" mark.
+  - The pronoun follow-up and the Off conversation sent no query.
+  - The page was exercised in a browser.
+
+  Live run (2026-10-25, Angel's key from the gitignored `.env`):
+  - `pytest tests/test_search.py --web-live -k search_provider` passed. The
+    request was accepted as sent; results carry url, title, content, score,
+    raw_content (null), and id; no general-topic result had published_date.
+    A refused key is HTTP 401, and the error text does not echo the key.
+  - `serve` with the qualified local llama-server and live Tavily, three
+    turns in a new Auto conversation:
+    - an English IANA question: 5 results, 2 of 4 pages read (the other two
+      were PDFs, kept as snippets), 12 passages, 3675 exact input tokens;
+    - a Spanish census question: 5 results, 3 of 4 pages read, 12 passages,
+      5471 exact input tokens. One page was refused because its server
+      sends no intermediate certificate (Python cannot verify it; curl with
+      the system store can). Its snippet was kept;
+    - "What is 17 * 23?": not searched (arithmetic).
+    The model answered both searched turns with [S#] citations. Whether the
+    cited passage supports each claim is not checked until T8.
+  - Fixed from the live run: an SVG's `<title>` (the US government banner's
+    "Lock") was appended to the page title. Test added.
+  - Seen, by design for now: the query includes the message's own
+    instructions ("Answer in two sentences…"), since reformulation waits for
+    the planner; the sources list shows one line per passage, so one page
+    can appear several times (source rendering is T8).
+
+  324 tests pass in total.
+  Limits, by design:
+  - routing is word lists and heuristics; its misses are unmeasured until
+    the D12 harness arms run;
+  - selection is lexical: a Spanish question can miss English pages that
+    share no words;
+  - evidence lives only in the process that fetched it, and source
+    rendering beyond the list of sources sent is T8 (resolved by T8);
+  - there is no citation check yet (D8 is T8; resolved by T8).
+- T8 (2026-10-27, brief drafted by agent in docs/tickets/T8.md; whole-page
+  storage chosen by Angel): evidence storage, citations, and the D8 check.
+  - Code: src/chat_harness/grounding.py (markers, sentences, numbers, D8),
+    src/chat_harness/storage/evidence.py, store migration v7: evidence,
+    evidence_passages, turn_evidence, answer_checks, answer_flags. All five
+    tables are written once and kept.
+  - Snapshots: every passage the extractor cut from each fetched page, or the
+    provider snippet. Identified by URL, kind, and a hash of title, stated
+    dates, and passage texts; unchanged content is reused, changed content is
+    a new snapshot. No raw HTML.
+  - A turn's ranked candidates are stored in the admitting transaction, each
+    with its alias (S1, ...) when sent, plus fetch time, stale, and supplied.
+  - Citations: `[S2]`, `[S1][S3]`, `[S1, S3]`, `[t4:S2]`. A bare alias is the
+    current turn's. In history a prior answer's citations become `t<seq>:S<k>`,
+    followed by one stub line per cited source and "Passage omitted; retrieve
+    before relying on it." A turn from before v7 gets "not stored".
+  - D8: each cited sentence's digit-bearing numbers must appear, by value
+    under English and Spanish separators, in the title, stated dates, or text
+    of a current-turn source it cites. Otherwise the sentence is unsupported. An
+    earlier-turn or unknown citation never supports. A sentence with a
+    number and no citation is uncited. Counts and flag spans are stored per
+    completed attempt; the label never says "verified".
+  - Retry from storage: after a restart a web turn resends its stored
+    passages under the same aliases, with no new search or fetch. A turn whose
+    sources were sent before v7 is refused, and the reason is given.
+  - Interfaces: grouped sources ("S1, S3 Title — URL · dates") and the check
+    line in the CLI; `sources`, `check`, and `citations` in the API, live and
+    stored; citation links, struck-through unknown ids, and marked flagged
+    sentences on the page.
+
+  The exit condition is shown by fixture tests (tests/test_evidence.py, where
+  the citation, label, and restart tests run on both a hosted and a local
+  fixture; tests/test_grounding.py; tests/test_web_api.py). A mutation pass (a scratchpad script that edits the
+  source and restores it) caught all 8 injected faults.
+
+  Live run (2026-10-27): `serve` with the qualified local llama-server, live
+  Tavily, and a new Auto conversation.
+  - Turn 1, the Puerto Rico 2020 census: 12 passages from 4 sources, 5851
+    exact input tokens. The answer cited S1 (a CentroPR snippet) twice. Check:
+    2 checked, 0 flagged. 3.29 million, 439,915, and 11.8% are all in that
+    snippet.
+  - Turn 2's history carried `[t1:S1]` and its stub. Turn 2 ended at the
+    2048-token output cap (finish length) with no answer text. Its check row
+    is 0/0/0.
+  - Stored: 5 page and 5 snippet snapshots, 130 passages, 24 turn_evidence
+    rows.
+  - After a server restart, a retry of turn 2 showed "resent the 12 passages
+    stored at admission · no new search". Its prompt was 4 new + 5328 cached
+    tokens, the same 5332 as the first attempt. The answer cited S1, and the
+    check found 2 checked, 0 flagged.
+  - The page showed the stored turns' citation links and check labels. The
+    live answers had no flags, so flag marks were seen only by calling the
+    page's renderer on a synthetic check in the browser.
+
+  354 tests pass in total.
+  Limits, by design:
+  - the sentence splitter is a heuristic ("U.S." splits a sentence);
+  - only digits are checked: names and month words wait for D12 (D8). A
+    passing check means no mismatched numbers, not support;
+  - a check row is stored for an empty answer (0/0/0);
+  - with no planner, the follow-up query lacked "Puerto Rico", so turn 2
+    retrieved US-wide 2010 census pages.
+- E2 (2026-10-27, brief drafted by agent in docs/tickets/E2.md; Angel chose
+  the live run on small_hosted, page text in a gitignored database, and a
+  labels file for the false-flag rate): the D12 harness arms.
+  - Code: src/chat_harness/evaluation/ (run.py `run_harness`, flags.py,
+    report.py, `__main__.py`). src/chat_harness/views.py now holds the
+    source, check, and citation views shared with the API.
+  - `run --arm web_auto | web_on`: each question becomes a new conversation
+    in that mode with memory off, in a new `evals/runs/<run>.db`. One
+    dispatch per question; a turn refused before dispatch is recorded as
+    `refused`. The run refuses without `[web]` or `evidence_limit_tokens`.
+  - Records add the context label and count, the web record, the sources by
+    alias, URL, and title, the D8 check, and the citations. No passage text.
+  - The report adds web outcomes, D8 totals, a flag table, and the
+    false-flag rate per kind from Angel's verdicts.
+  - `flags` writes `<run>.flags.toml` (committed) and `<run>.flags-review.md`
+    (gitignored by a new .gitignore line; holds page text).
+  - `compare` lines up the judged runs of one question set, and names any
+    difference in binding, model, sampling, or output cap.
+
+  The implementation exit is shown by fixture tests
+  (tests/test_eval_harness.py, on a hosted and a local fixture). A mutation
+  pass caught 8 of 8 injected faults, after one miss led to adding an unknown
+  citation to the fixture answer. The live-binding test passed on
+  small_hosted with fixture search (2026-10-27). 368 tests pass in total.
+  Both arms ran live on small_hosted; results are under Pending
+  qualification. After the routing fix (2026-10-28), 372 tests pass in total.
+- T8b (2026-10-29, brief drafted by agent in docs/tickets/T8b.md; Angel chose
+  the echo rule, D14 in DECISIONS, and an offline recheck): D8 rules 2.
+  - src/chat_harness/grounding.py (`RULES = 2`):
+    - a source mention (`S4`, `t3:S2`) outside a marker is not a number;
+    - a `.` after a single letter ends no sentence unless a marker follows;
+    - in a cited sentence with an English or Spanish negation word, a number
+      from the turn's message or current-time line is supported;
+    - today's date written as a date supports its own numbers.
+  - The store's check passes the message and the rebuilt time line
+    (`search.pipeline.time_line`) for live turns and for rechecks.
+  - Harness run headers record `d8_rules`; the report shows it, and
+    `compare` names a difference ("not recorded" before T8b).
+  - `recheck <run.jsonl>` reruns D8 on the stored answers and passages with
+    no HTTP request, and writes `<stem>.d8r2.jsonl` and `.judged.jsonl`.
+    Only `harness.check` changes. `flags` on a rechecked run carries the
+    verdicts of identical flags (same question, kind, and sentence).
+  - Tests: tests/test_grounding.py (T8b shapes of the 35 E2 flags, with
+    synthetic passages, and the cases that must still flag) and
+    tests/test_eval_harness.py (the store path on hosted and local
+    fixtures, recheck, carry-over, compare). Seven injected faults, one per
+    rule or wiring step, were each caught. 407 tests pass in total.
+  - Checks already stored in an app database keep the rules they were made
+    under; they are not recomputed.
+- T10a (2026-10-29, brief drafted by agent in docs/tickets/T10a.md; Angel chose
+  to split T10, an idle worker with Run now, and applied derived text with
+  Undo): the maintenance queue and its first job, canonical English text and
+  aliases for saved notes. T10b (candidate extraction) follows below.
+  - Store migration v8 (storage/migrations.py): memory events written by a
+    trigger for each user change (and one per active note at migration),
+    per-scope watermarks that only advance, jobs (one running per scope),
+    attempts recorded before dispatch and checked against the note's
+    revision and the data policy, per-note results written at commit, the
+    stored pause switch, derived marks on notes, and `job_id` / `restores`
+    on revisions.
+  - storage/maintenance.py: claim, dispatch, commit (recheck, derived
+    revisions, outcomes, compare-and-set watermark, idempotent), and the
+    reaping of jobs whose process ended. storage/memory.py: `undo`,
+    `apply_derived`, marks cleared by edits and forget.
+  - maintenance.py: the three-line prompt and its validation, one call per
+    note, the worker, Run now, pause, the status. pool.py: the one local
+    pool, shared by answers and maintenance calls.
+  - Config `[maintenance]`; API `/api/maintenance` (+ `run`, `pause`,
+    `resume`) and `POST /api/memory/{id}/undo`; CLI `maintain`, `/undo`,
+    marks in `/memory`; the page's Maintenance panel and Undo button.
+  - Tests: tests/test_maintenance.py (51), on hosted and llama-server fixture
+    bindings. 13 injected faults, one per guarantee, were each caught. 459
+    tests pass in total.
+  - Live check (2026-10-29), `pytest -k derive_pass --binding=small_hosted`
+    on a synthetic store, two synthetic notes: one job, two dispatches, both
+    replies valid on the first attempt, both notes `derived`. Reported
+    output tokens were 462 and 184 (typed estimate); the blueprint's
+    512-token starting cap would leave little room if the model reasons.
+  - Page checked in the browser pane on a copy of that synthetic database:
+    the marks, Undo maintenance, Pause, and Resume worked; no console errors.
+- T10b (2026-10-29, brief drafted by agent in docs/tickets/T10b.md; Angel chose
+  to accept each candidate, cue rules plus Suggest notes, the message alone
+  as input, and rejected-keeps-text / forgotten-keeps-ids): suggested notes
+  from Angel's own messages. Nothing becomes memory until Angel accepts it.
+  - Store migration v9 (storage/migrations.py):
+    - whether memory was on, recorded per user message by a trigger;
+    - the extraction queue, once per message, with its own watermarks;
+    - extraction jobs, attempts, and results, under T10a's rules, with
+      triggers that refuse a dispatch for an ineligible message or a
+      disallowed destination;
+    - candidates, whose text is kept only while pending or rejected. A
+      trigger withdraws pending ones when memory is switched off.
+  - extraction.py: the cue phrases (five categories, English and Spanish),
+    the instruction, the `Note:` / `Kind:` reply parser, D8's digits rule
+    for grounding, and the normalization for duplicates.
+    storage/extraction.py: queue, claim, dispatch, commit (rechecks,
+    duplicates, suppression), accept through the remember path, reject,
+    and erase. storage/maintenance.py now holds the job rules once for both
+    kinds.
+  - maintenance.py: one worker for both kinds, oldest pending entry first;
+    cancelling a conversation's call when its memory goes off; extraction
+    status.
+  - Config `[maintenance.extraction] max_candidates_per_message`. API
+    `POST /api/conversations/{id}/suggest` and `/api/candidates` (+
+    `accept`, `reject`, `erase`). CLI `/suggest`, `/candidates`,
+    `/accept`, `/reject`, `/erase`; `maintain` runs both kinds. The page's
+    Suggested notes panel.
+  - Tests: tests/test_extraction.py (78), on hosted and llama-server fixture
+    bindings. 15 injected faults, one per guarantee, were each caught. 537
+    tests pass in total. One ordering test was flaky (two entries in the
+    same millisecond) and was fixed in the test.
+  - Live check (2026-10-29), small_hosted on a synthetic store, three
+    synthetic messages:
+    - "From now on, please answer me in Spanish." gave 1 candidate;
+    - a Spanish message about a bicycle gave 2;
+    - a tentative statement ("only thinking about moving … I haven't
+      decided") gave `nothing_found`.
+
+    Every reply was valid on the first attempt, and no memory item was
+    made. Reported output tokens were 314, 214, and 142 (typed estimate).
+    One candidate was in the third person ("The user wants to be answered
+    in Spanish from now on."), not close to Angel's words as the
+    instruction asks. `pytest -k extraction_pass --binding=small_hosted`
+    passes.
+  - Page checked in the browser pane on a fresh synthetic database: Suggest
+    notes, an edited Accept (T10a then derived the note), Reject, Show
+    rejected, Erase, and the withdrawal when memory was switched off all
+    worked; no console errors.
+- T11 (2026-10-29, brief drafted by agent in docs/tickets/T11.md, ahead of
+  T3c by Angel's choice; Angel chose Vite + React with the build committed,
+  the thin client frozen at `/thin`, read-only routes for stored state, and
+  Vitest on real API fixtures): the React interface. The agent read D3's
+  React condition (T9/T10 pass in the thin client) as met.
+  - frontend/: Vite 8, React 19, TypeScript 7, pnpm, exact versions and a
+    committed lockfile. Chat, source cards with passages, the memory
+    inspector, suggested notes, maintenance, and diagnostics. It shows the
+    API's labels as given and computes no count, route, admission, check,
+    or memory text.
+  - The built bundle is committed in src/chat_harness/web/app/ and ships in
+    the wheel. build-info.json holds a SHA-256 over the sources, so pytest
+    fails on a stale bundle without Node.
+  - api.py: `/` and `/assets/*` serve the bundle under a same-origin CSP;
+    `/thin` serves the thin client, unchanged. Read-only routes
+    `GET /api/turns/{id}/diagnostics` and `GET /api/turns/{id}/sources`.
+    store.py reads more of each attempt's existing columns. No write route,
+    table, or column was added.
+  - Tests:
+    - tests/test_ui_fixtures.py (2) runs the real app on a synthetic store
+      and checks the recorded responses' shapes against
+      frontend/src/fixtures/ (29 files; `--update-ui-fixtures` rewrites
+      them);
+    - tests/test_ui_serving.py (8): bundle hash, CSP, assets, no Node,
+      diagnostics on hosted and llama-server bindings, an abandoned
+      attempt, an unknown turn, passages;
+    - Vitest (26) on those fixtures: exactness on every count, not
+      recorded for missing values, citations and flags, the two
+      destinations, writes confirmed before they are announced, Stop's
+      partial text, pending suggestions, and the send-after-start race in
+      both the interface and the thin client.
+
+    547 pytest tests pass. 19 injected faults; 18 caught. The miss joined
+    an asset name into a path, and it cannot be reached over HTTP: the
+    router matches no name containing "/", and an encoded traversal still
+    gets 404.
+  - Live check (2026-10-29), browser pane, small_hosted, synthetic store:
+    - A project note was saved as r1. After a restart, a new garden
+      conversation sent it as `mem_c4b0544b r2`: maintenance had derived
+      r2 in between.
+    - Web Auto and Web On turns both searched. Each citation linked to its
+      card, and Show passages loaded as many passages as the turn sent
+      (6, then 7). An answer sentence citing S2 for "7 a.m.", which came
+      from memory, was flagged unsupported.
+    - The correction saved r3 and cleared the derived aliases. A later
+      conversation sent r4, maintenance's derive of r3. The brief's
+      "revision 2" assumed no maintenance.
+    - Forget showed the API's lines, including "local: slot 0 not erased"
+      (no llama-server was running), and the forgotten r5 without text.
+    - A cue message gave a suggestion, which was accepted as a General
+      note. The maintenance panel showed the job's per-message counts.
+    - One turn's diagnostics: admitted input 6273 (utf8_bytes, estimate),
+      reported input 1765 and output 1134 (provider_reported, estimate),
+      wall time 7.451 s (stored timestamps), server counters not recorded.
+    - Bug found and fixed: a message sent right after Start new
+      conversation went to the previous conversation. The thin client had
+      the same race and, at Angel's request, got the same fix. A Vitest
+      test runs its page in jsdom, failed before the fix, and passes after
+      (26 Vitest tests in all).
+    - The only console error was a maintenance poll during the restart.
+- T12a (2026-10-29/30, brief drafted by agent in docs/tickets/T12a.md, at
+  Angel's request after T11): D11 exemplars and feedback, the first piece
+  of T12. Angel chose an applicability phrase whose every word must match,
+  note or example picked at each correction, export in a later piece, and
+  both actions refused with memory off.
+  - Storage: migration v10 rebuilds `memory_items` (kind `exemplar`; its
+    request, phrase, source answer, and outcome; provenance
+    `explicit_user_approval` for an approved answer). It adds
+    `turns.exemplar_limit_tokens` and a `feedback` table of ids only. The
+    rebuild turns foreign keys off and the legacy rename on, and checks
+    foreign keys before committing. Triggers refuse:
+    - an approval of a flagged answer, or a second one;
+    - a kind change to or from exemplar;
+    - a change to an approved answer's text;
+    - a feedback row changed or deleted.
+    Exemplars are never in the search index and make no maintenance
+    events.
+  - storage/feedback.py: Correct (as a note through the remember path, or
+    as an exemplar) and Mark good. The item and its feedback row commit
+    together. Refusals give their reason: memory off, not the turn's answer,
+    D8 flags, already approved, unknown answer, and a phrase with no content
+    word.
+  - Retrieval (memory.py, context.py, controller): every content word of the
+    phrase must be in the message, accent- and case-folded. More phrase
+    words rank first, then the most recent; at most 2 per turn. They go in a
+    "Saved examples" block after the notes. Their added tokens stay within
+    `execution.exemplar_limit_tokens` (new, optional, no default, at most
+    `memory_limit_tokens`), what notes left of the memory share, and the
+    soft allowance. The limit is frozen per turn. attempt_memory records the
+    sent exemplars with the notes. The data policy is unchanged: a
+    non-synthetic store sends none to hosted bindings.
+  - API: `POST /api/feedback`, and `GET /api/memory?kind=`. PATCH takes
+    request and applicability. Stored turns carry `answer_message_id` and
+    `feedback` (what was given, and the API's reason each action would be
+    refused). Refs carry `kind`. The turn event's memory has `exemplars` and
+    `exemplar_label`. Diagnostics context has `exemplar_limit`.
+  - CLI: `/correct note|example <text>`, `/good [phrase]`, and
+    `/applies <id> <phrase>`. `/memory` lists exemplars with their phrase.
+  - React (frontend/src/components/Feedback.tsx, Log, MemoryPanel,
+    DiagnosticsPanel):
+    - Correct and Mark good under each stored answer, offered only where the
+      API would take them, with the API's reason shown otherwise.
+    - Note or example must be chosen; the request and phrase are prefilled.
+    - A confirmation is shown only after the write is confirmed.
+    - Exemplars in the memory panel with a kind filter, an edit form (an
+      approved answer's text is not editable), and "Open the source answer".
+    - A turn's sent memory lists examples apart from notes.
+    The thin client is unchanged.
+  - Tests:
+    - tests/test_exemplars.py (25 tests, 27 cases), including the v9→v10
+      migration of a v9 store with notes, revisions, a forgotten note, a
+      candidate, and attempt_memory;
+    - a CLI test;
+    - UI fixtures now 36 files (feedback refused, example, note, good, a
+      stream that sent an exemplar, its conversation, `memory_exemplars`);
+    - Vitest 36 (10 new).
+    575 pytest tests pass; Phase 0 suite 8 OK; typecheck clean; bundle
+    rebuilt.
+  - Live check (2026-10-30), browser pane, small_hosted, synthetic store.
+    The scratch config set `exemplar_limit_tokens = 512` (memory share 1024),
+    a policy value.
+    1. "Give me a packing list for a short day hike." was corrected as an
+       example with the phrase "packing list". The confirmation came after
+       the write: mem_9955c9bf, General, r1.
+    2. A new conversation asked "Make me a packing list for a beach
+       afternoon." The summary and diagnostics showed `mem_9955c9bf r1`
+       sent as an example, within a frozen 512 limit. The answer was
+       "Swimsuit, towel, sunscreen, water. Four items, nothing else." That is
+       one sample; no claim that examples improve answers.
+    3. That answer was corrected as a note (mem_076ed44b). "Which bag should
+       I bring to the beach?" sent it as `mem_076ed44b r2` (maintenance
+       derived r2 in between).
+    4. Two web-on answers (a llama.cpp release, Ponce census counts) carried
+       no D8 flags, so the flagged-answer refusal was not seen live; fixtures
+       and tests cover it. Seen live instead: after Mark good (mem_30404b0f),
+       Mark good was no longer offered on that answer, with the API's reason
+       "already marked good".
+    5. Forget showed the API's lines (llama-server was not running, so its
+       slot was not erased, as reported). "Give me a packing list for a
+       picnic." then sent no example ("none matched"). The forgotten answer's
+       text was found in neither the database file nor its WAL.
+    6. With Remember across chats off, no Correct or Mark good was shown, and
+       both POSTs returned 409 `memory_off`.
+    Fixed during the check: the form's request and phrase boxes had no
+    visible labels, and the diagnostics column did not mark examples.
+- T13a (2026-10-31, brief in docs/tickets/T13.md, D15): the harness detects
+  the model llama-server serves. Live check done 2026-10-31 (below).
+  - Config: `model.detect = true` replaces `model_id` and
+    `context_limit_tokens` on a llama-server binding. It refuses both, and
+    `input_counting = "exact"`. Pinned bindings are unchanged. The capacity
+    checks (working limit, maintenance input bound) run when the capacity
+    is read, with the same messages.
+  - Identity (providers/llama_server.py, `ModelIdentity` in domain.py): read
+    from `/props` at prepare, before each turn's admission, before each
+    maintenance call, and on `/api/bindings`. It is:
+    - the model path, with size and mtime when the file is readable here;
+    - `build_info`;
+    - the chat template's SHA-256.
+    The capacity is the slot context (`n_ctx`), labeled with its read time.
+    The working limit is min(profile, capacity); the soft limit is
+    min(profile soft, working). A model whose working limit leaves no room
+    after the output reserve and margin is refused, with the reason.
+    A changed identity, or a changed capacity or slot count, re-prepares the
+    adapter (native counting state reset) and puts a notice on the next
+    turn: "llama-server now serves B.gguf (was A.gguf)", kept with the turn
+    (v12). The request's `model` is the server's own name for the model;
+    `model_id` on records is readable: the `--alias` given, else the file
+    name.
+  - Storage: migration v11 adds model file, build, and template hash to
+    turns, attempts, maintenance attempts, and extraction attempts
+    (nullable). It adds `count_verifications` and
+    `count_verification_probes`; triggers keep a record's identity, numbers,
+    and time fixed, and allow only exact → contradicted.
+  - Verify counting (storage/verification.py; API
+    `POST /api/bindings/{name}/verify-counting`; CLI
+    `python -m chat_harness verify-counting --binding <name>`; a button in the page):
+    T2n's two fixed synthetic probes, each a native count and then a bounded
+    dispatch. It holds the local pool and is refused while an answer or a
+    maintenance call holds it. All probes match: exact; otherwise mismatch,
+    with the numbers. A contradiction during use marks the latest exact
+    record `contradicted`, with the turn and attempt. Counts are exact only
+    for an identity whose latest record is exact, in a session not
+    contradicted since.
+  - Retries: a retry whose frozen working limit is larger than the loaded
+    model's capacity is refused; any other retry runs and records the
+    model it ran on.
+  - Maintenance: the binding is fitted when the job's input is read. A
+    changed identity before a call ends the job with nothing applied; the
+    next pass runs on the new model. Job attempts record the identity.
+  - API and page: `/api/bindings` gives `detects`, the loaded `model`,
+    `counting_basis`, and the capacity's source, read time, and cut. The
+    picker reads "<binding> · <model file>". Diagnostics names the model
+    each turn was admitted on and each attempt ran on. The Verify counting
+    lines show only after the server returns the stored record. The thin
+    client is unchanged. Evaluation refuses a detecting binding.
+  - Tests: tests/test_detect.py (24), a fixture llama-server that swaps
+    models mid-session (tests/support.py `Served`), 4 new UI fixtures
+    (40 in all), Vitest 44 (8 new). 599 pytest tests pass; Phase 0 suite
+    8 OK; typecheck clean; bundle rebuilt.
+  - Live check (2026-10-31), by the agent at Angel's instruction ("Run it
+    now"). llama-server b11669-620d2225c, `--parallel 1`, no `--alias`;
+    browser pane on `serve` with a scratch config (local only, `detect =
+    true`, config.local.toml's local limits) and a synthetic scratch store.
+    A = Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-Q6_K.gguf at
+    `--ctx-size 32768`; B = Qwen3.8-27B-ABLITERATED-Q3_K_M.gguf at
+    `--ctx-size 16384`.
+    1. On A, the picker read "local · Huihui-…-Q6_K.gguf", capacity 32768
+       read from llama-server, not cut, counting estimate (not verified).
+       A turn showed "context 22 (llama_server_tokenize, estimate)", with the
+       server reporting 22 new + 0 cached. Diagnostics: "Admitted on
+       Huihui-…-Q6_K.gguf · build b11669-620d2225c · template sha256
+       a4aee8afcf2e", and the same in the attempt's Model column.
+    2. Verify counting (the page's button) on A: exact, 2 dispatches.
+       Probe 1: native 26 = prompt_n 26 + cache_n 0. Probe 2: native 42 =
+       prompt_n 20 + cache_n 22. The picker then said "counting exact
+       (verified 2026-10-31)". The next turn was labeled exact: context 47,
+       server 47 + 0.
+    3. llama-server restarted with B; the page was not reloaded. The next
+       turn was admitted on B, before dispatch: frozen limits working 16384,
+       soft 16384, input allowance 7680; context 409 labeled estimate
+       (server 409 + 0); the turn and attempt record B. Its notice line was
+       not captured: the page shows notices only while the turn streams,
+       and the turn had finished when read.
+    4. B's 16384 is below the profile's 22528, so the picker read "input
+       allowance 7680 of working 16384 (cut from 22528)".
+    Then llama-server was restarted with A, and a turn was sent with curl.
+    Its `turn` event carried "llama-server now serves
+    Huihui-…-Q6_K.gguf (was Qwen3.8-27B-ABLITERATED-Q3_K_M.gguf)", and its
+    counts were exact again (context 113, server 113 + 0): A's record still
+    matched after the restart.
+    Seen live: b11669's `/props` has `model_path` (the `-m` path) and
+    `model_alias`, which is the same full path without `--alias`.
+    Fixed after the check, at Angel's instruction ("Fix both"), on
+    fixtures only (not re-run live):
+    - Without `--alias`, `model_id` was the full path ("local
+      (/Users/…/…Q6_K.gguf)"). It is now the file name; requests still send
+      the server's own name. The fixture server reports the path as its
+      alias, as b11669 did.
+    - The change notice was not stored, so it was gone once the turn ended.
+      Migration v12 adds `turn_notices` (turn, the attempt it came before,
+      text, time; written once, kept). Stored turns and diagnostics give
+      `notices`; the page shows them on the stored turn and in diagnostics
+      ("Notice: …").
+    599 pytest tests pass; Vitest 45; UI fixtures 41
+    (`conversation_detected` added); typecheck clean; bundle rebuilt.
+
+- T13b (2026-11-01, brief in docs/tickets/T13.md, D15): `serve` loads a
+  GGUF you pick. Moved here from Drafted at Angel's instruction ("Implement
+  T13b"). Live check done the same day (below).
+  - Config: `[local_models]` names the detecting binding, `folders`, the
+    `executable`, the launch `args` (without `-m`), `startup_deadline_s`, and
+    `stop_deadline_s` (policy values, no defaults). Refused: a binding that
+    does not detect; `base_url` values whose host and port differ from
+    `--host` and `--port`; a missing or non-loopback `--host`; args that
+    choose or name the model (`-m`, `--alias`, `-hf`, `--models-dir`, …).
+  - Model list (local_models.py `scan`): `.gguf` files under each folder,
+    recursively, with size in bytes. A split model is listed once, by its
+    first part, with every part's size and the parts found. `mmproj` files
+    are left out. A file whose real path leaves every folder is not listed.
+    The same file reached twice is listed once, as the file rather than a
+    link to it.
+  - Load (`Controller.load_model`, `POST /api/local-models/load`, the
+    Models panel; `serve` only): holds the local pool (pool.py
+    `claim_load`), so it is refused while an answer, a maintenance call, a
+    verification, or another load runs, and answers are refused while it
+    runs. Also refused: a llama-server the app did not start answering on
+    the port; one recorded by an earlier run that still runs; a path not in
+    the list. Otherwise it stops the app's server (SIGTERM, then SIGKILL
+    after the stop deadline), starts `executable -m <file> *args` (argument
+    list, no shell, own session, output to `llama-server.log` next to the
+    database, 0600), waits until `/props` reports the file, then reads the
+    model as T13a does. A model whose context cannot take the profile is
+    loaded and shown not ready, with T13a's reason.
+  - A failed start (exit, or the startup deadline, after which it is
+    stopped) returns 502 `start_failed` with the exit status and the last 20
+    log lines. A server the app started that exits later makes the binding
+    not ready, with its exit status. No retry or restart.
+  - Records: `llama-server.json` next to the database (0600) holds the pid,
+    command line, model, and the `serve` process that started it. Stopping
+    `serve` stops that server and removes the record. At the next start, a
+    recorded server that still runs the recorded command (checked with
+    `ps`) is shown with Stop (`POST /api/local-models/stop`) and is never
+    adopted. One recorded by another `serve` that still runs cannot be
+    stopped from here.
+  - Interface: a Models panel lists the files, which one llama-server
+    serves, and who started it (the app, an earlier run, another process,
+    or you). Load asks first, naming the model it unloads, and shows the
+    result only from the server's answer. After a load the bindings are read
+    again, so the picker follows.
+  - Tests: tests/test_local_models.py (30) against a fake `llama-server`
+    executable (tests/fake_llama_server.py, a real process on a free port);
+    4 new UI fixtures (45 in all); Vitest 55 (10 new). 629 pytest tests pass;
+    Phase 0 suite OK; typecheck clean; bundle rebuilt.
+  - Smoke test, not the live check: `serve` on a scratch config with the
+    fake executable and two synthetic files. Load, a chat turn, a switch
+    (the old server stopped with SIGTERM), and Ctrl-C (the server stopped,
+    the record removed) all worked in the browser pane.
+  - Live check (2026-11-01), by the agent at Angel's instruction ("Run it
+    now"). llama-server b11669-620d2225c at /opt/homebrew/bin; browser pane
+    on `serve --synthetic` with a scratch config (local only, `detect =
+    true`, config.local.toml's local limits) and a synthetic scratch store.
+    `[local_models]`: folder `~/.cache/lm-studio/models`, the README's
+    launch flags with `--ctx-size 32768`, `startup_deadline_s = 300`,
+    `stop_deadline_s = 10`.
+    1. The panel listed the folder's four GGUFs, each with its size in
+       bytes, e.g. Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-Q6_K.gguf
+       (A) 7,558,901,920 and Qwen3.8-27B-ABLITERATED-Q3_K_M.gguf (B)
+       13,500,738,784.
+    2. Load A: "started llama-server (pid 26495) with …Q6_K.gguf; /props
+       reports it". The picker read "local · Huihui-…-Q6_K.gguf". A turn was
+       answered, context 20 (estimate; the scratch store has no
+       verification), server 20 new + 0 cached.
+    3. Load B while an answer streamed: 409, "the local generation pool is
+       busy with conversation conv_…", and the page's Load buttons were
+       disabled. That answer was then stopped (stored as cancelled). Load B
+       when idle: the confirmation named A as the model it unloads; then
+       "stopped llama-server (pid 26495, …Q6_K.gguf): it exited with status
+       0" and "started llama-server (pid 26751) with
+       Qwen3.8-27B-ABLITERATED-Q3_K_M.gguf; /props reports it". pid 26495
+       was gone. The picker read "local · Qwen3.8-27B-ABLITERATED-Q3_K_M.gguf",
+       and the next turn ran on B with the stored notice "llama-server now
+       serves Qwen3.8-27B-ABLITERATED-Q3_K_M.gguf (was …Q6_K.gguf)".
+    4. With llama-server started by hand on port 8080 (A), and `serve`
+       started again: the panel read "a llama-server you started answers
+       (…Q6_K.gguf); the app does not stop it: stop it yourself before
+       loading", with every Load disabled. `POST /api/local-models/load`
+       returned 409 `load_refused`: "a llama-server the app did not start
+       answers at http://127.0.0.1:8080, serving …Q6_K.gguf; stop it
+       yourself first". Ctrl-C on `serve` left that server running.
+    5. Ctrl-C on `serve` with B loaded (run before step 4): `serve` exited,
+       B's server (pid 26751) was gone, no llama-server ran, and
+       llama-server.json was removed.
+    Both loads reported within the startup deadline, and SIGTERM stopped A
+    (exit status 0) within the stop deadline; no SIGKILL was needed. Load
+    times and memory use were not recorded (D5). Seen live while A loaded:
+    `/props` first did not answer, then answered 503 `{"error":{"message":
+    "Loading model",…}}`, then 200.
+    Found by the check and fixed: before its first answer, the Models panel
+    said "no [local_models] section in the config". It now shows only
+    "Models" until `/api/local-models` answers (1 Vitest test).
+
+- Interface redesign (2026-11-01, no ticket; at Angel's instruction:
+  "minimalist, techy design for seamless usage", after he missed the
+  Models panel). React page only; `/thin` and the API are unchanged.
+  - Look: graphite with one lime signal colour, monospace readouts,
+    answers as prose; light or dark follows the system. System fonts only,
+    nothing loaded from outside the machine; no new dependencies.
+  - Layout: the panels moved from a stack above the chat to a column on the
+    right, toggled by **Panels** (remembered in localStorage, read and
+    written in try/catch); below 1100 px they slide over the chat (Esc or a
+    click outside closes them). The chat keeps its full height. The
+    composer holds Send, Stop, Retry, and Reset cache; streaming shows a
+    cursor until the answer ends.
+  - Simplified the same day at Angel's request ("there's too much going on
+    besides the conversation"): notices collect in a folded **Notices (n)**
+    in the bar (coloured by the worst tone; Clear inside). Under each answer
+    only the Answer generated / Search line stays in view; **Sources (n)**
+    and **Details** (summary, attempts, memory sent, number check) are
+    folded, beside Diagnostics, Correct, and Mark good. A citation opens the
+    fold that holds its card. Failures, warnings, model-change notices, web
+    failures, and an unanswered turn's state stay in view. Checked in the
+    browser pane on Angel's running `serve` (read-only: a web turn, its
+    folds, a citation jump) and on the scratch store (the notices fold).
+  - Markdown in answers, the same day at Angel's go-ahead ("Yes, render
+    it"): frontend/src/markdown.ts, no dependency. It reads headings,
+    lists (nested by indent), bold, italic, inline and fenced code, quotes,
+    rules, pipe tables, and http(s) links as ranges of the stored text and
+    hides the marks' characters on screen; citation and D8 flag spans are
+    applied to the same characters (a flag over two lines gets two marks and
+    one label). Nothing is parsed as HTML; `javascript:` and other non-web
+    links stay text. Streaming text is rendered the same way. Checked on
+    Angel's web-search conversation (read-only): no raw `##` or `**` left.
+    Seen there: the D8 check flagged Markdown headings and label lines
+    ("Top 3 performers:") as uncited sentences; fixed below (D16).
+  - Behavior: **Load a model** in the bar while a detecting binding has no
+    model read opens the Models panel; after a load, the picker switches to
+    the binding the server reports ready for it. Opening Diagnostics on a
+    turn opens the panels.
+  - Every API-derived label and count is shown as before (text unchanged).
+    Vitest 62 (7 new: Load a model, folds and the citation jump, Markdown; 1 extended),
+    typecheck clean, bundle rebuilt, 629 pytest. Checked in the browser
+    pane on the T13b scratch store at 1440 and 1024 px (dark and light) and
+    375 px (no horizontal scroll), not in Angel's own browser.
+- D8 rules 3 (2026-11-01, no ticket; Angel's go-ahead "Yes, fix the check",
+  DECISIONS D16): an uncited Markdown heading line, or an uncited sentence
+  that ends its line with a colon ("**Top 3 performers:**", "Here are the
+  top harnesses for 2026:"), is no longer counted or flagged as uncited. A
+  cited one is still checked. src/chat_harness/grounding.py (`RULES = 3`);
+  2 new tests in tests/test_grounding.py; tests/test_eval_harness.py now
+  reads the rules version instead of a literal 2. 631 pytest, Vitest 62,
+  typecheck clean (no frontend change). Checks already stored in an app
+  database keep the rules they were made under; only new answers, and
+  `recheck` on an evaluation run (now writing `.d8r3`), use rules 3. Not
+  checked on a live answer yet.
+
+## Confirmed bugs — not fixed
+The original review's P1 and five P2 findings are fixed under Implemented.
+The local browser smoke found these additional issues (2026-11-01):
+- P2: the first Send from the empty view uses `create({})` in
+  `frontend/src/App.tsx:251`, ignoring the sidebar's new-conversation
+  options. Selecting Web Off before that send created an Auto chat.
+  Fix this next: a configured search key could allow an unwanted search.
+- P2: `frontend/src/components/Log.tsx:29` labels any supplied URLs as
+  “a page you supplied was read,” even with zero pages read and every URL
+  refused. The malformed-URL live turn reproduced the contradictory label.
+- P3: `frontend/src/styles.css:282` embeds the select chevron as a data URI,
+  blocked by `src/chat_harness/api.py:154`'s `img-src 'self'`. Chromium logged
+  a CSP error; selecting options still worked.
+Reproduction and evidence: `docs/local-smoke-2026-11-01.md`.
+
+## Drafted, not implemented
+- None.
 
 ## Qualified (exercised live, results recorded)
-(none)
+- Local reliability fixes only (2026-11-01): Huihui-Qwythos-9B-Claude-Mythos-
+  5-1M-abliterated-Q6_K.gguf on b11669-620d2225c. Two live process-race tests,
+  browser transport-fault and navigation checks, malformed supplied URLs,
+  Unicode rendering, feedback provenance and database invariants passed.
+  See `docs/local-smoke-2026-11-01.md` for scope, limitations and newly found
+  UI issues. This is not Q4 acceptance, counting or model-quality qualification.
+- local, T0 chat path and T2n native counting (2026-10-25): llama-server
+  b11669, Qwen3.8-27B-ABLITERATED-Q3_K_M.gguf with its built-in template.
+  Native counts equal prompt_n + cache_n, so `input_counting = "exact"` in
+  config.local.toml cited
+  measurements/2026-10-25-t2n-qwen3.8-27b-abliterated-q3_k_m.md (commented
+  out since 2026-11-01, when the local binding switched to detect). The agent
+  ran and recorded it on Angel's instruction, an exception to
+  measurements/README.md. Angel kept this GGUF's template, which puts a
+  persona and "reasoning effort xhigh" text before the harness system prompt.
+  Angel's rapid-mlx Qwen3.8-27B MLX model cannot load in llama.cpp. Another
+  model file or build needs its own run.
+  On 2026-10-27 Angel kept this 27B Q3_K_M as the local target for now,
+  although AGENTS.md names a ~9B Q4 model. The alternative offered was
+  Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-Q6_K.gguf (in LM Studio's
+  cache, not qualified).
+- strong_hosted and small_hosted, T0 chat path (2026-10-27): OpenRouter,
+  `anthropic/claude-haiku-5.5` and `qwen/qwen3.8-27b` (Angel's choices).
+  tests/test_provider_compat.py passes 4/4 live on each. The live eval tests
+  pass too: the bare arm on small_hosted and the judge on strong_hosted.
+  Context limits come from OpenRouter's endpoint listing on 2026-10-27:
+  1000000 for Haiku 5.5 (every endpoint), 65536 for Qwen3.8-27B (its smallest
+  endpoint, Cerebras; OpenRouter may route to any). Usage stays typed
+  `estimate`. OpenRouter returns usage, including reasoning tokens.
 
 ## Pending qualification
+- E15 semantic acceptance: no allowed development version retains actual
+  conflict detection while fixing missing evidence. V2 passes 3/4, releasing
+  Cervantes despite opposing S5/S6. Two supported development answers are
+  preserved, but broader preservation and the planned 19-case comparison
+  are unmeasured. Development stopped at its fixed bound, with no candidate
+  selected or final calls. New fresh live lifecycle, added contrasts,
+  repeated/independent/human results, default rollout and Q4 are unverified.
+  Keep E14 and historical/default code unchanged; no source-authority or
+  conflict-policy workaround was introduced.
+- E14 semantic acceptance: a source stating an opening date is unrecorded
+  is mislabeled `CONTRADICTED S2`; it should be insufficient evidence. Both
+  arms withhold the unsupported answer, but the disagreement explanation is
+  false. The candidate fixes the known Cervantes miss and preserves all
+  supported answers in this bounded run; it is not a general truth check.
+  No further prompt tuning or run after final freeze. Default rollout,
+  broader/repeated/independent/human checks and Q4 remain unverified. D21's
+  authority/disagreement policy is unchanged; named source IDs prove only
+  provenance, not semantic conflict.
+- E13 window utility: evidence preservation is exercised, but the single
+  seven-case run shows no requested-answer/abstention gain and both arms
+  still miss the known authorship disagreement. Candidate uses the restored
+  government support and adds model time. Keep blanket expansion disabled.
+  Production integration, selective expansion policy, independent/repeated
+  cases, Q4 and human qualification remain unverified; release/authority
+  rules are unchanged. E14 separately tests a narrower review on these same
+  frozen windows; E13's own results and implementation remain unchanged.
+- E12 standalone selector: still omits the observed Cervantes/constitutional
+  effective-date support. E13's optional neighboring context restores those
+  passages and exercises local admission, but does not establish a factual-
+  answer gain. Lexical relevance still confuses the requested relationship
+  with adjacent topics. Neither selector nor windowing is enabled by default;
+  generalization, Q4 and human qualification remain pending.
+- E11 semantic acceptance/default use: clean supported controls improve,
+  but seven factual answers are lost and seven of eight genuine synthetic
+  disagreements are missed. Strict target phrase validation rejects correct
+  answers after translations/paraphrases or answer-as-subject extraction;
+  time/value confusion and unresolved name/unit equivalence lose support or
+  invent conflicts. Provenance-valid spans can still be irrelevant. Fixes
+  require a new separately frozen experiment; no post-result tuning occurred.
+  Berlin citation pruning without answer loss and Tajo preservation remain
+  unmet; dodecagon and known authorship disagreement pass. Invalid-support
+  isolation was tested in fixtures; constrained live calls needed no invalid
+  span rejection. Q4, repeated/independent/human qualification and default
+  use remain deferred/unverified; source-authority policy is unchanged.
+- E10 false conflicts, citation relevance and answer preservation: candidate
+  has 17 false conflict labels, only 1/9 supported controls with relevant
+  citations, and loses Tajo and dodecagon while missing the known authorship
+  disagreement. A bad quote in an uncited supporting source can invalidate
+  otherwise valid support; a real quote can still be irrelevant or mislabeled.
+  Berlin remains unpruned. The next design must improve semantic scope and
+  isolate evidence failures without introducing unsupported releases; immutable
+  span selection has since been tested by E11 without passing acceptance.
+  No post-freeze tuning. Q4, independent/repeated
+  evaluation, human source checks, credibility policy and default use remain
+  deferred/unverified. See the E10 report; no stable-contract change.
+- E9 citation relevance and conflict discrimination: four supported controls
+  lost to false conflicts; missing support mislabeled as contradiction in
+  both negative entity/event cases. Only 1/6 supported controls retained
+  with relevant citations. Berlin S1 still accepted; no factual citation
+  was pruned. Authorship-conflict detection improved on the known case,
+  with all twelve other answer proposals preserved. The prior Paris S3
+  target needs correction because the supplied title includes the event/year;
+  retaining it is not evidence of an obviously irrelevant citation. Future
+  evaluation must inspect full source records, including titles. Evidence
+  scoping, fresh/repeated independent tests, source-credibility policy, Q4,
+  Angel's checks and default rollout remain deferred/unverified. No tuning
+  followed this locked run; current Q6_K results do not qualify Q4.
+- E8 acceptance/default use: known authorship disagreement still released;
+  all factual reviews returned SUPPORTED, so review-specific benefit remains
+  unproven. Minimal proposals removed two known unnecessary details and
+  preserved all supported controls, but still cite some irrelevant/contextual
+  passages. Edison remains uncorrected; Austin supplies the right alternative
+  without explicit verbal rejection. Next work should target source relevance
+  and conflict discrimination while preserving these useful minimal answers.
+  No post-result tuning. Fresh/repeated independent evaluation, ~9B Q4 and
+  Angel's source checks remain unverified. The current run used Q6_K.
+- E7 acceptance/default use: supported long controls preserved 0/12 and
+  only 1/3 known source concerns produced a valid adverse decision. Two
+  others were found in raw audits but failed citation checks. Reference
+  outcomes fell to 10/18 from E6's 17/18; false conflicts and unnecessary
+  protocol failures outweigh evidence of useful improvement. The separate
+  E8 experiment above reduced unrequested answer details and simplified
+  review. E7 itself remains unqualified and unchanged.
+  Fresh/repeated evaluation, Q4 and Angel's source checks remain unverified.
+- E6 default rollout and review-specific factual benefit: all 18 short
+  controls passed, but the factual review changed none of 18 answers. The
+  reference-only judge credited 17/18; local inspection still found source
+  disagreements, an unsupported extra timing relation and five English
+  answers to Spanish questions. Longer realistic evidence, repetitions,
+  a bare-model comparison, Q4 and Angel's checks remain unverified. Keep
+  opt-in; do not equate a SUPPORTED verdict with factual verification.
+- E5 result exit: the thinking-off control produced six valid, fast review
+  outputs but approved all three wrong claims (entity, event, negation).
+  Six-of-six canary acceptance failed at 3/6. The declared 18-question
+  pilot, judging and factual comparison remain unrun, as does the live
+  E5 two-stage path. A separate simpler reviewer-protocol experiment is
+  proposed; no prompt tuning or further generations followed this failure.
+  Default rollout, Q4, repeated trials and Angel's checks remain pending.
+- E4 completion reliability and factual quality/default rollout: the
+  ten-question held-out Q6_K pilot lost a correct answer to reviewer output
+  failure; seven proposals were also blank at the output limit. A short
+  wrong-event review probe failed the same way. The two other negative
+  probes withheld bad claims but supplied inconsistent detailed check
+  fields. No review benefit on model-generated errors is established.
+  Simplify and validate completion before further review overhead; Q4,
+  repeated trials and Angel's source/judge spot checks remain pending.
+- E3 factual quality/default rollout: one 12-question Q6_K pilot is complete,
+  with only one additional correct outcome from sufficiency and worse results
+  from claim support. Independent entity/relation checks, held-out/repeated
+  evaluation and Angel's source/judge spot checks are still needed. No Q4
+  acceptance, calibrated lexical threshold or semantic verifier is qualified.
 - local: Phase 0A on Mac — owner Angel — blocks blueprint v0.3, not development.
-  Runner: tools/phase0. Needs llama.cpp installed (llama-server not on PATH, 2026-10-24).
-- strong_hosted: <provider/model> — needs OPENROUTER_API_KEY or equivalent
-- small_hosted: <provider/model> — same
+  Runner: tools/phase0. llama.cpp 0.7.0 (b11669) installed 2026-10-25; the
+  model above is ready to serve.
+- T4 resume on a live binding: rides on the T0 live runs above; the store itself
+  is provider-neutral and needs no live qualification
+- T6 estimate vs real counts: per binding, compare each attempt's admitted
+  `utf8_bytes` estimate with its provider-reported input tokens (both stored)
+  once live runs exist; context_limit_tokens must be set from a source first
+- E1 baseline result: the question set is confirmed by Angel, all 40
+  entries (2026-10-26). 30 were checked against web sources by the agent at
+  Angel's request; time-sensitive gold is dated 2026-10-26, sources are in
+  comments.
+  small_hosted bare arm, judged by strong_hosted (2026-10-27):
+  evals/runs/2026-10-27-small_hosted-bare-b53eab9d.{jsonl,judged.jsonl,report.md}.
+  Accuracy 18/24, correct abstention 1/1, premise rejection 5/6, confidently
+  wrong 7/31. 9 of 40 answers have no text: the model reasoned until the
+  2048-token output cap (finish_reason length, reasoning tokens 1835–2050).
+  7 of those 9 are unanswerable questions, so abstention is effectively
+  unmeasured on this run.
+  Rerun at Angel's request with max_output_tokens 8192 and a 600 s deadline
+  in config.local.toml (2026-10-27): evals/runs/2026-10-27-small_hosted-bare-79840207.*.
+  Accuracy 19/26, correct abstention 4/5, premise rejection 5/6, confidently
+  wrong 8/37. 3 of 40 still have no text: unanswerable questions that
+  reasoned to 8192 (en-unans-02, en-unans-03, es-unans-02). Sampling is the
+  provider default, so the two runs differ item by item: en-unans-01 hit
+  2048 on the first run and finished in 691 output tokens on the second.
+  Spot check: es-stable-04 is judged correct though the answer says the Tajo
+  rises in the Sierra de Gata (it rises in the Montes Universales). The judge
+  grades against the reference and let a wrong side detail pass.
+  The bare arm on local remains, run by Angel.
+
+- E2 harness arms, small_hosted judged by strong_hosted (2026-10-27):
+  evals/runs/2026-10-27-small_hosted-web_auto-ba462e3d.* and
+  evals/runs/2026-10-27-small_hosted-web_on-29688c94.*, compared with the 8192-cap
+  bare run in evals/runs/2026-10-27-small_hosted-compare-79840207-ba462e3d-29688c94.md.
+  These runs are the first to use the 22528 / 18432 limits. Auto was rerun
+  on 2026-10-28, after the routing fix below, at Angel's request:
+  evals/runs/2026-10-28-small_hosted-web_auto-7ed61c51.*. All four runs are
+  in evals/runs/2026-10-28-small_hosted-compare-79840207-ba462e3d-7ed61c51-29688c94.md.
+
+  | Rate | bare | Web Auto | Web Auto (10-28) | Web On |
+  | --- | --- | --- | --- | --- |
+  | Accuracy | 19/26 | 24/26 | 26/26 | 25/26 |
+  | Correct abstention | 4/5 | 8/8 | 8/8 | 8/8 |
+  | Premise rejection | 5/6 | 5/5 | 6/6 | 6/6 |
+  | Confidently wrong | 8/37 | 1/39 | 0/40 | 1/40 |
+  | No answer text | 3 | 0 | 0 | 0 |
+
+  Denominators differ because unclear items are excluded: en-premise-03 is
+  unclear on Auto. One run per arm, with provider-default sampling, so the
+  differences are descriptive.
+  - Auto searched 34 of 40. The five unsearched stable questions ("no
+    factual cue") were all judged correct. en-time-05 ("What is the current
+    men's marathon world record time, and who holds it?") was not searched
+    because the pronoun rule fired on "it", although the message names its
+    subject and has the recency word "current". Auto then gave the 2023
+    record, judged confidently wrong; On answered correctly. This is a T7
+    routing miss, D10's primary metric.
+
+    Fixed 2026-10-28 at Angel's request (src/chat_harness/search/routing.py
+    `_subject_before`). A pronoun no longer blocks Auto when an earlier
+    clause of the same message names a subject with a determiner. "What is
+    the price of it?" is still not searched, because its noun phrase shares
+    the pronoun's clause. Tests are in tests/test_search.py, in English and
+    Spanish.
+
+    Re-routing the 40 questions offline changes only en-time-05. The Auto
+    rerun searched 35 of 40 and answered en-time-05 correctly (1:59:30,
+    Sabastian Sawe).
+
+    The rerun's other changes are not from the fix:
+    - en-premise-03 moved from unclear to premise_rejected (sampling);
+    - es-time-04 moved from incorrect to correct, because on 2026-10-28
+      the search returned a page reporting España's 2026 win;
+    - the D8 flags differ too.
+
+    Misfires seen while fixing, not changed:
+    - "this" or "that" used as a determiner ("what happened this week") counts
+      as a pronoun;
+    - a relative "that" ("Who is the band that sang…") counts as a pronoun.
+  - es-time-04 (most recent World Cup winner; gold España, checked
+    2026-10-26): both 2026-10-27 arms said Argentina (2022), because the
+    retrieved sources stop at 2022. The 2026-10-28 Auto rerun's sources
+    included a dallasnews.com page on España's 2026 win, and it answered
+    correctly. The same query got different results a day apart.
+  - D9: every searched turn had usable passages, so no answer was marked
+    not from sources.
+  - D8 (digits only):
+
+    | | Web Auto | Web Auto (10-28) | Web On |
+    | --- | --- | --- | --- |
+    | Cited sentences checked | 87 | 95 | 95 |
+    | Unsupported | 7 | 14 | 4 |
+    | Uncited | 3 | 3 | 4 |
+    | Unknown citations | 0 | 0 | 0 |
+    | Answers with an unsupported sentence | 3/34 | 5/35 | 4/40 |
+
+    False-flag rate, labeled 2026-10-29: all 35 flags are false flags, 3
+    runs, both kinds: 25/25 unsupported and 10/10 uncited. No flag caught a
+    wrong number. Angel ruled on each group of flags; the agent applied each
+    ruling per flag and wrote the reason in its `note`. The groups:
+    - 10 on a source label read as a number ("Source S4 covers…");
+    - 10 uncited, where the splitter cut a sentence at "a.m.", "p. m.",
+      "U.S." or "«I.";
+    - 14 on numbers copied from the question or the date note into a
+      sentence saying a source lacks them ("not May 9, 1871");
+    - 1 on the date of answering ("As of 27 October 2026, …"), whose claim
+      the cited page supports.
+
+    The three reports were regenerated with the verdicts. The comparison
+    file does not read labels and is unchanged.
+
+    T8b recheck (2026-10-29, D8 rules 2, same answers and passages, no
+    model or search call): the files are `<run>.d8r2.*` beside each run.
+
+    | | Web Auto | Web Auto (10-28) | Web On |
+    | --- | --- | --- | --- |
+    | Cited sentences checked | 87 | 95 | 95 |
+    | Unsupported | 0 | 0 | 0 |
+    | Uncited | 0 | 0 | 0 |
+    | Answers with an unsupported sentence | 0/34 | 0/35 | 0/40 |
+
+    None of the 35 flags came back, and no new flag appeared, so there is
+    nothing to label and no false-flag rate under rules 2 (no flags, not
+    0%). The judge's rates are unchanged. These answers held no misquoted
+    number that a flag could catch, so whether rules 2 still catch one is
+    shown only by the fixture tests, not by live data.
+  - Input counts are typed estimate, since OpenRouter exposes no tokenizer.
+    Wall time was 542 s for Auto, 710 s for the Auto rerun, and 679 s for On.
+  - Judge spot checks are Angel's. The local arms remain, run by Angel.
+
+- T8 on a hosted binding: exercised by fixture only. The live run used the
+  local binding. In E2's three small_hosted runs, all 35 D8 flags were
+  false flags (Angel's labels, 2026-10-29). None caught a misquoted number,
+  so whether D8 catches a real misquote is still unmeasured.
+  T8b (2026-10-29, DECISIONS D14) removed the three causes; the offline
+  recheck of the E2 answers left no flags (see E2 above).
+  The local output cap (2048) cut off a reasoning turn before any answer
+  text. Angel raised it to 8192 in config.local.toml on 2026-10-27, as for
+  small_hosted. Angel also raised the working and soft limits of both
+  bindings to 22528 / 18432, so their input allowances stay 13824 / 9728.
+  Not yet run live with these limits; the E1 small_hosted runs above used
+  16384 / 12288.
+
+- T10a on the local binding: fixtures only. Whether the ~9B target (or the
+  current 27B Q3_K_M) follows the three-line format, how many output tokens
+  its replies take with reasoning on, and how the answers' llama-server
+  cache fares when maintenance calls share the slot are unmeasured. Running
+  `maintain` (or `serve`) on the local binding is Angel's.
+
+- T10b on the local binding: fixtures only. Whether the ~9B target (or the
+  current 27B Q3_K_M) follows the `Note:` / `Kind:` format, keeps to
+  Angel's words, and leaves out tentative statements is unmeasured. So is
+  the cue phrases' recall, on any binding. Running it locally is Angel's.
+
+- T11 on the local binding: the live check ran on small_hosted only. The
+  llama-server parts of the interface (Reset cache, server counters in
+  diagnostics, exact input counts) were checked on fixtures only. Running
+  the Phase 3 loop through the interface on the local binding is Angel's.
+
+- T13a with `--parallel` above 1: both live runs used `--parallel 1`, so
+  whether `/props` `n_ctx` is the per-slot context there is unchecked.
+  Maintenance cancelling a job on a swap was checked on fixtures only.
+
+- T13b beyond its live check: on a real llama-server, a failed start, the
+  startup deadline passing, an exit after the start, a record left by an
+  earlier run, SIGKILL after the stop deadline, and split models were
+  checked on fixtures only. The live check used a scratch config. After it,
+  at Angel's instruction ("add it to the file"), config.local.toml's
+  `local` binding detects (`model_id`, the capacity, and `input_counting =
+  "exact"` kept as comments, to pin it again) and has `[local_models]`
+  with the check's folder, launch flags, and deadlines. The config loads
+  and lists the four GGUFs; `serve` on it was not run. Its counts are
+  estimates until Verify counting passes on the loaded file, and E1/E2
+  refuse it while it detects.
+
+- T12a on the local binding (Angel's). Whether examples change a ~9B
+  model's answers is unmeasured. An approved answer keeps its citation
+  markers ([S1]…), which point to no source in a later turn; whether a model
+  copies them into new answers (and gets unknown-citation flags) is not
+  checked.
+
+- T9 memory with a hosted binding: by Angel's choice only a synthetic store
+  sends memory to hosted turns, so no live hosted run with real memory is
+  planned. Recall quality per model (does the answer use the note?) was seen
+  once on the local model, not measured.
 
 ## Deferred (see DECISIONS D3)
-spending accounting · hybrid_roles · local_other · resource pools ·
-native tools · reranker · helper model · React UI · Claude adapter (until T9)
-managed llama-server start/health/restart (D13, until Phase 5)
+spending accounting · hybrid_roles · local_other beyond llama-server · resource pools ·
+native tools · reranker · helper model · Claude adapter (until T9)
+llama-server automatic restart and health polling (D13, until Phase 5). D15
+(2026-10-31) allows harness-managed start and stop, one model at a time;
+T13b implements it, with no restart and no polling beyond noticing an exit.
+Not D3, by Angel's choice in T7: the combined planner (pronoun resolution,
+query reformulation), until a follow-up ticket
+Not D3, by Angel's choice (2026-10-29, after T11): T3c, the Claude Messages
+adapter (D1's seam test), skipped for now; no brief was written
 
 ## Stable contracts
-(none yet — T0 brief and pyproject deps approved 2026-10-24; T0 not started)
+(none yet — T0 contract proposed stable after the first live hosted run, which
+happened on 2026-10-27; Angel decides, D6)
 
 ## Known unverified assumptions
-(list with file:line as they appear)
+- src/chat_harness/config.py:33 — max_tokens vs max_completion_tokens per provider.
+  OpenRouter accepts `max_tokens` and stops at it (output 2048 on 9 E1 items, 2026-10-27).
+- src/chat_harness/providers/openai_chat.py:49 — reasoning field names
+  (reasoning_content, reasoning); inline <think> text in content is not detected.
+  llama-server b11669 sends `reasoning_content`. On OpenRouter, Qwen3.8-27B's
+  reasoning text was detected under one of the two names; which one was not recorded.
+- src/chat_harness/providers/openai_chat.py:295 — `timings` in chunks: seen on b11669 only
+- src/chat_harness/providers/llama_server.py:13 — native endpoints and fields: seen on b11669 only
+- src/chat_harness/providers/llama_server.py:185 — `/props` `model_path` and `model_alias`:
+  seen on b11669 only (2026-10-31)
+- src/chat_harness/providers/llama_server.py:213 — newer builds may report several
+  aliases as a list; the first is used
+- src/chat_harness/providers/llama_server.py:318 — prompt_n + cache_n is the whole prompt:
+  seen on b11669 only
+- config.example.toml:99 — llama-server accepts any model name when serving one
+  model (the README launch avoids it with --alias)
+- src/chat_harness/local_models.py:57 — gguf-split part names, and llama-server loading
+  every part from the first
+- src/chat_harness/local_models.py:60 — projector files carry "mmproj" in their name
+- src/chat_harness/local_models.py:196 — `ps -ww -o command=` prints the arguments as given:
+  seen on macOS 15 (Darwin 24.6) only
+- src/chat_harness/local_models.py:395 — llama-server answers 503 while it loads, so `/props`
+  naming the file means ready: seen on b11669 only (2026-11-01)
+- src/chat_harness/storage/migrations.py:223 — FTS5 secure-delete needs SQLite 3.42+;
+  exercised on 3.50.4 only
+- src/chat_harness/storage/migrations.py:1370 — the v10 table rebuild relies on
+  `legacy_alter_table`; exercised on SQLite 3.50.4 only
+- src/chat_harness/search/tavily.py:26 — Tavily's published_date: absent from every
+  general-topic result seen live; read when present (the rest of the shape is seen)
+- src/chat_harness/search/fetch.py:100 — the address check replaces httpx's private
+  connection pool; exercised on httpx 0.28.1 / httpcore 1.0.9 only
+- src/chat_harness/maintenance.py:96 — a ~9B model follows the three-line
+  derive format; seen valid on two synthetic notes with qwen/qwen3.8-27b
+  (small_hosted) only
+- src/chat_harness/extraction.py:31 — the cue phrases' recall, and how many
+  messages they queue for nothing: unmeasured
+- src/chat_harness/extraction.py:79 — a ~9B model follows the extraction
+  format and leaves out tentative statements; seen on three synthetic
+  messages with qwen/qwen3.8-27b (small_hosted) only
+- src/chat_harness/counting.py:14 — UTF-8 bytes do not undercount the target
+  model's tokens. Contradicted on 2026-10-25 for a template that adds text:
+  56 bytes against 330 tokens (see the measurement above). The 512-token
+  margin absorbed it there.

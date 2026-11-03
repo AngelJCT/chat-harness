@@ -1,0 +1,255 @@
+"""Web modes and deterministic routing (T7, DECISIONS D10).
+
+Off searches and fetches nothing. On searches the message as written. Auto
+applies these rules in order, in English and Spanish:
+
+1. rewriting, translating, or summarizing supplied text, creative writing,
+   arithmetic on supplied numbers, and questions about the conversation itself
+   are not searched, unless the message explicitly asks for a search;
+2. a message whose only subject is a pronoun is not searched: resolving it
+   needs the planner, which is deferred. A pronoun is not "only" when an
+   earlier clause of the same message names a subject with a determiner
+   ("What is the current record, and who holds it?");
+3. an explicit search request is searched;
+4. factual cues are searched: named entities, numbers, prices, dates,
+   versions, who/when/where/how-many/how-much questions, and recency words;
+5. anything else is not searched.
+
+URLs in the message are fetched in Auto and On whatever the rules decide. The
+query is the current message without its URLs: memory and history never
+enter it. The word lists are design choices, not measurements; routing misses
+are measured on the D12 set.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from enum import StrEnum
+
+from chat_harness.domain import HarnessError
+from chat_harness.memory import plain
+
+
+class WebMode(StrEnum):
+    OFF = "off"
+    AUTO = "auto"
+    ON = "on"
+
+
+DEFAULT_MODE = WebMode.AUTO  # new conversations (Angel, T7); conversations stored before v6 are off
+
+
+class InvalidWebMode(HarnessError):
+    pass
+
+
+def web_mode(value: str) -> WebMode:
+    try:
+        return WebMode(value)
+    except ValueError:
+        raise InvalidWebMode(f"web mode {value!r} is not one of: off, auto, on") from None
+
+
+@dataclass(frozen=True)
+class Route:
+    mode: WebMode
+    search: bool  # whether a query goes to the search provider
+    reason: str
+    query: str | None = None
+    urls: tuple[str, ...] = ()  # supplied URLs to fetch
+    fresh: bool = False  # a recency word: search results are not reused from the cache
+
+    @property
+    def runs(self) -> bool:
+        """Whether this turn does any web work (a search or a fetch)."""
+        return self.search or bool(self.urls)
+
+
+def skipped(mode: WebMode, reason: str) -> Route:
+    return Route(mode, False, reason)
+
+
+_URL = re.compile(r"https?://[^\s<>\"'`]+", re.IGNORECASE)
+_URL_TRAILING = ".,;:!?)]}"
+
+
+def _words(*phrases: str) -> re.Pattern[str]:
+    """Whole words or phrases, matched on accent-free casefolded text."""
+    return re.compile(r"(?<!\w)(?:" + "|".join(phrases) + r")(?!\w)")
+
+
+_EXPLICIT = _words(
+    r"search(?: for| the web| online)?", r"look (?:it |this |that )?up", r"google", r"find (?:it |this )?online",
+    r"check online", r"on the (?:web|internet)", r"web search",
+    r"busca(?:r|me|lo|la)?", r"busque", r"investiga(?:r)?", r"en internet", r"en la web", r"en linea",
+)
+_REWRITE = _words(
+    r"rewrite", r"rephrase", r"reword", r"paraphrase", r"proofread", r"translate", r"summari[sz]e", r"shorten",
+    r"fix (?:the |my |this )?(?:grammar|spelling|typos)", r"correct (?:the |my |this )?(?:grammar|spelling)",
+    r"make (?:this|it) (?:shorter|longer|more formal|more casual|clearer)",
+    r"reescribe", r"reescribir", r"reformula", r"parafrasea", r"traduce", r"traducir", r"resume", r"resumir",
+    r"corrige", r"corregir", r"acorta",
+)
+_SUPPLIED = _words(
+    r"this", r"the following", r"below", r"above", r"esto", r"este texto", r"lo siguiente", r"abajo", r"arriba",
+)
+_CREATIVE = _words(
+    r"(?:write|compose|make up) (?:me )?(?:a |an |some )?(?:short |funny |sad )?"
+    r"(?:poem|story|song|haiku|limerick|joke|sonnet|rap|toast|speech|script|lyrics)s?",
+    r"tell me a (?:joke|story)",
+    r"(?:escribe|escribeme|compon|inventa)(?:me)? (?:un |una )?(?:poema|cuento|historia|cancion|chiste|soneto)s?",
+    r"cuentame un (?:chiste|cuento)",
+)
+_CONVERSATION = _words(
+    r"what did (?:i|you) (?:say|write|mean|ask)", r"you (?:said|wrote|mentioned|suggested)",
+    r"your (?:last|previous|earlier) (?:answer|reply|message|response)", r"(?:this|our) (?:chat|conversation)",
+    r"i (?:said|asked|told you|mentioned) (?:earlier|before)",
+    r"que (?:dije|dijiste|escribi|escribiste)", r"dijiste", r"mencionaste", r"tu (?:ultima|anterior) respuesta",
+    r"(?:esta|nuestra) conversacion",
+)
+_ARITHMETIC_WORDS = frozenset(
+    "what whats is are calculate compute plus minus times divided by of percent equals "
+    "cuanto es son calcula mas menos por entre de porciento igual".split()
+)
+_OPERATOR = re.compile(r"[+\-*/×÷^%=x]")
+_PRONOUN = _words(
+    r"it", r"its", r"that", r"this", r"they", r"them", r"their", r"he", r"him", r"his", r"she", r"her", r"those",
+    r"these", r"ella", r"ellos", r"ellas", r"eso", r"esto", r"aquello",  # not "él": without accents it is "el"
+)
+_QUESTION = _words(
+    r"who", r"whom", r"whose", r"when", r"where", r"how many", r"how much", r"what year", r"which year",
+    r"what time", r"quien", r"quienes", r"cuando", r"donde", r"cuantos", r"cuantas", r"cuanto", r"cuanta",
+    r"que ano", r"a que hora",
+)
+_FACT_WORD = _words(
+    r"price", r"prices", r"cost", r"costs", r"version", r"versions", r"release", r"released", r"launch",
+    r"launched", r"date", r"deadline", r"schedule", r"population", r"weather", r"forecast", r"score",
+    r"stock", r"exchange rate", r"salary", r"ceo", r"president",
+    r"precio", r"precios", r"cuesta", r"cuestan", r"version", r"lanzamiento", r"fecha", r"horario",
+    r"poblacion", r"clima", r"pronostico", r"marcador", r"tasa", r"salario", r"presidente",
+)
+_RECENT = _words(
+    r"latest", r"current", r"currently", r"today", r"tonight", r"now", r"this (?:week|month|year)", r"yesterday",
+    r"tomorrow", r"recent", r"recently", r"news", r"breaking", r"upcoming", r"newest", r"still", r"anymore",
+    r"as of", r"ultimo", r"ultima", r"ultimos", r"ultimas", r"actual", r"actualmente", r"hoy", r"ahora",
+    r"esta semana", r"este mes", r"este ano", r"ayer", r"manana", r"reciente", r"recientemente", r"noticias",
+    r"proximo", r"proxima", r"todavia", r"aun",
+)
+_DETERMINERS = r"the|a|an|el|la|los|las|un|una|unos|unas|del|al"
+_NOUN_PHRASE = re.compile(rf"(?<!\w)(?:{_DETERMINERS})\s+(?=([^\W\d_][\w'’-]*))")
+_CLAUSE_BREAK = re.compile(r"[,;:!?]|\.(?=\s)|(?<!\w)(?:and|or|but|y|o|pero)(?!\w)")
+_TOKEN = re.compile(r"[^\W_][\w.'’-]*")
+_SENTENCE = re.compile(r"(?<=[.!?:])\s+|\n+")
+_QUOTED = re.compile(r"[\"“«]([^\"”»]{3,})[\"”»]")
+
+
+def _fold(text: str) -> str:
+    return plain(text.casefold())
+
+
+def supplied_urls(text: str) -> tuple[str, ...]:
+    urls: dict[str, None] = {}
+    for match in _URL.finditer(text):
+        urls[match.group(0).rstrip(_URL_TRAILING)] = None
+    return tuple(urls)
+
+
+def query_of(text: str, limit: int) -> str:
+    """The message without its URLs, whitespace collapsed, cut at a word boundary within `limit` characters."""
+    query = " ".join(_URL.sub(" ", text).split())
+    if len(query) <= limit:
+        return query
+    cut = query[: limit + 1].rsplit(" ", 1)[0]
+    return cut if cut else query[:limit]
+
+
+def _entity(text: str) -> str | None:
+    """A word that looks like a name: capitalized after a sentence's first word, an acronym, or mixed case."""
+    for sentence in _SENTENCE.split(text):
+        for i, match in enumerate(_TOKEN.finditer(sentence)):
+            word = match.group(0).rstrip(".'’-")
+            mixed = any(c.isupper() for c in word[1:]) and any(c.islower() for c in word)
+            acronym = len(word) > 1 and word.isupper() and word.isalpha()
+            if word and (mixed or acronym or (i > 0 and word[0].isupper() and word != "I")):
+                return word
+    return None
+
+
+def _subject_before(folded: str, pronoun: re.Match[str]) -> bool:
+    """Whether a clause before the first pronoun's clause names a subject it can refer to: a noun phrase
+    with a determiner. "What is the price of it?" names none: its noun phrase shares the pronoun's clause."""
+    before = folded[: pronoun.start()]
+    breaks = [m.start() for m in _CLAUSE_BREAK.finditer(before)]
+    if not breaks:
+        return False
+    determiner = re.compile(rf"(?:{_DETERMINERS})")
+    return any(not _PRONOUN.fullmatch(m.group(1)) and not determiner.fullmatch(m.group(1))
+               for m in _NOUN_PHRASE.finditer(before[: breaks[-1]]))
+
+
+def _arithmetic(folded: str) -> bool:
+    numbers = re.findall(r"\d+(?:[.,]\d+)?", folded)
+    words = re.findall(r"[^\W\d_]+", folded)
+    return len(numbers) >= 2 and bool(_OPERATOR.search(re.sub(r"[a-z]+", " ", folded)) or set(words) & {
+        "plus", "minus", "times", "divided", "percent", "mas", "menos", "por", "entre", "porciento",
+    }) and all(w in _ARITHMETIC_WORDS or w == "x" for w in words)
+
+
+def _supplies_text(text: str, folded: str, urls: tuple[str, ...]) -> bool:
+    if urls or "\n" in text.strip() or _QUOTED.search(text) or _SUPPLIED.search(folded):
+        return True
+    _, colon, after = text.partition(":")
+    return bool(colon) and len(after.split()) >= 5
+
+
+def route(text: str, mode: WebMode, *, max_query_chars: int) -> Route:
+    urls = supplied_urls(text)
+    if mode is WebMode.OFF:
+        return skipped(mode, "off for this conversation")
+    query = query_of(text, max_query_chars)
+    folded = _fold(_URL.sub(" ", text))
+    fresh = bool(_RECENT.search(folded))
+    fetch_note = "; the supplied URL is fetched" if len(urls) == 1 else "; the supplied URLs are fetched" if urls else ""
+
+    def no_search(reason: str) -> Route:
+        return Route(mode, False, reason + fetch_note, None, urls, fresh)
+
+    def search(reason: str) -> Route:
+        if not query.strip():
+            return no_search("the message has no words to search besides its URLs")
+        return Route(mode, True, reason, query, urls, fresh)
+
+    if mode is WebMode.ON:
+        return search("Web is On: the message is searched as written")
+
+    explicit = _EXPLICIT.search(folded)
+    if not explicit:
+        if _REWRITE.search(folded) and _supplies_text(text, folded, urls):
+            return no_search("rewriting, translating, or summarizing supplied text is not searched")
+        if _CREATIVE.search(folded):
+            return no_search("creative writing is not searched")
+        if _arithmetic(folded):
+            return no_search("arithmetic on supplied numbers is not searched")
+        if _CONVERSATION.search(folded):
+            return no_search("a question about this conversation is not searched")
+    entity = _entity(_URL.sub(" ", text))
+    anchored = entity or re.search(r"\d", folded) or _QUOTED.search(text)
+    pronoun = _PRONOUN.search(folded)
+    if pronoun and not anchored and not _subject_before(folded, pronoun):
+        return no_search(
+            f"its subject is only a pronoun ({pronoun.group(0)!r}); Auto does not guess what it refers to "
+            "(no planner yet). Name the subject, or set Web to On to search the message as written"
+        )
+    if explicit:
+        return search(f"an explicit search request ({explicit.group(0)!r})")
+    for cue, found in (
+        ("a named entity", entity),
+        ("a number", re.search(r"\d+", folded) and re.search(r"\d+", folded).group(0)),
+        ("a question word", (m := _QUESTION.search(folded)) and m.group(0)),
+        ("a price, date, or version word", (m := _FACT_WORD.search(folded)) and m.group(0)),
+        ("a recency word", (m := _RECENT.search(folded)) and m.group(0)),
+    ):
+        if found:
+            return search(f"factual cue: {cue} ({found!r})")
+    return no_search("no factual cue (D10 rules)")

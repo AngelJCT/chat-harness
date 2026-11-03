@@ -1,0 +1,17 @@
+--- evals/runs/2026-11-01-local-claim-gate-pilot-01/claim_gate_at_run_start.py
++++ src/chat_harness/evaluation/claim_gate.py
+@@ -47,6 +47,14 @@
+ 
+ 
+ class GateController(StudyController):
++    async def prepare(self, name: str) -> list[str]:
++        notes = await super().prepare(name)
++        # Freeze on the first detection even when a caller does not use the
++        # study CLI. Later stages must not silently adopt a replacement model.
++        if self.expected_identity is None:
++            self.expected_identity = self.identity(name)
++        return notes
++
+     async def _stage_pack(self, name: str, policy, proposal: Proposal | None = None):
+         assert self.case is not None
+         case = self.case

@@ -1,0 +1,20 @@
+{
+  "input_and_implementation_hashes_match": true,
+  "source_hashes_and_selection_reproduced": true,
+  "legacy_reconstructions": 7,
+  "linked_passages": 778,
+  "fetched_text_mode": "0600",
+  "fixture_tests": 136,
+  "fixture_failures": 0,
+  "live_model_calls": 0,
+  "new_searches": 0,
+  "token_admission": "not performed",
+  "manual_inspection_confirmed": {
+    "known_cervantes_disagreement_retained": true,
+    "direct_support_omitted": [
+      "es-stable-03 original S4",
+      "es-stable-05 original S3"
+    ]
+  },
+  "promotion": "not enabled; observed support omissions require further design work"
+}

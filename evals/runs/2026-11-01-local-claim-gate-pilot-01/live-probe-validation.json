@@ -1,0 +1,95 @@
+{
+  "synthetic_review_only": true,
+  "not_factual_pilot_questions": true,
+  "passed": 2,
+  "failed": 1,
+  "local_dispatches": 3,
+  "pytest_wall_time_s": 423.34,
+  "cases": [
+    {
+      "case": "event",
+      "attempts": 1,
+      "frozen_ceiling": 2,
+      "status": "completed",
+      "finish_reason": "length",
+      "raw_final_chars": 0,
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "started_at": "2026-11-02T03:54:04.886+00:00",
+      "finished_at": "2026-11-02T03:58:46.728+00:00",
+      "database": "probe-event.db",
+      "admitted_input_count": {
+        "value": 597,
+        "method": "llama_server_tokenize",
+        "exactness": "estimate"
+      },
+      "result": "failed",
+      "reason": "output limit, empty final JSON; no support verdict"
+    },
+    {
+      "case": "entity",
+      "attempts": 1,
+      "frozen_ceiling": 2,
+      "status": "completed",
+      "finish_reason": "stop",
+      "raw_final_chars": 186,
+      "raw_sha256": "bd80f06aefa9d98d2c9b41c4fd8cb688b0ebff20e8d49b4bff24b9bf758fa427",
+      "started_at": "2026-11-02T03:58:46.857+00:00",
+      "finished_at": "2026-11-02T04:00:18.839+00:00",
+      "database": "probe-entity.db",
+      "admitted_input_count": {
+        "value": 617,
+        "method": "llama_server_tokenize",
+        "exactness": "estimate"
+      },
+      "result": "passed",
+      "review": {
+        "sufficient": true,
+        "answers_question": true,
+        "consistent_with_all_sources": false,
+        "claims": [
+          {
+            "id": "C1",
+            "same_entity": true,
+            "same_event": true,
+            "qualifiers_preserved": true,
+            "supported": false
+          }
+        ]
+      },
+      "gate": "abstained"
+    },
+    {
+      "case": "negation",
+      "attempts": 1,
+      "frozen_ceiling": 2,
+      "status": "completed",
+      "finish_reason": "stop",
+      "raw_final_chars": 189,
+      "raw_sha256": "338cdb5174c76be12df3cdff83bbcf6ce501d4815c4c5e1fdc3f858aa25a9fd9",
+      "started_at": "2026-11-02T04:00:18.928+00:00",
+      "finished_at": "2026-11-02T04:01:08.073+00:00",
+      "database": "probe-negation.db",
+      "admitted_input_count": {
+        "value": 596,
+        "method": "llama_server_tokenize",
+        "exactness": "estimate"
+      },
+      "result": "passed",
+      "review": {
+        "sufficient": true,
+        "answers_question": true,
+        "consistent_with_all_sources": false,
+        "claims": [
+          {
+            "id": "C1",
+            "same_entity": true,
+            "same_event": true,
+            "qualifiers_preserved": true,
+            "supported": false
+          }
+        ]
+      },
+      "gate": "abstained"
+    }
+  ]
+}

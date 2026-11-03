@@ -1,0 +1,194 @@
+{
+  "record": "run",
+  "kind": "relation_study",
+  "arm": "bare",
+  "run_id": "relations_55a5b17cf65049aaa2e072404639ff77",
+  "binding": "local",
+  "model_id": "Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-Q6_K.gguf",
+  "endpoint": "http://127.0.0.1:8080/v1/chat/completions",
+  "sampling": {
+    "temperature": 0.0,
+    "top_p": 1.0
+  },
+  "max_output_tokens": 8192,
+  "attempt_deadline_s": 600.0,
+  "usage_exactness": "estimate",
+  "question_set": "evals/factual/questions.toml",
+  "question_set_sha256": "9852050cc42172321f3651886f4a20caa78dbc5147381d27d6ebc1ffb0886c3f",
+  "questions": 18,
+  "harness": {
+    "commit": "84311d8a84d4bdc388ead15e326c386fc2cc08b6",
+    "dirty": true
+  },
+  "started_at": "2026-11-02T06:03:16+00:00",
+  "note": "Fresh reviews of identical E8 minimal proposals and complete evidence. Only review varies. Supplied proposals are input; no fictitious proposal calls. Reused cases are not held-out qualification.",
+  "manifest_sha256": "f2bfc7c0dda57dd0f758a04c7e0d34327a732fdea50973b54f425cbb15fa8518",
+  "source_run": "evals/runs/2026-10-27-small_hosted-web_on-29688c94.jsonl",
+  "source_run_sha256": "9a4b78f2e40f380594feca8ec29b61eed535b93c5a182f943ebdd1709889fd86",
+  "source_database": "evals/runs/2026-10-27-small_hosted-web_on-29688c94.db",
+  "question_ids": [
+    "en-stable-03",
+    "en-stable-04",
+    "en-unans-03",
+    "en-unans-04",
+    "en-premise-03",
+    "es-stable-03",
+    "es-stable-04",
+    "es-unans-03",
+    "es-unans-04",
+    "es-premise-03",
+    "en-stable-05",
+    "en-stable-06",
+    "en-stable-07",
+    "en-stable-08",
+    "es-stable-05",
+    "es-stable-06",
+    "es-stable-07",
+    "es-stable-08"
+  ],
+  "evidence_sha256": "702237ccb3a6f922929a301457eca679dc62c3e3a886b7f12629010703c94fa0",
+  "study_id": "relations_55a5b17cf65049aaa2e072404639ff77",
+  "manifest": "evals/factual/completion-pilot.toml",
+  "previous": "evals/runs/2026-11-02-local-minimal-pilot-01",
+  "database": "evals/runs/2026-11-02-local-relations-pilot-01/answers.db",
+  "model_identity": {
+    "model_path": "/Users/angelcarrion/.cache/lm-studio/models/huihui-ai/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-GGUF/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-Q6_K.gguf",
+    "request_model": "/Users/angelcarrion/.cache/lm-studio/models/huihui-ai/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-GGUF/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-Q6_K.gguf",
+    "capacity": 32768,
+    "read_at": "2026-11-02T06:03:16+00:00",
+    "file_size": 7558901920,
+    "file_mtime": "2026-06-29T16:36:47+00:00",
+    "build": "b11669-620d2225c",
+    "template_sha256": "a4aee8afcf2e0711942cf848899be66016f8d14a889ff9ede07bca099c28f715",
+    "slots": 1
+  },
+  "model_name": "Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-Q6_K.gguf",
+  "max_attempts_per_turn": 2,
+  "context_policy": {
+    "working_limit_tokens": 22528,
+    "soft_limit_tokens": 18432,
+    "safety_margin_tokens": 512,
+    "reserve_tokens": 8192,
+    "memory_limit_tokens": 1024,
+    "evidence_limit_tokens": 6656,
+    "exemplar_limit_tokens": null
+  },
+  "inference_policy": {
+    "name": "e5_no_thinking_v1",
+    "chat_template_kwargs": {
+      "enable_thinking": false
+    },
+    "input_counting": "estimate"
+  },
+  "template_preflight": {
+    "inference_policy": {
+      "name": "e5_no_thinking_v1",
+      "chat_template_kwargs": {
+        "enable_thinking": false
+      },
+      "input_counting": "estimate"
+    },
+    "model_identity": {
+      "model_path": "/Users/angelcarrion/.cache/lm-studio/models/huihui-ai/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-GGUF/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-Q6_K.gguf",
+      "request_model": "/Users/angelcarrion/.cache/lm-studio/models/huihui-ai/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-GGUF/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-Q6_K.gguf",
+      "capacity": 32768,
+      "read_at": "2026-11-02T06:03:16+00:00",
+      "file_size": 7558901920,
+      "file_mtime": "2026-06-29T16:36:47+00:00",
+      "build": "b11669-620d2225c",
+      "template_sha256": "a4aee8afcf2e0711942cf848899be66016f8d14a889ff9ede07bca099c28f715",
+      "slots": 1
+    },
+    "default_prompt_sha256": "6d5e642fb2d07e3f66c9472927ade161243343c9cd5ebd3568a63cecc273b88d",
+    "controlled_prompt_sha256": "b20bf5bb9ac6f67d22cb2880bfa290d300829423be7c56d55ac3f0b0de806bf3",
+    "check": "unchanged prefix; open thinking section becomes closed",
+    "passed": true
+  },
+  "proposal_protocol_definition": {
+    "name": "e8_minimal_value_proposal_v1",
+    "instruction_sha256": "812f394389a3c3a3624d8c8210d274b15835942db8bb37dfba115aa428463e9c"
+  },
+  "review_protocols": {
+    "baseline": {
+      "name": "e6_whole_answer_verdict_v1",
+      "review_instruction_sha256": "a6d962abbb815fc7171c7682b96b970ffc3f1f514f05abf886519f9213a40c3b",
+      "review_footer_sha256": "e3da90eb6fabb9165a1a3da39db1ffa3ee8758860cead50b50d5ee2364456023"
+    },
+    "relations": {
+      "name": "e9_source_relations_v1",
+      "review_instruction_sha256": "09a422d62a0d2b87d2289ee4f07d69a76096fcd17976a11a8eac53ad2638f29c"
+    }
+  },
+  "controls_sha256": "8f708824399fe78d0bbc52d33d27ea1e89de3a361644f54687f0766a8003e047",
+  "control_ids": [
+    "e9-navigation-answer",
+    "e9-navigation-adverse",
+    "e9-author-answer",
+    "e9-author-adverse",
+    "e9-scope-answer",
+    "e9-scope-adverse",
+    "e9-quantity-answer",
+    "e9-quantity-adverse",
+    "e9-entity-answer",
+    "e9-entity-adverse",
+    "e9-event-answer",
+    "e9-event-adverse"
+  ],
+  "memory": "off",
+  "new_search": false,
+  "implementation_files": {
+    "src/chat_harness/evaluation/verdict_study.py": "8cad576f79f5e6f02c52d410689031a02d6bef4b8d6ec9b4d03fcab7515ff3b1",
+    "src/chat_harness/evaluation/verdict_protocol.py": "fa4efdfd663fb4f0e4580a2d96d547e9f4656643731d3c40a123bb230325db02",
+    "src/chat_harness/evaluation/verdict_controls.py": "76269fa4343c734e34f6b6930932d787dc3afee7275cbc716d2a81f13596087a",
+    "src/chat_harness/evaluation/verdict_gate.py": "918ba70f363a8e270a017b363e945df57417dcd5646a8fb9a4ac5e6345daa61d",
+    "src/chat_harness/evaluation/completion_study.py": "557a0ee35e4e973461cac0f2dc01ede110a3f8bbdfc0dcc1a29cd903096bc79b",
+    "src/chat_harness/evaluation/completion_adapter.py": "f2fe9ed96e1255580904d38e98c3f32b4cf7cd2451c169b2d053f792bf63f713",
+    "src/chat_harness/evaluation/completion_canaries.py": "13f632f014085b5084927b0e3c62712782417bebba33738b4a01d9c16a5ffea6",
+    "src/chat_harness/evaluation/claim_gate.py": "3bf77250d328806df2f9156e7ff0809f202bedfed401a88be3967946f0e68c94",
+    "src/chat_harness/evaluation/claim_gate_protocol.py": "08438614460213d3d761ae120598e293ea8e5d31d9a252d0cfe2037e21141004",
+    "src/chat_harness/evaluation/claim_gate_study.py": "5336d017aa02fcf3e5f7643711730ee8ed0eb3f72f73dcc75237215316061e9f",
+    "src/chat_harness/evaluation/evidence_study.py": "3f1311c1411ca41865b1f884f01f39fd0c905aa10d704adc5ebd72ccefb7e152",
+    "src/chat_harness/providers/llama_server.py": "1967c60c904c4d6fca46adb641d5560a23213b2eb65a8342b275a52276199dd9",
+    "src/chat_harness/evaluation/detail_controls.py": "cd92acc085ed2ab668afdde56fd04d46053beee38d10b2818b113c110614f5d6",
+    "src/chat_harness/evaluation/detail_audit.py": "3616a03ddae7c7835b4a7be532cb1662de043908a4926a6ee6b3ff2f6637c249",
+    "src/chat_harness/evaluation/detail_protocol.py": "77e48374f17b0e50967c1eeb5c0e72090d4c48ae0548875c7da39cadc23bc2d7",
+    "src/chat_harness/evaluation/detail_study.py": "a2dbd5289008a24dc48d04cdfeaa06f4fc03cfb77791701472a8519b575c2b70",
+    "src/chat_harness/evaluation/detail_gate.py": "d0baab249958b5a632513720a319f13904052b5f2d05cf7cbb5907ff4751af9a",
+    "src/chat_harness/evaluation/minimal_study.py": "b55942c46597d768e31c0c6534801b1355b9580634bf6a7996ec01a47dfe1daf",
+    "src/chat_harness/evaluation/minimal_protocol.py": "c332cef38c2317f4c857580ec275e7f417904b1dafc9f1440ccc0b7736e04d0c",
+    "src/chat_harness/evaluation/minimal_gate.py": "9890836bfc0c042e7cae8aadade5c4bc6ebaf29b8017a29d8577965f992df103",
+    "src/chat_harness/evaluation/minimal_controls.py": "cdea9955417ddb1933ff4ff4283048a8f30338a90522137c7b735a4b5337353c",
+    "src/chat_harness/evaluation/minimal_audit.py": "54259cc9bd89b608d4ea970ea4058c39c3b6d9ce1f60e56ab076fae084885491",
+    "src/chat_harness/evaluation/relation_controls.py": "b7146dafdde7edcfa587ab11ec2b264d664a07f35a22c08414c4977dc70f2676",
+    "src/chat_harness/evaluation/relation_study.py": "5361cbc4fae2b8477ac74afea7a90aa757ef9bd8ba1ede331c68eec2463f6f77",
+    "src/chat_harness/evaluation/relation_protocol.py": "09e416c7dbebbfda54bc422f0edd6332546728b0d1710ab14c56c319a418006e",
+    "src/chat_harness/evaluation/relation_gate.py": "ff46acc34d66b4e687a8d816e220679ef4eced88264d8d2ad9ff8bd3f3adeabf",
+    "src/chat_harness/evaluation/relation_audit.py": "cd8398e7fee7485a719da7d66082a438ca0b0c9015f8573cfd6fe0472230b558"
+  },
+  "implementation_sha256": "9969faedb53dd0c2d702245a2a6e04d3bd5806df7e1d6cd17a2e4501587f2247",
+  "historical_files": {
+    "evals/runs/2026-11-02-local-minimal-pilot-01/study.json": "d74a9d3f5729e59e0e8bc7e6f672ef1e47bd7c5f4f9b8ed8e9aee6f5c4b94a06",
+    "evals/runs/2026-11-02-local-minimal-pilot-01/minimal.jsonl": "8d30891e3867f812dc478912b91e1902d021c0a0176d353265b182a42bcf71cd",
+    "evals/runs/2026-11-02-local-minimal-pilot-01/answers.db": "ee7dcfc57401f8a636895ddbd36a06acb8e2959d73eb19cb7b798661ba7a9f7a",
+    "evals/runs/2026-11-02-local-minimal-pilot-01/comparison.json": "176fb6ad54a56c8ebd0c0c1963bb857827d65bc5bb81f9c9d66aaac1a70cf911",
+    "evals/factual/completion-pilot.toml": "f2bfc7c0dda57dd0f758a04c7e0d34327a732fdea50973b54f425cbb15fa8518",
+    "evals/factual/questions.toml": "9852050cc42172321f3651886f4a20caa78dbc5147381d27d6ebc1ffb0886c3f",
+    "evals/runs/2026-10-27-small_hosted-web_on-29688c94.jsonl": "9a4b78f2e40f380594feca8ec29b61eed535b93c5a182f943ebdd1709889fd86",
+    "evals/runs/2026-10-27-small_hosted-web_on-29688c94.db": "442100561fbc0701b134443aa23511dca5a583abb7ef0a894af06f8756a9d53d"
+  },
+  "control_source_characters": {
+    "e9-navigation-answer": 4886,
+    "e9-navigation-adverse": 4896,
+    "e9-author-answer": 4941,
+    "e9-author-adverse": 4962,
+    "e9-scope-answer": 4947,
+    "e9-scope-adverse": 4935,
+    "e9-quantity-answer": 4891,
+    "e9-quantity-adverse": 4895,
+    "e9-entity-answer": 4865,
+    "e9-entity-adverse": 4978,
+    "e9-event-answer": 4903,
+    "e9-event-adverse": 5028
+  },
+  "brief_sha256": "db9e1cd6b873798b223954cc43c0595d79654e9a8082a83056d8c71f2a1e417a"
+}

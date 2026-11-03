@@ -1,0 +1,5 @@
+# D8 flag labels for run evalrun_2357ed314a654958a6dcd3c45bb1f645 (web_auto arm, small_hosted).
+# Set each verdict to "correct_flag" (the flag is right) or "false_flag": for unsupported, the
+# cited text does support the sentence's numbers; for uncited, the sentence is not really uncited
+# (the splitter cut it wrongly). The passages are in the gitignored review file ending .flags-review.md.
+run_id = "evalrun_2357ed314a654958a6dcd3c45bb1f645"

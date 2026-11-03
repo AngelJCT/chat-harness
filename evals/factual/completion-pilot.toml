@@ -1,0 +1,14 @@
+# E5 declared before observing thinking-off generation outputs.
+# First ten: exact E4 regression cohort. Last eight: unused stable-fact IDs.
+# E4 prompts, sources, sampling and limits remain unchanged; only native
+# thinking mode is disabled, including in the native input counter.
+source_run = "evals/runs/2026-10-27-small_hosted-web_on-29688c94.jsonl"
+question_set = "evals/factual/questions.toml"
+question_ids = [
+  "en-stable-03", "en-stable-04", "en-unans-03", "en-unans-04", "en-premise-03",
+  "es-stable-03", "es-stable-04", "es-unans-03", "es-unans-04", "es-premise-03",
+  "en-stable-05", "en-stable-06", "en-stable-07", "en-stable-08",
+  "es-stable-05", "es-stable-06", "es-stable-07", "es-stable-08",
+]
+temperature = 0.0
+top_p = 1.0

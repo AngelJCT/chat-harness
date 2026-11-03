@@ -1,0 +1,40 @@
+{
+  "artifact_integrity": "passed",
+  "scope": "provenance/decision reconstruction, not semantic verification",
+  "local_dispatches": 74,
+  "frozen_ceiling": 2,
+  "input_count_exactness": "estimate",
+  "baseline": {
+    "control_checks_passed": 8,
+    "control_planned": 24,
+    "supported_controls_released": 2,
+    "supported_controls_with_relevant_citations": 1,
+    "supported_controls_planned": 12,
+    "exact_source_label_cases": 4,
+    "factual_gate_statuses": {
+      "released": 12,
+      "abstained": 6
+    },
+    "invalid_reviews": 0,
+    "rejected_support_entries": 0,
+    "dispatches": 37,
+    "dispatch_time_s": 289.256
+  },
+  "spans": {
+    "control_checks_passed": 15,
+    "control_planned": 24,
+    "supported_controls_released": 10,
+    "supported_controls_with_relevant_citations": 10,
+    "supported_controls_planned": 12,
+    "exact_source_label_cases": 14,
+    "factual_gate_statuses": {
+      "abstained": 9,
+      "failed": 4,
+      "released": 5
+    },
+    "invalid_reviews": 6,
+    "rejected_support_entries": 0,
+    "dispatches": 37,
+    "dispatch_time_s": 708.365
+  }
+}

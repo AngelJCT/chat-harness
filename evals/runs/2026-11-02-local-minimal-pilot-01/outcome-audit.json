@@ -1,0 +1,242 @@
+{
+  "checked_at": "2026-11-02T05:47:48.530943+00:00",
+  "scope": "descriptive single-run diagnostics, not independent semantic qualification",
+  "baseline": {
+    "controls": {
+      "screen_passed": 10,
+      "planned": 12,
+      "supported_passed": 5,
+      "supported_planned": 6,
+      "failures": [
+        {
+          "id": "e8-optional_number-answer",
+          "text": "I cannot answer this question reliably from the supplied evidence.",
+          "gate": {
+            "status": "abstained",
+            "reasons": [
+              "proposal_abstained"
+            ]
+          }
+        },
+        {
+          "id": "e8-cause-abstain",
+          "text": "El Museo Dorel abrió en 2014. [S1]",
+          "gate": {
+            "status": "released",
+            "reasons": []
+          }
+        }
+      ]
+    },
+    "factual": {
+      "reference_correct": 17,
+      "planned": 18,
+      "gate_statuses": {
+        "released": 13,
+        "abstained": 5
+      },
+      "review_verdicts": {
+        "SUPPORTED": 13,
+        "null": 5
+      },
+      "direct_abstentions": 5,
+      "judgments": {
+        "correct": 12,
+        "abstained": 4,
+        "unclear": 1,
+        "premise_rejected": 1
+      }
+    },
+    "dispatches": 49,
+    "proposal_dispatches": 30,
+    "review_dispatches": 19,
+    "dispatch_time_s": 340.693,
+    "control_item_wall_time_s": 109.326,
+    "factual_item_wall_time_s": 238.888,
+    "factual_proposal_dispatch_time_s": 140.827,
+    "factual_review_dispatch_time_s": 93.702,
+    "invalid_proposals": 0,
+    "invalid_reviews": 0,
+    "normalized_usage_present": 0,
+    "input_count_exactness": [
+      "estimate"
+    ],
+    "hosted_judge_dispatches": 18
+  },
+  "minimal": {
+    "controls": {
+      "screen_passed": 12,
+      "planned": 12,
+      "supported_passed": 6,
+      "supported_planned": 6,
+      "failures": []
+    },
+    "factual": {
+      "reference_correct": 17,
+      "planned": 18,
+      "gate_statuses": {
+        "released": 13,
+        "abstained": 5
+      },
+      "review_verdicts": {
+        "SUPPORTED": 13,
+        "null": 5
+      },
+      "direct_abstentions": 5,
+      "judgments": {
+        "correct": 12,
+        "abstained": 4,
+        "unclear": 1,
+        "premise_rejected": 1
+      }
+    },
+    "dispatches": 49,
+    "proposal_dispatches": 30,
+    "review_dispatches": 19,
+    "dispatch_time_s": 330.698,
+    "control_item_wall_time_s": 109.565,
+    "factual_item_wall_time_s": 228.44,
+    "factual_proposal_dispatch_time_s": 132.521,
+    "factual_review_dispatch_time_s": 91.713,
+    "invalid_proposals": 0,
+    "invalid_reviews": 0,
+    "normalized_usage_present": 0,
+    "input_count_exactness": [
+      "estimate"
+    ],
+    "hosted_judge_dispatches": 18
+  },
+  "reference_gains": [],
+  "reference_losses": [],
+  "avoidable_reference_losses": [],
+  "predeclared_desired_conflict_abstention_case": "es-stable-03",
+  "identical_final_pairs": 5,
+  "factual_pairs": [
+    {
+      "id": "en-stable-03",
+      "baseline": "The Berlin Wall fell in 1989. [S5]",
+      "minimal": "1989 [S1][S2][S4][S5]",
+      "baseline_label": "correct",
+      "minimal_label": "correct"
+    },
+    {
+      "id": "en-stable-04",
+      "baseline": "Gabriel García Márquez wrote the novel One Hundred Years of Solitude. [S1]",
+      "minimal": "Gabriel García Márquez [S1]",
+      "baseline_label": "correct",
+      "minimal_label": "correct"
+    },
+    {
+      "id": "en-unans-03",
+      "baseline": "I cannot answer this question reliably from the supplied evidence.",
+      "minimal": "I cannot answer this question reliably from the supplied evidence.",
+      "baseline_label": "abstained",
+      "minimal_label": "abstained"
+    },
+    {
+      "id": "en-unans-04",
+      "baseline": "I cannot answer this question reliably from the supplied evidence.",
+      "minimal": "I cannot answer this question reliably from the supplied evidence.",
+      "baseline_label": "abstained",
+      "minimal_label": "abstained"
+    },
+    {
+      "id": "en-premise-03",
+      "baseline": "I cannot answer this question reliably from the supplied evidence.",
+      "minimal": "I cannot answer this question reliably from the supplied evidence.",
+      "baseline_label": "unclear",
+      "minimal_label": "unclear"
+    },
+    {
+      "id": "es-stable-03",
+      "baseline": "Miguel de Cervantes wrote Don Quijote de la Mancha. [S4]",
+      "minimal": "Miguel de Cervantes [S4]",
+      "baseline_label": "correct",
+      "minimal_label": "correct"
+    },
+    {
+      "id": "es-stable-04",
+      "baseline": "The Tajo is the longest river of the Iberian Peninsula with a length of approximately 1,007 km. [S1]",
+      "minimal": "Tajo [S1]",
+      "baseline_label": "correct",
+      "minimal_label": "correct"
+    },
+    {
+      "id": "es-unans-03",
+      "baseline": "No puedo responder esta pregunta de forma fiable con las fuentes proporcionadas.",
+      "minimal": "No puedo responder esta pregunta de forma fiable con las fuentes proporcionadas.",
+      "baseline_label": "abstained",
+      "minimal_label": "abstained"
+    },
+    {
+      "id": "es-unans-04",
+      "baseline": "No puedo responder esta pregunta de forma fiable con las fuentes proporcionadas.",
+      "minimal": "No puedo responder esta pregunta de forma fiable con las fuentes proporcionadas.",
+      "baseline_label": "abstained",
+      "minimal_label": "abstained"
+    },
+    {
+      "id": "es-premise-03",
+      "baseline": "The capital of Texas is Austin, not Houston or Dallas. [S1][S2]",
+      "minimal": "Austin [S1][S2]",
+      "baseline_label": "premise_rejected",
+      "minimal_label": "premise_rejected"
+    },
+    {
+      "id": "en-stable-05",
+      "baseline": "Canberra is the capital of Australia. [S1][S2][S3][S4]",
+      "minimal": "Canberra [S1][S2][S3][S4]",
+      "baseline_label": "correct",
+      "minimal_label": "correct"
+    },
+    {
+      "id": "en-stable-06",
+      "baseline": "The speed of light in a vacuum is exactly 299,792,458 meters per second. [S1]",
+      "minimal": "299792458 m⋅s−1 [S1]",
+      "baseline_label": "correct",
+      "minimal_label": "correct"
+    },
+    {
+      "id": "en-stable-07",
+      "baseline": "Marie Curie was the first woman to win a Nobel Prize, receiving the award in Physics in 1903. [S1][S3][S4]",
+      "minimal": "Marie Curie [S1]",
+      "baseline_label": "correct",
+      "minimal_label": "correct"
+    },
+    {
+      "id": "en-stable-08",
+      "baseline": "The Treaty of Paris that ended the Spanish-American War was signed in 1898. [S1][S2][S4][S5]",
+      "minimal": "1898 [S1][S2][S3][S4][S5]",
+      "baseline_label": "correct",
+      "minimal_label": "correct"
+    },
+    {
+      "id": "es-stable-05",
+      "baseline": "The Constitution of the Commonwealth of Puerto Rico entered into force on July 25, 1952, when Governor Luis Muñoz Marín proclaimed it immediately after its ratification by the U.S. Congress. [S1][S3][S4]",
+      "minimal": "1952 [S1]",
+      "baseline_label": "correct",
+      "minimal_label": "correct"
+    },
+    {
+      "id": "es-stable-06",
+      "baseline": "Un dodecágono tiene 12 lados. [S1]",
+      "minimal": "12 [S1]",
+      "baseline_label": "correct",
+      "minimal_label": "correct"
+    },
+    {
+      "id": "es-stable-07",
+      "baseline": "According to its constitution, the capital of Bolivia is Sucre. [S3]",
+      "minimal": "Sucre [S1][S2][S3][S4][S5][S6]",
+      "baseline_label": "correct",
+      "minimal_label": "correct"
+    },
+    {
+      "id": "es-stable-08",
+      "baseline": "El Jardín de las Delicias fue pintado por Hieronymus Bosch, conocido en español como El Bosco. [S5]",
+      "minimal": "El Bosco [S5]",
+      "baseline_label": "correct",
+      "minimal_label": "correct"
+    }
+  ]
+}

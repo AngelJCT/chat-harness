@@ -1,0 +1,55 @@
+{
+  "study_id": "claim_gate_a63cd1027a244a9d8f09b9300bdcc028",
+  "protocol_version": 1,
+  "model_identity": {
+    "model_path": "/Users/angelcarrion/.cache/lm-studio/models/huihui-ai/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-GGUF/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-Q6_K.gguf",
+    "request_model": "/Users/angelcarrion/.cache/lm-studio/models/huihui-ai/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-GGUF/Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-Q6_K.gguf",
+    "capacity": 32768,
+    "read_at": "2026-11-02T03:09:22+00:00",
+    "file_size": 7558901920,
+    "file_mtime": "2026-06-29T16:36:47+00:00",
+    "build": "b11669-620d2225c",
+    "template_sha256": "a4aee8afcf2e0711942cf848899be66016f8d14a889ff9ede07bca099c28f715",
+    "slots": 1
+  },
+  "model_name": "Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-Q6_K.gguf",
+  "database": "evals/runs/2026-11-01-local-claim-gate-pilot-01/answers.db",
+  "evidence_database": "evals/runs/2026-11-01-local-claim-gate-pilot-01/evidence.db",
+  "max_attempts_per_turn": 2,
+  "context_policy": {
+    "working_limit_tokens": 22528,
+    "soft_limit_tokens": 18432,
+    "safety_margin_tokens": 512,
+    "reserve_tokens": 8192,
+    "memory_limit_tokens": 1024,
+    "evidence_limit_tokens": 6656,
+    "exemplar_limit_tokens": null
+  },
+  "memory": "off",
+  "new_search": false,
+  "order": "proposal then review for each question",
+  "implementation_sha256": "dcfb8772cb7d378b49bb4ea9ec507e6c15a568e54cce1a808507047032fd9e65",
+  "manifest_sha256": "785baded68dd9278ecb4cbaedaca61541c400d53f957c8629a9c0595ef1ff4fe",
+  "question_set_sha256": "9852050cc42172321f3651886f4a20caa78dbc5147381d27d6ebc1ffb0886c3f",
+  "source_run": "evals/runs/2026-10-27-small_hosted-web_on-29688c94.jsonl",
+  "source_run_sha256": "9a4b78f2e40f380594feca8ec29b61eed535b93c5a182f943ebdd1709889fd86",
+  "source_database": "evals/runs/2026-10-27-small_hosted-web_on-29688c94.db",
+  "question_ids": [
+    "en-stable-03",
+    "en-stable-04",
+    "en-unans-03",
+    "en-unans-04",
+    "en-premise-03",
+    "es-stable-03",
+    "es-stable-04",
+    "es-unans-03",
+    "es-unans-04",
+    "es-premise-03"
+  ],
+  "evidence_sha256": "2989150b78abc38f19a044b5cc2febd9c9e910a9b8e3a448bf1607d925d2bd15",
+  "arms": [
+    "proposal",
+    "guarded"
+  ],
+  "manifest": "evals/factual/claim-gate-pilot.toml"
+}
