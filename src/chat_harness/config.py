@@ -263,6 +263,12 @@ class WebSettings(_Frozen):
     max_passages: int = Field(ge=1)  # candidates offered to packing
     search_cache_ttl_s: float = Field(ge=0)
     page_cache_ttl_s: float = Field(ge=0)
+    # Retained payload bytes, not total process memory. Zero disables retention.
+    # Defaults are policy choices (T14), not measured hardware requirements.
+    search_cache_max_entries: int = Field(default=128, ge=0)
+    search_cache_max_bytes: int = Field(default=4 * 1024 * 1024, ge=0)
+    page_cache_max_entries: int = Field(default=128, ge=0)
+    page_cache_max_bytes: int = Field(default=32 * 1024 * 1024, ge=0)
 
     @model_validator(mode="after")
     def _checked(self) -> WebSettings:

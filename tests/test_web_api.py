@@ -219,6 +219,44 @@ async def test_a_message_too_long_to_admit_is_never_searched_or_fetched(tmp_path
         assert (h.searches.requests, h.fetches.requests) == ([], [])
 
 
+async def test_a_message_that_fits_alone_but_not_with_the_web_block_is_refused_before_any_search(tmp_path):
+    """T14: the pre-fit check carries the web block, so a query never leaves for a turn that packing refuses."""
+    import datetime as dt
+
+    binding = make_binding("hosted")
+    allowance = binding.context_policy().hard_input_allowance  # 4000 utf8 bytes with the fixture profile
+    routed = Route(WebMode.AUTO, True, "fixture", "Who is Tavily?")
+    block = WebTurn(routed, dt.datetime.now(dt.timezone.utc), "America/Puerto_Rico").longest_none_block()
+    head = "Who is Tavily? "
+    alone_fits = head + "w" * (allowance - len("user") - len(head) - 1)  # fits by itself, not with the block
+    with_block_fits = head + "w" * (allowance - len("user") - len(head) - 2 - len(block) - 50)
+    async with serving(tmp_path) as h:
+        conversation = await h.conversation()
+        refused = await h.send(conversation, alone_fits, "hosted")
+        assert refused.status_code == 422 and refused.json()["error"]["code"] == "context_refused"
+        assert "already been sent" not in refused.json()["error"]["message"]
+        assert (h.searches.requests, h.fetches.requests) == ([], [])
+        admitted = await h.send(conversation, with_block_fits, "hosted")
+        assert events(admitted)[-1][0] == "completed" and len(h.searches.requests) == 1
+
+
+async def test_a_refusal_after_a_search_says_the_query_was_already_sent(tmp_path):
+    from chat_harness.domain import ContextRefused
+
+    async with serving(tmp_path) as h:
+        conversation = await h.conversation()
+
+        async def refuse(*args, **kwargs):
+            raise ContextRefused("fixture refusal")
+
+        h.controller._pack = refuse
+        response = await h.send(conversation, QUESTION, "hosted")
+        assert response.status_code == 422
+        message = response.json()["error"]["message"]
+        assert message.startswith("fixture refusal") and "already been sent to search.fixture.invalid" in message
+        assert len(h.searches.requests) == 1 and h.store.last_turn(conversation) is None
+
+
 # --- retries --------------------------------------------------------------------------------------
 
 

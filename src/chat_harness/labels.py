@@ -103,7 +103,8 @@ def attempt_summary(result: AttemptResult, turn: Turn) -> str:
         attempt = f"{turn.context.label()} · {attempt}"
     if result.status is AttemptStatus.COMPLETED:
         server = server_label(result)
-        return f"completed · finish: {result.finish_reason} · {usage_label(result.usage)}{server} · {attempt}"
+        empty = "" if result.has_answer else "no answer text · "
+        return f"completed · {empty}finish: {result.finish_reason} · {usage_label(result.usage)}{server} · {attempt}"
     kept = "partial answer not kept" if result.interrupted else "no answer text"
     if result.status is AttemptStatus.CANCELLED:
         remote = "provider had already finished" if result.remote_stopped else "remote stop unknown"

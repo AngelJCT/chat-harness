@@ -4,7 +4,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { Answer, segments } from "../components/Answer";
 import { Bar, MEMORY_OFF } from "../components/Chrome";
-import { Log } from "../components/Log";
+import { Log, Where } from "../components/Log";
 import bindings from "../fixtures/bindings.json";
 import conversation from "../fixtures/conversation.json";
 import memoryOff from "../fixtures/conversation_memory_off.json";
@@ -94,6 +94,14 @@ describe("where a turn went", () => {
     const turn = screen.getByRole("region", { name: "turn 1" });
     expect(turn.textContent).toContain("Answer generated: local");
     expect(turn.textContent).toContain(`Search: not searched: ${quiet.turns[0].web!.reason}`);
+  });
+
+  it("counts the supplied pages that were read, and says so when none could be", () => {
+    const supplied = (pages_read: number) => ({ ...quiet.turns[0].web!, urls_supplied: 2, pages_read });
+    const { container, rerender } = render(<Where answer="local" web={supplied(0)} />);
+    expect(container.textContent).toContain("Search: not searched; no page you supplied could be read");
+    rerender(<Where answer="local" web={supplied(1)} />);
+    expect(container.textContent).toContain("Search: not searched; pages you supplied read: 1 of 2");
   });
 
   it("says what Remember across chats off does and does not do", () => {

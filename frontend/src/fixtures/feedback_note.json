@@ -1,19 +1,19 @@
 {
   "feedback": {
-    "id": "fb_439041034e1b44a9ad8f2a56fc2c2dab",
+    "id": "fb_f75d2e338fef42de874bf6b73f4e1297",
     "feedback_type": "correction",
     "saved_as": "note",
-    "memory_id": "mem_7fa61ac2f38f43bb875fd42438f27161",
-    "message_id": "msg_ef27baa493734d68a8f9deaf8e417ce4",
-    "turn_id": "turn_df7af73c0d91492284c56ea1684f7131",
-    "attempt_id": "att_6c27428a420d431782294f948b716c8f",
-    "conversation_id": "conv_56690f3b607443a8b574962fcc5a82e1",
+    "memory_id": "mem_2831e8625e8d4fdf8e08df6c735a6242",
+    "message_id": "msg_90eeee9c82a44026a3dfac9f9fd1c4f1",
+    "turn_id": "turn_037400fbbc71456fbfbc73ec6e3adf98",
+    "attempt_id": "att_98ed022cceed45639908b334536160ec",
+    "conversation_id": "conv_ee60f75c19e84ce9aba69e57c5286b6a",
     "binding_name": "hosted",
     "model_id": "fixture-model",
-    "created_at": "2026-11-01T06:40:40.981+00:00"
+    "created_at": "2026-11-06T05:42:54.786+00:00"
   },
   "memory": {
-    "id": "mem_7fa61ac2f38f43bb875fd42438f27161",
+    "id": "mem_2831e8625e8d4fdf8e08df6c735a6242",
     "kind": "environment_fact",
     "project": "garden",
     "original_text": "The greenhouse faces east",
@@ -21,11 +21,11 @@
     "canonical_text_en": null,
     "aliases": [],
     "provenance": "explicit_user_statement",
-    "source_conversation_id": "conv_56690f3b607443a8b574962fcc5a82e1",
+    "source_conversation_id": "conv_ee60f75c19e84ce9aba69e57c5286b6a",
     "status": "active",
     "revision": 1,
-    "created_at": "2026-11-01T06:40:40.981+00:00",
-    "updated_at": "2026-11-01T06:40:40.981+00:00",
+    "created_at": "2026-11-06T05:42:54.786+00:00",
+    "updated_at": "2026-11-06T05:42:54.786+00:00",
     "deleted_at": null,
     "canonical_derived": false,
     "aliases_derived": false,
@@ -33,22 +33,22 @@
     "applicability": null,
     "source_message_id": null,
     "outcome": null,
-    "short_id": "mem_7fa61ac2",
+    "short_id": "mem_2831e862",
     "scope": "project garden",
     "written_by_job": null,
     "undoable": false,
     "feedback": {
-      "id": "fb_439041034e1b44a9ad8f2a56fc2c2dab",
+      "id": "fb_f75d2e338fef42de874bf6b73f4e1297",
       "feedback_type": "correction",
       "saved_as": "note",
-      "memory_id": "mem_7fa61ac2f38f43bb875fd42438f27161",
-      "message_id": "msg_ef27baa493734d68a8f9deaf8e417ce4",
-      "turn_id": "turn_df7af73c0d91492284c56ea1684f7131",
-      "attempt_id": "att_6c27428a420d431782294f948b716c8f",
-      "conversation_id": "conv_56690f3b607443a8b574962fcc5a82e1",
+      "memory_id": "mem_2831e8625e8d4fdf8e08df6c735a6242",
+      "message_id": "msg_90eeee9c82a44026a3dfac9f9fd1c4f1",
+      "turn_id": "turn_037400fbbc71456fbfbc73ec6e3adf98",
+      "attempt_id": "att_98ed022cceed45639908b334536160ec",
+      "conversation_id": "conv_ee60f75c19e84ce9aba69e57c5286b6a",
       "binding_name": "hosted",
       "model_id": "fixture-model",
-      "created_at": "2026-11-01T06:40:40.981+00:00"
+      "created_at": "2026-11-06T05:42:54.786+00:00"
     }
   }
 }

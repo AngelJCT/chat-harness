@@ -83,6 +83,7 @@ from chat_harness.domain import (
     ChatRequest,
     ConfigError,
     ContextPolicy,
+    ContextRefused,
     HarnessError,
     Message,
     ModelIdentity,
@@ -358,7 +359,13 @@ class Controller:
             policy = binding.context_policy()  # new turns are admitted under these limits
             web = await self._web_for(binding, conversation_id, text, policy)
             # Pack before admitting, so a message that cannot fit leaves nothing behind.
-            pack = await self._pack(binding, conversation_id, text, policy, before_seq=None, web=web)
+            try:
+                pack = await self._pack(binding, conversation_id, text, policy, before_seq=None, web=web)
+            except ContextRefused as exc:
+                if web.route.search and web.search_status != "not_run":  # the pre-fit check should prevent this
+                    raise ContextRefused(f"{exc} Note: the message's query had already been sent to "
+                                         f"{web.provider_host} before this refusal.") from None
+                raise
             cue = None if self.maintenance.extraction is None else extraction.cue(text)
             record = self.store.admit_turn(conversation_id, text, binding, context=policy, web=WebRecord.of(pack),
                                            evidence=pack, extraction_cue=cue, identity=self.identity(binding.name))
@@ -463,9 +470,12 @@ class Controller:
         routed = self._route(conversation, binding, text, policy)
         if not routed.runs:
             return WebTurn(routed, as_of, None if self.web is None else self.web.settings.timezone)
-        # Nothing goes to the search provider or a page for a message that could not be admitted.
+        # Nothing goes to the search provider or a page for a message that could not be admitted. The required
+        # set after web work is the message plus the web block, so the check carries the longest no-passage
+        # block (T14); a real block, with or without passages, is admitted by the same allowance.
         head = (Message(Role.SYSTEM, conversation.system_prompt),) if conversation.system_prompt else ()
-        await require_fit(self.adapter(binding.name).count_input, policy, head + (Message(Role.USER, text),))
+        probe = text + "\n\n" + WebTurn(routed, as_of, self.web.settings.timezone).longest_none_block()
+        await require_fit(self.adapter(binding.name).count_input, policy, head + (Message(Role.USER, probe),))
         return await self.web.run(routed, text, as_of=as_of)
 
     def _retried_web(self, record: TurnRecord) -> WebTurn | None:

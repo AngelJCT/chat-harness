@@ -8,6 +8,7 @@ import json
 import sqlite3
 import time
 import tomllib
+from contextlib import closing
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import AsyncIterator, Literal, Sequence
@@ -80,7 +81,7 @@ def load_study(path: Path) -> tuple[StudyManifest, list[EvidenceCase], dict]:
         raise ConfigError("source evidence database is missing")
     cases = []
     # Do not use ConversationStore.open: it migrates and recovers owners, which would mutate the source run.
-    with sqlite3.connect(database.resolve().as_uri() + "?mode=ro", uri=True) as conn:
+    with closing(sqlite3.connect(database.resolve().as_uri() + "?mode=ro", uri=True)) as conn:
         conn.row_factory = sqlite3.Row
         for qid in spec.question_ids:
             item = by_id.get(qid)
@@ -160,7 +161,7 @@ def save_evidence(path: Path, cases: Sequence[EvidenceCase]) -> None:
     with path.open("xb"):
         pass
     path.chmod(0o600)
-    with sqlite3.connect(path) as db:
+    with closing(sqlite3.connect(path)) as db, db:  # closing: a connection's own `with` commits, never closes
         db.execute("CREATE TABLE sources (question_id TEXT NOT NULL, alias TEXT NOT NULL, passage_json TEXT NOT NULL, "
                    "PRIMARY KEY (question_id, alias))")
         db.executemany("INSERT INTO sources VALUES (?, ?, ?)", [(case.question.id, f"S{n}",

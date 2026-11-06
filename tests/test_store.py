@@ -201,6 +201,55 @@ async def test_an_unanswered_turn_is_kept_but_left_out_of_the_history(tmp_path):
         assert (summary.turns, summary.answered, summary.title) == (2, 1, "lost question")
 
 
+def empty_completion(finish: str = "length") -> bytes:
+    """A stream that finishes without a single content delta (seen live: reasoning used the whole output cap)."""
+    return sse(chunk(reasoning_content="thinking..."), chunk(finish=finish),
+               chunk(usage={"prompt_tokens": 5, "completion_tokens": 64}, choices=[]), "[DONE]")
+
+
+@pytest.mark.anyio
+async def test_a_completion_with_no_text_is_recorded_but_is_not_the_turns_answer(tmp_path):
+    """T14: the attempt is complete (the provider finished), the turn is not answered, and a retry may answer it."""
+    path = tmp_path / "chat.db"
+    t = sequence(lambda: respond(empty_completion()), lambda: respond(answer_body("real ", "answer")))
+    adapter = adapter_for(make_binding(), t)
+    with ConversationStore.open(path) as store:
+        conversation_id = store.create_conversation().id
+        turn = await ask(store, adapter, conversation_id, "question")
+
+        [attempt] = store.attempts(turn.id)
+        assert (attempt.status, attempt.finish_reason, attempt.delivered_chars, attempt.interrupted) == (
+            "completed", "length", 0, False)
+        assert (turn.answer_text, turn.answer_message_id, turn.answer_attempt_id) == (None, None, None)
+        assert store.answer_check(attempt.id) is None
+        assert store.history(conversation_id) == []  # no blank assistant message reaches a later prompt
+        assert store.exchanges(conversation_id) == []
+        [summary] = store.list_conversations()
+        assert (summary.turns, summary.answered) == (1, 0)
+
+        result = await retry(store, adapter, turn.id)
+        assert result.has_answer
+        assert store.get_turn(turn.id).answer_text == "real answer"
+        assert store.history(conversation_id) == [Message(Role.USER, "question"), Message(Role.ASSISTANT, "real answer")]
+        assert [a.status for a in store.attempts(turn.id)] == ["completed", "completed"]
+    assert query(path, "SELECT COUNT(*) FROM messages WHERE role = 'assistant'") == [(1,)]
+
+
+@pytest.mark.anyio
+async def test_two_empty_completions_spend_the_ceiling(tmp_path):
+    t = sequence(lambda: respond(empty_completion()), lambda: respond(empty_completion("stop")),
+                 lambda: respond(answer_body("never sent")))
+    adapter = adapter_for(make_binding(), t)  # max_attempts_per_turn 2
+    with ConversationStore.open(tmp_path / "chat.db") as store:
+        conversation_id = store.create_conversation().id
+        turn = await ask(store, adapter, conversation_id, "question")
+        await retry(store, adapter, turn.id)
+        with pytest.raises(AttemptCeilingReached):
+            turn_for(store, adapter, store.get_turn(turn.id)).dispatch()
+        assert store.get_turn(turn.id).answer_text is None and t.count == 2
+        assert [a.status for a in store.attempts(turn.id)] == ["completed", "completed"]
+
+
 # --- finality, enforced by the code and by the database ------------------------------
 
 

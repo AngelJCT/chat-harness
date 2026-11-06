@@ -28,6 +28,7 @@ import dataclasses
 import datetime as dt
 import hashlib
 import os
+from collections import OrderedDict
 from typing import Any, Callable, Mapping, Sequence
 from urllib.parse import urlsplit
 
@@ -55,6 +56,7 @@ from chat_harness.policy import destination_of
 from chat_harness.providers.openai_chat import OpenAIChatAdapter, _StreamState
 
 METHOD = "llama_server_tokenize"
+_COUNT_CACHE_ENTRIES = 256  # policy bound; only SHA-256 digests and integer lengths are retained
 _PROBE = (Message(Role.USER, "counting probe"),)  # synthetic; sent only to the local server
 # Verify counting (T13a): T2n's two requests, fixed and synthetic. The second carries one exchange whose
 # answer is fixed too, so the probes do not depend on what the model writes.
@@ -120,6 +122,7 @@ class LlamaServerAdapter(OpenAIChatAdapter):
         # Called when a reported count contradicts an exact one for a detecting binding (the controller marks
         # the matching verification record contradicted).
         self.on_contradiction: Callable[[ChatRequest], None] | None = None
+        self._token_counts: OrderedDict[bytes, int] = OrderedDict()
 
     def __repr__(self) -> str:
         return f"LlamaServerAdapter(binding={self.binding.name!r})"
@@ -161,7 +164,11 @@ class LlamaServerAdapter(OpenAIChatAdapter):
             return None
         props = await self._props()
         before = self.identity
-        found = self._identify(props)
+        try:
+            found = self._identify(props)
+        except LlamaServerError:
+            self._invalidate_counts()
+            raise
         if before is not None and found.serves(before) and self.unfit is None:
             self.identity = found  # the same model: only the read time moves
             self.binding = self._fit(found)
@@ -175,6 +182,7 @@ class LlamaServerAdapter(OpenAIChatAdapter):
         try:
             return await self._native_json("GET", "/props")
         except LlamaServerError as exc:
+            self._invalidate_counts()
             raise LlamaServerError(
                 f"cannot use llama-server at {self._native.base_url}: {exc}. Start it first (DECISIONS D13)."
             ) from None
@@ -226,6 +234,7 @@ class LlamaServerAdapter(OpenAIChatAdapter):
         return body
 
     async def _prepare_from(self, props: Mapping[str, Any]) -> list[str]:
+        self._invalidate_counts()
         settings = props.get("default_generation_settings")
         slot_context = _count(settings.get("n_ctx")) if isinstance(settings, dict) else None
         slots = _count(props.get("total_slots"))
@@ -278,6 +287,11 @@ class LlamaServerAdapter(OpenAIChatAdapter):
 
     # --- counting -------------------------------------------------------------
 
+    def _invalidate_counts(self) -> None:
+        # Replace the cache so a count already awaiting HTTP cannot refill the
+        # new runtime's cache after a reset, failure, or model switch.
+        self._token_counts = OrderedDict()
+
     async def count_input(self, messages: Sequence[Message]) -> TokenCount:
         if not self._native_counting:
             return utf8_bytes_estimate(messages)
@@ -291,12 +305,30 @@ class LlamaServerAdapter(OpenAIChatAdapter):
         return {"messages": [{"role": m.role.value, "content": m.content} for m in messages]}
 
     async def _native_count(self, messages: Sequence[Message]) -> int:
+        try:
+            return await self._rendered_count(messages)
+        except LlamaServerError:
+            self._invalidate_counts()
+            raise
+
+    async def _rendered_count(self, messages: Sequence[Message]) -> int:
+        identity, cache = self.identity, self._token_counts
+        # Keep the live rendering even on a cache hit: templates may depend on
+        # the current date or per-request options. Never cache raw user text.
         rendered = await self._native_json(
             "POST", "/apply-template", self._template_body(messages)
         )
         prompt = rendered.get("prompt")
         if not isinstance(prompt, str) or not prompt:
             raise LlamaServerError("/apply-template returned no prompt")
+        key = None
+        if identity is not None and identity.build and identity.template_sha256:
+            key = hashlib.sha256(repr(identity.key).encode("utf-8") + b"\0" + prompt.encode("utf-8")).digest()
+        if key is not None and cache is self._token_counts:
+            cached = cache.get(key)
+            if cached is not None:
+                cache.move_to_end(key)
+                return cached
         # Same tokenization options as the Phase 0 runner: the rendered prompt
         # with special tokens parsed and BOS/EOS handling of the model applied.
         result = await self._native_json(
@@ -305,7 +337,13 @@ class LlamaServerAdapter(OpenAIChatAdapter):
         tokens = result.get("tokens")
         if not isinstance(tokens, list) or any(_count(t) is None for t in tokens):
             raise LlamaServerError("/tokenize returned no list of token IDs")
-        return len(tokens)
+        count = len(tokens)
+        if key is not None and cache is self._token_counts:
+            cache[key] = count
+            cache.move_to_end(key)
+            while len(cache) > _COUNT_CACHE_ENTRIES:
+                cache.popitem(last=False)
+        return count
 
     # --- stream additions -------------------------------------------------------
 
@@ -330,10 +368,13 @@ class LlamaServerAdapter(OpenAIChatAdapter):
         return super()._reported_input_total(state, diag)
 
     def _count_contradicted(self, request: ChatRequest, admitted: TokenCount, warning: str) -> None:
+        sent_on = request.model_identity
+        same_model = sent_on is None or self.identity is None or sent_on.key == self.identity.key
+        if same_model:
+            self._invalidate_counts()
         if admitted.exactness is not Exactness.EXACT:
             return
-        sent_on = request.model_identity
-        if sent_on is None or self.identity is None or sent_on.key == self.identity.key:
+        if same_model:
             self._contradicted = True  # a report on a model since swapped out says nothing about this one
         if self.detects and sent_on is not None and self.on_contradiction is not None:
             self.on_contradiction(request)
@@ -351,6 +392,7 @@ class LlamaServerAdapter(OpenAIChatAdapter):
             raise LlamaServerError("native counting is unavailable on this server (/apply-template or /tokenize), "
                                    "so there is nothing to verify")
         identity, probes, dispatches = self.identity, [], 0
+        self._invalidate_counts()  # qualification must query the tokenizer afresh
         for n, messages in enumerate(VERIFY_PROBES, 1):
             native = await self._native_count(messages)
             request = ChatRequest(
@@ -378,6 +420,7 @@ class LlamaServerAdapter(OpenAIChatAdapter):
 
     async def erase_slots(self) -> list[str]:
         """Erase every slot's cache. Does not clear a RAM prompt cache (--cache-ram)."""
+        self._invalidate_counts()
         lines = []
         for slot in range(self._total_slots or 1):
             try:

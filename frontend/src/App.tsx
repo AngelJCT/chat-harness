@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { get, path, post, request, stream } from "./api";
-import { Bar, Composer, Sidebar, verificationLines, webText, type NewConversationForm } from "./components/Chrome";
+import { Bar, Composer, NEXT_DEFAULTS, Sidebar, newConversationForm, verificationLines, webText, type NewConversationForm,
+  type NextOptions } from "./components/Chrome";
 import { DiagnosticsPanel } from "./components/DiagnosticsPanel";
 import { Log, type Ended, type Live } from "./components/Log";
 import { MaintenancePanel } from "./components/MaintenancePanel";
@@ -59,6 +60,7 @@ export function App() {
   const [diagnosticsOpen, setDiagnosticsOpen] = useState(false);
   const [panelsOpen, setPanelsOpen] = useState(panelsAtStart);
   const [modelsOpen, setModelsOpen] = useState(false);
+  const [next, setNext] = useState<NextOptions>(NEXT_DEFAULTS);
   const attempt = useRef<string | null>(null);
   const starting = useRef<Promise<Conversation | null> | null>(null);
   const selected = useRef<string | null>(null);
@@ -246,9 +248,16 @@ export function App() {
     }
   };
 
+  /** New conversation, or a first Send from the empty view: both take the sidebar's options once, then reset them. */
+  const startNew = (): Promise<Conversation | null> => {
+    const form = newConversationForm(next);
+    setNext(NEXT_DEFAULTS);
+    return create(form);
+  };
+
   const send = async (text: string) => {
     // A message typed while a start is in flight belongs to the new conversation, not the one still on screen.
-    const target = starting.current ? await starting.current : (conversation ?? (await create({})));
+    const target = starting.current ? await starting.current : (conversation ?? (await startNew()));
     if (!target) return;
     await run(path.messages(target.id), { text, binding }, text, target.id);
   };
@@ -337,7 +346,8 @@ export function App() {
 
   return (
     <div className="app" data-panels={panelsOpen ? "open" : "closed"}>
-      <Sidebar conversations={conversations} current={conversation?.id ?? null} onOpen={(id) => open(id)} onCreate={create} />
+      <Sidebar conversations={conversations} current={conversation?.id ?? null} options={next}
+        onOptions={setNext} onOpen={(id) => open(id)} onCreate={startNew} />
       <main>
         <Bar bindings={bindings?.bindings ?? []} binding={binding} busy={busy} conversation={conversation}
           onBinding={setBinding} onMemory={setMemory} onWeb={setWeb} onVerify={verify} onLoadModel={openModels}

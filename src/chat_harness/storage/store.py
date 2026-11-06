@@ -698,8 +698,9 @@ class ConversationStore:
                 )
 
     def record_outcome(self, turn_id: str, result: AttemptResult, context: Pack | None = None) -> None:
-        """Finish a dispatched attempt. Only a completed attempt writes an answer, with its D8 check
-        against the passages that attempt sent (`context`, its pack)."""
+        """Finish a dispatched attempt. Only a completed attempt with text writes an answer, with its D8 check
+        against the passages that attempt sent (`context`, its pack). A completed attempt with no text is
+        recorded (status completed, delivered_chars 0) and the turn stays unanswered, so it can be retried."""
         usage = result.usage
         counts = []
         for count in (usage.input_tokens if usage else None, usage.output_tokens if usage else None):
@@ -734,7 +735,7 @@ class ConversationStore:
             ).rowcount
             if updated != 1:
                 raise StoreError(f"attempt {result.attempt_id} is not a dispatched attempt of turn {turn_id}")
-            if result.status is not AttemptStatus.COMPLETED:
+            if not result.has_answer:  # a completion with no text leaves the turn unanswered (T14)
                 return
             conversation_id = tx.execute("SELECT conversation_id FROM turns WHERE id = ?", (turn_id,)).fetchone()[0]
             message_id = new_id("msg")

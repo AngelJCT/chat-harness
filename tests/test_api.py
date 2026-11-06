@@ -322,6 +322,29 @@ async def test_retry_runs_on_the_turns_binding_up_to_its_ceiling(tmp_path):
     assert h.transports["hosted"].count == 2 and h.transports["local"].count == 0
 
 
+async def test_a_completion_with_no_text_ends_with_answer_false_and_leaves_the_turn_retryable(tmp_path):
+    """T14: the terminal event says there is no answer; the stored turn is unanswered; Retry can answer it."""
+    from support import answer_body, chunk, sse
+
+    empty = sse(chunk(reasoning_content="..."), chunk(finish="length"), "[DONE]")
+    replies = iter([lambda: respond(empty), lambda: respond(answer_body("now ", "an answer"))])
+    async with serving(tmp_path, hosted=lambda r: next(replies)()) as h:
+        conversation = await h.conversation()
+        first = events(await h.send(conversation, "question", "hosted"))
+        kind, end = first[-1]
+        assert (kind, end["status"], end["answer"], end["finish_reason"]) == ("completed", "completed", False, "length")
+        assert "check" not in end and "citations" not in end
+        assert end["summary"].startswith("completed · no answer text · finish: length")
+        [turn] = (await h.client.get(f"/api/conversations/{conversation}")).json()["turns"]
+        assert (turn["answer_text"], turn["last_attempt_status"], turn["attempts_used"]) == (None, "completed", 1)
+
+        second = events(await h.client.post(f"/api/conversations/{conversation}/retry"))
+        kind, end = second[-1]
+        assert (kind, end["answer"], end["check"]) == ("completed", True, None)
+        [turn] = (await h.client.get(f"/api/conversations/{conversation}")).json()["turns"]
+        assert (turn["answer_text"], turn["attempts_used"]) == ("now an answer", 2)
+
+
 async def test_unknown_conversations_and_bindings_are_refused(tmp_path):
     async with serving(tmp_path, hosted=fake_chat_server()) as h:
         missing = await h.send("conv_missing", "hi", "hosted")

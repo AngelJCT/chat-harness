@@ -78,7 +78,6 @@ from chat_harness.controller import Busy, Controller, RetryRefused, Running, Unk
 from chat_harness.domain import (
     AttemptCeilingReached,
     AttemptEvent,
-    AttemptStatus,
     Cancelled,
     Completed,
     ConfigError,
@@ -775,8 +774,9 @@ def _payload(event: AttemptEvent, running: Running, controller: Controller) -> d
             "warnings": list(result.diagnostics.warnings),
             "finish_reason": None if result.finish_reason is None else str(result.finish_reason),
             "interrupted": result.interrupted,
+            "answer": result.has_answer,  # False for a completion with no text (T14): the turn stays unanswered
             "error": None if error is None else {"kind": str(error.kind), "message": error.message},
-            **(_checked(controller, running) if result.status is AttemptStatus.COMPLETED else {}),
+            **(_checked(controller, running) if result.has_answer else {}),
         }
     return {"attempt_id": event.attempt_id}
 

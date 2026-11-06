@@ -11,10 +11,15 @@ Search results are cached in process, keyed by provider, normalized query,
 and the effective parameters; a message with a recency word is searched
 again. Pages have their own cache (search.fetch). Both caches live in the
 process; the store keeps each turn's sources as snapshots (T8).
+
+Extracting, chunking, and selecting run in a worker thread: they are pure
+Python over pages of up to `max_page_bytes`, and on the event loop they would
+hold up every other request (another answer's stream, Stop, the page's polls).
 """
 
 from __future__ import annotations
 
+import asyncio
 import datetime as dt
 import time
 import zoneinfo
@@ -23,9 +28,10 @@ from typing import Callable, Mapping, Sequence
 
 import httpx
 
+from chat_harness.cache import BoundedCache, text_bytes
 from chat_harness.config import WebSettings
 from chat_harness.search.extract import extract
-from chat_harness.search.fetch import Fetcher
+from chat_harness.search.fetch import Fetched, Fetcher
 from chat_harness.search.passages import Passage, Source, chunk, select
 from chat_harness.search.routing import Route, query_of
 from chat_harness.search.tavily import SearchFailed, SearchResult, TavilyClient
@@ -59,21 +65,31 @@ class WebTurn:
         return self.route.runs
 
     def why_none(self) -> str:
-        """Why there are no candidates, for the D9 instruction and the turn's label."""
+        """Why there are no candidates, for the D9 instruction and the turn's label. At most REASON_LIMIT
+        characters, so the no-passage block is never longer than `longest_none_block` (T14)."""
         if self.none_reason is not None:
             return self.none_reason
-        if self.search_status == "failed" and not any(f.status != "failed" for f in self.fetches):
-            return f"the search failed: {self.search_error}"
+        unread = [f for f in self.fetches if f.status in ("failed", "refused")]  # neither produced a body
+        if self.search_status == "failed" and len(unread) == len(self.fetches):
+            reason = f"the search failed: {self.search_error}"
+            supplied = [f for f in unread if f.url in self.route.urls]
+            if supplied:
+                reason += f"; the supplied page could not be fetched: {_fetch_detail(supplied)}"
+            return _cut(reason)
         if self.route.search and self.results == 0 and not self.route.urls:
             return "the search returned no results"
-        failed = [f for f in self.fetches if f.status in ("failed", "refused")]
-        if self.route.urls and not self.route.search and len(failed) == len(self.fetches):
-            detail = "; ".join(f"{f.url}: {f.status} ({f.detail})" for f in failed)
-            return f"the supplied page could not be fetched: {detail}"
+        if self.route.urls and not self.route.search and len(unread) == len(self.fetches):
+            return _cut(f"the supplied page could not be fetched: {_fetch_detail(unread)}")
         return "no fetched page or snippet contained the message's words"
 
     def envelope(self) -> str:
         return time_line(self.as_of, self.timezone)
+
+    def longest_none_block(self) -> str:
+        """The no-passage block with a placeholder reason of the maximum length, for the pre-fit check that
+        runs before any query leaves the machine (T14). Dense URL-like text, so it tokenizes at least as
+        heavily as a real reason of the same length; the safety margin covers the rest."""
+        return self.block((), why_none=_PLACEHOLDER_REASON)
 
     def block(self, passages: Sequence[Passage], *, why_none: str | None = None) -> str:
         """The attachment for this turn: the passages that fit, or the D9 instruction when none did."""
@@ -97,6 +113,18 @@ class WebTurn:
                       source_dates(passage), passage.text]
         lines.append("[End of web sources]")
         return "\n".join(lines)
+
+
+REASON_LIMIT = 240  # characters a D9 reason may carry (T14); a policy value that bounds the no-passage block
+_PLACEHOLDER_REASON = ("https://example.invalid/a/b?c=1&d=2: refused (resolves to a non-public address); " * 4)[:REASON_LIMIT]
+
+
+def _cut(reason: str) -> str:
+    return reason if len(reason) <= REASON_LIMIT else reason[: REASON_LIMIT - 1] + "…"
+
+
+def _fetch_detail(notes: Sequence[FetchNote]) -> str:
+    return "; ".join(f"{f.url}: {f.status} ({f.detail})" for f in notes)
 
 
 def local_time(as_of: dt.datetime, timezone: str | None) -> dt.datetime:
@@ -146,7 +174,9 @@ class WebSearch:
         self.client = TavilyClient(settings, transport=search_transport, environ=environ)
         self.fetcher = Fetcher(settings, transport=fetch_transport, clock=clock)
         self._clock = clock
-        self._results: dict[tuple, tuple[float, list[SearchResult]]] = {}
+        self._results: BoundedCache[tuple, tuple[float, list[SearchResult]]] = BoundedCache(
+            max_entries=settings.search_cache_max_entries, max_bytes=settings.search_cache_max_bytes,
+        )
 
     def skipped(self, route: Route, as_of: dt.datetime) -> WebTurn:
         return WebTurn(route, as_of, self.settings.timezone)
@@ -165,6 +195,14 @@ class WebSearch:
         found = {r.url: r for r in results}
         urls = list(dict.fromkeys([*route.urls, *found]))[: self.settings.max_pages]
         fetched = await self.fetcher.fetch_all(urls) if urls else []
+        sources, candidates = await asyncio.to_thread(self._prepare, route, text, fetched, results)
+        notes = tuple(FetchNote(f.url, f.status, f.detail) for f in fetched)
+        return replace(turn, fetches=notes, candidates=tuple(candidates), sources=tuple(sources))
+
+    def _prepare(self, route: Route, text: str, fetched: Sequence[Fetched], results: Sequence[SearchResult]
+                 ) -> tuple[list[Source], list[Passage]]:
+        """The fetched pages' sources (then the snippets of results not read) and the candidates in rank order."""
+        found = {r.url: r for r in results}
         sources: list[Source] = []
         read = set()
         for item in fetched:
@@ -183,17 +221,21 @@ class WebSearch:
             if result.url not in read and result.snippet:
                 snippet = Passage(result.url, result.title, result.snippet, True, None, result.published, None)
                 sources.append(Source(result.url, (snippet,)))
-        notes = tuple(FetchNote(f.url, f.status, f.detail) for f in fetched)
-        candidates = select(query_of(text, self.settings.max_query_chars), sources, self.settings.max_passages)
-        return replace(turn, fetches=notes, candidates=tuple(candidates), sources=tuple(sources))
+        return sources, select(query_of(text, self.settings.max_query_chars), sources, self.settings.max_passages)
 
     async def _search(self, route: Route) -> tuple[list[SearchResult], bool]:
+        now = self._clock()
+        self._results.prune(lambda entry: now >= entry[0])
         params = self.client.parameters()
         key = (self.settings.provider, self.settings.base_url, " ".join(route.query.split()),
                tuple(sorted(params.items())))
         entry = self._results.get(key)
-        if entry is not None and not route.fresh and self._clock() < entry[0]:
+        if entry is not None and not route.fresh:
             return entry[1], True
         results = await self.client.search(route.query)
-        self._results[key] = (self._clock() + self.settings.search_cache_ttl_s, results)
+        if self.settings.search_cache_ttl_s:
+            size = text_bytes(repr(key)) + sum(
+                text_bytes(r.url, r.title, r.snippet, r.published) for r in results
+            )
+            self._results.put(key, (self._clock() + self.settings.search_cache_ttl_s, results), size=size)
         return results, False

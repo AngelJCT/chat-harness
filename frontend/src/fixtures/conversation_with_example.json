@@ -1,9 +1,9 @@
 {
-  "id": "conv_fadbaa9c2b7c4583badfa6a4e25d8446",
+  "id": "conv_5da0cb70a9334ceab75ad15710bdde3a",
   "title": "Is Ponce warm in winter?",
   "system_prompt": null,
-  "created_at": "2026-11-01T06:40:40.982+00:00",
-  "updated_at": "2026-11-01T06:40:40.983+00:00",
+  "created_at": "2026-11-06T05:42:54.787+00:00",
+  "updated_at": "2026-11-06T05:42:54.789+00:00",
   "project": "garden",
   "memory_enabled": true,
   "web_mode": "off",
@@ -11,13 +11,13 @@
     {
       "host": "fixture.invalid",
       "granted_by": "first_turn",
-      "granted_at": "2026-11-01T06:40:40.982+00:00",
+      "granted_at": "2026-11-06T05:42:54.788+00:00",
       "revoked_at": null
     }
   ],
   "turns": [
     {
-      "id": "turn_781f2055ff4c437894e6bde9872ab3bb",
+      "id": "turn_288fe92354c54e78a06d84d53999bcbb",
       "seq": 1,
       "binding": "hosted",
       "model_id": "fixture-model",
@@ -25,15 +25,15 @@
       "destination": "fixture.invalid",
       "user_text": "Is Ponce warm in winter?",
       "answer_text": "A fixture answer.",
-      "answer_message_id": "msg_e4f521b7baac4d749cab058fa4e00380",
+      "answer_message_id": "msg_9c289573516e4589a5bb7edfb96b8bcf",
       "attempts_used": 1,
       "max_attempts": 2,
       "last_attempt_status": "completed",
       "memory_used": [
         {
-          "id": "mem_be356ac4b75443b6b2fe5858fe1b953f",
+          "id": "mem_e645afb3c4ed48c68de1633650b59cd6",
           "revision": 1,
-          "label": "mem_be356ac4 r1",
+          "label": "mem_e645afb3 r1",
           "kind": "exemplar"
         }
       ],
@@ -56,7 +56,7 @@
         "passages_sent": 0,
         "from_sources": null,
         "no_source_reason": null,
-        "as_of_utc": "2026-11-01T06:40:40+00:00",
+        "as_of_utc": "2026-11-06T05:42:54+00:00",
         "timezone": "Etc/UTC"
       },
       "sources": [],

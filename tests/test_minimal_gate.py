@@ -1,5 +1,6 @@
 """E8 format and lifecycle regressions; provider paths support --binding."""
 
+from contextlib import closing
 from dataclasses import replace
 import json
 import sqlite3
@@ -80,7 +81,7 @@ async def test_live_compatible_generation_evidence_and_persistence(tmp_path, lla
             await controller.shutdown()
     with ConversationStore.open(path, synthetic=True) as store:
         assert store.get_turn(study["turn_id"]).attempts == t.count
-    with sqlite3.connect(path) as db:
+    with closing(sqlite3.connect(path)) as db:
         raw = db.execute("SELECT content FROM messages WHERE role='assistant' AND attempt_id=?",
                          (stages[0]["attempt_id"],)).fetchone()[0]
         assert parse(arm, raw, [f"S{n}" for n in range(1,9)]).render(control.case.question.language) == study["proposal_text"]
@@ -105,7 +106,7 @@ async def test_live_compatible_unchanged_review_and_ceiling_after_reopen(tmp_pat
             assert item["study"]["gate"]["status"] == "released", item
             assert t.count == item["study"]["attempts_used"] == 2
             tid = item["study"]["turn_id"]
-            with sqlite3.connect(path) as db:
+            with closing(sqlite3.connect(path)) as db:
                 raw = db.execute("SELECT content FROM messages WHERE role='assistant' AND attempt_id=?",
                                  (item["study"]["stages"][0]["attempt_id"],)).fetchone()[0]
             proposal = parse(arm, raw, ["S1"])

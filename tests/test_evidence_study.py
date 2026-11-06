@@ -9,6 +9,7 @@ from __future__ import annotations
 import datetime as dt
 import json
 import sqlite3
+from contextlib import closing
 from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
@@ -247,7 +248,7 @@ def test_original_study_evidence_and_questions_are_read_only(tmp_path):
     assert (source.stat().st_size, source.stat().st_mtime_ns) == before
     saved=tmp_path / "evidence.db"
     save_evidence(saved,cases)
-    with sqlite3.connect(saved) as db:
+    with closing(sqlite3.connect(saved)) as db:
         row=db.execute("SELECT question_id,alias,passage_json FROM sources").fetchone()
         assert row[:2]==("q1","S1") and json.loads(row[2])["text"]==TEXT
     with pytest.raises(FileExistsError):

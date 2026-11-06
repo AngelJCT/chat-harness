@@ -92,6 +92,22 @@ def test_supplied_urls_are_fetched_even_when_not_searched():
     assert (only_url.search, only_url.urls) == (False, ("https://x.example/a",))
 
 
+@pytest.mark.parametrize("text, urls", [
+    ("see https://en.wikipedia.org/wiki/Python_(programming_language) please",
+     ("https://en.wikipedia.org/wiki/Python_(programming_language)",)),
+    ("read https://en.wikipedia.org/wiki/Foo_(bar).", ("https://en.wikipedia.org/wiki/Foo_(bar)",)),
+    ("(see https://x.example/a)", ("https://x.example/a",)),
+    ("https://x.example/a).", ("https://x.example/a",)),
+    ("[https://x.example/b]", ("https://x.example/b",)),
+    ("https://x.example/a)) and https://x.example/c]]!", ("https://x.example/a", "https://x.example/c")),
+])
+def test_supplied_urls_keep_balanced_brackets_and_drop_prose_punctuation(text, urls):
+    from chat_harness.search.routing import supplied_urls
+
+    assert supplied_urls(text) == urls
+    assert route(text, WebMode.ON, max_query_chars=400).urls == urls
+
+
 def test_the_query_is_capped_at_a_word_boundary_and_recency_skips_reuse():
     assert query_of("alpha beta gamma delta https://x.example", 12) == "alpha beta"
     assert route("latest Tavily pricing", WebMode.AUTO, max_query_chars=400).fresh
@@ -490,6 +506,32 @@ async def test_failures_leave_no_candidates_and_say_why():
     turn = await supplied.run(route(f"summarize {PAGE_MISSING}", WebMode.AUTO, max_query_chars=400),
                               f"summarize {PAGE_MISSING}", as_of=AS_OF)
     assert turn.why_none() == f"the supplied page could not be fetched: {PAGE_MISSING}: failed (HTTP 404)"
+
+    # A failed search with a supplied URL that was refused (not failed) names both, instead of falling
+    # through to "no fetched page ... contained the message's words" (T14).
+    both, _, _ = web(fake_tavily(status=500))
+    text = "b11669 http://[broken"
+    turn = await both.run(route(text, WebMode.ON, max_query_chars=400), text, as_of=AS_OF)
+    assert [f.status for f in turn.fetches] == ["refused"]
+    reason = turn.why_none()
+    assert reason.startswith("the search failed: the search provider answered HTTP 500")
+    assert reason.endswith("; the supplied page could not be fetched: http://[broken: refused (invalid HTTP URL)")
+
+
+async def test_the_no_source_reason_is_cut_so_the_block_never_outgrows_the_pre_fit_placeholder():
+    from chat_harness.search.pipeline import REASON_LIMIT
+
+    long_url = "https://missing.fixture.example/" + "p" * 600
+    pipeline, _, _ = web(environ={}, pages={})
+    text = f"summarize {long_url}"
+    turn = await pipeline.run(route(text, WebMode.AUTO, max_query_chars=400), text, as_of=AS_OF)
+    reason = turn.why_none()
+    assert reason.startswith("the supplied page could not be fetched: https://missing") and reason.endswith("…")
+    assert len(reason) == REASON_LIMIT
+    assert len(turn.block(())) <= len(turn.longest_none_block())
+    # Every other no-source reason fits under the placeholder too.
+    for other in ("the search returned no results", "no fetched page or snippet contained the message's words"):
+        assert len(turn.block((), why_none=other)) <= len(turn.longest_none_block())
 
 
 async def test_the_attachment_carries_the_envelope_ids_dates_and_the_data_not_instructions_rule():

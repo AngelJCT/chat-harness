@@ -120,8 +120,9 @@ class Turn:
         return [s.result for s in self._streams if s.finished]
 
     def answer(self) -> AttemptResult | None:
-        """The latest completed attempt in this process, or None. Partial text is never an answer."""
+        """The latest completed attempt with text in this process, or None. Partial text is never an answer,
+        and neither is a completion with no text."""
         for result in reversed(self.results()):
-            if result.status is AttemptStatus.COMPLETED:
+            if result.has_answer:
                 return result
         return None

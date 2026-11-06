@@ -367,6 +367,12 @@ class AttemptResult:
     remote_stopped: bool | None
     diagnostics: ProviderDiagnostics
 
+    @property
+    def has_answer(self) -> bool:
+        """A completed attempt with text that is not blank. A completion with no text (seen live: reasoning used
+        the whole output cap) is a finished attempt, not an answer (T14)."""
+        return self.status is AttemptStatus.COMPLETED and bool(self.text.strip())
+
 
 # --- Errors -----------------------------------------------------------------
 

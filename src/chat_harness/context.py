@@ -9,8 +9,10 @@ and its counter; another binding or counter means packing again. Order follows
 blueprint §10: system prompt, recent history in original order, then the
 current request. The system prompt and the current request are required and
 never truncated. History is optional and leaves oldest first, one whole
-exchange at a time. Every candidate is counted in full, because token counts
-of separate pieces do not add up to the count of their concatenation.
+exchange at a time; the number of recent exchanges that fit is found by
+binary search (T14), so a long conversation costs O(log N) counts, not N.
+Every candidate is counted in full, because token counts of separate pieces
+do not add up to the count of their concatenation.
 
 Web evidence (T7) and retrieved memories (T9) ride in an attachment after
 the current request, evidence first. On a turn that did web work, the
@@ -209,13 +211,21 @@ async def pack_context(
             tail, with_examples = candidate_tail, candidate_count
 
     messages, input_count, kept = head + tail, with_examples, 0
-    for k in range(1, len(history) + 1):
+    # The most recent k exchanges that fit, by binary search over k (T14): O(log N) full counts instead of N.
+    # The chosen k's own full count is the admitted count, never a sum or an interpolation.
+    # UNVERIFIED: the count is taken as non-decreasing in k. A tokenizer that merges across a message
+    # boundary could break that; the search would then stop at a smaller k that fits, never admit one
+    # whose own count did not.
+    low, high = 0, len(history)
+    while low < high:
+        k = (low + high + 1) // 2
         recent = tuple(m for exchange in history[-k:] for m in exchange)
         candidate = head + recent + tail
         candidate_count = await _counted(count, candidate)
         if candidate_count.value > allowance:
-            break
-        messages, input_count, kept = candidate, candidate_count, k
+            high = k - 1
+        else:
+            low, messages, input_count, kept = k, candidate, candidate_count, k
     return Pack(
         messages, input_count, policy, exchanges=kept, left_out=len(history) - kept,
         memory=tuple(item.ref for item in chosen), memory_matched=len(memory), memory_excluded=memory_excluded,

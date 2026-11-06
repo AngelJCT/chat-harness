@@ -26,7 +26,11 @@ export interface Ended {
 function searchText(web: WebRecord | WebPack | null): string {
   if (!web) return "not recorded";
   if (web.searched) return `${web.provider_host ?? "the search provider"} (query sent off this machine)`;
-  if ("urls_supplied" in web && web.urls_supplied) return "not searched; a page you supplied was read";
+  if ("urls_supplied" in web && web.urls_supplied) {
+    return web.pages_read
+      ? `not searched; pages you supplied read: ${web.pages_read} of ${web.urls_supplied}`
+      : "not searched; no page you supplied could be read";
+  }
   return `not searched: ${web.reason}`;
 }
 
@@ -78,7 +82,8 @@ function StoredTurn({
   onDiagnostics: (id: string) => void;
   onFeedback: () => void;
 }) {
-  const state = turn.answer_text !== null ? "answered" : `unanswered (last attempt ${turn.last_attempt_status ?? "none"})`;
+  const last = turn.last_attempt_status === "completed" ? "completed with no answer text" : turn.last_attempt_status ?? "none";
+  const state = turn.answer_text !== null ? "answered" : `unanswered (last attempt ${last})`;
   return (
     <section className="turn" aria-label={`turn ${turn.seq}`} id={turn.answer_message_id ? `answer-${turn.answer_message_id}` : undefined}>
       <div className="msg user">{turn.user_text}</div>
@@ -137,6 +142,7 @@ export function LiveTurn({ live, seq, streaming = false }: { live: Live; seq: nu
   const partial = (end !== null && end.kind !== "completed" && end.data.interrupted) ||
     (live.interrupted && ["failed", "cancelled", "abandoned"].includes(live.storedStatus ?? ""));
   const uncertain = live.interrupted && !partial;
+  const noAnswer = end?.kind === "completed" && end.data.answer === false; // finished, wrote nothing (T14)
   const open = streaming && end === null && !live.interrupted; // the answer is still arriving: a cursor marks where
   return (
     <section className="turn live" aria-label="current turn">
@@ -146,7 +152,13 @@ export function LiveTurn({ live, seq, streaming = false }: { live: Live; seq: nu
           {n}
         </div>
       ))}
-      {(live.text || partial || uncertain) &&
+      {noAnswer && (
+        <div className="meta warn">
+          no answer text: the model finished without writing an answer (finish: {end.data.finish_reason ?? "not reported"}).
+          The turn is unanswered; Retry runs it again.
+        </div>
+      )}
+      {!noAnswer && (live.text || partial || uncertain) &&
         (end?.kind === "completed" ? (
           <Answer text={live.text} check={end.data.check} citations={end.data.citations} />
         ) : (

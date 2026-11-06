@@ -1,9 +1,9 @@
 {
-  "id": "conv_56690f3b607443a8b574962fcc5a82e1",
+  "id": "conv_ee60f75c19e84ce9aba69e57c5286b6a",
   "title": "What did the b11669 release add?",
   "system_prompt": null,
-  "created_at": "2026-11-01T06:40:40.834+00:00",
-  "updated_at": "2026-11-01T06:40:40.847+00:00",
+  "created_at": "2026-11-06T05:42:54.640+00:00",
+  "updated_at": "2026-11-06T05:42:54.655+00:00",
   "project": "garden",
   "memory_enabled": true,
   "web_mode": "on",
@@ -11,13 +11,13 @@
     {
       "host": "fixture.invalid",
       "granted_by": "first_turn",
-      "granted_at": "2026-11-01T06:40:40.839+00:00",
+      "granted_at": "2026-11-06T05:42:54.645+00:00",
       "revoked_at": null
     }
   ],
   "turns": [
     {
-      "id": "turn_4c480955ba854e6ebdfb5351fb0de762",
+      "id": "turn_dd362ee663014b71a15309b98f663f34",
       "seq": 1,
       "binding": "hosted",
       "model_id": "fixture-model",
@@ -25,15 +25,15 @@
       "destination": "fixture.invalid",
       "user_text": "What did the b11669 release add?",
       "answer_text": "The b11669 release added slot erase [S1]. It shipped in 2031 [S1]. Another build is b11670 [S9].",
-      "answer_message_id": "msg_2b39140536d445508c9587d13d62f4d7",
+      "answer_message_id": "msg_6c85987e2c0543ef92b0a0b1e5900704",
       "attempts_used": 1,
       "max_attempts": 2,
       "last_attempt_status": "completed",
       "memory_used": [
         {
-          "id": "mem_e01d7933bc7d4a2ebeb5b4181842a679",
+          "id": "mem_ca0f42d712b74ff9b602fc453cf227e8",
           "revision": 1,
-          "label": "mem_e01d7933 r1",
+          "label": "mem_ca0f42d7 r1",
           "kind": "note"
         }
       ],
@@ -56,7 +56,7 @@
         "passages_sent": 4,
         "from_sources": true,
         "no_source_reason": null,
-        "as_of_utc": "2026-11-01T06:40:40+00:00",
+        "as_of_utc": "2026-11-06T05:42:54+00:00",
         "timezone": "Etc/UTC"
       },
       "sources": [
@@ -69,10 +69,10 @@
           "title": "llama.cpp releases",
           "snippet": false,
           "stale": false,
-          "fetched_at": "2026-11-01T06:40:40+00:00",
+          "fetched_at": "2026-11-06T05:42:54+00:00",
           "published": "2026-10-01T09:00:00Z",
           "modified": null,
-          "dates": "Fetched 2026-11-01 06:40 UTC; published 2026-10-01T09:00:00Z"
+          "dates": "Fetched 2026-11-06 05:42 UTC; published 2026-10-01T09:00:00Z"
         },
         {
           "aliases": [
@@ -95,10 +95,10 @@
           "title": "Release notes digest",
           "snippet": false,
           "stale": false,
-          "fetched_at": "2026-11-01T06:40:40+00:00",
+          "fetched_at": "2026-11-06T05:42:54+00:00",
           "published": "2026-10-02",
           "modified": null,
-          "dates": "Fetched 2026-11-01 06:40 UTC; published 2026-10-02"
+          "dates": "Fetched 2026-11-06 05:42 UTC; published 2026-10-02"
         }
       ],
       "check": {
@@ -159,7 +159,7 @@
       ]
     },
     {
-      "id": "turn_1a921641ab494229aa72363c8e045e04",
+      "id": "turn_8003d65cff664f0a8cadcb6c24b5b773",
       "seq": 2,
       "binding": "hosted",
       "model_id": "fixture-model",
@@ -167,7 +167,7 @@
       "destination": "fixture.invalid",
       "user_text": "From now on, I prefer short answers.",
       "answer_text": "A fixture answer.",
-      "answer_message_id": "msg_68b4dbca78c34a2fbc654cd098d079b8",
+      "answer_message_id": "msg_07effa5e45964931af3db0f69504a45f",
       "attempts_used": 2,
       "max_attempts": 2,
       "last_attempt_status": "completed",
@@ -175,21 +175,21 @@
       "feedback": {
         "given": [
           {
-            "id": "fb_f19659a6d8ec4702b19338fda6d5533f",
+            "id": "fb_f1ab95f2b40943e7b1cf473e60649613",
             "feedback_type": "approval",
             "saved_as": "exemplar",
-            "memory_id": "mem_15e4ef1d869344018747e6e9b3955d68",
-            "message_id": "msg_68b4dbca78c34a2fbc654cd098d079b8",
-            "turn_id": "turn_1a921641ab494229aa72363c8e045e04",
-            "attempt_id": "att_3acc2f3af2ed493e9decd58c6b7e4fc0",
-            "conversation_id": "conv_56690f3b607443a8b574962fcc5a82e1",
+            "memory_id": "mem_c915e38dff1546179e4f8c14006114c8",
+            "message_id": "msg_07effa5e45964931af3db0f69504a45f",
+            "turn_id": "turn_8003d65cff664f0a8cadcb6c24b5b773",
+            "attempt_id": "att_23abc9ae9f7848c289bcebc5c748080c",
+            "conversation_id": "conv_ee60f75c19e84ce9aba69e57c5286b6a",
             "binding_name": "hosted",
             "model_id": "fixture-model",
-            "created_at": "2026-11-01T06:40:40.981+00:00"
+            "created_at": "2026-11-06T05:42:54.787+00:00"
           }
         ],
         "correct_refused": null,
-        "mark_good_refused": "this answer is already marked good (mem_15e4ef1d)"
+        "mark_good_refused": "this answer is already marked good (mem_c915e38d)"
       },
       "web": {
         "mode": "on",
@@ -205,7 +205,7 @@
         "passages_sent": 0,
         "from_sources": false,
         "no_source_reason": "no fetched page or snippet contained the message's words",
-        "as_of_utc": "2026-11-01T06:40:40+00:00",
+        "as_of_utc": "2026-11-06T05:42:54+00:00",
         "timezone": "Etc/UTC"
       },
       "sources": [],
@@ -213,7 +213,7 @@
       "citations": []
     },
     {
-      "id": "turn_9b4e1a98c93040d3ae6265eaf1ab4664",
+      "id": "turn_1e7ac8195cb64f4a954570df11d1e241",
       "seq": 3,
       "binding": "hosted",
       "model_id": "fixture-model",
@@ -221,7 +221,7 @@
       "destination": "fixture.invalid",
       "user_text": "I live in Ponce.",
       "answer_text": "A fixture answer.",
-      "answer_message_id": "msg_df95bea0fc9348e787ac07b6f5fac03d",
+      "answer_message_id": "msg_12441cfebb12482eb0102268d3b86c36",
       "attempts_used": 1,
       "max_attempts": 2,
       "last_attempt_status": "completed",
@@ -229,17 +229,17 @@
       "feedback": {
         "given": [
           {
-            "id": "fb_9d09169de2a54ecf808a40692821f835",
+            "id": "fb_2ce69060911f4221998740e527a81e3d",
             "feedback_type": "correction",
             "saved_as": "exemplar",
-            "memory_id": "mem_be356ac4b75443b6b2fe5858fe1b953f",
-            "message_id": "msg_df95bea0fc9348e787ac07b6f5fac03d",
-            "turn_id": "turn_9b4e1a98c93040d3ae6265eaf1ab4664",
-            "attempt_id": "att_7c9cd3d3785840139775151feaa034ab",
-            "conversation_id": "conv_56690f3b607443a8b574962fcc5a82e1",
+            "memory_id": "mem_e645afb3c4ed48c68de1633650b59cd6",
+            "message_id": "msg_12441cfebb12482eb0102268d3b86c36",
+            "turn_id": "turn_1e7ac8195cb64f4a954570df11d1e241",
+            "attempt_id": "att_58dbcd97a5254fc5a05e61867efe3596",
+            "conversation_id": "conv_ee60f75c19e84ce9aba69e57c5286b6a",
             "binding_name": "hosted",
             "model_id": "fixture-model",
-            "created_at": "2026-11-01T06:40:40.980+00:00"
+            "created_at": "2026-11-06T05:42:54.785+00:00"
           }
         ],
         "correct_refused": null,
@@ -259,7 +259,7 @@
         "passages_sent": 0,
         "from_sources": false,
         "no_source_reason": "no fetched page or snippet contained the message's words",
-        "as_of_utc": "2026-11-01T06:40:40+00:00",
+        "as_of_utc": "2026-11-06T05:42:54+00:00",
         "timezone": "Etc/UTC"
       },
       "sources": [],
@@ -267,7 +267,7 @@
       "citations": []
     },
     {
-      "id": "turn_df7af73c0d91492284c56ea1684f7131",
+      "id": "turn_037400fbbc71456fbfbc73ec6e3adf98",
       "seq": 4,
       "binding": "hosted",
       "model_id": "fixture-model",
@@ -275,32 +275,32 @@
       "destination": "fixture.invalid",
       "user_text": "Remember that the greenhouse faces east.",
       "answer_text": "A fixture answer.",
-      "answer_message_id": "msg_ef27baa493734d68a8f9deaf8e417ce4",
+      "answer_message_id": "msg_90eeee9c82a44026a3dfac9f9fd1c4f1",
       "attempts_used": 1,
       "max_attempts": 2,
       "last_attempt_status": "completed",
       "memory_used": [
         {
-          "id": "mem_e01d7933bc7d4a2ebeb5b4181842a679",
+          "id": "mem_ca0f42d712b74ff9b602fc453cf227e8",
           "revision": 1,
-          "label": "mem_e01d7933 r1",
+          "label": "mem_ca0f42d7 r1",
           "kind": "note"
         }
       ],
       "feedback": {
         "given": [
           {
-            "id": "fb_439041034e1b44a9ad8f2a56fc2c2dab",
+            "id": "fb_f75d2e338fef42de874bf6b73f4e1297",
             "feedback_type": "correction",
             "saved_as": "note",
-            "memory_id": "mem_7fa61ac2f38f43bb875fd42438f27161",
-            "message_id": "msg_ef27baa493734d68a8f9deaf8e417ce4",
-            "turn_id": "turn_df7af73c0d91492284c56ea1684f7131",
-            "attempt_id": "att_6c27428a420d431782294f948b716c8f",
-            "conversation_id": "conv_56690f3b607443a8b574962fcc5a82e1",
+            "memory_id": "mem_2831e8625e8d4fdf8e08df6c735a6242",
+            "message_id": "msg_90eeee9c82a44026a3dfac9f9fd1c4f1",
+            "turn_id": "turn_037400fbbc71456fbfbc73ec6e3adf98",
+            "attempt_id": "att_98ed022cceed45639908b334536160ec",
+            "conversation_id": "conv_ee60f75c19e84ce9aba69e57c5286b6a",
             "binding_name": "hosted",
             "model_id": "fixture-model",
-            "created_at": "2026-11-01T06:40:40.981+00:00"
+            "created_at": "2026-11-06T05:42:54.786+00:00"
           }
         ],
         "correct_refused": null,
@@ -320,7 +320,7 @@
         "passages_sent": 0,
         "from_sources": false,
         "no_source_reason": "no fetched page or snippet contained the message's words",
-        "as_of_utc": "2026-11-01T06:40:40+00:00",
+        "as_of_utc": "2026-11-06T05:42:54+00:00",
         "timezone": "Etc/UTC"
       },
       "sources": [],

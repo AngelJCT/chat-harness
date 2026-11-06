@@ -1,5 +1,6 @@
 """E7 lifecycle/provenance regressions; opt-in live paths use --binding."""
 
+from contextlib import closing
 from dataclasses import replace
 import json
 import sqlite3
@@ -115,7 +116,7 @@ async def test_live_compatible_review_coverage_counting_and_persistence(tmp_path
             await controller.shutdown()
     with ConversationStore.open(path, synthetic=True) as store:
         assert store.get_turn(row["turn_id"]).attempts == 1
-    with sqlite3.connect(path) as db:
+    with closing(sqlite3.connect(path)) as db:
         raw = db.execute("SELECT content FROM messages WHERE attempt_id=? AND role='assistant'",
                          (row["stage"]["attempt_id"],)).fetchone()[0]
         assert verdict(parse_audit(raw, control.proposal, control.case.passages)).value == row["verdict"]

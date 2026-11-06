@@ -28,6 +28,7 @@ from urllib.parse import urljoin, urlsplit, urlunsplit
 import httpcore
 import httpx
 
+from chat_harness.cache import BoundedCache, text_bytes
 from chat_harness.config import WebSettings
 
 _TYPES = ("text/html", "application/xhtml+xml", "text/plain")
@@ -155,7 +156,11 @@ class Fetcher:
         self._transport = transport
         self._clock = clock
         self._now = now
-        self._cache: dict[str, tuple[float, Body]] = {}  # key -> (fresh until, body)
+        # Expired pages remain eligible for revalidation/stale fallback until
+        # LRU eviction. A TTL expiration alone must not destroy that evidence.
+        self._cache: BoundedCache[str, tuple[float, Body]] = BoundedCache(
+            max_entries=settings.page_cache_max_entries, max_bytes=settings.page_cache_max_bytes,
+        )
 
     async def fetch_all(self, urls: Iterable[str]) -> list[Fetched]:
         """Fetch pages concurrently within the configured bound, keeping the given order."""
@@ -193,7 +198,9 @@ class Fetcher:
             if old is not None and status == "failed":
                 return Fetched(key, "stale", f"recheck failed: {detail}", old)
             return Fetched(key, status, detail)
-        self._cache[key] = (self._clock() + self.settings.page_cache_ttl_s, body)
+        size = len(body.data) + text_bytes(key, body.url, body.content_type, body.charset,
+                                         body.fetched_at, body.checked_at, body.etag, body.last_modified)
+        self._cache.put(key, (self._clock() + self.settings.page_cache_ttl_s, body), size=size)
         return Fetched(key, "revalidated" if rechecked else "fetched", None, body)
 
     async def _get(self, client: httpx.AsyncClient, url: str, old: Body | None) -> tuple[Body, bool]:

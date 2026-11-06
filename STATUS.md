@@ -1,6 +1,125 @@
 # Status — updated every session
 
 ## Latest session
+- T14 second pass implemented (2026-11-06, Angel's "approve as-is" on the
+  brief drafted 2026-11-03 from the codebase review). Done: binary-search
+  history packing (item 1), the web pre-fit check with the longest
+  no-passage block and a 240-character cap on D9 reasons (item 3), balanced
+  brackets in supplied URLs (item 4), a completed attempt with no text is
+  not the turn's answer and stays retryable across store/CLI/API/UI (item 5),
+  and `why_none`'s search-failed + supplied-URL-refused branch (item 6).
+  Item 2 (cache bounds) had already landed in the 2026-11-05 first pass with
+  byte-and-entry limits and 128/128 entry defaults; this pass did not change
+  them, and the 32-page default the brief proposed is left for Angel to
+  decide. Verification: 1326 strict fixture tests under `-p no:cacheprovider
+  -W error` (38 new), Vitest 76, `tsc --noEmit` clean, bundle rebuilt with
+  matching build-info, UI fixtures regenerated (ids/timestamps only, plus
+  the additive `answer` field). No model calls, searches, dependency,
+  schema, policy or stable-contract changes. The brief was briefly renamed
+  T15 during this pass when the first pass was noticed, then restored to
+  T14 because STATUS already cites docs/tickets/T14.md; both passes are
+  recorded in the brief's Status. One `# UNVERIFIED:` comment added
+  (context.py: counts taken as non-decreasing in k). The packing change's
+  latency effect is unmeasured; it is for step 3's two-model run.
+- Factual-answer work resumed for review (2026-11-05, Angel). Reviewed the
+  E14/E15 outcomes and earlier architecture plan after completing T14.
+  Execution reliability and semantic acceptance remain separate: the last
+  strict suite passed 1288 tests, but E14 still invents a conflict from
+  missing information and E15 loses an actual disagreement. E15 remains
+  stopped at its failed development gate; neither revision is promoted.
+  Recommended next step remains a bounded comparison of the unchanged
+  evidence/review path on a comparable instruction model, with supported
+  answers, citation relevance, missing information and disagreements reported
+  separately. This is a recommendation, not a new experiment authorization
+  or brief. A read-only scan found four installed GGUF files: the current
+  Huihui-Qwythos 9B Q6_K, MiniMax-H3-Singularity Q5_K_S, and two files labeled
+  Qwen3.8 27B (Q3_K_M/Q4_K_M). No second comparable model was qualified or
+  selected. Any new run needs a fresh implementation snapshot after the
+  SQLite/search/T14 changes; historical manifests must remain intact.
+  No application changes, model calls, downloads, tests, policy changes or
+  column moves in this review. Model comparison and factual/Q4 qualification
+  remain unverified.
+- T14 context/cache optimizations implemented (2026-11-05, Angel's explicit
+  go-ahead for context sizing, repeated counts and cache bounds). Managed
+  local config now allocates 24576 context, retaining the 22528/18432 working/
+  soft limits, 8192 output reserve, 512 margin and evidence/memory budgets.
+  Native tokenization reuses bounded runtime/full-rendered-prompt digests;
+  live rendering, candidate order and current exactness labels remain.
+  Native failures, model changes, contradiction, reset and preparation
+  invalidate counts. Web LRU caches default to 128 entries each, with page/
+  search payload limits of 32/4 MiB; oversized current results stay complete,
+  retained stale/revalidation paths and persisted retry evidence are preserved.
+  1288 strict fixture tests passed (34 new), plus two native-count tests on
+  an isolated local ~9B Q6_K server at 24576 context, b11669-620d2225c. The
+  repeated complete pack used 17 cold / 0 warm tokenizer HTTP requests and
+  remained identical on fixtures and local. Zero live text generations or
+  searches; temporary server stopped. Move T14 to Implemented; speed, peak
+  memory, heat, factual-quality and Q4 qualification remain unmeasured.
+  Eviction can require refetching a page and cannot retain its stale fallback;
+  no admitted evidence is clipped or changed. Existing uncommitted fixes and
+  historical experiments are preserved. No new dependencies/storage schemas/
+  stable-contract or inference-policy changes. See docs/tickets/T14.md and
+  docs/context-cache-2026-11-05.md. Context setting takes effect on the next
+  managed model load; Phase 0/manual launch baselines are unchanged.
+- Local inference optimization advisory (2026-11-04): read-only inspection
+  found Apple M4 Pro, 24 GiB unified memory and 14 CPU cores (10 performance,
+  4 efficiency). llama-server was not running and localhost:8080 refused
+  connections; no active inference or thermal/performance result was measured.
+  The snapshot showed 4076.31 MiB swap used; this alone does not establish
+  current swapping or a model-related bottleneck. pmset reported no recorded
+  thermal/performance warning, not a temperature measurement. Installed server
+  is 0.7.0/b11669/620d2225c; its help confirms Flash Attention/GPU offload auto
+  defaults and q8_0 KV-cache options. Current launch configuration is one slot,
+  32768 context, f16 K/V and cache-ram 0; local working/soft limits are
+  22528/18432 with output reserve 8192. Candidates, not applied decisions:
+  compare 24576 allocated context while preserving current admission limits;
+  examine prompt reuse and repeated native counts in context packing; bound
+  in-process web caches; then consider q8_0 KV and separately model precision
+  after answer-preservation checks. Effective Metal/Flash Attention settings,
+  memory savings, latency, power and quality effects remain unverified.
+  No column moves, application/configuration changes, model loads/generations,
+  tests or Phase 0 benchmarks; only this advisory record was added.
+- Model-versus-harness advisory discussion (2026-11-03): reviewed E14/E15
+  and primary research on retrieval-aware fine-tuning. The complete-evidence
+  failures suggest fragile semantic judgments; they do not establish a hard
+  capability ceiling or prove training will help this binding. Recommendation,
+  not an approved implementation decision: hold the harness stable, compare
+  one comparable instruction model, then consider a small adapter experiment
+  targeting support/missing-information/disagreement distinctions. Use reviewed
+  English/Spanish examples and separate topics/templates for held-out checks;
+  preserve supported answers, the two-attempt limit and Q4 acceptance target.
+  Training feasibility, costs and quality gains remain unverified. No column
+  moves, application edits, training, local model calls or policy changes.
+  Research: RAFT (https://arxiv.org/abs/2403.10131) and Ghosal et al.
+  (https://proceedings.mlr.press/v235/ghosal24a.html).
+- SQLite cleanup impact review (2026-11-02, Angel asked whether the
+  uncommitted fix explains the prior difficulties): confirmed AGENTS.md's
+  `closing(...)` rule and the 13 test/2 evidence-study connection fixes.
+  The evidence writer retains its transaction as well as closing the handle.
+  Fresh strict fixture suite: 1254 passed with `-p no:cacheprovider -W error`
+  (offline uv, temporary cache). Initial sandbox run hit loopback bind
+  restrictions and a resulting socket warning; rerun with loopback access
+  passed. No SQLite warning in either run. Read-only checks of all eight E15
+  raw outputs/ledger records passed; both Cervantes calls received complete
+  opposing S5 evidence and actually returned `SUPPORTED`. Cleanup helps
+  resource/test reliability but does not explain those semantic failures.
+  Frozen E15 inputs now differ at evidence_study.py and search/pipeline.py;
+  future experiments need a fresh implementation baseline, preserving old
+  hashes/results. No column moves, application edits or live model calls in
+  this review. Broader runtime/performance and factual-quality effects of
+  the other uncommitted fixes were not measured.
+- Review fixes (2026-11-02, no ticket; Angel's go-ahead "you can proceed
+  with the fixes" after the codebase review): closed leaked SQLite
+  connections, memoized answers, moved page parsing off the server loop.
+  `pytest -W error` passes again (1254; it failed 53 before). Details under
+  Implemented. Not done: packing's repeated counts (needs a timing first),
+  the page cache bound and memory word variants (need Angel's decision),
+  and sharing the experiments' study/gate/audit code (the evaluation work's).
+  Then, at Angel's "Yes, fix them": the three UI bugs from the local smoke
+  (first Send ignored the sidebar's options; supplied URLs called "read"
+  with none read; the select chevron broke the CSP). Vitest 75.
+  AGENTS.md's Tests section now says to open SQLite with `closing(...)` and
+  names the suite's `-W error` command (Angel's "yes").
 - E15 missing-information review stopped after bounded development
   (2026-11-02, Angel's request to fix missing evidence mislabeled as conflict
   without losing supported answers or adding calls). Isolated successor keeps
@@ -343,6 +462,25 @@
   remain unchanged.
 
 ## Implemented
+- T14 second pass (2026-11-06, brief in docs/tickets/T14.md, items 1, 3, 4,
+  5, 6): history packing by binary search over k (the chosen k's own full
+  count is admitted; O(log N) counts, monotonicity marked UNVERIFIED); the
+  web pre-fit check carries the longest no-passage block and D9 reasons are
+  cut at 240 characters, so a query never leaves for a turn packing refuses
+  (a refusal after a search still names the provider it went to); supplied
+  URLs keep balanced `)`/`]`; a completed attempt with no text is recorded
+  (status completed, delivered_chars 0) but is not the turn's answer, so the
+  turn is left out of later prompts and Retry may answer it (API `answer`
+  field, CLI/UI "no answer text"); `why_none` names a failed search and a
+  refused supplied URL together. 1326 strict fixture tests (38 new), Vitest
+  76, tsc clean, bundle rebuilt and fixtures regenerated. Latency effect of
+  the packing change is unmeasured until step 3's two-model run.
+- T14 first pass (2026-11-05): 24576 managed local context with unchanged answer budget,
+  bounded native tokenization reuse and page/search LRU payload/entry limits.
+  1288 strict fixture tests and two local Q6_K native-count checks passed;
+  repeated packing preserved all inputs with 17 -> 0 tokenizer requests.
+  Performance, factual-quality and Q4 qualification remain unmeasured. See
+  docs/context-cache-2026-11-05.md for the eviction/refetch tradeoff.
 - E15 (2026-11-02): isolated absence-aware compact review prototype, retaining
   original parser/decisions, supported text/citations and two-call ceiling.
   231 fixture tests and eight audited local development calls. V2 correctly
@@ -1237,21 +1375,49 @@
   database keep the rules they were made under; only new answers, and
   `recheck` on an evaluation run (now writing `.d8r3`), use rules 3. Not
   checked on a live answer yet.
+- Review fixes (2026-11-02, no ticket; Angel's go-ahead after the codebase
+  review):
+  - Leaked SQLite connections: `with sqlite3.connect(...) as db:` commits but
+    never closes, and the leaked connection's ResourceWarning failed whatever
+    test ran when it was collected (53 failures under `-W error`, among them
+    test_store and test_retry_race). Now `closing(...)`, with autocommit
+    where a block writes: 13 sites in 8 test files, and 2 in
+    src/chat_harness/evaluation/evidence_study.py (its write keeps its
+    transaction).
+  - Answers are memoized (frontend/src/components/Answer.tsx): a streamed
+    token no longer re-parses every stored answer's Markdown. New test
+    frontend/src/test/streaming.test.tsx (it fails on the old Answer: 5
+    parses per token instead of 1). Bundle rebuilt.
+  - Search pages are extracted, chunked, and selected in a worker thread
+    (src/chat_harness/search/pipeline.py `_prepare`), so another answer's
+    stream, Stop, and the page's polls are not held up. New test
+    tests/test_search_thread.py (fails without the change).
+  - 1254 pytest with `-W error`, Vitest 73, typecheck clean. Not checked
+    on a running `serve`; restart it to load the Python change. No timing
+    was taken, so no speed-up is claimed.
+  - The local smoke's three UI bugs (docs/local-smoke-2026-11-01.md), at
+    Angel's "Yes, fix them":
+    - P2: a first Send from the empty view now starts its conversation with
+      the sidebar's Options for the next one, as New conversation does
+      (they are held in App and reset after either uses them). Web Off
+      before that Send now gives a Web Off conversation.
+    - P2: a turn with supplied URLs says "pages you supplied read: n of m",
+      or "no page you supplied could be read" when none was
+      (frontend/src/components/Log.tsx).
+    - P3: the select chevron is two CSS gradients instead of a data: URI,
+      so the CSP (`img-src 'self'`) no longer blocks it; it now follows the
+      light and dark `--muted` colour.
+    - Tests: stream.test.tsx (first Send with Web Off and a project) and
+      answers.test.tsx (the supplied-pages label); both fail on the old
+      code. Vitest 75, typecheck clean, bundle rebuilt, 1254 pytest with
+      `-W error`. Checked in the browser pane on a scratch store (dark and
+      light): the chevron shows and the console has no CSP error. The first
+      Send was checked by the test only; no message was sent in the browser.
 
 ## Confirmed bugs — not fixed
-The original review's P1 and five P2 findings are fixed under Implemented.
-The local browser smoke found these additional issues (2026-11-01):
-- P2: the first Send from the empty view uses `create({})` in
-  `frontend/src/App.tsx:251`, ignoring the sidebar's new-conversation
-  options. Selecting Web Off before that send created an Auto chat.
-  Fix this next: a configured search key could allow an unwanted search.
-- P2: `frontend/src/components/Log.tsx:29` labels any supplied URLs as
-  “a page you supplied was read,” even with zero pages read and every URL
-  refused. The malformed-URL live turn reproduced the contradictory label.
-- P3: `frontend/src/styles.css:282` embeds the select chevron as a data URI,
-  blocked by `src/chat_harness/api.py:154`'s `img-src 'self'`. Chromium logged
-  a CSP error; selecting options still worked.
-Reproduction and evidence: `docs/local-smoke-2026-11-01.md`.
+None open. The original review's P1 and five P2 findings, and the local
+smoke's two P2s and one P3 (docs/local-smoke-2026-11-01.md), are fixed under
+Implemented.
 
 ## Drafted, not implemented
 - None.

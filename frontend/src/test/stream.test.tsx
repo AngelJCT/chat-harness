@@ -89,6 +89,32 @@ describe("a turn in the app", () => {
     }
   });
 
+  it("shows a completion with no text as unanswered, not as an empty answer", async () => {
+    const first = parseEvents(completed.sse).events[0];
+    if (first.event !== "turn") throw new Error("fixture must start with turn");
+    const end = { status: "completed", summary: "completed · no answer text · finish: length · usage: unknown · attempt 1/2",
+      warnings: [], finish_reason: "length", interrupted: false, answer: false, error: null };
+    const sse = completed.sse.split("\n\n")[0] + `\n\nevent: completed\ndata: ${JSON.stringify(end)}\n\n`;
+    const savedTurn = { ...garden.turns[0], id: first.data.turn_id, last_attempt_status: "completed", answer_text: null,
+      answer_message_id: null, check: null, citations: [] };
+    mockFetch({ ...reads,
+      "POST /api/conversations": () => json(memoryOff, 201),
+      "POST /api/conversations/*/messages": () => events(sse),
+      "GET /api/conversations/*": { ...memoryOff, turns: [savedTurn] },
+      "GET /api/turns/*/diagnostics": refusal({ error: { code: "unknown_turn" } }, 404),
+    });
+    render(<App />);
+    await screen.findByRole("option", { name: /hosted/ });
+    fireEvent.change(screen.getByLabelText("Message"), { target: { value: "Synthetic request" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    expect(await screen.findByText(/no answer text: the model finished without writing an answer \(finish: length\)/)).toBeTruthy();
+    await waitFor(() => expect((screen.getByRole("button", { name: "Send" }) as HTMLButtonElement).disabled).toBe(false));
+    const turn = screen.getByRole("region", { name: "current turn" });
+    expect(turn.querySelector(".msg.assistant")).toBeNull(); // no empty answer bubble
+    expect(turn.textContent).toContain("Retry runs it again");
+    expect((screen.getByRole("button", { name: "Retry" }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
   it.each(["eof", "read error"])("marks an unconfirmed partial answer after %s and refreshes its stored state", async (failure) => {
     const incoming = controlledStream();
     const calls = mockFetch({
@@ -234,5 +260,26 @@ describe("a turn in the app", () => {
       `/api/conversations/${memoryOff.id}/messages`,
     ]);
     expect(calls.filter((c) => c.method === "POST" && c.url === "/api/conversations")).toHaveLength(1);
+  });
+
+  it("starts the first conversation with the sidebar's options when Send comes before New conversation", async () => {
+    const calls = mockFetch({
+      ...reads,
+      "POST /api/conversations": () => json(memoryOff, 201),
+      "POST /api/conversations/*/messages": () => events(completed.sse),
+      [`GET /api/conversations/${memoryOff.id}`]: memoryOff,
+      "GET /api/turns/*/diagnostics": refusal({ error: { code: "unknown_turn" } }, 404),
+    });
+    render(<App />);
+    await screen.findByRole("button", { name: /What did the b11669 release add\?/ });
+    fireEvent.change(screen.getByLabelText("Web for the new conversation"), { target: { value: "off" } });
+    fireEvent.change(screen.getByLabelText("Project"), { target: { value: " garden " } });
+    fireEvent.change(screen.getByLabelText("Message"), { target: { value: "first message" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+
+    await waitFor(() => expect(calls.some((c) => c.url.endsWith("/messages"))).toBe(true));
+    expect(calls.filter((c) => c.method === "POST" && c.url === "/api/conversations").map((c) => c.body))
+      .toEqual([{ system_prompt: null, project: "garden", memory_enabled: true, web_mode: "off" }]);
+    expect(screen.getByLabelText<HTMLSelectElement>("Web for the new conversation").value).toBe("auto"); // used once
   });
 });

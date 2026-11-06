@@ -85,6 +85,14 @@ The hosted bindings in the example already use the blueprint §10 limits
 you pick a model and look up its context length, and chat refuses those
 bindings until you set it.
 
+The workspace's managed `config.local.toml` now uses `--ctx-size 24576`
+with one slot (T14). Its working/soft limits remain 22528/18432, with the
+full 8192 output reserve and 512 margin. This changes allocation on the next
+managed model load; it does not restart an existing server. The 32768 launch
+above remains the Phase 0 baseline. Always keep the server's per-slot capacity
+at least as large as the intended working limit; reducing that limit would
+also reduce the evidence/history available to answers.
+
 ## Chat
 
 ```bash
@@ -125,6 +133,13 @@ A binding with a `[bindings.<name>.llama_server]` section (the example's
 - **Counting** goes through `/apply-template` and `/tokenize`. The count is
   labeled `estimate` until you qualify it. If native counting is unavailable,
   the session falls back to `utf8_bytes` and says so.
+  Identified models reuse up to 256 tokenization counts keyed by the runtime
+  and the full rendered prompt. Only digests and integer lengths are cached;
+  every request still uses the server's current template rendering. Preparing
+  or changing the runtime, a native counting failure, a contradicted count,
+  and Reset cache invalidate these entries. Verification queries the tokenizer
+  afresh. Unknown identities use the uncached path. A cached length receives
+  the current exact/estimate label; it never becomes exact merely by reuse.
 - **Each answer** shows the server's prompt tokens: newly processed plus reused
   from cache. A count the server contradicts is flagged in a warning line.
 - **`/reset-cache`** erases the slot cache. It does not clear a RAM prompt
@@ -462,6 +477,23 @@ it later. Conversations stored before search existed start **Off**.
 URLs in a message are fetched in Auto and On. The query is your message
 without its URLs: saved notes and history never go to the search provider.
 
+In-process web caches use LRU eviction with `[web]` retention limits:
+`page_cache_max_entries = 128`, `page_cache_max_bytes = 33554432` (32 MiB),
+`search_cache_max_entries = 128`, and `search_cache_max_bytes = 4194304`
+(4 MiB). These defaults also apply to older configs. Bytes count retained
+page data and UTF-8 metadata/search text, not total Python/process memory;
+the entry limits additionally bound object overhead. Set either limit to
+zero to disable that cache. Results too large to retain still serve the
+current turn in full, within the existing fetch limit.
+
+Expired search results are removed. Retained pages still use their validators
+and can provide a labeled stale copy after a failed recheck. Evicted pages
+must be fetched again and cannot supply that in-memory fallback. A refetch
+may return updated content or fail; stored turn snapshots and retries keep
+their original evidence, regardless of cache eviction. Recency queries still
+bypass search-cache reuse. No cache limit changes passage ranking, prompt
+formatting, or per-turn evidence allowances.
+
 What happens on a searched turn:
 - **Queries** go to the search provider; **pages** are fetched from their own
   hosts, at most four per turn.
@@ -560,7 +592,10 @@ its search went stay in view; **Sources (n)** and **Details** (the same
 summary line as the CLI, the attempts, the memory sent, the number check)
 are folded, and a citation opens the folded source it points to. Failures,
 warnings, notices of a model change, and an unanswered turn's state are
-never folded. Status lines (loads, mode changes, a binding's startup notes)
+never folded. An attempt that finishes without writing any text (for
+example when reasoning used the whole output cap) is shown as "no answer
+text", not as an empty answer: the turn stays unanswered, is left out of
+later prompts, and Retry runs it again within its attempt ceiling (T14). Status lines (loads, mode changes, a binding's startup notes)
 collect in **Notices (n)** in the bar, folded until opened.
 Answers show their Markdown as layout: headings, lists, bold and italic,
 inline and fenced code, quotes, rules, pipe tables, and http(s) links. The
@@ -568,7 +603,8 @@ marks' characters are hidden on screen; the stored answer is unchanged, so
 citations and check flags still cover the characters they name. Nothing in
 an answer is parsed as HTML, and only http(s) links become links.
 A new conversation can take a project, the Remember across chats switch, and
-a web mode; the bar changes the web mode later. The Memory panel lists, saves,
+a web mode, under **Options for the next one**. A first Send from the empty
+view starts its conversation with them too. The bar changes the web mode later. The Memory panel lists, saves,
 corrects, forgets, and undoes maintenance on notes. The Maintenance panel
 shows the backlog and has Run now, Pause, and Resume. The Suggested notes
 panel has Suggest notes for the open conversation, each suggestion with its

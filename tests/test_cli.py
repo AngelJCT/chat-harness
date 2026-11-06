@@ -219,6 +219,20 @@ def test_resume_offers_to_rerun_a_turn_whose_session_died(tmp_path, session):
     assert "attempt ceiling reached (2/2)" in out
 
 
+def test_a_completion_with_no_text_is_labeled_and_offered_for_retry(tmp_path, session):
+    """T14: the CLI says the attempt completed with no answer text, and resume offers /retry."""
+    from support import chunk, sse
+
+    config = write_config(tmp_path / "c.toml", ("local", "m"))
+    session["transport"] = transport(lambda r: respond(sse(chunk(reasoning_content="..."), chunk(finish="length"), "[DONE]")))
+    _, out, _ = session["main"](["question"], "--config", config)
+    assert "[completed · no answer text · finish: length" in out
+
+    _, resumed, _ = session["main"]([], "--config", config, "--resume", "last")
+    assert ("[unanswered: 'question' · its last attempt completed with no answer text · "
+            "/retry runs it again as attempt 2/2]") in resumed
+
+
 def test_resume_says_when_an_unanswered_turn_has_no_attempts_left(tmp_path, session):
     config = write_config(tmp_path / "c.toml", ("local", "m"))
     session["transport"] = transport(lambda r: respond(*BUSY))

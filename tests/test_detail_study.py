@@ -1,6 +1,7 @@
 """E7 paired experiment controls, replay integrity and artifact reconstruction."""
 
 import copy
+from contextlib import closing
 from dataclasses import asdict
 import json
 import sqlite3
@@ -140,7 +141,7 @@ def test_replay_refuses_changed_raw_proposal_and_settings(tmp_path):
         writer.write({"question": question_snapshot(case.question), "status": "completed", "text": proposal.render("en"),
             "study": {"runtime_consistent": True, "source_evidence_sha256": case.evidence_hash, "proposal_protocol": "parsed",
                       "stages": [{"attempt_id": "fixture", "raw_output_sha256": digest(proposal.model_dump_json()), "finish_reason": "stop"}]}})
-    with sqlite3.connect(tmp_path / "answers.db") as db:
+    with closing(sqlite3.connect(tmp_path / "answers.db", isolation_level=None)) as db:
         db.execute("CREATE TABLE messages (attempt_id TEXT, role TEXT, content TEXT)")
         db.execute("INSERT INTO messages VALUES ('fixture','assistant',?)", (proposal.model_dump_json(),))
     _, proposals = command.load_proposals(tmp_path, [case], provenance)
@@ -151,7 +152,7 @@ def test_replay_refuses_changed_raw_proposal_and_settings(tmp_path):
         with pytest.raises(ConfigError): command.validate_settings(header, altered)
     altered = dict(provenance, evidence_sha256="changed")
     with pytest.raises(ConfigError): command.load_proposals(tmp_path, [case], altered)
-    with sqlite3.connect(tmp_path / "answers.db") as db:
+    with closing(sqlite3.connect(tmp_path / "answers.db", isolation_level=None)) as db:
         db.execute("UPDATE messages SET content='changed'")
     with pytest.raises(ConfigError, match="raw proposal"):
         command.load_proposals(tmp_path, [case], provenance)

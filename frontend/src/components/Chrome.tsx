@@ -10,47 +10,55 @@ export interface NewConversationForm {
   web_mode: WebMode;
 }
 
+/** The sidebar's options for the next conversation, as typed. New conversation and a first Send both start with them. */
+export interface NextOptions {
+  system: string;
+  project: string;
+  memory: boolean;
+  web: WebMode;
+}
+
+export const NEXT_DEFAULTS: NextOptions = { system: "", project: "", memory: true, web: "auto" };
+
+export const newConversationForm = (o: NextOptions): NewConversationForm =>
+  ({ system_prompt: o.system.trim() || null, project: o.project.trim() || null, memory_enabled: o.memory, web_mode: o.web });
+
 export function Sidebar({
   conversations,
   current,
+  options,
+  onOptions,
   onOpen,
   onCreate,
 }: {
   conversations: ConversationSummary[];
   current: string | null;
+  options: NextOptions;
+  onOptions: (options: NextOptions) => void;
   onOpen: (id: string) => void;
-  onCreate: (form: NewConversationForm) => void;
+  onCreate: () => void;
 }) {
-  const [system, setSystem] = useState("");
-  const [project, setProject] = useState("");
-  const [memory, setMemory] = useState(true);
-  const [web, setWeb] = useState<WebMode>("auto");
-  const create = () => {
-    onCreate({ system_prompt: system.trim() || null, project: project.trim() || null, memory_enabled: memory, web_mode: web });
-    setSystem("");
-    setProject("");
-    setMemory(true);
-    setWeb("auto");
-  };
+  const { system, project, memory, web } = options;
+  const set = (change: Partial<NextOptions>) => onOptions({ ...options, ...change });
   return (
     <aside className="sidebar">
       <header>
         <div className="brand">chat-harness</div>
-        <button type="button" className="primary" aria-label="Start new conversation" onClick={create}>
+        <button type="button" className="primary" aria-label="Start new conversation" onClick={onCreate}>
           New conversation
         </button>
         <details>
           <summary>Options for the next one</summary>
           <textarea aria-label="System prompt" rows={3} placeholder="System prompt (optional)" value={system}
-            onChange={(e) => setSystem(e.target.value)} />
+            onChange={(e) => set({ system: e.target.value })} />
           <input aria-label="Project" placeholder="Project (optional; General otherwise)" value={project}
-            onChange={(e) => setProject(e.target.value)} />
+            onChange={(e) => set({ project: e.target.value })} />
           <label>
-            <input type="checkbox" checked={memory} onChange={(e) => setMemory(e.target.checked)} /> Remember across chats
+            <input type="checkbox" checked={memory} onChange={(e) => set({ memory: e.target.checked })} /> Remember across chats
           </label>
           <label>
             Web{" "}
-            <select aria-label="Web for the new conversation" value={web} onChange={(e) => setWeb(e.target.value as WebMode)}>
+            <select aria-label="Web for the new conversation" value={web} onChange={(e) => set({ web: e.target.value as WebMode })}>
               <option value="auto">Auto</option>
               <option value="on">On</option>
               <option value="off">Off</option>

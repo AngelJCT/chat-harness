@@ -45,6 +45,48 @@ async def test_every_pack_satisfies_the_admission_rule_and_keeps_the_most_recent
         assert utf8_bytes_estimate(wider).value > limits.soft_input_allowance
 
 
+def counting(record: list[int]):
+    """An estimate counter that records how many messages each call counted."""
+
+    async def count(messages):
+        record.append(len(messages))
+        return utf8_bytes_estimate(messages)
+
+    return count
+
+
+async def linear_reference(count, limits, *, system, history, current):
+    """The pre-T14 history loop: one full count per k, stopping at the first that does not fit."""
+    head = (Message(Role.SYSTEM, system),) if system else ()
+    tail = (Message(Role.USER, current),)
+    kept = 0
+    for k in range(1, len(history) + 1):
+        candidate = head + tuple(m for exchange in history[-k:] for m in exchange) + tail
+        if (await count(candidate)).value > limits.soft_input_allowance:
+            break
+        kept = k
+    return kept
+
+
+@pytest.mark.parametrize("n", [0, 1, 2, 7, 50])
+@pytest.mark.parametrize("soft", [None, 150, 300, 700, 4000])
+async def test_history_packing_costs_logarithmic_counts_and_agrees_with_the_linear_loop(n, soft):
+    import math
+
+    limits = policy(working=4096, soft=soft)
+    history = exchanges(n)
+    calls: list[int] = []
+
+    pack = await pack_context(counting(calls), limits, system="be brief", history=history, current="now?")
+
+    history_counts = len(calls) - 1  # the first call counts the required messages
+    assert history_counts <= max(1, math.ceil(math.log2(n + 1)))
+    if n <= 1:
+        assert history_counts <= 1
+    assert pack.input_count == utf8_bytes_estimate(pack.messages)  # the chosen k's own full count
+    assert pack.exchanges == await linear_reference(estimate, limits, system="be brief", history=history, current="now?")
+
+
 async def test_a_long_current_request_is_kept_whole_when_history_must_go():
     limits = policy(working=4096, soft=200)  # soft input allowance 104
     current = "é" * 1500  # 3000 bytes: over the soft allowance, within the hard one

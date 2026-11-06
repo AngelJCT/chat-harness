@@ -2,7 +2,7 @@
 // never rewritten: its Markdown is shown as layout (markdown.ts), with the marks' characters hidden, so the
 // citation and flag spans still cover the characters they name.
 
-import type { ReactNode } from "react";
+import { memo, type ReactNode } from "react";
 import { parse, type Block, type Marks, type Span } from "../markdown";
 import type { Check, Citation, Flag } from "../types";
 
@@ -73,7 +73,8 @@ function sameMarks(m: Marks, a: number, b: number): boolean {
 
 const HEADINGS = ["h3", "h3", "h4", "h5", "h6", "h6"] as const;
 
-export function Answer({
+/** Memoized: while an answer streams, the stored answers above it keep their props, so they are not parsed again. */
+export const Answer = memo(function Answer({
   text,
   check,
   citations,
@@ -212,4 +213,4 @@ export function Answer({
       {children}
     </div>
   );
-}
+});

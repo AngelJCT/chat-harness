@@ -43,6 +43,9 @@ Test lifecycle, persistence, counting, and provider compatibility risks.
 Do not test that a dataclass holds the values assigned to it.
 Every provider-facing test runs against a fixture transport AND is runnable
 against a live binding via `--binding=<name>`. Live runs are opt-in.
+Open SQLite as `closing(sqlite3.connect(...))`. A bare connection's `with`
+commits but never closes, and the leak fails an unrelated test under the
+suite's command: `uv run pytest -q -p no:cacheprovider -W error`.
 
 ## Ending a session
 1. Update STATUS.md (what moved between columns, and why).

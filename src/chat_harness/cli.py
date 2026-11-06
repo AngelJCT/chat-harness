@@ -51,7 +51,6 @@ from chat_harness.config import ExtractionSettings, load_config
 from chat_harness.controller import Busy, Controller, RetryRefused
 from chat_harness.domain import (
     AttemptCeilingReached,
-    AttemptStatus,
     ConfigError,
     ContextRefused,
     HarnessError,
@@ -603,6 +602,7 @@ def _replay(store: ConversationStore, conversation_id: str, write: Write) -> Non
 
 _LAST_ATTEMPT = {
     "abandoned": "its last attempt was abandoned when its session ended",
+    "completed": "its last attempt completed with no answer text",
     "failed": "its last attempt failed",
     "cancelled": "its last attempt was cancelled",
     "dispatched": "its last attempt has no recorded outcome",
@@ -647,7 +647,7 @@ def _run_attempt(turn: Turn, write: Write, handle_sigint: bool, store: Conversat
     write(f"[{attempt_summary(stream.result, turn)}]\n")
     for source in source_lines(sent(turn.context)):
         write(f"[{source}]\n")
-    if stream.result.status is AttemptStatus.COMPLETED:
+    if stream.result.has_answer:
         for line in check_lines(stream.result.text, store.answer_check(stream.result.attempt_id)):
             write(f"[{line}]\n")
     note = sources_note(turn.context)

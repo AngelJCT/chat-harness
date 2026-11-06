@@ -550,6 +550,8 @@ export interface EndEvent {
   warnings: string[];
   finish_reason: string | null;
   interrupted: boolean;
+  /** False on a completed attempt with no text (T14): the turn stays unanswered and Retry may answer it. */
+  answer?: boolean;
   error: { kind: string; message: string } | null;
   check?: Check | null;
   citations?: Citation[];

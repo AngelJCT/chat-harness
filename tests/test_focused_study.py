@@ -1,6 +1,7 @@
 """E10 ordered replay, artifact integrity and historical-proposal containment."""
 
 import copy
+from contextlib import closing
 from dataclasses import asdict
 import json
 import sqlite3
@@ -142,7 +143,7 @@ def test_raw_e8_proposal_must_match_frozen_export(tmp_path):
     provenance = {k: "synthetic" for k in ("manifest_sha256", "source_run_sha256", "question_set_sha256", "evidence_sha256")}
     write_json(tmp_path / "study.json", {**provenance, "implementation_files": {}, "historical_files": {}})
     raw = json.dumps({"answer": c.proposal.claims[0].text, "sources": c.proposal.claims[0].sources})
-    with sqlite3.connect(tmp_path / "answers.db") as db:
+    with closing(sqlite3.connect(tmp_path / "answers.db", isolation_level=None)) as db:
         db.execute("CREATE TABLE messages(content TEXT, attempt_id TEXT, role TEXT)")
         db.execute("INSERT INTO messages VALUES(?, 'synthetic', 'assistant')", (raw,))
     text = c.proposal.render(c.case.question.language)
@@ -157,7 +158,7 @@ def test_raw_e8_proposal_must_match_frozen_export(tmp_path):
         w.write(row)
     _, values = command.load_proposals(tmp_path, [c.case], provenance)
     assert values[0].render("en") == text
-    with sqlite3.connect(tmp_path / "answers.db") as db:
+    with closing(sqlite3.connect(tmp_path / "answers.db", isolation_level=None)) as db:
         db.execute("UPDATE messages SET content=?", ('{"answer":null,"sources":[]}',))
     with pytest.raises(ConfigError, match="raw proposal"): command.load_proposals(tmp_path, [c.case], provenance)
 

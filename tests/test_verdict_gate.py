@@ -1,6 +1,7 @@
 """E6 provider paths support --binding; fault cases use synthetic transports."""
 
 import copy
+from contextlib import closing
 from dataclasses import replace
 import json
 import sqlite3
@@ -70,7 +71,7 @@ async def test_live_compatible_review_control_is_one_counted_call(tmp_path, llam
             await controller.shutdown()
     with ConversationStore.open(path, synthetic=True) as store:
         assert store.get_turn(result["turn_id"]).attempts == 1
-    with sqlite3.connect(path) as db:
+    with closing(sqlite3.connect(path)) as db:
         raw = db.execute("SELECT content FROM messages WHERE attempt_id=? AND role='assistant'",
                          (result["stage"]["attempt_id"],)).fetchone()[0]
         assert parse_verdict(raw).value == result["verdict"]

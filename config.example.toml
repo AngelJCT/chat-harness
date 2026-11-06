@@ -139,6 +139,12 @@ passage_words = 250       # blueprint §7 suggests roughly 200-400 tokens; this 
 max_passages = 12         # candidates offered to packing
 search_cache_ttl_s = 3600   # reuse limits, not proof that a result is still true
 page_cache_ttl_s = 21600
+# In-process LRU retention bounds; policy values, not measured RAM use.
+# Zero in either bound disables that cache. Oversized results still serve the current turn.
+search_cache_max_entries = 128
+search_cache_max_bytes = 4194304   # 4 MiB of retained UTF-8 payload
+page_cache_max_entries = 128
+page_cache_max_bytes = 33554432    # 32 MiB; Python overhead is additionally bounded by entry count
 
 # --- maintenance (T10a) --------------------------------------------------------
 # Canonical English text and aliases for saved notes, filled in the background

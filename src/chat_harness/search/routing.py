@@ -72,6 +72,7 @@ def skipped(mode: WebMode, reason: str) -> Route:
 
 _URL = re.compile(r"https?://[^\s<>\"'`]+", re.IGNORECASE)
 _URL_TRAILING = ".,;:!?)]}"
+_BRACKETS = {")": "(", "]": "["}  # stripped only while unbalanced: wiki/Python_(programming_language) keeps its ")"
 
 
 def _words(*phrases: str) -> re.Pattern[str]:
@@ -151,8 +152,18 @@ def _fold(text: str) -> str:
 def supplied_urls(text: str) -> tuple[str, ...]:
     urls: dict[str, None] = {}
     for match in _URL.finditer(text):
-        urls[match.group(0).rstrip(_URL_TRAILING)] = None
+        urls[_trim_url(match.group(0))] = None
     return tuple(urls)
+
+
+def _trim_url(url: str) -> str:
+    """Drop punctuation that followed the URL in prose; a closing bracket is kept while it has its opener (T14)."""
+    while url and url[-1] in _URL_TRAILING:
+        last = url[-1]
+        if last in _BRACKETS and url.count(last) <= url.count(_BRACKETS[last]):
+            break
+        url = url[:-1]
+    return url
 
 
 def query_of(text: str, limit: int) -> str:
