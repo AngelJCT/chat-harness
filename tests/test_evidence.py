@@ -88,7 +88,7 @@ async def test_citations_resolve_checks_are_recorded_and_history_is_turn_scoped(
     # The second request's history: the first answer with turn-scoped citations and a stub per source.
     prior = second_request[-2]["content"]
     assert prior.startswith(FIRST.replace("[S1]", "[t1:S1]").replace("[S9]", "[t1:S9]") + "\n\n")
-    assert "[Sources cited above. Passage omitted; retrieve before relying on it.]" in prior
+    assert "[Sources cited above: id, title and link only. Their passages are not in this request.]" in prior
     assert f"t1:S1 {sources['S1']['title']} — {sources['S1']['url']} · " in prior
     assert "t1:S9 — no such source was sent" in prior
     assert "[S1] " in second_request[-1]["content"]  # this turn's own sources are S1... again

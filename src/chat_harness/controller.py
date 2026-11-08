@@ -92,7 +92,7 @@ from chat_harness.domain import (
 from chat_harness.local_models import LocalModel, LocalModels, LoadRefused
 from chat_harness.maintenance import Maintenance, MaintenanceRefused
 from chat_harness.memory import MemoryItem, MemoryOff, applicable
-from chat_harness.policy import Destination, DestinationNotGranted, destination_of
+from chat_harness.policy import LOCAL, Destination, DestinationNotGranted, destination_of
 from chat_harness.pool import Busy, LocalPool
 from chat_harness.providers import make_adapter
 from chat_harness.providers.base import ChatAdapter
@@ -105,8 +105,10 @@ from chat_harness.storage.memory import UNCHANGED, Forgotten, MemoryStore
 from chat_harness.storage.migrations import StoreError
 from chat_harness.storage.verification import VerificationRecord, VerificationStore, basis
 from chat_harness.storage.store import (
+    ConversationDeleted,
     ConversationRecord,
     ConversationStore,
+    Deletion,
     StoreRecorder,
     TurnRecord,
     WebRecord,
@@ -122,6 +124,26 @@ class RetryRefused(HarnessError):
 
 class UnknownConversation(HarnessError):
     pass
+
+
+@dataclasses.dataclass(frozen=True)
+class DeletionPreview:
+    """What deleting a conversation would clear and keep, from the store (T16), for its confirmation."""
+
+    turns: int
+    notes: int  # active notes saved from it
+    examples: int  # active examples saved from it; each keeps a copy of one answer
+    hosts: tuple[str, ...]  # external hosts its turns went to
+
+
+@dataclasses.dataclass(frozen=True)
+class DeletionResult:
+    deletion: Deletion
+    notes_kept: int
+    examples_kept: int
+    forgotten: int  # notes and examples forgotten with it
+    server_cache_erased: bool  # every local llama-server slot answered the erase
+    lines: list[str]
 
 
 class Running:
@@ -154,10 +176,14 @@ class Controller:
         maintenance: MaintenanceSettings | None = None,
         extraction: ExtractionSettings | None = None,
         local_models: LocalModels | None = None,
+        source_guards: bool = False,
     ) -> None:
         """`extraction` without `maintenance`: a process that runs no maintenance (the CLI chat) but queues
-        messages for extraction and handles candidates; `serve` or `maintain` runs the jobs."""
+        messages for extraction and handles candidates; `serve` or `maintain` runs the jobs. `source_guards`
+        (T18, DECISIONS D28): the no-lookup note and the unsent-link rule. `chat` and `serve` turn them on; they
+        are off by default so an evaluation run that builds its own controller keeps its recorded behaviour."""
         self.store = store
+        self.source_guards = source_guards
         self.memory = MemoryStore(store)
         self.feedback = FeedbackStore(store)
         self.verifications = VerificationStore(store)
@@ -195,11 +221,13 @@ class Controller:
         make: AdapterFactory = make_adapter,
         web: WebSearch | None = None,
         local_models: LocalModels | None = None,
+        source_guards: bool = True,
     ):
+        """The configured harness, as `serve` runs it: with the T18 source guards unless told otherwise."""
         if web is None and config.web is not None:
             web = WebSearch(config.web)
         return cls(store, config.bindings, default_binding=config.default_binding, make=make, web=web,
-                   maintenance=config.maintenance, local_models=local_models)
+                   maintenance=config.maintenance, local_models=local_models, source_guards=source_guards)
 
     # --- bindings ----------------------------------------------------------------
 
@@ -442,10 +470,14 @@ class Controller:
         memory, excluded = self._memory_for(conversation, binding, text, policy)
         exemplars, exemplars_excluded = self._exemplars_for(conversation, binding, text, policy, excluded)
         adapter = self.adapter(binding.name)
+        # T18: a turn with no web block, after an answer that cited a stored source, carries the no-lookup note.
+        # A retry repacks under the same rule (its earlier turns are the same).
+        note = (self.source_guards and not (web is not None and web.runs)
+                and self.store.cites_stored_source(conversation_id, before_seq=before_seq))
         return await pack_context(
             adapter.count_input, policy, system=conversation.system_prompt, history=history, current=text,
             memory=memory, memory_excluded=excluded, exemplars=exemplars, exemplars_excluded=exemplars_excluded,
-            web=web,
+            web=web, no_lookup_note=note,
         )
 
     def _route(self, conversation: ConversationRecord, binding: Binding, text: str, policy: ContextPolicy) -> Route:
@@ -534,15 +566,82 @@ class Controller:
             turn_id=record.id,
             budget=record.budget,
             prior_attempts=prior_attempts,
-            recorder=StoreRecorder(self.store),
+            recorder=StoreRecorder(self.store, links=self.source_guards),
             context=pack,
             model_identity=self.identity(binding.name),
             notices=notices,
         )
 
-    def _require_conversation(self, conversation_id: str) -> None:
-        if self.store.get_conversation(conversation_id) is None:
+    def _require_conversation(self, conversation_id: str) -> ConversationRecord:
+        record = self.store.get_conversation(conversation_id)
+        if record is None:
             raise UnknownConversation(f"no stored conversation {conversation_id!r}")
+        if record.deleted_at is not None:
+            raise ConversationDeleted(f"conversation {conversation_id} was deleted")
+        return record
+
+    # --- archive and delete (T16, D27) -----------------------------------------------------
+
+    def set_archived(self, conversation_id: str, archived: bool) -> ConversationRecord:
+        self._require_conversation(conversation_id)
+        return self.store.set_archived(conversation_id, archived)
+
+    def deletion_preview(self, conversation_id: str) -> DeletionPreview:
+        self._require_conversation(conversation_id)
+        items = self.memory.from_conversation(conversation_id)
+        examples = sum(1 for i in items if i.is_exemplar)
+        hosts = tuple(sorted({t.destination for t in self.store.turns(conversation_id)
+                              if t.destination not in (None, LOCAL)}))
+        return DeletionPreview(len(self.store.turns(conversation_id)), len(items) - examples, examples, hosts)
+
+    def _delete_refusals(self) -> list[str]:
+        """Why a delete must wait. The store rechecks recorded work under its write lock."""
+        reasons = []
+        if self._claimed or self._running:
+            reasons.append("an answer is in progress")
+        if self.pool.maintenance_holds:
+            reasons.append("a maintenance call is running")
+        return list(dict.fromkeys(reasons + self.store.delete_refusals()))
+
+    async def delete_conversation(self, conversation_id: str, *, forget_memory: bool = False) -> DeletionResult:
+        """Delete a conversation (D27): clear its text and keep its rows, forget the notes and examples saved
+        from it when asked, then erase local llama-server slots that may hold its prompt. Refused while an answer
+        or a job runs, so nothing commits from it afterwards."""
+        self._require_conversation(conversation_id)
+        refusals = self._delete_refusals()
+        if refusals:
+            raise Busy(f"not deleted: {'; '.join(refusals)}. Delete it when that ends")
+        items = self.memory.from_conversation(conversation_id)
+        deletion = self.store.delete_conversation(conversation_id)
+        lines = [f"deleted: the text of {deletion.messages} messages in {deletion.turns} turns is gone from the store"]
+        if deletion.snapshots_cleared or deletion.snapshots_kept:
+            lines.append(f"web snapshots: {deletion.snapshots_cleared} cleared"
+                         + (f", {deletion.snapshots_kept} kept (another conversation uses them)"
+                            if deletion.snapshots_kept else ""))
+        forgotten = 0
+        if forget_memory:
+            for item in items:
+                self.memory.forget(item.id)
+                await self.maintenance.cancel_note(item.id)
+                forgotten += 1
+            if forgotten:
+                lines.append(f"forgot {forgotten} notes and examples saved from it")
+        examples = 0 if forget_memory else sum(1 for i in items if i.is_exemplar)
+        notes = 0 if forget_memory else len(items) - examples
+        if notes or examples:
+            lines.append(f"kept in memory: {notes} notes and {examples} examples saved from it"
+                         + ("; each example keeps a copy of one answer" if examples else ""))
+        if (forgotten and self.store.checkpoint() is False) or (not forgotten and deletion.log_truncated is False):
+            lines.append("another connection kept the write-ahead log from emptying; older pages may stay in it "
+                         "until the next checkpoint")
+        erased = await self._erase_local_caches()
+        if not erased:
+            lines.append("server cache: no local llama-server binding, nothing to erase")
+        lines += [f"server cache: {line}" for line in erased]
+        lines.append("copies outside this app (backups, exports, a hosted model that received a turn) are not "
+                     "affected")
+        return DeletionResult(deletion, notes, examples, forgotten,
+                              bool(erased) and not any("not erased" in line for line in erased), lines)
 
     # --- memory -----------------------------------------------------------------------------
 

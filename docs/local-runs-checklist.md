@@ -10,8 +10,10 @@ is 208.98 s for the step 2 pytest run on 2026-10-25.
 
 ## 0. Before anything
 
-- [ ] **Decide the model.** AGENTS.md names a ~9B Q4 model as the acceptance
-  target. You kept `Qwen3.8-27B-ABLITERATED-Q3_K_M` for now (2026-10-27).
+- [ ] **Decide the model.** Under D26 (2026-11-06) the acceptance target is
+  the local models you qualify, across their sizes and quantizations; see
+  step 11 for the two-model baseline. You kept
+  `Qwen3.8-27B-ABLITERATED-Q3_K_M` for the 2026-10-27 steps.
   Every step below is tied to one model file and one llama.cpp build;
   changing either later means doing them again. If you switch:
   - set `model_id`, `--alias`, and `context_limit_tokens` (with its source)
@@ -275,6 +277,83 @@ first.
   server stops too (`pgrep -fl llama-server` shows nothing).
 - [ ] If a load fails, send its message and log lines. Do not record load
   times or memory use here: those belong in `measurements/` (D5).
+
+## 11. The two-model baseline (T15, D26)
+
+Written 2026-11-06. The first table for "works with any model size and
+functions efficiently": bare versus Web Auto on the 40 confirmed D12
+questions, per model, plus the packing probe. Required rows: the ~9B Q6_K
+and the 27B Q4_K_M. Optional: the 27B Q3_K_M, MiniMax-H3 Q5_K_S, and a Web On
+arm. One model at a time; the runner stops an arm if the served model changes.
+
+The `local` binding detects its model (T13a), so no config change per model:
+load it, and the run records what llama-server reports. Keep the same llama.cpp
+build for every row; the header records it.
+
+- [ ] Keys loaded (`set -a; . ./.env; set +a`): Tavily for Web Auto, OpenRouter
+  for the judge. Activity Monitor open; note memory pressure if it changes.
+- [ ] **Load the model** (Models panel in `serve`, or a manual launch with
+  `--alias` and the README flags). Confirm the file in the picker or on
+  `/props`.
+
+Per model, in this order (the probe first: it generates nothing and shows the
+counting path works):
+
+```bash
+uv run python -m chat_harness.evaluation probe --binding local
+```
+
+```bash
+uv run python -m chat_harness.evaluation run --binding local --arm bare
+```
+
+```bash
+uv run python -m chat_harness.evaluation run --binding local --arm web_auto
+```
+
+```bash
+uv run python -m chat_harness.evaluation judge evals/runs/<bare>.jsonl --judge-binding strong_hosted
+uv run python -m chat_harness.evaluation judge evals/runs/<web_auto>.jsonl --judge-binding strong_hosted
+```
+
+```bash
+uv run python -m chat_harness.evaluation probe-report evals/runs/<probe>.jsonl
+uv run python -m chat_harness.evaluation compare evals/runs/<bare>.judged.jsonl evals/runs/<web_auto>.judged.jsonl
+```
+
+- [ ] The run header's `model.file` names the file you loaded, and every item's
+  `model.file` is the same. A `stopped` record means the server changed model
+  mid-run: load it again and rerun that arm.
+- [ ] `probe-report`: `count_calls` stays within ⌈log₂(N+1)⌉+1 at every N,
+  and the monotonicity check says **agree**. If it says DISAGREE, send both
+  numbers; it is a result about this tokenizer, not a failure.
+- [ ] Read `count_http_requests` and `tokenizer_cache_hits` separately from
+  `count_calls`. Preflight traffic is outside the probe rows. Preflight and
+  earlier passes can populate the cache, and a hit still renders the prompt
+  through `/apply-template`. These are client-side request attempts, including
+  failed requests.
+- [ ] Then the next model: load it, and repeat from the probe.
+- [ ] **Across models:** one compare with all four judged runs (two models ×
+  two arms). Columns stay per (model file, arm); nothing is averaged.
+
+```bash
+uv run python -m chat_harness.evaluation compare evals/runs/<9b-bare>.judged.jsonl evals/runs/<9b-web_auto>.judged.jsonl evals/runs/<27b-bare>.judged.jsonl evals/runs/<27b-web_auto>.judged.jsonl --out evals/runs/<date>-t15-compare.md
+```
+
+- [ ] Spot checks (D12): read every item where the two arms disagree, plus five
+  agreements at random, and note where you differ from the judge.
+- [ ] Write `measurements/<date>-t15-baseline.md` from the compare and probe
+  reports, per model: the four D12 rates for both arms, `Dispatches per turn
+  (max)` (expected 1), `Searched, then refused` (expected 0), the median
+  `admission_s` / `counting_s` / `first_visible_text_s` / `generation_s`,
+  counting traffic and cache hits, and the probe table with the monotonicity
+  line. Time to first visible text starts at dispatch and ends at the first
+  answer text delta, excluding separate reasoning. Numbers as the reports
+  give them.
+- [ ] Commit `evals/runs/*.jsonl`, `*.judged.jsonl`, the reports, and the
+  measurements file. Databases and flag reviews stay ignored.
+- [ ] If a model's slot context cannot hold 80 exchanges (the probe stops
+  early or refuses), say so; do not change the sizes to make it pass.
 
 ## Afterwards
 

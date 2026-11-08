@@ -1,54 +1,60 @@
 {
   "conversations": [
     {
-      "id": "conv_342c4cad1aa94f37b02efb5454d708ee",
+      "id": "conv_124e9ff0f0fe46a1940a2273d9257df1",
       "title": "Which model answers?",
-      "updated_at": "2026-11-06T05:42:54.800+00:00",
+      "updated_at": "2026-11-08T17:32:38.302+00:00",
       "project": null,
       "memory_enabled": false,
       "web_mode": "off",
       "turns": 2,
-      "answered": 2
+      "answered": 2,
+      "archived_at": null
     },
     {
-      "id": "conv_5da0cb70a9334ceab75ad15710bdde3a",
+      "id": "conv_ac6d8b1b662a4047a8438180b0b6ed66",
       "title": "Is Ponce warm in winter?",
-      "updated_at": "2026-11-06T05:42:54.789+00:00",
+      "updated_at": "2026-11-08T17:32:38.291+00:00",
       "project": "garden",
       "memory_enabled": true,
       "web_mode": "off",
       "turns": 1,
-      "answered": 1
+      "answered": 1,
+      "archived_at": null
     },
     {
-      "id": "conv_24fa9d18d47e4a86b2b9dc958b0f2bcd",
+      "id": "conv_782e46fdf2fd40f3a2b49406a73958df",
       "title": "Answer slowly please",
-      "updated_at": "2026-11-06T05:42:54.658+00:00",
+      "updated_at": "2026-11-08T17:32:38.158+00:00",
       "project": null,
       "memory_enabled": false,
       "web_mode": "off",
       "turns": 1,
-      "answered": 0
+      "answered": 0,
+      "archived_at": null
     },
     {
-      "id": "conv_06e580e52ba24992ae50332b1d99daaa",
+      "id": "conv_e384fa6552144450afd0230e1201f74f",
       "title": "hola",
-      "updated_at": "2026-11-06T05:42:54.657+00:00",
+      "updated_at": "2026-11-08T17:32:38.157+00:00",
       "project": null,
       "memory_enabled": false,
       "web_mode": "off",
       "turns": 1,
-      "answered": 1
+      "answered": 1,
+      "archived_at": null
     },
     {
-      "id": "conv_ee60f75c19e84ce9aba69e57c5286b6a",
+      "id": "conv_c3b8646520494f6aa397ae5d968d835e",
       "title": "What did the b11669 release add?",
-      "updated_at": "2026-11-06T05:42:54.655+00:00",
+      "updated_at": "2026-11-08T17:32:38.156+00:00",
       "project": "garden",
       "memory_enabled": true,
       "web_mode": "on",
       "turns": 4,
-      "answered": 4
+      "answered": 4,
+      "archived_at": null
     }
-  ]
+  ],
+  "next_cursor": null
 }

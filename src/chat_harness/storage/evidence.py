@@ -10,8 +10,9 @@ A turn's candidates are recorded in rank order, each with the alias it was
 sent under (S1, ...) or none, in the transaction that admits the turn.
 Elsewhere a passage is named `t<seq>:S<k>`. When a prior answer goes out as
 history, its bare citations become turn-scoped and a stub follows for each
-source it cites, marked "passage omitted; retrieve before relying on it".
-The stub is not evidence for a new answer.
+source it cites, saying its passage is not in the request (T18; before T18 it
+said "passage omitted; retrieve before relying on it"). The stub is not
+evidence for a new answer.
 """
 
 from __future__ import annotations
@@ -75,7 +76,7 @@ def content_hash(source: Source) -> str:
 
 
 def write_turn_evidence(tx: sqlite3.Connection, turn_id: str, web: WebTurn, sent: Sequence[Passage], now: str) -> None:
-    """Store the turn's sources as snapshots (reusing unchanged ones) and its ranked candidates."""
+    """Link all source snapshots to the turn, then record the ranked candidates used to pack evidence."""
     stored: dict[int, str] = {}  # id(passage) -> passage row id
     for source in web.sources:
         if not source.passages:
@@ -99,6 +100,8 @@ def write_turn_evidence(tx: sqlite3.Connection, turn_id: str, web: WebTurn, sent
                            (new_id("psg"), evidence_id, ordinal, passage.text))
         else:
             evidence_id = row["id"]
+        tx.execute("INSERT INTO turn_snapshots (turn_id, evidence_id) VALUES (?, ?) ON CONFLICT DO NOTHING",
+                   (turn_id, evidence_id))
         ids = [r["id"] for r in tx.execute(
             "SELECT id FROM evidence_passages WHERE evidence_id = ? ORDER BY ordinal", (evidence_id,))]
         stored.update((id(p), pid) for p, pid in zip(source.passages, ids))
@@ -178,14 +181,18 @@ def as_history(answer: str, seq: int, known: Aliases) -> str:
             lines.append(f"{name} — not stored (that turn predates evidence storage)")
         else:
             lines.append(f"{name} — no such source was sent")
-    stub = "[Sources cited above. Passage omitted; retrieve before relying on it.]"
+    # UNVERIFIED: that the old line ("Passage omitted; retrieve before relying on it.") invited invented sources,
+    # since the model cannot retrieve anything (T18, a hypothesis from one reviewed conversation). Changing it
+    # changes every conversation's history text, so each one with stubs misses its prompt cache once.
+    stub = "[Sources cited above: id, title and link only. Their passages are not in this request.]"
     return text + "\n\n" + "\n".join([stub, *lines])
 
 
 def write_check(tx: sqlite3.Connection, attempt_id: str, check: Check) -> None:
     tx.execute(
-        "INSERT INTO answer_checks (attempt_id, checked, unsupported, uncited, unknown_citations) VALUES (?, ?, ?, ?, ?)",
-        (attempt_id, check.checked, check.unsupported, check.uncited, check.unknown),
+        """INSERT INTO answer_checks (attempt_id, checked, unsupported, uncited, unknown_citations, unsent_links)
+           VALUES (?, ?, ?, ?, ?, ?)""",
+        (attempt_id, check.checked, check.unsupported, check.uncited, check.unknown, check.unsent),
     )
     for ordinal, flag in enumerate(check.flags, 1):
         tx.execute(
@@ -203,4 +210,5 @@ def read_check(conn: sqlite3.Connection, attempt_id: str) -> Check | None:
         "SELECT * FROM answer_flags WHERE attempt_id = ? ORDER BY ordinal", (attempt_id,)
     ).fetchall()
     return Check(row["checked"], row["unsupported"], row["uncited"], row["unknown_citations"],
-                 tuple(Flag(f["span_start"], f["span_end"], f["kind"], f["detail"]) for f in flags))
+                 tuple(Flag(f["span_start"], f["span_end"], f["kind"], f["detail"]) for f in flags),
+                 unsent=row["unsent_links"])

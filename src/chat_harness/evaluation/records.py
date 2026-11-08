@@ -7,8 +7,10 @@ import subprocess
 from pathlib import Path
 from typing import Any, Iterator
 
-from chat_harness.domain import AttemptError, AttemptResult, TokenCount, Usage
+from chat_harness.domain import AttemptError, AttemptResult, ModelIdentity, TokenCount, Usage
 from chat_harness.evaluation.questions import Question
+
+TIMING_FIELDS = ("admission_s", "counting_s", "first_visible_text_s", "generation_s")  # client-side seconds (T15)
 
 
 def count_to_dict(count: TokenCount | None) -> dict[str, Any] | None:
@@ -63,6 +65,21 @@ def refused_fields(error: Exception) -> dict[str, Any]:
         "reasoning_chars": None,
         "warnings": [],
     }
+
+
+def identity_fields(identity: ModelIdentity | None) -> dict[str, Any] | None:
+    """What a detecting binding's server reported as loaded (T13a), for a run header or an item (T15).
+    None for a binding that names its model."""
+    if identity is None:
+        return None
+    return {"file": identity.file_name, "path": identity.model_path, "size_bytes": identity.file_size,
+            "modified": identity.file_mtime, "build": identity.build, "template_sha256": identity.template_sha256,
+            "capacity": identity.capacity, "read_at": identity.read_at}
+
+
+def seconds(started: float, ended: float | None) -> float | None:
+    """A monotonic-clock difference rounded to milliseconds; None when the end was never reached."""
+    return None if ended is None else round(ended - started, 3)
 
 
 def question_snapshot(q: Question) -> dict[str, Any]:

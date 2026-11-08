@@ -25,6 +25,13 @@ chosen evidence. In both, the first item that does not fit ends the
 selection. When no passage fits, the attachment keeps the D9 instruction
 (nothing usable was found). History then fills what is left.
 
+A turn with no web block can carry the fixed no-lookup note instead (T18,
+DECISIONS D28), in the same place: after the message, before any memory. The
+caller says whether it applies (the controller: an earlier answer of the
+conversation cites a stored source); the default leaves it out, so other
+callers pack as before. When sent, it is required and counted like the web
+block, and a request that cannot fit it is refused.
+
 Exemplars (T12a) come after the notes, at most two, in their own block of
 the same attachment: what they add stays within the turn's exemplar
 allowance (measured against the request with the chosen notes), what is left
@@ -43,6 +50,16 @@ from chat_harness.search.passages import Passage
 from chat_harness.search.pipeline import WebTurn
 
 Counter = Callable[[Sequence[Message]], Awaitable[TokenCount]]
+
+# Fixed text: no routing reason (advice written for the user) and no user data (D28).
+NO_LOOKUP_NOTE = "\n".join((
+    "[No web lookup for the message above]",
+    "No web lookup ran for this message. Earlier answers may list sources by id, title and link; their passages "
+    "are not in this request.",
+    "Do not write a source id, link or fetch date that this conversation does not show. If you answer from "
+    "earlier answers or general knowledge, say so.",
+    "[End of note]",
+))
 Exchange = tuple[Message, Message]  # a user message and its answer
 
 
@@ -62,6 +79,7 @@ class Pack:
     web: WebTurn | None = None  # this turn's routing and web work; None when web was not considered
     evidence: tuple[Passage, ...] = ()  # passages sent, as S1, S2, ... in this order
     evidence_none: str | None = None  # why no passage was sent, on a turn that did web work
+    no_lookup_note: bool = False  # the no-lookup note was sent (T18)
 
     @property
     def from_sources(self) -> bool | None:
@@ -152,9 +170,12 @@ async def pack_context(
     exemplars: Sequence[MemoryItem] = (),
     exemplars_excluded: str | None = None,
     web: WebTurn | None = None,
+    no_lookup_note: bool = False,
 ) -> Pack:
+    """`no_lookup_note`: send the no-lookup note when the turn attaches no web block (T18)."""
     head = (Message(Role.SYSTEM, system),) if system else ()
     working = web is not None and web.runs
+    note = no_lookup_note and not working
     none = None
     if working:
         none = web.why_none() if not web.candidates else "no passage fit the evidence allowance"
@@ -165,6 +186,8 @@ async def pack_context(
         text = current
         if working:
             text += "\n\n" + web.block(passages, why_none=none)
+        elif note:
+            text += "\n\n" + NO_LOOKUP_NOTE
         if items or examples:
             text += "\n\n" + attachment(items, examples)
         return (Message(Role.USER, text),)
@@ -231,6 +254,7 @@ async def pack_context(
         memory=tuple(item.ref for item in chosen), memory_matched=len(memory), memory_excluded=memory_excluded,
         exemplars=tuple(item.ref for item in examples), exemplars_matched=len(exemplars),
         exemplars_excluded=exemplars_excluded, web=web, evidence=tuple(passages), evidence_none=None if passages else none,
+        no_lookup_note=note,
     )
 
 

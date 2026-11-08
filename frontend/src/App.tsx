@@ -1,19 +1,61 @@
 // The interface's state: what is open and what is streaming. Everything shown comes from the API.
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { get, path, post, request, stream } from "./api";
-import { Bar, Composer, NEXT_DEFAULTS, Sidebar, newConversationForm, verificationLines, webText, type NewConversationForm,
-  type NextOptions } from "./components/Chrome";
-import { DiagnosticsPanel } from "./components/DiagnosticsPanel";
-import { Log, type Ended, type Live } from "./components/Log";
+import { Bar, Chips, Composer, ContextMeter, NEXT_DEFAULTS, Sidebar, bindingLabel, newConversationForm, verificationLines,
+  webText, type NewConversationForm, type NextOptions, type SidebarHandle } from "./components/Chrome";
+import { IS_MAC, Log, type Ended, type Live } from "./components/Log";
 import { MaintenancePanel } from "./components/MaintenancePanel";
 import { MemoryPanel, StatusLine, type Status } from "./components/MemoryPanel";
+import { Minimap, tickState, type Tick } from "./components/Minimap";
 import { ModelsPanel } from "./components/ModelsPanel";
+import { Palette, type Command } from "./components/Palette";
 import { SuggestionsPanel } from "./components/SuggestionsPanel";
-import type { Bindings, Conversation, ConversationSummary, Diagnostics, Maintenance, StreamEvent, VerifyResult, WebMode } from "./types";
+import { TurnPanel, type CiteTarget } from "./components/TurnPanel";
+import type { Bindings, Conversation, ConversationPage, Diagnostics, Maintenance, StreamEvent, VerifyResult, WebMode } from "./types";
 
 export const POLL_MS = 5000;
 const PANELS_KEY = "chat-harness.panels";
+const TAB_KEY = "chat-harness.tab";
+const RAIL_KEY = "chat-harness.rail";
+const EMPTY_PAGE: ConversationPage = { conversations: [], next_cursor: null };
+const DEFAULT_PAGE_SIZE = 50;
+
+/** The inspector's tabs (T17), in order. */
+export const TABS = [
+  ["turn", "Turn"],
+  ["memory", "Memory"],
+  ["suggestions", "Suggestions"],
+  ["models", "Models"],
+  ["maintenance", "Maintenance"],
+] as const;
+export type Tab = (typeof TABS)[number][0];
+
+/** A per-viewer layout choice from storage. Storage can be blocked, and then the default holds. */
+function saved(key: string): string | null {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function save(key: string, value: string) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // storage blocked: the choice lasts for this page only
+  }
+}
+
+const tabAtStart = (): Tab => TABS.find(([k]) => k === saved(TAB_KEY))?.[0] ?? "turn";
+
+/** The rail starts as the viewer left it; otherwise collapsed on a phone-sized window. */
+function railAtStart(): boolean {
+  const choice = saved(RAIL_KEY);
+  if (choice !== null) return choice === "collapsed";
+  return typeof window.matchMedia === "function" && window.matchMedia("(max-width: 720px)").matches;
+}
 
 /** Whether the panel column starts open: the viewer's last choice, else open on a wide window. */
 function panelsAtStart(): boolean {
@@ -48,7 +90,10 @@ function advance(live: Live, e: StreamEvent): Live {
 export function App() {
   const [bindings, setBindings] = useState<Bindings | null>(null);
   const [binding, setBinding] = useState("");
-  const [conversations, setConversations] = useState<ConversationSummary[]>([]);
+  const [{ conversations, next_cursor: nextCursor }, setConversationPage] = useState(EMPTY_PAGE);
+  const [archivedList, setArchivedList] = useState(false);
+  const [listLoading, setListLoading] = useState(false);
+  const [listProblem, setListProblem] = useState<string | null>(null);
   const [conversation, setConversation] = useState<Conversation | null>(null);
   const [live, setLive] = useState<Live | null>(null);
   const [ended, setEnded] = useState<Map<string, Ended>>(new Map());
@@ -56,10 +101,14 @@ export function App() {
   const [notices, setNotices] = useState<Status[]>([]);
   const [memoryKey, setMemoryKey] = useState(0);
   const [maintenance, setMaintenance] = useState<Maintenance | null>(null);
-  const [diagnosticsTurn, setDiagnosticsTurn] = useState<string | null>(null);
-  const [diagnosticsOpen, setDiagnosticsOpen] = useState(false);
+  const [focused, setFocused] = useState<string | null>(null);
+  const [tab, setTab] = useState<Tab>(tabAtStart);
   const [panelsOpen, setPanelsOpen] = useState(panelsAtStart);
-  const [modelsOpen, setModelsOpen] = useState(false);
+  const [railCollapsed, setRailCollapsed] = useState(railAtStart);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [hover, setHover] = useState<{ seq: number; alias: string } | null>(null);
+  const [target, setTarget] = useState<CiteTarget | null>(null);
+  const [meter, setMeter] = useState<{ turn: string; diagnostics: Diagnostics | null; problem: boolean } | null>(null);
   const [next, setNext] = useState<NextOptions>(NEXT_DEFAULTS);
   const attempt = useRef<string | null>(null);
   const starting = useRef<Promise<Conversation | null> | null>(null);
@@ -67,14 +116,48 @@ export function App() {
   const conversationRequest = useRef(0);
   const notesShown = useRef(new Set<string>());
   const lastJobs = useRef<string | undefined>(undefined);
+  const listArchived = useRef(false);
+  const listRequest = useRef(0);
+  const listedCount = useRef(0);
+  const sidebar = useRef<SidebarHandle>(null);
 
   const notify = (text: string, tone: Status["tone"] = "ok") => setNotices((n) => [...n.slice(-4), { text, tone }]);
   const memoryChanged = () => setMemoryKey((k) => k + 1);
 
-  const loadConversations = useCallback(async () => {
-    const r = await get<{ conversations: ConversationSummary[] }>("/api/conversations");
-    if (r.ok) setConversations(r.data.conversations);
+  /** The sidebar and palette share this list. Refresh the loaded range after edits, or append one older page. */
+  const loadConversations = useCallback(async (cursor?: string) => {
+    const version = ++listRequest.current;
+    const archived = listArchived.current;
+    const limit = !cursor && listedCount.current > DEFAULT_PAGE_SIZE ? listedCount.current : undefined;
+    setListLoading(true);
+    setListProblem(null);
+    const r = await get<ConversationPage>(path.conversations(archived, cursor, limit));
+    if (version !== listRequest.current) return;
+    setListLoading(false);
+    if (!r.ok) {
+      setListProblem(r.error.message);
+      return;
+    }
+    listedCount.current = (cursor ? listedCount.current : 0) + r.data.conversations.length;
+    setConversationPage((previous) => {
+      if (!cursor) return r.data;
+      const rows = new Map(previous.conversations.map((c) => [c.id, c]));
+      for (const c of r.data.conversations) rows.set(c.id, c);
+      return { conversations: [...rows.values()], next_cursor: r.data.next_cursor };
+    });
   }, []);
+
+  const showList = (archived: boolean) => {
+    if (listArchived.current !== archived) {
+      listArchived.current = archived;
+      listedCount.current = 0;
+      setArchivedList(archived);
+      setConversationPage(EMPTY_PAGE);
+    }
+    loadConversations();
+  };
+
+  const loadOlder = nextCursor ? () => void loadConversations(nextCursor) : undefined;
 
   const loadMaintenance = useCallback(async () => {
     const r = await get<Maintenance>("/api/maintenance");
@@ -100,19 +183,32 @@ export function App() {
 
   const showPanels = (open: boolean) => {
     setPanelsOpen(open);
-    try {
-      localStorage.setItem(PANELS_KEY, open ? "open" : "closed");
-    } catch {
-      // storage blocked: the choice lasts for this page only
-    }
+    save(PANELS_KEY, open ? "open" : "closed");
   };
 
-  /** "Load a model": the panel column opens on the Models panel. */
-  const openModels = () => {
-    showPanels(true);
-    setModelsOpen(true);
-    requestAnimationFrame(() => document.getElementById("models-panel")?.scrollIntoView?.({ block: "start" }));
+  const chooseTab = (next: Tab) => {
+    setTab(next);
+    save(TAB_KEY, next);
   };
+
+  /** Opens the inspector on a tab. */
+  const showTab = (next: Tab) => {
+    chooseTab(next);
+    showPanels(true);
+  };
+
+  const collapseRail = (collapsed: boolean) => {
+    setRailCollapsed(collapsed);
+    save(RAIL_KEY, collapsed ? "collapsed" : "expanded");
+  };
+
+  /** On a phone-sized window the rail is a drawer: picking from it closes it, without changing the saved choice. */
+  const fromRail = () => {
+    if (typeof window.matchMedia === "function" && window.matchMedia("(max-width: 720px)").matches) setRailCollapsed(true);
+  };
+
+  /** "Load a model": the inspector opens on the Models tab. */
+  const openModels = () => showTab("models");
 
   useEffect(() => {
     loadBindings();
@@ -121,6 +217,18 @@ export function App() {
     const timer = setInterval(loadMaintenance, POLL_MS);
     return () => clearInterval(timer);
   }, [loadBindings, loadConversations, loadMaintenance]);
+
+  // The command palette: ⌘K on macOS, Ctrl+K elsewhere.
+  useEffect(() => {
+    const key = (e: globalThis.KeyboardEvent) => {
+      if ((IS_MAC ? e.metaKey : e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPaletteOpen((o) => !o);
+      }
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, []);
 
   /** Only the latest request for the selected chat can change the visible conversation. */
   const open = async (id: string, refresh = false): Promise<Conversation | null> => {
@@ -134,8 +242,10 @@ export function App() {
       if (selected.current === id) notify(r.error.message, "bad");
       return null;
     }
-    if (version === conversationRequest.current && selected.current === id) setConversation(r.data);
-    else if (!refresh) return null;
+    if (version === conversationRequest.current && selected.current === id) {
+      setConversation(r.data);
+      if (!refresh) setFocused(r.data.turns.at(-1)?.id ?? null); // a conversation opens on its last turn
+    } else if (!refresh) return null;
     return r.data;
   };
 
@@ -154,6 +264,7 @@ export function App() {
         selected.current = r.data.id;
         setLive((l) => l?.end || l?.interrupted ? null : l);
         setConversation(r.data);
+        setFocused(null);
       }
       return r.data;
     })();
@@ -175,6 +286,7 @@ export function App() {
       const result = await stream(url, body, (e) => {
         if (e.event === "turn") {
           attempt.current = e.data.attempt_id;
+          if (selected.current === conversationId) setFocused(e.data.turn_id);
           if (!notesShown.current.has(e.data.binding)) {
             notesShown.current.add(e.data.binding); // a binding's startup notes, once per page
             for (const note of e.data.notes ?? []) notify(note, note.startsWith("warning") ? "warn" : "ok");
@@ -210,7 +322,6 @@ export function App() {
       if (end && current.turn) {
         const id = current.turn.turn_id;
         setEnded((m) => new Map(m).set(id, { kind: end.kind, summary: end.data.summary, warnings: end.data.warnings }));
-        if (selected.current === conversationId) setDiagnosticsTurn(id);
       }
       if (current.interrupted && current.turn) {
         const diagnostics = await get<Diagnostics>(path.diagnostics(current.turn.turn_id));
@@ -315,16 +426,121 @@ export function App() {
     memoryChanged();
   };
 
-  /** An exemplar's source answer: its conversation, scrolled to the turn. */
+  /** An exemplar's source answer: its conversation, scrolled to the turn, which takes the focus. */
   const openAnswer = async (conversationId: string, messageId: string) => {
-    if (!(await open(conversationId))) return;
+    const opened = await open(conversationId);
+    if (!opened) return;
+    const turn = opened.turns.find((t) => t.answer_message_id === messageId);
+    if (turn) setFocused(turn.id);
     requestAnimationFrame(() => document.getElementById(`answer-${messageId}`)?.scrollIntoView?.({ block: "center" }));
   };
 
-  const showDiagnostics = (turnId: string) => {
-    setDiagnosticsTurn(turnId);
-    setDiagnosticsOpen(true);
-    showPanels(true);
+  /** Deleting the open conversation returns to the empty view (T16). */
+  const deleted = (ids: string[]) => {
+    if (selected.current !== null && ids.includes(selected.current)) {
+      selected.current = null;
+      conversationRequest.current++;
+      setConversation(null);
+      setLive((l) => (l && ids.includes(l.conversationId) ? null : l));
+      setFocused(null);
+    }
+    loadConversations();
+    memoryChanged();
+  };
+
+  // The thread's turns in order, with a streamed turn the store does not list yet (focus, ↑/↓ and the minimap).
+  const visibleLive = live?.conversationId === conversation?.id ? live : null;
+  const liveTurn = visibleLive?.turn ?? null;
+  const unlisted = liveTurn && !conversation?.turns.some((t) => t.id === liveTurn.turn_id) ? liveTurn : null;
+  const turnIds = [...(conversation?.turns.map((t) => t.id) ?? []), ...(unlisted ? [unlisted.turn_id] : [])];
+
+  const scrollToTurn = (id: string, block: ScrollLogicalPosition = "nearest") =>
+    requestAnimationFrame(() => document.querySelector(`[data-turn-id="${id}"]`)?.scrollIntoView?.({ block }));
+
+  /** "Sources (n)" and "Details": the turn takes the focus and the inspector opens on the Turn tab. */
+  const openTurn = (id: string) => {
+    setFocused(id);
+    showTab("turn");
+  };
+
+  const step = (delta: 1 | -1) => {
+    if (!turnIds.length) return;
+    const at = focused ? turnIds.indexOf(focused) : -1;
+    const to = turnIds[at < 0 ? turnIds.length - 1 : Math.max(0, Math.min(turnIds.length - 1, at + delta))];
+    setFocused(to);
+    scrollToTurn(to);
+  };
+
+  const jump = (id: string) => {
+    setFocused(id);
+    scrollToTurn(id, "start");
+  };
+
+  /** A citation: its turn takes the focus, and the Turn tab opens at the cited source. */
+  const cite = ({ seq, alias }: { seq: number; alias: string }) => {
+    const stored = conversation?.turns.find((t) => t.seq === seq)?.id;
+    const id = stored ?? (unlisted && seq === (conversation?.turns.length ?? 0) + 1 ? unlisted.turn_id : null);
+    if (!id) return;
+    setFocused(id);
+    setTarget((t) => ({ seq, alias, n: (t?.n ?? 0) + 1 }));
+    showTab("turn");
+  };
+
+  // The context meter reads the last stored turn's diagnostics as stored. Before the first turn there is nothing to read.
+  const lastTurn = conversation?.turns.at(-1)?.id ?? null;
+  useEffect(() => {
+    if (!lastTurn) return;
+    let current = true;
+    get<Diagnostics>(path.diagnostics(lastTurn)).then((r) => {
+      if (current) setMeter({ turn: lastTurn, diagnostics: r.ok ? r.data : null, problem: !r.ok });
+    });
+    return () => {
+      current = false;
+    };
+  }, [lastTurn, memoryKey]);
+
+  /** The palette's commands: each runs the same function as its button. */
+  const commands = (): Command[] => {
+    const out: Command[] = [
+      { id: "new", group: "Conversation", label: "New conversation", run: () => void startNew() },
+      { id: "list", group: "Conversation list", label: archivedList ? "Show active conversations" : "Show archived conversations",
+        stayOpen: true, run: () => sidebar.current?.showList(!archivedList) },
+    ];
+    for (const c of conversations) {
+      out.push({ id: `open ${c.id}`, group: "Open", label: c.title ?? "(untitled)", run: () => void open(c.id) });
+    }
+    if (conversation) {
+      const here = { id: conversation.id, title: conversation.title ?? "(untitled)" };
+      const isArchived = Boolean(conversation.archived_at);
+      for (const [mode, name] of [["off", "Off"], ["auto", "Auto"], ["on", "On"]] as const) {
+        if (mode !== conversation.web_mode) out.push({ id: `web ${mode}`, group: "Web", label: name, run: () => void setWeb(mode) });
+      }
+      out.push({ id: "memory", group: "Remember across chats", label: conversation.memory_enabled ? "Turn off" : "Turn on",
+        run: () => void setMemory(!conversation.memory_enabled) });
+      out.push({ id: "archive", group: "This conversation", label: isArchived ? "Unarchive" : "Archive",
+        run: () => sidebar.current?.archive([here], !isArchived) });
+      out.push({ id: "delete", group: "This conversation", label: "Delete…", run: () => sidebar.current?.askDelete([here]) });
+    }
+    if (!busy) {
+      for (const x of bindings?.bindings ?? []) {
+        if (x.ready && x.name !== binding) {
+          out.push({ id: `model ${x.name}`, group: "Model", label: bindingLabel(x), run: () => setBinding(x.name) });
+        }
+      }
+    }
+    for (const [k, name] of TABS) out.push({ id: `tab ${k}`, group: "Show", label: name, run: () => showTab(k) });
+    out.push({ id: "rail", group: "Layout", label: railCollapsed ? "Expand conversation list" : "Collapse conversation list",
+      run: () => collapseRail(!railCollapsed) });
+    return out;
+  };
+
+  const tabKeys = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    e.preventDefault();
+    const at = TABS.findIndex(([k]) => k === tab);
+    const to = TABS[(at + (e.key === "ArrowRight" ? 1 : TABS.length - 1)) % TABS.length][0];
+    chooseTab(to);
+    document.getElementById(`tab-${to}`)?.focus();
   };
 
   // Notices wait, folded, in the bar; the summary takes the colour of the worst one.
@@ -342,41 +558,94 @@ export function App() {
       </div>
     </details>
   );
-  const visibleLive = live?.conversationId === conversation?.id ? live : null;
+  const ticks: Tick[] = [
+    ...(conversation?.turns ?? []).map((t) => ({
+      id: t.id, seq: t.seq, state: busy && liveTurn?.turn_id === t.id ? ("streaming" as const) : tickState(t),
+    })),
+    ...(unlisted
+      ? [{ id: unlisted.turn_id, seq: (conversation?.turns.length ?? 0) + 1, state: busy ? ("streaming" as const) : ("unanswered" as const) }]
+      : []),
+  ];
+  const list = bindings?.bindings ?? [];
 
   return (
-    <div className="app" data-panels={panelsOpen ? "open" : "closed"}>
-      <Sidebar conversations={conversations} current={conversation?.id ?? null} options={next}
-        onOptions={setNext} onOpen={(id) => open(id)} onCreate={startNew} />
+    <div className="app" data-panels={panelsOpen ? "open" : "closed"} data-rail={railCollapsed ? "collapsed" : "expanded"}>
+      <Sidebar ref={sidebar} conversations={conversations} current={conversation?.id ?? null} archived={archivedList}
+        onArchived={showList} onLoadOlder={loadOlder} listLoading={listLoading} listProblem={listProblem}
+        options={next} onOptions={setNext}
+        onOpen={(id) => {
+          fromRail();
+          open(id);
+        }}
+        onCreate={() => {
+          fromRail();
+          startNew();
+        }}
+        onChanged={() => {
+          loadConversations();
+          if (selected.current) open(selected.current, true);
+        }}
+        onDeleted={deleted} notify={notify} collapsed={railCollapsed} onCollapsed={collapseRail}
+        onSearch={() => setPaletteOpen(true)} />
       <main>
-        <Bar bindings={bindings?.bindings ?? []} binding={binding} busy={busy} conversation={conversation}
-          onBinding={setBinding} onMemory={setMemory} onWeb={setWeb} onVerify={verify} onLoadModel={openModels}
-          panelsOpen={panelsOpen} onPanels={() => showPanels(!panelsOpen)} notices={noticeList} />
-        <Log conversation={conversation} live={visibleLive} ended={ended} streaming={busy} onDiagnostics={showDiagnostics}
-          onFeedback={feedbackSaved} />
-        <Composer busy={busy} onSend={send} onStop={stop} onRetry={retry} onReset={reset} />
+        <Bar bindings={list} binding={binding} busy={busy} conversation={conversation} panelsOpen={panelsOpen}
+          onPanels={() => showPanels(!panelsOpen)} onPalette={() => setPaletteOpen(true)} notices={noticeList} />
+        <div className="thread">
+          <Log conversation={conversation} live={visibleLive} ended={ended} streaming={busy} focused={focused}
+            onFocusTurn={setFocused} onOpenTurn={openTurn} onStep={step} onCite={cite} onCiteHover={setHover}
+            onFeedback={feedbackSaved} />
+          <Minimap ticks={ticks} focused={focused} onJump={jump} />
+        </div>
+        <Composer busy={busy} onSend={send} onStop={stop} onRetry={retry} onReset={reset}
+          chips={<Chips bindings={list} binding={binding} busy={busy} conversation={conversation} onBinding={setBinding}
+            onMemory={setMemory} onWeb={setWeb} onVerify={verify} onLoadModel={openModels} />}
+          meter={lastTurn && meter?.turn === lastTurn
+            ? <ContextMeter diagnostics={meter.diagnostics} problem={meter.problem} />
+            : null} />
       </main>
       <div className="scrim" aria-hidden="true" onClick={() => showPanels(false)} />
       <aside className="inspector" aria-label="Panels" onKeyDown={(e) => e.key === "Escape" && showPanels(false)}>
         <header>
-          <span>Panels</span>
+          <div className="tabs" role="tablist" aria-label="Panel tabs" onKeyDown={tabKeys}>
+            {TABS.map(([k, name]) => (
+              <button key={k} type="button" role="tab" id={`tab-${k}`} aria-selected={tab === k} aria-controls={`tabpanel-${k}`}
+                tabIndex={tab === k ? 0 : -1} onClick={() => chooseTab(k)}>
+                {name}
+              </button>
+            ))}
+          </div>
           <button type="button" className="icon" aria-label="Close panels" onClick={() => showPanels(false)}>
             ×
           </button>
         </header>
         <div className="panels">
-          <ModelsPanel busy={busy} reloadKey={memoryKey} onBusy={setBusy} onLoaded={loadBindings} notify={notify}
-            open={modelsOpen} onToggle={setModelsOpen} />
-          <MemoryPanel project={conversation?.project ?? null} conversationId={conversation?.id ?? null}
-            reloadKey={memoryKey} onChanged={memoryChanged} onOpenAnswer={openAnswer} />
-          <SuggestionsPanel conversationId={conversation?.id ?? null}
-            extractionConfigured={maintenance?.extraction.configured ?? false} reloadKey={memoryKey}
-            onChanged={() => { memoryChanged(); loadMaintenance(); }} />
-          <MaintenancePanel status={maintenance} onChanged={loadMaintenance} />
-          <DiagnosticsPanel turnId={diagnosticsTurn} bindings={bindings?.bindings ?? []} liveTurn={visibleLive?.turn ?? null}
-            liveUsage={visibleLive?.usage ?? null} open={diagnosticsOpen} onToggle={setDiagnosticsOpen} reloadKey={memoryKey} />
+          <div role="tabpanel" id="tabpanel-turn" aria-labelledby="tab-turn" hidden={tab !== "turn"}>
+            {panelsOpen && tab === "turn" && ( // read only while it is shown
+              <TurnPanel conversation={conversation} focused={focused} live={visibleLive} ended={ended} bindings={list}
+                reloadKey={memoryKey} hover={hover} target={target} />
+            )}
+          </div>
+          <div role="tabpanel" id="tabpanel-memory" aria-labelledby="tab-memory" hidden={tab !== "memory"}>
+            <MemoryPanel project={conversation?.project ?? null} conversationId={conversation?.id ?? null}
+              reloadKey={memoryKey} onChanged={memoryChanged} onOpenAnswer={openAnswer} />
+          </div>
+          <div role="tabpanel" id="tabpanel-suggestions" aria-labelledby="tab-suggestions" hidden={tab !== "suggestions"}>
+            <SuggestionsPanel conversationId={conversation?.id ?? null}
+              extractionConfigured={maintenance?.extraction.configured ?? false} reloadKey={memoryKey}
+              onChanged={() => { memoryChanged(); loadMaintenance(); }} />
+          </div>
+          <div role="tabpanel" id="tabpanel-models" aria-labelledby="tab-models" hidden={tab !== "models"}>
+            <ModelsPanel busy={busy} reloadKey={memoryKey} onBusy={setBusy} onLoaded={loadBindings} notify={notify} />
+          </div>
+          <div role="tabpanel" id="tabpanel-maintenance" aria-labelledby="tab-maintenance" hidden={tab !== "maintenance"}>
+            <MaintenancePanel status={maintenance} onChanged={loadMaintenance} />
+          </div>
         </div>
       </aside>
+      {paletteOpen && <Palette commands={commands()} onClose={() => setPaletteOpen(false)} problem={listProblem}
+        loadOlder={loadOlder && { id: "older", group: "Conversation list",
+          label: listLoading ? "Loading conversations…" : "Load older conversations",
+          stayOpen: true, disabled: listLoading, run: loadOlder }} />}
     </div>
   );
 }

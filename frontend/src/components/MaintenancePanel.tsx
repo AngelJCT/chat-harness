@@ -80,8 +80,8 @@ export function MaintenancePanel({ status, onChanged }: { status: Maintenance | 
     ? `Maintenance (${s.paused && s.state !== "paused" ? "paused, " : ""}${s.state}${s.pending_events ? `, ${s.pending_events} pending` : ""})`
     : "Maintenance";
   return (
-    <details className="panel">
-      <summary>{summary}</summary>
+    <section className="panel">
+      <h2 className="panel-head">{summary}</h2>
       <div className="row">
         <button type="button" disabled={!s || Boolean(s.problem)} onClick={() => act("run")}
           title="One pass over every pending scope, even while paused">
@@ -96,6 +96,6 @@ export function MaintenancePanel({ status, onChanged }: { status: Maintenance | 
       </div>
       {problem && <div className="meta bad">{problem}</div>}
       {s && <pre className={s.problem || s.last_error ? "meta warn" : "meta"}>{maintenanceLines(s).join("\n")}</pre>}
-    </details>
+    </section>
   );
 }

@@ -24,7 +24,8 @@ def check_view(check: Check | None) -> dict[str, Any] | None:
     if check is None:
         return None
     return {"checked": check.checked, "unsupported": check.unsupported, "uncited": check.uncited,
-            "unknown_citations": check.unknown, "label": check.label(), "flags": [vars(f) for f in check.flags]}
+            "unknown_citations": check.unknown, "unsent_links": check.unsent, "label": check.label(),
+            "flags": [vars(f) for f in check.flags]}
 
 
 def citation_views(text: str, seq: int, known: Aliases) -> list[dict[str, Any]]:

@@ -139,6 +139,7 @@ describe("loading in the app", () => {
     const calls = mockFetch({ ...routes, "GET /api/bindings": bindings, "POST /api/local-models/load": loaded });
     render(<App />);
     await waitFor(() => expect((screen.getByLabelText("Model") as HTMLSelectElement).value).toBe("local"));
+    fireEvent.click(screen.getByRole("tab", { name: "Models" })); // the Models panel is a tab of the inspector (T17)
     fireEvent.click(await screen.findByRole("button", { name: "Load Orchard-3B-Q8_0.gguf" }));
     const notice = await screen.findByText(loaded.lines[0]);
     await waitFor(() => expect(calls.filter((c) => c.url === "/api/bindings").length).toBe(2));
@@ -149,17 +150,21 @@ describe("loading in the app", () => {
     expect(notices.querySelector("summary")!.textContent).toMatch(/^Notices \(\d+\)$/);
   });
 
-  it("points at the Models panel while a detecting binding has no model read", async () => {
+  it("opens the inspector on the Models tab while a detecting binding has no model read", async () => {
     const unread = {
       ...bindings,
       bindings: bindings.bindings.map((b) => (b.detects ? { ...b, ready: false, model: null, problem: "no llama-server answers" } : b)),
     };
     mockFetch({ ...routes, "GET /api/bindings": unread });
     render(<App />);
-    const models = document.getElementById("models-panel") as HTMLDetailsElement;
-    expect(models.open).toBe(false);
+    const tab = screen.getByRole("tab", { name: "Models" });
+    expect(tab.getAttribute("aria-selected")).toBe("false");
+    fireEvent.click(screen.getByRole("button", { name: "Panels" })); // close the inspector first
+    expect(document.querySelector(".app")!.getAttribute("data-panels")).toBe("closed");
     fireEvent.click(await screen.findByRole("button", { name: "Load a model" }));
-    expect(models.open).toBe(true);
+    expect(tab.getAttribute("aria-selected")).toBe("true");
+    expect(document.querySelector(".app")!.getAttribute("data-panels")).toBe("open");
+    expect(screen.getByRole("tabpanel", { name: "Models" }).contains(document.getElementById("models-panel"))).toBe(true);
   });
 
   it("offers no Load a model button when every detecting binding has its model", async () => {

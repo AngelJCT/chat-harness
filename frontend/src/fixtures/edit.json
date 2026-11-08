@@ -1,5 +1,5 @@
 {
-  "id": "mem_ca0f42d712b74ff9b602fc453cf227e8",
+  "id": "mem_a83d17f53f2d447b87a3d80a7a6007ea",
   "kind": "note",
   "project": "garden",
   "original_text": "The b11669 build runs on the potting-shed Mac",
@@ -7,11 +7,11 @@
   "canonical_text_en": null,
   "aliases": [],
   "provenance": "explicit_user_statement",
-  "source_conversation_id": "conv_ee60f75c19e84ce9aba69e57c5286b6a",
+  "source_conversation_id": "conv_c3b8646520494f6aa397ae5d968d835e",
   "status": "active",
   "revision": 3,
-  "created_at": "2026-11-06T05:42:54.642+00:00",
-  "updated_at": "2026-11-06T05:42:54.790+00:00",
+  "created_at": "2026-11-08T17:32:38.142+00:00",
+  "updated_at": "2026-11-08T17:32:38.293+00:00",
   "deleted_at": null,
   "canonical_derived": false,
   "aliases_derived": false,
@@ -19,9 +19,10 @@
   "applicability": null,
   "source_message_id": null,
   "outcome": null,
-  "short_id": "mem_ca0f42d7",
+  "short_id": "mem_a83d17f5",
   "scope": "project garden",
   "written_by_job": null,
   "undoable": false,
+  "source_deleted": false,
   "feedback": null
 }

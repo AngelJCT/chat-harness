@@ -1,0 +1,8 @@
+{
+  "turns": 4,
+  "notes": 3,
+  "examples": 2,
+  "hosts": [
+    "fixture.invalid"
+  ]
+}

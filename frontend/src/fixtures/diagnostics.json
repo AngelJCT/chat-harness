@@ -1,6 +1,6 @@
 {
-  "turn_id": "turn_8003d65cff664f0a8cadcb6c24b5b773",
-  "conversation_id": "conv_ee60f75c19e84ce9aba69e57c5286b6a",
+  "turn_id": "turn_f5fda9caf2014f0e904f7f839d7bd9ce",
+  "conversation_id": "conv_c3b8646520494f6aa397ae5d968d835e",
   "seq": 2,
   "binding": "hosted",
   "model_id": "fixture-model",
@@ -25,7 +25,7 @@
   "wall_time": "wall seconds between the attempt's stored start and finish, by this machine's clock",
   "attempts": [
     {
-      "id": "att_fc333fa8fbfa4f9b897fcb0426d67248",
+      "id": "att_cb46c4e216404cd394c767d4071c192e",
       "seq": 1,
       "status": "failed",
       "finish_reason": null,
@@ -35,14 +35,14 @@
       "http_status": 503,
       "reported_model": null,
       "delivered_chars": 0,
-      "started_at": "2026-11-06T05:42:54.649+00:00",
-      "finished_at": "2026-11-06T05:42:54.649+00:00",
+      "started_at": "2026-11-08T17:32:38.150+00:00",
+      "finished_at": "2026-11-08T17:32:38.150+00:00",
       "wall_s": 0.0,
       "admitted_input": {
-        "value": 837,
+        "value": 854,
         "method": "utf8_bytes",
         "exactness": "estimate",
-        "label": "837 (utf8_bytes, estimate)"
+        "label": "854 (utf8_bytes, estimate)"
       },
       "input": null,
       "output": null,
@@ -50,10 +50,11 @@
       "context_left_out": 0,
       "server": null,
       "memory_sent": [],
-      "model": null
+      "model": null,
+      "no_lookup_note": false
     },
     {
-      "id": "att_23abc9ae9f7848c289bcebc5c748080c",
+      "id": "att_89d2e4ac3c1e4e41bd5dbc527335b976",
       "seq": 2,
       "status": "completed",
       "finish_reason": "stop",
@@ -63,14 +64,14 @@
       "http_status": null,
       "reported_model": "fixture-model",
       "delivered_chars": 17,
-      "started_at": "2026-11-06T05:42:54.650+00:00",
-      "finished_at": "2026-11-06T05:42:54.650+00:00",
-      "wall_s": 0.0,
+      "started_at": "2026-11-08T17:32:38.151+00:00",
+      "finished_at": "2026-11-08T17:32:38.152+00:00",
+      "wall_s": 0.001,
       "admitted_input": {
-        "value": 837,
+        "value": 854,
         "method": "utf8_bytes",
         "exactness": "estimate",
-        "label": "837 (utf8_bytes, estimate)"
+        "label": "854 (utf8_bytes, estimate)"
       },
       "input": {
         "value": 120,
@@ -88,7 +89,8 @@
       "context_left_out": 0,
       "server": null,
       "memory_sent": [],
-      "model": null
+      "model": null,
+      "no_lookup_note": false
     }
   ]
 }

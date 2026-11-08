@@ -266,6 +266,14 @@ class MemoryStore:
         ).fetchall()
         return [_item(r) for r in rows]
 
+    def from_conversation(self, conversation_id: str) -> list[MemoryItem]:
+        """Active notes and examples saved from a conversation (T16 asks whether to keep them)."""
+        rows = self._conn.execute(
+            "SELECT * FROM memory_items WHERE status = 'active' AND source_conversation_id = ? ORDER BY created_at, id",
+            (conversation_id,),
+        ).fetchall()
+        return [_item(r) for r in rows]
+
     def in_scope(self, project: str | None) -> list[MemoryItem]:
         """Active memories a conversation of this project can retrieve: General plus its own."""
         rows = self._conn.execute(

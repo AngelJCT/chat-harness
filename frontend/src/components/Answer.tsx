@@ -8,20 +8,24 @@ import type { Check, Citation, Flag } from "../types";
 
 export interface Segment {
   text: string;
-  flag: Flag | null;
+  flag: Flag | null; // the innermost flag covering it
+  flags: Flag[]; // every flag covering it, outermost first (an unsent link inside a flagged sentence: T18)
   cite: Citation | null;
 }
 
-/** The answer cut at every citation and flag boundary, each piece with the flag and citation covering it. */
+/** The answer cut at every citation and flag boundary, each piece with the flags and citation covering it. */
 export function segments(text: string, check: Check | null | undefined, citations: Citation[] | undefined): Segment[] {
-  if (!check?.flags.length && !citations?.length) return text ? [{ text, flag: null, cite: null }] : [];
+  if (!check?.flags.length && !citations?.length) return text ? [{ text, flag: null, flags: [], cite: null }] : [];
   // Python spans count Unicode code points; slice and the Markdown parser use UTF-16 offsets.
   const offsets = [0];
   for (const point of text) offsets.push(offsets[offsets.length - 1] + point.length);
   const utf16 = <T extends { start: number; end: number }>(span: T): T => ({
     ...span, start: offsets[span.start] ?? -1, end: offsets[span.end] ?? -1,
   });
-  const flags = (check?.flags ?? []).filter((f) => f.kind !== "unknown_citation").map(utf16);
+  const flags = (check?.flags ?? [])
+    .filter((f) => f.kind !== "unknown_citation")
+    .map(utf16)
+    .sort((x, y) => x.start - y.start || y.end - x.end); // outer before inner
   const cites = (citations ?? []).map(utf16);
   const cuts = new Set([0, text.length]);
   for (const x of [...flags, ...cites]) {
@@ -33,9 +37,11 @@ export function segments(text: string, check: Check | null | undefined, citation
   for (let i = 0; i + 1 < points.length; i++) {
     const a = points[i];
     const b = points[i + 1];
+    const covering = flags.filter((f) => f.start <= a && b <= f.end);
     out.push({
       text: text.slice(a, b),
-      flag: flags.find((f) => f.start <= a && b <= f.end) ?? null,
+      flag: covering[covering.length - 1] ?? null,
+      flags: covering,
       cite: cites.find((c) => c.start <= a && b <= c.end) ?? null,
     });
   }
@@ -112,7 +118,7 @@ export const Answer = memo(function Answer({
     b.kind === "code" ? b.lines : b.kind === "table" ? b.rows.flat() : b.kind === "hr" ? [] : [b.span],
   );
   const lastSpan = new Map<Flag, Span>();
-  for (const s of spans) for (const r of runs(s)) if (segs[r.seg].flag) lastSpan.set(segs[r.seg].flag!, s);
+  for (const s of spans) for (const r of runs(s)) for (const f of segs[r.seg].flags) lastSpan.set(f, s);
 
   const runNode = (r: Run): ReactNode => {
     let node: ReactNode = text.slice(r.start, r.end);
@@ -132,28 +138,33 @@ export const Answer = memo(function Answer({
     return <span key={`run-${r.start}`}>{node}</span>;
   };
 
-  /** One range's runs; consecutive runs under one flag share one mark. */
+  /** One range's runs; consecutive runs under one flag share one mark, and a flag inside another (an unsent
+   * link in a flagged sentence) is a mark inside its mark. */
   const inline = (span: Span): ReactNode[] => {
-    const rs = runs(span);
-    const out: ReactNode[] = [];
-    for (let k = 0; k < rs.length; ) {
-      const flag = segs[rs[k].seg].flag;
-      let m = k + 1;
-      while (m < rs.length && segs[rs[m].seg].flag === flag) m++;
-      const nodes = rs.slice(k, m).map(runNode);
-      if (flag) {
-        out.push(
-          <mark key={k} className={`flag ${flag.kind}`} title={`${flag.kind}: ${flag.detail}`}>
-            {nodes}
-          </mark>,
-        );
-        if (lastSpan.get(flag) === span && !rs.slice(m).some((r) => segs[r.seg].flag === flag)) {
-          out.push(<span key={`${k} label`} className="flag-label">[{flag.kind}]</span>);
-        }
-      } else out.push(...nodes);
-      k = m;
-    }
-    return out;
+    const all = runs(span);
+    const nest = (rs: Run[], depth: number, offset: number): ReactNode[] => {
+      const out: ReactNode[] = [];
+      for (let k = 0; k < rs.length; ) {
+        const flag = segs[rs[k].seg].flags[depth] ?? null;
+        let m = k + 1;
+        while (m < rs.length && (segs[rs[m].seg].flags[depth] ?? null) === flag) m++;
+        const key = offset + k;
+        if (flag) {
+          out.push(
+            <mark key={key} className={`flag ${flag.kind}`} title={`${flag.kind}: ${flag.detail}`}>
+              {nest(rs.slice(k, m), depth + 1, key)}
+            </mark>,
+          );
+          const later = all.slice(all.indexOf(rs[m - 1]) + 1);
+          if (lastSpan.get(flag) === span && !later.some((r) => segs[r.seg].flags.includes(flag))) {
+            out.push(<span key={`${key} label`} className="flag-label">[{flag.kind}]</span>);
+          }
+        } else out.push(...rs.slice(k, m).map(runNode));
+        k = m;
+      }
+      return out;
+    };
+    return nest(all, 0, 0);
   };
 
   const block = (b: Block, key: number): ReactNode => {

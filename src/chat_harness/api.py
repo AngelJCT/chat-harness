@@ -74,7 +74,15 @@ from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel, Field, field_validator
 
-from chat_harness.controller import Busy, Controller, RetryRefused, Running, UnknownConversation
+from chat_harness.controller import (
+    Busy,
+    ConversationDeleted,
+    Controller,
+    DeletionResult,
+    RetryRefused,
+    Running,
+    UnknownConversation,
+)
 from chat_harness.domain import (
     AttemptCeilingReached,
     AttemptEvent,
@@ -123,6 +131,7 @@ class UnknownTurn(HarnessError):
 
 _ERRORS: tuple[tuple[type[HarnessError], int, str], ...] = (
     (UnknownConversation, 404, "unknown_conversation"),
+    (ConversationDeleted, 410, "conversation_deleted"),
     (UnknownTurn, 404, "unknown_turn"),
     (UnknownMemory, 404, "unknown_memory"),
     (UnknownCandidate, 404, "unknown_candidate"),
@@ -172,6 +181,11 @@ class ConversationChange(BaseModel):
 
     memory_enabled: bool | None = None
     web_mode: str | None = None
+    archived: bool | None = None  # T16: archive (leave out of the default list) or unarchive
+
+
+class ConversationDeletion(BaseModel):
+    forget_memory: bool = False  # also forget the notes and examples saved from it (T16)
 
 
 class NewMemory(BaseModel):
@@ -324,8 +338,20 @@ def create_app(controller: Controller, *, port: int) -> FastAPI:
         return {"lines": lines + ["a RAM prompt cache (--cache-ram), if enabled, is not cleared by this"]}
 
     @app.get("/api/conversations")
-    async def conversations(limit: int = 50) -> dict[str, Any]:
-        return {"conversations": [vars(c) for c in store.list_conversations(limit)]}
+    async def conversations(limit: int = 50, archived: bool = False, cursor: str | None = None) -> dict[str, Any]:
+        after = None
+        if cursor is not None:
+            updated_at, _, conversation_id = cursor.partition("|")
+            if not updated_at or not conversation_id:
+                raise HarnessError("invalid conversation cursor")
+            after = (updated_at, conversation_id)
+        rows = store.list_conversations(min(limit + 1, 2**63 - 1) if limit > 0 else limit, archived=archived, after=after)
+        next_cursor = None
+        if limit > 0 and len(rows) > limit:
+            rows.pop()  # lookahead only
+            last = rows[-1]
+            next_cursor = f"{last.updated_at}|{last.id}"
+        return {"conversations": [vars(c) for c in rows], "next_cursor": next_cursor}
 
     @app.post("/api/conversations", status_code=201)
     async def create_conversation(body: NewConversation) -> dict[str, Any]:
@@ -345,7 +371,19 @@ def create_app(controller: Controller, *, port: int) -> FastAPI:
             _, lines = await controller.set_memory_enabled(conversation_id, body.memory_enabled)
         if body.web_mode is not None:
             store.set_web_mode(conversation_id, body.web_mode)
+        if body.archived is not None:
+            controller.set_archived(conversation_id, body.archived)
         return {**_conversation(controller, conversation_id), "lines": lines}
+
+    @app.get("/api/conversations/{conversation_id}/deletion")
+    async def deletion_preview(conversation_id: str) -> dict[str, Any]:
+        return vars(controller.deletion_preview(conversation_id))
+
+    @app.delete("/api/conversations/{conversation_id}")
+    async def delete_conversation(conversation_id: str, body: ConversationDeletion | None = None) -> dict[str, Any]:
+        result = await controller.delete_conversation(
+            conversation_id, forget_memory=body is not None and body.forget_memory)
+        return _deletion(result)
 
     @app.post("/api/conversations/{conversation_id}/suggest", status_code=202)
     async def suggest(conversation_id: str) -> dict[str, Any]:
@@ -521,8 +559,15 @@ class _LoopbackOnly:
 
 
 def _require(controller: Controller, conversation_id: str) -> None:
-    if controller.store.get_conversation(conversation_id) is None:
-        raise UnknownConversation(f"no stored conversation {conversation_id!r}")
+    controller._require_conversation(conversation_id)  # 404 unknown, 410 deleted
+
+
+def _deletion(result: DeletionResult) -> dict[str, Any]:
+    d = result.deletion
+    return {"deleted": d.conversation_id, "turns": d.turns, "messages_cleared": d.messages,
+            "snapshots_cleared": d.snapshots_cleared, "snapshots_kept": d.snapshots_kept,
+            "notes_kept": result.notes_kept, "examples_kept": result.examples_kept, "forgotten": result.forgotten,
+            "server_cache_erased": result.server_cache_erased, "lines": result.lines}
 
 
 async def _local_models(controller: Controller) -> dict[str, Any]:
@@ -621,9 +666,7 @@ def _verification(record: VerificationRecord) -> dict[str, Any]:
 
 def _conversation(controller: Controller, conversation_id: str) -> dict[str, Any]:
     store = controller.store
-    record = store.get_conversation(conversation_id)
-    if record is None:
-        raise UnknownConversation(f"no stored conversation {conversation_id!r}")
+    record = controller._require_conversation(conversation_id)
     turns = []
     known = store.aliases(conversation_id)
     for t in store.turns(conversation_id):
@@ -647,9 +690,11 @@ def _conversation(controller: Controller, conversation_id: str) -> dict[str, Any
 
 def _stored_turn(controller: Controller, turn_id: str) -> TurnRecord:
     try:
-        return controller.store.get_turn(turn_id)
+        turn = controller.store.get_turn(turn_id)
     except StoreError:  # the store's refusal of an id it does not hold
         raise UnknownTurn(f"no stored turn {turn_id!r}") from None
+    controller._require_conversation(turn.conversation_id)  # a deleted conversation's turns answer 410
+    return turn
 
 
 def _diagnostics(controller: Controller, turn_id: str) -> dict[str, Any]:
@@ -676,6 +721,7 @@ def _diagnostics(controller: Controller, turn_id: str) -> dict[str, Any]:
                 "prompt": server[0], "cached": server[1], "generated": server[2], "label": SERVER_COUNTS},
             "memory_sent": [_ref(r, controller) for r in controller.memory.used(a.id)],
             "model": _model_on_record(a.model),
+            "no_lookup_note": a.no_lookup_note,
         })
     return {
         "turn_id": t.id, "conversation_id": t.conversation_id, "seq": t.seq, "binding": t.binding_name,
@@ -720,8 +766,11 @@ def _web(pack: Pack | None) -> dict[str, Any] | None:
 def _memory(controller: Controller, item: MemoryItem) -> dict[str, Any]:
     job = None if item.status != "active" else controller.memory.written_by_job(item.id, item.revision)
     saved_by = controller.feedback.for_memory(item.id)
+    source = None if item.source_conversation_id is None else controller.store.get_conversation(
+        item.source_conversation_id)
     return {**vars(item), "aliases": list(item.aliases), "short_id": item.id[:SHORT_ID], "scope": item.scope,
             "written_by_job": job, "undoable": job is not None,
+            "source_deleted": source is not None and source.deleted_at is not None,
             "feedback": None if saved_by is None else _feedback(saved_by)}
 
 

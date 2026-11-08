@@ -35,6 +35,15 @@ sent to a model carries prior answers with turn-scoped citations and stubs.
 A detecting llama-server binding (T13a) records the model each turn and
 attempt ran on, and the notices a turn carried (such as a change of loaded
 model), each with the attempt it came before.
+
+A conversation can be archived (left out of the default list, undone by
+unarchiving) or deleted (T16, D27). Delete keeps every row and clears the text
+the conversation produced, as Forget does for a memory: its title, system
+prompt, messages, web records' reasons and queries, notices, flag details,
+error messages, rejected suggestions, and the web snapshots no conversation
+that is not deleted uses. Memory goes off first, which withdraws its pending
+suggestions and stops extraction. Triggers allow these columns to become NULL
+only for a deleted conversation, and refuse new turns, attempts and messages in one.
 """
 
 from __future__ import annotations
@@ -64,13 +73,15 @@ from chat_harness.domain import (
     new_id,
 )
 from chat_harness.context import Exchange, Pack
-from chat_harness.grounding import Check, check
+from chat_harness.grounding import Check, check, unsent_links, with_links
+from chat_harness.grounding import links as answer_links
 from chat_harness.search.pipeline import local_time, time_line
 from chat_harness.storage.evidence import (
     Aliases,
     TurnSource,
     aliases,
     as_history,
+    citations,
     read_check,
     seen,
     sent_sources,
@@ -83,6 +94,10 @@ from chat_harness.search.routing import DEFAULT_MODE, WebMode, web_mode as _web_
 from chat_harness.storage.migrations import StoreError, migrate
 
 _TITLE_LIMIT = 60
+
+
+class ConversationDeleted(StoreError):
+    pass
 
 
 def default_db_path() -> Path:
@@ -128,6 +143,8 @@ class ConversationRecord:
     project: str | None  # None: General
     memory_enabled: bool  # Remember across chats
     web_mode: WebMode
+    archived_at: str | None = None  # left out of the default list (T16)
+    deleted_at: str | None = None  # its text is cleared; it takes no more turns (T16, D27)
 
 
 @dataclass(frozen=True)
@@ -140,6 +157,19 @@ class ConversationSummary:
     web_mode: WebMode
     turns: int
     answered: int
+    archived_at: str | None = None
+
+
+@dataclass(frozen=True)
+class Deletion:
+    """What deleting a conversation cleared (T16)."""
+
+    conversation_id: str
+    turns: int
+    messages: int  # messages whose text was cleared
+    snapshots_cleared: int  # web snapshots only this conversation used
+    snapshots_kept: int  # web snapshots a conversation that is not deleted also uses
+    log_truncated: bool | None  # False: another connection kept the write-ahead log from emptying
 
 
 @dataclass(frozen=True)
@@ -196,7 +226,7 @@ class TurnRecord:
     destination: str | None  # 'local' or the external host; None for a turn stored before v4
     budget: ExecutionBudget
     context: ContextPolicy | None  # None for a turn stored before context admission (T6)
-    user_text: str
+    user_text: str | None  # None once its conversation is deleted (T16)
     answer_text: str | None
     attempts: int  # every recorded dispatch, finished or not
     web: WebRecord | None = None  # None for a turn stored before v6 or admitted without routing
@@ -255,6 +285,7 @@ class AttemptRecord:
     reported_model: str | None = None
     delivered_chars: int | None = None
     model: ModelOnRecord | None = None  # what a detecting binding served at dispatch (T13a)
+    no_lookup_note: bool | None = None  # the attempt sent the no-lookup note (T18); None: not recorded (before v15)
 
 
 class ConversationStore:
@@ -372,8 +403,96 @@ class ConversationStore:
         return None if row is None else _conversation(row)
 
     def latest_conversation(self) -> ConversationRecord | None:
-        row = self._conn.execute("SELECT * FROM conversations ORDER BY updated_at DESC, id LIMIT 1").fetchone()
+        row = self._conn.execute(
+            "SELECT * FROM conversations WHERE deleted_at IS NULL ORDER BY updated_at DESC, id LIMIT 1"
+        ).fetchone()
         return None if row is None else _conversation(row)
+
+    def set_archived(self, conversation_id: str, archived: bool) -> ConversationRecord:
+        """Archive (leave out of the default list) or unarchive a conversation that is not deleted."""
+        with self._tx() as tx:
+            if tx.execute(
+                "UPDATE conversations SET archived_at = ? WHERE id = ? AND deleted_at IS NULL",
+                (_now() if archived else None, conversation_id),
+            ).rowcount != 1:
+                raise StoreError(f"unknown or deleted conversation {conversation_id}")
+        return self.get_conversation(conversation_id)
+
+    def delete_conversation(self, conversation_id: str) -> Deletion:
+        """Clear every piece of text the conversation produced and keep its rows (T16, D27), in one transaction,
+        then checkpoint the write-ahead log. Its memory goes off first: pending suggestions are withdrawn, and
+        rejected ones erased. Notes and examples saved from it are not touched here."""
+        with self._tx() as tx:
+            row = tx.execute("SELECT deleted_at FROM conversations WHERE id = ?", (conversation_id,)).fetchone()
+            if row is None:
+                raise StoreError(f"unknown conversation {conversation_id}")
+            if row["deleted_at"] is not None:
+                raise ConversationDeleted(f"conversation {conversation_id} is already deleted")
+            # Hold the same write lock used to record dispatches and claim jobs.
+            if refusals := self.delete_refusals():
+                raise Busy(f"not deleted: {'; '.join(refusals)}. Delete it when that ends")
+            now = _now()
+            turns = "SELECT id FROM turns WHERE conversation_id = :c"
+            snapshots = [r[0] for r in tx.execute(
+                """SELECT DISTINCT s.evidence_id FROM turn_snapshots s
+                   JOIN turns t ON t.id = s.turn_id WHERE t.conversation_id = ?""", (conversation_id,))]
+            tx.execute(
+                """UPDATE conversations SET deleted_at = :now, updated_at = :now, archived_at = NULL, title = NULL,
+                       system_prompt = NULL, memory_enabled = 0 WHERE id = :c""", {"now": now, "c": conversation_id})
+            params = {"now": now, "c": conversation_id}
+            tx.execute("UPDATE candidates SET status = 'erased', text = NULL, norm = NULL, decided_at = :now "
+                       "WHERE conversation_id = :c AND status = 'rejected'", params)
+            tx.execute("UPDATE conversation_grants SET revoked_at = :now WHERE conversation_id = :c "
+                       "AND revoked_at IS NULL", params)
+            messages = tx.execute("UPDATE messages SET content = NULL WHERE conversation_id = :c "
+                                  "AND content IS NOT NULL", params).rowcount
+            tx.execute(f"UPDATE attempts SET error_message = NULL WHERE error_message IS NOT NULL "
+                       f"AND turn_id IN ({turns})", params)
+            tx.execute(f"UPDATE turn_notices SET text = NULL WHERE text IS NOT NULL AND turn_id IN ({turns})", params)
+            tx.execute(f"""UPDATE turn_web SET reason = NULL, query = NULL, search_error = NULL, no_source_reason = NULL
+                           WHERE reason IS NOT NULL AND turn_id IN ({turns})""", params)
+            tx.execute(f"""UPDATE answer_flags SET detail = NULL WHERE detail IS NOT NULL
+                           AND attempt_id IN (SELECT id FROM attempts WHERE turn_id IN ({turns}))""", params)
+            tx.execute("""UPDATE extraction_attempts SET error_message = NULL WHERE error_message IS NOT NULL
+                          AND message_id IN (SELECT id FROM messages WHERE conversation_id = :c)""", params)
+            cleared = 0
+            for evidence_id in snapshots:
+                used = tx.execute(
+                    """SELECT 1 FROM turn_snapshots s
+                       JOIN turns t ON t.id = s.turn_id JOIN conversations c ON c.id = t.conversation_id
+                       WHERE s.evidence_id = ? AND c.deleted_at IS NULL LIMIT 1""", (evidence_id,)).fetchone()
+                if used is not None:
+                    continue
+                tx.execute("UPDATE evidence SET url = NULL, title = NULL, published = NULL, modified = NULL "
+                           "WHERE id = ? AND url IS NOT NULL",
+                           (evidence_id,))
+                tx.execute("UPDATE evidence_passages SET text = NULL WHERE evidence_id = ? AND text IS NOT NULL",
+                           (evidence_id,))
+                cleared += 1
+            turn_count = tx.execute("SELECT COUNT(*) FROM turns WHERE conversation_id = ?",
+                                    (conversation_id,)).fetchone()[0]
+        return Deletion(conversation_id, turn_count, messages, cleared, len(snapshots) - cleared, self.checkpoint())
+
+    def delete_refusals(self) -> list[str]:
+        """Work recorded by any live owner that prevents deletion."""
+        reasons = ["an answer is in progress"] if self.answers_in_progress() else []
+        return reasons + [f"{job} is running" for job in self.jobs_running()]
+
+    def jobs_running(self) -> list[str]:
+        """Extraction and maintenance jobs recorded as running by a process that may still run (any process)."""
+        running = []
+        for table, label in (("extraction_jobs", "a suggestions job"), ("maintenance_jobs", "a note-text job")):
+            for r in self._conn.execute(f"SELECT owner_host, owner_pid FROM {table} WHERE status = 'running'"):
+                if owner_alive(r["owner_host"], r["owner_pid"]) is not False:
+                    running.append(f"{label} (pid {r['owner_pid']})")
+        return running
+
+    def answers_in_progress(self) -> list[str]:
+        """Conversations with a dispatched attempt whose process may still run (any process)."""
+        rows = self._conn.execute(
+            """SELECT DISTINCT t.conversation_id, a.owner_host, a.owner_pid FROM attempts a
+               JOIN turns t ON t.id = a.turn_id WHERE a.status = 'dispatched'""").fetchall()
+        return sorted({r["conversation_id"] for r in rows if owner_alive(r["owner_host"], r["owner_pid"]) is not False})
 
     def set_memory_enabled(self, conversation_id: str, enabled: bool) -> ConversationRecord:
         """Turn Remember across chats on or off for later turns and remember commands. Turning it off
@@ -395,15 +514,21 @@ class ConversationStore:
                 raise StoreError(f"unknown conversation {conversation_id}")
         return self.get_conversation(conversation_id)
 
-    def list_conversations(self, limit: int = 20) -> list[ConversationSummary]:
+    def list_conversations(
+        self, limit: int = 20, *, archived: bool = False, after: tuple[str, str] | None = None
+    ) -> list[ConversationSummary]:
+        """Active or archived conversations in list order, optionally after an (updated_at, id) key."""
+        updated_at, conversation_id = after if after is not None else (None, None)
         rows = self._conn.execute(
             """
             SELECT c.id, c.title, c.updated_at, c.project, c.memory_enabled, c.web_mode,
-                   COUNT(t.id) AS turns, COUNT(t.answer_message_id) AS answered
+                   COUNT(t.id) AS turns, COUNT(t.answer_message_id) AS answered, c.archived_at
             FROM conversations c LEFT JOIN turns t ON t.conversation_id = c.id
+            WHERE c.deleted_at IS NULL AND (c.archived_at IS NOT NULL) = ?
+              AND (? IS NULL OR c.updated_at < ? OR (c.updated_at = ? AND c.id > ?))
             GROUP BY c.id ORDER BY c.updated_at DESC, c.id LIMIT ?
             """,
-            (limit,),
+            (archived, updated_at, updated_at, updated_at, conversation_id, limit),
         ).fetchall()
         return [
             ConversationSummary(**{**dict(r), "memory_enabled": bool(r["memory_enabled"]),
@@ -502,6 +627,19 @@ class ConversationStore:
             return row["answer_text"] if known is None else as_history(row["answer_text"], row["seq"], known)
 
         return [(Message(Role.USER, r["user_text"]), Message(Role.ASSISTANT, answer(r))) for r in rows]
+
+    def cites_stored_source(self, conversation_id: str, *, before_seq: int | None = None) -> bool:
+        """Whether an answered turn (before `before_seq`) cites a source the store holds: the no-lookup note's
+        condition (T18). An unknown citation, or one to a turn whose sources predate storage, does not count."""
+        known = self.aliases(conversation_id)
+        if not known.sent:
+            return False
+        rows = self._conn.execute(
+            """SELECT t.seq, a.content FROM turns t JOIN messages a ON a.id = t.answer_message_id
+               WHERE t.conversation_id = ? AND (? IS NULL OR t.seq < ?) AND a.content IS NOT NULL ORDER BY t.seq""",
+            (conversation_id, before_seq, before_seq),
+        ).fetchall()
+        return any(c.source is not None for r in rows for c in citations(r["content"], r["seq"], known))
 
     # --- turns and attempts -------------------------------------------------
 
@@ -660,22 +798,26 @@ class ConversationStore:
         return None if row is None else self.get_turn(row["id"])
 
     def record_dispatch(self, request: ChatRequest, context: Pack | None = None) -> None:
-        admitted = [None] * 5
+        admitted = [None] * 6
         if context is not None:
             count = context.input_count
-            admitted = [count.value, count.method, str(count.exactness), context.exchanges, context.left_out]
+            admitted = [count.value, count.method, str(count.exactness), context.exchanges, context.left_out,
+                        int(context.no_lookup_note)]
         with self._tx() as tx:
             # BEGIN IMMEDIATE serializes this check and insertion with every other
             # writer. Neither a controller's attempt count nor the current profile
             # is authoritative: all recorded attempts use the turn's frozen limit.
             turn = tx.execute(
-                """SELECT t.conversation_id, t.max_attempts, COUNT(a.id) AS used,
+                """SELECT t.conversation_id, c.deleted_at, t.max_attempts, COUNT(a.id) AS used,
                           COALESCE(MAX(a.seq), 0) + 1 AS next_seq
-                   FROM turns t LEFT JOIN attempts a ON a.turn_id = t.id
+                   FROM turns t JOIN conversations c ON c.id = t.conversation_id
+                   LEFT JOIN attempts a ON a.turn_id = t.id
                    WHERE t.id = ? GROUP BY t.id""", (request.turn_id,),
             ).fetchone()
             if turn is None:
                 raise StoreError(f"unknown turn {request.turn_id}")
+            if turn["deleted_at"] is not None:
+                raise ConversationDeleted(f"conversation {turn['conversation_id']} was deleted")
             if turn["used"] >= turn["max_attempts"]:
                 raise AttemptCeilingReached(
                     f"attempt ceiling reached ({turn['used']}/{turn['max_attempts']}) for turn {request.turn_id}"
@@ -684,9 +826,9 @@ class ConversationStore:
             tx.execute(
                 """INSERT INTO attempts (id, turn_id, seq, status, started_at, owner_host, owner_pid,
                                          admitted_input_tokens, admitted_input_method, admitted_input_exactness,
-                                         context_exchanges, context_left_out, model_file, model_build,
-                                         model_template_sha256, model_id)
-                   VALUES (?, ?, ?, 'dispatched', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                                         context_exchanges, context_left_out, no_lookup_note, model_file,
+                                         model_build, model_template_sha256, model_id)
+                   VALUES (?, ?, ?, 'dispatched', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                 (request.attempt_id, request.turn_id, turn["next_seq"], _now(), socket.gethostname(), os.getpid(), *admitted,
                  *model_columns(request.model_identity), request.model_id),
             )
@@ -697,7 +839,9 @@ class ConversationStore:
                     (request.attempt_id, ref.id, ref.revision),
                 )
 
-    def record_outcome(self, turn_id: str, result: AttemptResult, context: Pack | None = None) -> None:
+    def record_outcome(
+        self, turn_id: str, result: AttemptResult, context: Pack | None = None, *, links: bool = False
+    ) -> None:
         """Finish a dispatched attempt. Only a completed attempt with text writes an answer, with its D8 check
         against the passages that attempt sent (`context`, its pack). A completed attempt with no text is
         recorded (status completed, delivered_chars 0) and the turn stays unanswered, so it can be retried."""
@@ -746,7 +890,7 @@ class ConversationStore:
             )
             tx.execute("UPDATE turns SET answer_message_id = ? WHERE id = ?", (message_id, turn_id))
             tx.execute("UPDATE conversations SET updated_at = ? WHERE id = ?", (now, conversation_id))
-            verdict = self.check_answer(turn_id, result.text, context)
+            verdict = self.check_answer(turn_id, result.text, context, links=links)
             if verdict is not None:
                 write_check(tx, result.attempt_id, verdict)
 
@@ -762,14 +906,23 @@ class ConversationStore:
     def answer_check(self, attempt_id: str | None) -> Check | None:
         return None if attempt_id is None else read_check(self._conn, attempt_id)
 
-    def check_answer(self, turn_id: str, text: str, context: Pack | None) -> Check | None:
-        """D8 for an answer of this turn, against the passages its attempt sent (no model call)."""
+    def check_answer(self, turn_id: str, text: str, context: Pack | None, *, links: bool = False) -> Check | None:
+        """Check numbers against sent passages and, with `links` and the attempt's pack, URLs against the whole
+        request (D28). An answer with URLs can have a link check even when the number check does not apply."""
         record = self.get_turn(turn_id)
         sent = {f"S{n}": seen(p) for n, p in enumerate(() if context is None else context.evidence, 1)}
-        return self._check(record, text, sent)
+        found = self._check(record, text, sent)
+        if context is None or not links:
+            return found
+        if found is None:
+            if not answer_links(text):
+                return None
+            found = Check(0, 0, 0, 0, ())
+        return with_links(found, unsent_links(text, [m.content for m in context.messages]))
 
     def recheck_answer(self, turn_id: str, text: str) -> Check | None:
-        """D8 under the current rules for a stored answer, against the passages its turn sent (T8b)."""
+        """D8 under the current number rules for a stored answer, against the passages its turn sent (T8b). The
+        request itself is not stored, so the link rule does not run: the check's link count is None."""
         sent = {s.alias: seen(s.passage) for s in self.turn_sources(turn_id)}
         return self._check(self.get_turn(turn_id), text, sent)
 
@@ -804,6 +957,7 @@ class ConversationStore:
                 finish_reason=r["finish_reason"], error_message=r["error_message"], http_status=r["http_status"],
                 reported_model=r["reported_model"], delivered_chars=r["delivered_chars"],
                 model=ModelOnRecord.read(r),
+                no_lookup_note=None if r["no_lookup_note"] is None else bool(r["no_lookup_note"]),
             )
             for r in rows
         ]
@@ -824,10 +978,12 @@ def _web(row: sqlite3.Row) -> WebRecord:
 
 class StoreRecorder:
     """Records a Turn's dispatches and outcomes in the store (Turn's recorder hook); a completed
-    answer is checked (D8) against the passages its own attempt sent."""
+    answer is checked (D8) against the passages its own attempt sent, and with `links` against the
+    links of its whole request (D28)."""
 
-    def __init__(self, store: ConversationStore) -> None:
+    def __init__(self, store: ConversationStore, *, links: bool = False) -> None:
         self._store = store
+        self._links = links
         self._contexts: dict[str, Pack | None] = {}
 
     def attempt_dispatched(self, request: ChatRequest, context: Pack | None) -> None:
@@ -835,4 +991,5 @@ class StoreRecorder:
         self._contexts[request.attempt_id] = context
 
     def attempt_finished(self, turn_id: str, result: AttemptResult) -> None:
-        self._store.record_outcome(turn_id, result, context=self._contexts.pop(result.attempt_id, None))
+        self._store.record_outcome(turn_id, result, context=self._contexts.pop(result.attempt_id, None),
+                                   links=self._links)

@@ -1,0 +1,19 @@
+{
+  "deleted": "conv_c3b8646520494f6aa397ae5d968d835e",
+  "turns": 4,
+  "messages_cleared": 8,
+  "snapshots_cleared": 3,
+  "snapshots_kept": 0,
+  "notes_kept": 3,
+  "examples_kept": 2,
+  "forgotten": 0,
+  "server_cache_erased": true,
+  "lines": [
+    "deleted: the text of 8 messages in 4 turns is gone from the store",
+    "web snapshots: 3 cleared",
+    "kept in memory: 3 notes and 2 examples saved from it; each example keeps a copy of one answer",
+    "server cache: local: slot 0 erased (0 cached tokens)",
+    "server cache: detected: slot 0 erased (0 cached tokens)",
+    "copies outside this app (backups, exports, a hosted model that received a turn) are not affected"
+  ]
+}

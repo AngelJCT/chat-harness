@@ -14,7 +14,7 @@ function cite(text: string, from: number): Citation {
 }
 
 function flagged(start: number, end: number): Check {
-  return { checked: 1, unsupported: 1, uncited: 0, unknown_citations: 0, label: "number check: fixture",
+  return { checked: 1, unsupported: 1, uncited: 0, unknown_citations: 0, unsent_links: null, label: "number check: fixture",
     flags: [{ start, end, kind: "unsupported", detail: "not in S1: 2031" }] };
 }
 

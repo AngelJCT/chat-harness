@@ -275,3 +275,48 @@ D25 — Span selection and scoped review (E11), experimental. Angel,
   E11's final development revision may extract explicit fact scope/value
   fields instead of verdict booleans; canonical equality drives comparison.
   Extraction remains fallible and must be measured, not called verification.
+
+D26 — Acceptance target is the local models Angel qualifies, not one
+  quantization. Angel, 2026-11-06 ("q4 is not a strict instruction. i have
+  different quantized models, so it shouldn't be just q4."). Amends
+  AGENTS.md's former "~9B Q4" line.
+  - The harness is accepted when it meets its exit conditions on the local
+    models Angel runs it against, across the sizes and quantizations he has
+    (on 2026-11-05: a ~9B Q6_K, a 27B at Q3_K_M and Q4_K_M, MiniMax-H3
+    Q5_K_S). The set may grow; a new file is a new row, not a new target.
+  - Qualification stays per model+adapter+runtime version and per exercised
+    path (D7). No model is qualified by being loadable (D15).
+  - A strong hosted model remains a development convenience and an eval
+    judge; a result on it is never evidence of acceptance.
+  - Earlier STATUS entries saying "Q4 unverified" or "Q4 qualification
+    pending" read as "not verified on the acceptance set". They are not
+    rewritten.
+
+D27 — Conversations can be archived and deleted (T16). Angel, 2026-11-07
+  ("Approve as-is" on docs/tickets/T16.md, which takes its proposed
+  defaults).
+  - Archive hides a conversation from the list and is undone by Unarchive.
+  - Delete is permanent. It clears every piece of text the conversation
+    produced from the store (messages, title, system prompt, search queries
+    and results, notices, flag details, suggestions, and web snapshots no
+    other conversation uses), and keeps only the non-content rows
+    bookkeeping needs, as Forget does for a memory (T9).
+  - Notes and examples learned from it stay unless the user asks to forget
+    them too.
+  - This is the only exception to the store's rule that rows are kept.
+
+D28 — Guards against invented sources (T18). Amends D8, and narrows D17
+  and D18's "default chat unchanged" for these items only. Angel,
+  2026-11-08 ("Approve as-is" on docs/tickets/T18.md, which takes its
+  proposed defaults).
+  - A turn with no web block, in a conversation where an earlier answer
+    cited a stored source, carries a fixed no-lookup note in its per-turn
+    attachment. The note goes to whichever binding answers, hosted ones
+    included, and carries no user data.
+  - The history stub says passages are not in the request; it no longer
+    says "retrieve".
+  - D8 rules 4: a link in an answer that is in nothing the attempt sent is
+    flagged "unsent link". Passing is still not verification.
+  - Results measured before T18 describe the old default chat. Nothing
+    claims the note reduces invented sources until a measured run on the
+    acceptance set shows it.

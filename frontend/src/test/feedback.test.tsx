@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import { savedText } from "../components/Feedback";
 import { Log } from "../components/Log";
 import { MemoryPanel } from "../components/MemoryPanel";
+import { TurnPanel } from "../components/TurnPanel";
 import conversation from "../fixtures/conversation.json";
 import withExample from "../fixtures/conversation_with_example.json";
 import memoryOff from "../fixtures/conversation_memory_off.json";
@@ -24,7 +25,7 @@ const turn = (seq: number) => screen.getByRole("region", { name: `turn ${seq}` }
 
 describe("which feedback a stored answer offers", () => {
   it("offers Correct on a flagged answer, but not Mark good, and says why from the API", () => {
-    render(<Log conversation={garden} live={null} ended={new Map()} onDiagnostics={noop} />);
+    render(<Log conversation={garden} live={null} ended={new Map()} />);
     const first = within(turn(1));
     expect(first.getByRole("button", { name: "Correct" })).toBeTruthy();
     expect(first.queryByRole("button", { name: "Mark good" })).toBeNull();
@@ -32,7 +33,7 @@ describe("which feedback a stored answer offers", () => {
   });
 
   it("offers both on an unflagged answer, and says an answer already marked good is not marked twice", () => {
-    render(<Log conversation={garden} live={null} ended={new Map()} onDiagnostics={noop} />);
+    render(<Log conversation={garden} live={null} ended={new Map()} />);
     expect(within(turn(4)).getByRole("button", { name: "Mark good" })).toBeTruthy();
     expect(within(turn(2)).queryByRole("button", { name: "Mark good" })).toBeNull();
     expect(within(turn(2)).getByText(/already marked good/)).toBeTruthy();
@@ -40,7 +41,7 @@ describe("which feedback a stored answer offers", () => {
   });
 
   it("offers neither with Remember across chats off", () => {
-    render(<Log conversation={quiet} live={null} ended={new Map()} onDiagnostics={noop} />);
+    render(<Log conversation={quiet} live={null} ended={new Map()} />);
     expect(screen.queryByRole("button", { name: "Correct" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Mark good" })).toBeNull();
   });
@@ -51,7 +52,7 @@ describe("the Correct form", () => {
     const reply = deferred<Response>();
     const calls = mockFetch({ "POST /api/feedback": () => reply.promise });
     const changed = vi.fn();
-    render(<Log conversation={garden} live={null} ended={new Map()} onDiagnostics={noop} onFeedback={changed} />);
+    render(<Log conversation={garden} live={null} ended={new Map()} onFeedback={changed} />);
     const third = within(turn(3));
     fireEvent.click(third.getByRole("button", { name: "Correct" }));
     fireEvent.change(third.getByLabelText("Your correction"), { target: { value: "You live in Ponce." } });
@@ -81,7 +82,7 @@ describe("the Correct form", () => {
 
   it("saves a note with its kind and no request or phrase, in General when chosen", async () => {
     const calls = mockFetch({ "POST /api/feedback": () => json(feedbackNote, 201) });
-    render(<Log conversation={garden} live={null} ended={new Map()} onDiagnostics={noop} />);
+    render(<Log conversation={garden} live={null} ended={new Map()} />);
     const fourth = within(turn(4));
     fireEvent.click(fourth.getByRole("button", { name: "Correct" }));
     fireEvent.change(fourth.getByLabelText("Your correction"), { target: { value: "The greenhouse faces east" } });
@@ -104,7 +105,7 @@ describe("the Mark good form", () => {
   it("shows the API's refusal and no confirmation", async () => {
     const calls = mockFetch({ "POST /api/feedback": refusal(feedbackRefused, 409) });
     const changed = vi.fn();
-    render(<Log conversation={garden} live={null} ended={new Map()} onDiagnostics={noop} onFeedback={changed} />);
+    render(<Log conversation={garden} live={null} ended={new Map()} onFeedback={changed} />);
     const fourth = within(turn(4));
     fireEvent.click(fourth.getByRole("button", { name: "Mark good" }));
     expect((fourth.getByLabelText("Applies to requests containing") as HTMLInputElement).value).toBe(garden.turns[3].user_text);
@@ -120,10 +121,12 @@ describe("the Mark good form", () => {
 });
 
 describe("exemplars", () => {
-  it("lists a turn's sent examples apart from its notes", () => {
-    render(<Log conversation={later} live={null} ended={new Map()} onDiagnostics={noop} />);
+  it("lists a turn's sent examples apart from its notes, in the Turn tab", () => {
+    mockFetch({});
+    render(<TurnPanel conversation={later} focused={later.turns[0].id} live={null} ended={new Map()} bindings={[]}
+      reloadKey={0} hover={null} target={null} />);
     const [sent] = later.turns[0].memory_used;
-    expect(turn(1).textContent).toContain(`memory sent: none · examples sent: ${sent.label}`);
+    expect(screen.getByLabelText("turn 1 in focus").textContent).toContain(`memory sent: none · examples sent: ${sent.label}`);
   });
 
   it("shows each exemplar's request, answer, phrase, and outcome, and filters by kind", async () => {

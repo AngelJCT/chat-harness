@@ -2,7 +2,7 @@
 
 import { render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { DiagnosticsPanel } from "../components/DiagnosticsPanel";
+import { TurnDiagnostics } from "../components/Diagnostics";
 import bindings from "../fixtures/bindings.json";
 import diagnostics from "../fixtures/diagnostics.json";
 import diagnosticsLocal from "../fixtures/diagnostics_local.json";
@@ -17,7 +17,7 @@ function counts(): HTMLElement[] {
 
 async function renderDiagnostics(fixture: unknown) {
   mockFetch({ "GET /api/turns/*/diagnostics": fixture });
-  render(<DiagnosticsPanel turnId="turn_x" bindings={allBindings} liveTurn={null} liveUsage={null} open onToggle={() => {}} reloadKey={0} />);
+  render(<TurnDiagnostics turnId="turn_x" bindings={allBindings} liveTurn={null} liveUsage={null} reloadKey={0} />);
   await screen.findByText(/Limits frozen for this turn/);
 }
 
@@ -65,7 +65,7 @@ describe("counts in the diagnostics panel", () => {
       binding: "local", attempt: 1, max_attempts: 2, context: "context 4 (llama_server_tokenize, estimate) of 4000 input allowance",
       input: { value: 4, method: "llama_server_tokenize", exactness: "estimate", label: "4 (llama_server_tokenize, estimate)" },
     } as TurnEvent;
-    render(<DiagnosticsPanel turnId={null} bindings={allBindings} liveTurn={live} liveUsage={null} open onToggle={() => {}} reloadKey={0} />);
+    render(<TurnDiagnostics turnId={null} bindings={allBindings} liveTurn={live} liveUsage={null} reloadKey={0} />);
     await waitFor(() => expect(screen.getByText("4 (llama_server_tokenize, estimate)").dataset.exactness).toBe("estimate"));
     expect(screen.getAllByText("not recorded")).toHaveLength(2);
   });

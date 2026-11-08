@@ -75,6 +75,7 @@ function Stored({ d, bindings }: { d: Diagnostics; bindings: Binding[] }) {
             <th>History</th>
             <th>Server counters</th>
             <th>Memory sent</th>
+            <th>No-lookup note</th>
             {withModel && <th>Model</th>}
           </tr>
         </thead>
@@ -123,6 +124,7 @@ function Stored({ d, bindings }: { d: Diagnostics; bindings: Binding[] }) {
                   ? a.memory_sent.map((r) => (r.kind === "exemplar" ? `${r.label} (example)` : r.label)).join(", ")
                   : "none"}
               </td>
+              <td>{a.no_lookup_note == null ? <span className="count missing">not recorded</span> : a.no_lookup_note ? "sent" : "not sent"}</td>
               {withModel && <td>{a.model ? modelText(a.model) : <Value value={null} />}</td>}
             </tr>
           ))}
@@ -133,41 +135,39 @@ function Stored({ d, bindings }: { d: Diagnostics; bindings: Binding[] }) {
   );
 }
 
-export function DiagnosticsPanel({
+/** A turn's diagnostics, in the inspector's Turn tab (T17): the live attempt while it streams, then what was stored. */
+export function TurnDiagnostics({
   turnId,
   bindings,
   liveTurn,
   liveUsage,
-  open,
-  onToggle,
   reloadKey,
 }: {
   turnId: string | null;
   bindings: Binding[];
   liveTurn: TurnEvent | null;
   liveUsage: UsageEvent | null;
-  open: boolean;
-  onToggle: (open: boolean) => void;
   reloadKey: number;
 }) {
   const [diagnostics, setDiagnostics] = useState<Diagnostics | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   useEffect(() => {
-    if (!turnId) {
-      setDiagnostics(null);
-      return;
-    }
+    setDiagnostics(null);
+    setProblem(null);
+    if (!turnId) return;
+    let current = true;
     get<Diagnostics>(path.diagnostics(turnId)).then((r) => {
-      if (r.ok) {
-        setDiagnostics(r.data);
-        setProblem(null);
-      } else setProblem(r.error.message);
+      if (!current) return;
+      if (r.ok) setDiagnostics(r.data);
+      else setProblem(r.error.message);
     });
+    return () => {
+      current = false;
+    };
   }, [turnId, reloadKey]);
 
   return (
-    <details className="panel" open={open} onToggle={(e) => onToggle((e.target as HTMLDetailsElement).open)}>
-      <summary>Diagnostics</summary>
+    <div className="diagnostics">
       {liveTurn && (
         <div className="live-diagnostics">
           <div className="meta">
@@ -181,11 +181,7 @@ export function DiagnosticsPanel({
         </div>
       )}
       {problem && <div className="meta bad">{problem}</div>}
-      {diagnostics ? (
-        <Stored d={diagnostics} bindings={bindings} />
-      ) : (
-        <div className="meta">Choose Diagnostics on a turn to see what its attempts recorded.</div>
-      )}
-    </details>
+      {diagnostics && <Stored d={diagnostics} bindings={bindings} />}
+    </div>
   );
 }

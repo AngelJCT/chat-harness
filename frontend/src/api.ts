@@ -7,6 +7,15 @@ export type Result<T> = { ok: true; data: T } | { ok: false; status: number; err
 const enc = encodeURIComponent;
 export const path = {
   conversation: (id: string) => `/api/conversations/${enc(id)}`,
+  conversations: (archived: boolean, cursor?: string, limit?: number) => {
+    const params = new URLSearchParams();
+    if (archived) params.set("archived", "true");
+    if (cursor) params.set("cursor", cursor);
+    if (limit !== undefined) params.set("limit", String(limit));
+    const query = params.toString();
+    return query ? `/api/conversations?${query}` : "/api/conversations";
+  },
+  deletion: (id: string) => `/api/conversations/${enc(id)}/deletion`,
   messages: (id: string) => `/api/conversations/${enc(id)}/messages`,
   retry: (id: string) => `/api/conversations/${enc(id)}/retry`,
   suggest: (id: string) => `/api/conversations/${enc(id)}/suggest`,

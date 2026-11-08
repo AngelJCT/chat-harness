@@ -1,0 +1,16 @@
+{
+  "conversations": [
+    {
+      "id": "conv_782e46fdf2fd40f3a2b49406a73958df",
+      "title": "Answer slowly please",
+      "updated_at": "2026-11-08T17:32:38.158+00:00",
+      "project": null,
+      "memory_enabled": false,
+      "web_mode": "off",
+      "turns": 1,
+      "answered": 0,
+      "archived_at": "2026-11-08T17:32:38.313+00:00"
+    }
+  ],
+  "next_cursor": null
+}

@@ -1,0 +1,6 @@
+{
+  "error": {
+    "code": "busy",
+    "message": "not deleted: an answer is in progress. Delete it when that ends"
+  }
+}

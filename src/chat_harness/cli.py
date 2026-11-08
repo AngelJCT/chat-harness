@@ -314,7 +314,8 @@ def run_chat(
     extraction: ExtractionSettings | None = None,
 ) -> int:
     binding = adapter.binding
-    controller = Controller(store, {binding.name: binding}, make=lambda _: adapter, web=web, extraction=extraction)
+    controller = Controller(store, {binding.name: binding}, make=lambda _: adapter, web=web, extraction=extraction,
+                            source_guards=True)
     binding.check_limits()  # refuses a binding without limits before anything else
     notes = asyncio.run(controller.prepare(binding.name))  # may refuse: unreachable server, too small a slot context
     policy = adapter.binding.context_policy()  # a detecting binding's, cut to the loaded model

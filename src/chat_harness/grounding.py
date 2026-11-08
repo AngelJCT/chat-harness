@@ -36,6 +36,20 @@ negation words, and the matching are design choices, not measurements: a
 sentence that really ends in a single letter joins the next, the order of a
 time's parts is not compared, and a number in an uncited heading or label is
 never checked.
+
+The unsent-link rule (D8 rules 4, DECISIONS D28) is a separate function,
+`unsent_links`, which the store combines with `check` where it knows the whole
+request an attempt sent. Every http(s) URL in the answer (a bare URL, or the
+target of a Markdown link `[text](url)`) is compared with every URL in that
+request: system prompt, history with its source stubs, the message, and its
+attachments. One found nowhere in it is flagged `unsent_link`. A Markdown
+link's flag covers the whole link, so the page can mark its shown text; a bare
+URL's covers the URL. Trailing punctuation is trimmed (a closing bracket only
+when it has no opening one in the URL), and the scheme and host are
+lower-cased; the rest must match exactly. The flag says the link did not come
+from the request, never that it is false: a link the model knows from
+training is flagged too. Where the request is not known (a recheck), the link
+count is None, as it is for every check stored before v15.
 """
 
 from __future__ import annotations
@@ -47,6 +61,8 @@ from decimal import Decimal
 from typing import Callable, Collection, Mapping, Sequence
 
 RULES = 3  # the D8 rules version: 1 is T8's, 2 adds T8b's (DECISIONS D14), 3 skips uncited headings and labels (D16)
+# Rules 4 is rules 3 plus `unsent_links` (D28). RULES stays the number rules' version, which a recheck applies: a
+# recheck does not know the request, so it never runs the link rule. A check with a link count was made under 4.
 
 _REF = r"(?:t\d+:)?S\d+"
 MARKER = re.compile(rf"\[\s*{_REF}\s*(?:[,;]\s*{_REF}\s*)*\]")
@@ -89,7 +105,7 @@ class Ref:
 class Flag:
     start: int  # a span of the answer text
     end: int
-    kind: str  # unsupported | uncited | unknown_citation
+    kind: str  # unsupported | uncited | unknown_citation | unsent_link
     detail: str
 
 
@@ -100,11 +116,19 @@ class Check:
     uncited: int
     unknown: int  # citations that resolve to no source
     flags: tuple[Flag, ...]
+    unsent: int | None = None  # links in nothing the attempt sent (D28); None: not checked for links
 
     def label(self) -> str:
-        return (f"number check: {self.checked} cited sentence{'s' if self.checked != 1 else ''} checked, "
+        text = (f"number check: {self.checked} cited sentence{'s' if self.checked != 1 else ''} checked, "
                 f"{self.unsupported} unsupported, {self.uncited} uncited, {self.unknown} unknown "
-                f"citation{'s' if self.unknown != 1 else ''} (digits only; passing is not verification)")
+                f"citation{'s' if self.unknown != 1 else ''}")
+        if self.unsent is None:
+            return text + " (digits only; passing is not verification)"
+        return (text + f", {self.unsent} unsent link{'s' if self.unsent != 1 else ''} "
+                "(digits and links only; passing is not verification)")
+
+    def flagged(self) -> int:
+        return self.unsupported + self.uncited + self.unknown + (self.unsent or 0)
 
 
 def refs(text: str) -> list[Ref]:
@@ -257,6 +281,58 @@ def check(
             flags.append(Flag(start, end, "unsupported", f"not in {', '.join(dict.fromkeys(usable))}: {shown}"))
     flags.sort(key=lambda f: (f.start, f.end))
     return Check(checked, unsupported, uncited, unknown, tuple(flags))
+
+
+UNSENT_LINK = "this link was not in anything sent to the model"
+_MARKDOWN_LINK = re.compile(r"\[([^\]\n]+)\]\((https?://[^\s)]+)\)")  # as the page reads one (markdown.ts)
+_URL = re.compile(r"https?://[^\s<>\"'`|\[\]]+", re.IGNORECASE)
+_TRAILING = ".,;:!?*_~'\"»”’。，、；：！？"
+_SCHEME_HOST = re.compile(r"(https?)://([^/?#]*)(.*)", re.IGNORECASE | re.DOTALL)
+
+
+def _trimmed(url: str) -> str:
+    """The URL without trailing punctuation; a closing bracket goes only when the URL has no opening one for it."""
+    while url:
+        last = url[-1]
+        if last in _TRAILING or (last == ")" and url.count(")") > url.count("(")):
+            url = url[:-1]
+        else:
+            break
+    return url
+
+
+def _normal(url: str) -> str:
+    m = _SCHEME_HOST.fullmatch(url)
+    return url if m is None else f"{m.group(1).lower()}://{m.group(2).lower()}{m.group(3)}"
+
+
+def links(text: str) -> list[tuple[int, int, str]]:
+    """Each link in the text: its span and its URL. A Markdown link's span is the whole `[text](url)`; a bare
+    URL's is the URL, trimmed."""
+    found, taken = [], []
+    for m in _MARKDOWN_LINK.finditer(text):
+        found.append((m.start(), m.end(), m.group(2)))
+        taken.append((m.start(), m.end()))
+    for m in _URL.finditer(text):
+        if any(a <= m.start() < b for a, b in taken):
+            continue
+        url = _trimmed(m.group(0))
+        if _SCHEME_HOST.fullmatch(url) and url.split("://", 1)[1]:
+            found.append((m.start(), m.start() + len(url), url))
+    return sorted(found)
+
+
+def unsent_links(text: str, sent: Sequence[str]) -> tuple[Flag, ...]:
+    """D8 rules 4 (D28): a flag for each link in the answer that is in none of the texts the attempt sent."""
+    known = {_normal(url) for t in sent for *_, url in links(t)}
+    return tuple(Flag(start, end, "unsent_link", UNSENT_LINK)
+                 for start, end, url in links(text) if _normal(url) not in known)
+
+
+def with_links(found: Check, flags: Sequence[Flag]) -> Check:
+    """A number check with the link rule's flags added (rules 4)."""
+    merged = tuple(sorted((*found.flags, *flags), key=lambda f: (f.start, f.end)))
+    return Check(found.checked, found.unsupported, found.uncited, found.unknown, merged, unsent=len(flags))
 
 
 def _show(readings: frozenset[Decimal]) -> str:

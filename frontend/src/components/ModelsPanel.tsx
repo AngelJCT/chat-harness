@@ -1,7 +1,7 @@
 // Load a model you pick (T13b): the GGUF files in the configured folders, what llama-server serves and who
 // started it, Load, and Stop for a server an earlier run left running. Results come from the server's answer.
 
-import { useCallback, useEffect, useState, type SyntheticEvent } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { get, post } from "../api";
 import type { ApiError, LocalModel, LocalModels, ModelLoaded, ServerStopped } from "../types";
 import type { Status } from "./MemoryPanel";
@@ -49,8 +49,6 @@ export function ModelsPanel({
   onBusy,
   onLoaded,
   notify,
-  open,
-  onToggle,
 }: {
   busy: boolean;
   reloadKey: number;
@@ -58,15 +56,8 @@ export function ModelsPanel({
   /** After a load or a stop; a load names the binding it was for, when that binding is ready. */
   onLoaded: (binding?: string) => void;
   notify: (text: string, tone?: Status["tone"]) => void;
-  open?: boolean;
-  onToggle?: (open: boolean) => void;
 }) {
-  const shell = {
-    id: "models-panel",
-    className: "panel",
-    open,
-    onToggle: (e: SyntheticEvent<HTMLDetailsElement>) => onToggle?.((e.target as HTMLDetailsElement).open),
-  };
+  const shell = { id: "models-panel", className: "panel" };
   const [state, setState] = useState<LocalModels | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [failure, setFailure] = useState<ApiError | null>(null);
@@ -123,10 +114,10 @@ export function ModelsPanel({
     // Before the first answer there is nothing to say about the config.
     const line = problem ?? (state ? "no [local_models] section in the config: no model can be loaded here" : null);
     return (
-      <details {...shell}>
-        <summary>Models</summary>
+      <section {...shell}>
+        <h2 className="panel-head">Models</h2>
         {line && <div className="meta">{line}</div>}
-      </details>
+      </section>
     );
   }
   const server = state.server!;
@@ -134,8 +125,8 @@ export function ModelsPanel({
   const summary = `Models (${server.serving_file ?? "none loaded"}${server.started_by ? ` · started by ${
     server.started_by === "app" ? "the app" : server.started_by === "you" ? "you" : "another run"}` : ""})`;
   return (
-    <details {...shell}>
-      <summary>{summary}</summary>
+    <section {...shell}>
+      <h2 className="panel-head">{summary}</h2>
       <div className={foreign ? "meta warn" : "meta"}>{serverLine(state)}</div>
       {server.started_by === "earlier" && (
         <div className="row">
@@ -173,6 +164,6 @@ export function ModelsPanel({
       </ul>
       {state.models.length === 0 && <div className="meta">no GGUF files in {state.folders.join(", ")}</div>}
       <div className="meta">llama-server's log: {server.log}</div>
-    </details>
+    </section>
   );
 }

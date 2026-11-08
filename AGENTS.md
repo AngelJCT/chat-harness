@@ -9,7 +9,8 @@ DECISIONS.md > ticket brief > dev-plan (ordering) > blueprint (semantics).
 Blueprint v0.2 is frozen. Do not edit it or propose edits to it.
 
 ## Non-negotiable
-- The acceptance target is a ~9B Q4 model on llama-server. A strong hosted
+- The acceptance target is the local models Angel runs on llama-server,
+  across their sizes and quantizations (DECISIONS D26). A strong hosted
   model is a development convenience and an eval judge. Anything that works
   only on the strong model is a bug, not a result.
 - Never fabricate measurements. No mock timings, guessed context limits,

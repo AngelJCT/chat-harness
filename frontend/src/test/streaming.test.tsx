@@ -13,14 +13,13 @@ vi.mock("../markdown", async (original) => {
 });
 
 const garden = conversation as unknown as Conversation;
-const noop = () => {};
 const live = (text: string): Live =>
   ({ conversationId: garden.id, userText: "next", turn: null, text, usage: null, end: null, errors: [] });
 
 describe("a streaming answer", () => {
   it("parses only the live text for a new token", () => {
     const log = (text: string) =>
-      <Log conversation={garden} live={live(text)} ended={new Map()} streaming onDiagnostics={noop} />;
+      <Log conversation={garden} live={live(text)} ended={new Map()} streaming />;
     const { rerender } = render(log("The greenhouse"));
     expect(vi.mocked(parse).mock.calls.length).toBe(garden.turns.length + 1); // every stored answer, then the live one
     vi.mocked(parse).mockClear();

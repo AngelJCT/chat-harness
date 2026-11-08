@@ -1400,9 +1400,496 @@ BEGIN
 END;
 """
 
-MIGRATIONS: tuple[str, ...] = (V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13)
+# v14 (T16, D27): archive and delete conversations. Delete keeps every row and clears the text a conversation
+# produced, as Forget does for a memory. Columns that held text NOT NULL become nullable (table rebuilds), and
+# each written-once rule gains one exception: these columns may become NULL, only once the conversation is
+# deleted (web snapshots: once no conversation that is not deleted uses them). The written-once triggers name
+# their fixed columns (UPDATE OF ...); tests/test_conversation_delete.py checks each list against its table,
+# so a column added later must be added to its list.
+_DELETED_CONVERSATION = "EXISTS (SELECT 1 FROM conversations c WHERE c.id = {} AND c.deleted_at IS NOT NULL)"
+_DELETED_TURN = ("EXISTS (SELECT 1 FROM turns t JOIN conversations c ON c.id = t.conversation_id "
+                 "WHERE t.id = {} AND c.deleted_at IS NOT NULL)")
+_DELETED_ATTEMPT = ("EXISTS (SELECT 1 FROM attempts a JOIN turns t ON t.id = a.turn_id "
+                    "JOIN conversations c ON c.id = t.conversation_id WHERE a.id = {} AND c.deleted_at IS NOT NULL)")
+_DELETED_MESSAGE = ("EXISTS (SELECT 1 FROM messages m JOIN conversations c ON c.id = m.conversation_id "
+                    "WHERE m.id = {} AND c.deleted_at IS NOT NULL)")
+_UNUSED_SNAPSHOT = ("NOT EXISTS (SELECT 1 FROM evidence_passages p JOIN turn_evidence te ON te.passage_id = p.id "
+                    "JOIN turns t ON t.id = te.turn_id JOIN conversations c ON c.id = t.conversation_id "
+                    "WHERE p.evidence_id = {} AND c.deleted_at IS NULL)")
+
+V14 = f"""
+ALTER TABLE conversations ADD COLUMN archived_at TEXT;
+ALTER TABLE conversations ADD COLUMN deleted_at TEXT;
+
+CREATE TRIGGER conversations_deleted_is_final BEFORE UPDATE ON conversations
+WHEN OLD.deleted_at IS NOT NULL
+BEGIN
+    SELECT RAISE(ABORT, 'a deleted conversation does not change');
+END;
+
+CREATE TRIGGER conversations_delete_clears BEFORE UPDATE OF deleted_at ON conversations
+WHEN NEW.deleted_at IS NOT NULL AND (NEW.title IS NOT NULL OR NEW.system_prompt IS NOT NULL
+                                     OR NEW.memory_enabled != 0 OR NEW.archived_at IS NOT NULL)
+BEGIN
+    SELECT RAISE(ABORT, 'deleting a conversation clears its title and system prompt and turns its memory off');
+END;
+
+CREATE TRIGGER turns_not_in_deleted BEFORE INSERT ON turns
+WHEN {_DELETED_CONVERSATION.format("NEW.conversation_id")}
+BEGIN
+    SELECT RAISE(ABORT, 'the conversation was deleted');
+END;
+
+-- Rows are kept (D27): these four tables had no rule of their own; their rows were kept only by the code.
+CREATE TRIGGER conversations_kept BEFORE DELETE ON conversations
+BEGIN
+    SELECT RAISE(ABORT, 'conversations are kept; deleting one clears its text');
+END;
+
+CREATE TRIGGER turns_kept BEFORE DELETE ON turns
+BEGIN
+    SELECT RAISE(ABORT, 'turns are kept');
+END;
+
+CREATE TRIGGER attempts_kept BEFORE DELETE ON attempts
+BEGIN
+    SELECT RAISE(ABORT, 'attempts are kept');
+END;
+
+CREATE TRIGGER conversation_grants_not_in_deleted BEFORE INSERT ON conversation_grants
+WHEN {_DELETED_CONVERSATION.format("NEW.conversation_id")}
+BEGIN
+    SELECT RAISE(ABORT, 'the conversation was deleted');
+END;
+
+-- messages: content becomes nullable.
+CREATE TABLE messages_v14 (
+    id TEXT PRIMARY KEY,
+    conversation_id TEXT NOT NULL REFERENCES conversations(id),
+    turn_id TEXT NOT NULL REFERENCES turns(id),
+    role TEXT NOT NULL CHECK (role IN ('user', 'assistant')),
+    content TEXT,  -- NULL only once its conversation is deleted
+    attempt_id TEXT REFERENCES attempts(id),
+    created_at TEXT NOT NULL,
+    CHECK ((role = 'assistant') = (attempt_id IS NOT NULL))
+);
+INSERT INTO messages_v14 (id, conversation_id, turn_id, role, content, attempt_id, created_at)
+    SELECT id, conversation_id, turn_id, role, content, attempt_id, created_at FROM messages;
+DROP TABLE messages;
+ALTER TABLE messages_v14 RENAME TO messages;
+CREATE INDEX messages_by_turn ON messages (turn_id);
+
+CREATE TRIGGER assistant_messages_need_completed_attempt
+BEFORE INSERT ON messages
+WHEN NEW.role = 'assistant' AND NOT EXISTS (
+    SELECT 1 FROM attempts a WHERE a.id = NEW.attempt_id AND a.turn_id = NEW.turn_id AND a.status = 'completed'
+)
+BEGIN
+    SELECT RAISE(ABORT, 'assistant message without a completed attempt of this turn');
+END;
+
+CREATE TRIGGER message_memory_on_user_message AFTER INSERT ON messages
+WHEN NEW.role = 'user'
+BEGIN
+    INSERT INTO message_memory (message_id, memory_on)
+    SELECT NEW.id, c.memory_enabled FROM conversations c WHERE c.id = NEW.conversation_id;
+END;
+
+CREATE TRIGGER messages_kept BEFORE DELETE ON messages
+BEGIN
+    SELECT RAISE(ABORT, 'messages are kept; deleting their conversation clears them');
+END;
+
+CREATE TRIGGER messages_written_with_text BEFORE INSERT ON messages
+WHEN NEW.content IS NULL OR {_DELETED_CONVERSATION.format("NEW.conversation_id")}
+BEGIN
+    SELECT RAISE(ABORT, 'a message is stored with its text, in a conversation that is not deleted');
+END;
+
+CREATE TRIGGER messages_fixed BEFORE UPDATE OF id, conversation_id, turn_id, role, attempt_id, created_at ON messages
+BEGIN
+    SELECT RAISE(ABORT, 'a message is never edited');
+END;
+
+CREATE TRIGGER messages_cleared_on_delete BEFORE UPDATE OF content ON messages
+WHEN NOT (NEW.content IS NULL AND {_DELETED_CONVERSATION.format("OLD.conversation_id")})
+BEGIN
+    SELECT RAISE(ABORT, 'a message is never edited; deleting its conversation clears it');
+END;
+
+-- turn_web: reason becomes nullable; a cleared record (reason NULL) has no query, error, or reason.
+CREATE TABLE turn_web_v14 (
+    turn_id TEXT PRIMARY KEY REFERENCES turns(id),
+    mode TEXT NOT NULL CHECK (mode IN ('off', 'auto', 'on')),
+    searched INTEGER NOT NULL CHECK (searched IN (0, 1)),
+    reason TEXT,  -- NULL only once its conversation is deleted
+    query TEXT,
+    provider_host TEXT,
+    search_status TEXT NOT NULL CHECK (search_status IN ('not_run', 'ok', 'failed')),
+    search_error TEXT,
+    results INTEGER CHECK (results >= 0),
+    urls_supplied INTEGER NOT NULL CHECK (urls_supplied >= 0),
+    pages_read INTEGER NOT NULL CHECK (pages_read >= 0),
+    passages_sent INTEGER NOT NULL CHECK (passages_sent >= 0),
+    from_sources INTEGER CHECK (from_sources IN (0, 1)),  -- NULL: the turn did no web work
+    no_source_reason TEXT,
+    as_of_utc TEXT NOT NULL,
+    timezone TEXT,
+    CHECK (reason IS NULL OR (searched = 1) = (query IS NOT NULL AND provider_host IS NOT NULL)),
+    CHECK (searched = 1 OR (search_status = 'not_run' AND results IS NULL)),
+    CHECK (reason IS NULL OR (search_status = 'failed') = (search_error IS NOT NULL)),
+    CHECK (mode != 'off' OR (searched = 0 AND urls_supplied = 0 AND pages_read = 0)),
+    CHECK ((from_sources IS NULL) = (searched = 0 AND urls_supplied = 0)),
+    CHECK (from_sources IS NULL OR (from_sources = 1) = (passages_sent > 0)),
+    CHECK (reason IS NULL OR (from_sources = 0) = (no_source_reason IS NOT NULL)),
+    CHECK (reason IS NOT NULL OR (query IS NULL AND search_error IS NULL AND no_source_reason IS NULL))
+);
+INSERT INTO turn_web_v14 SELECT turn_id, mode, searched, reason, query, provider_host, search_status, search_error,
+    results, urls_supplied, pages_read, passages_sent, from_sources, no_source_reason, as_of_utc, timezone
+    FROM turn_web;
+DROP TABLE turn_web;
+ALTER TABLE turn_web_v14 RENAME TO turn_web;
+
+CREATE TRIGGER turn_web_written_with_reason BEFORE INSERT ON turn_web
+WHEN NEW.reason IS NULL
+BEGIN
+    SELECT RAISE(ABORT, 'a turn''s web record is written with its reason');
+END;
+
+CREATE TRIGGER turn_web_recorded_once
+BEFORE UPDATE OF turn_id, mode, searched, provider_host, search_status, results, urls_supplied, pages_read,
+                 passages_sent, from_sources, as_of_utc, timezone ON turn_web
+BEGIN
+    SELECT RAISE(ABORT, 'a turn''s web record is written once, when the turn is admitted');
+END;
+
+CREATE TRIGGER turn_web_cleared_on_delete BEFORE UPDATE OF reason, query, search_error, no_source_reason ON turn_web
+WHEN NOT (NEW.reason IS NULL AND NEW.query IS NULL AND NEW.search_error IS NULL AND NEW.no_source_reason IS NULL
+          AND {_DELETED_TURN.format("OLD.turn_id")})
+BEGIN
+    SELECT RAISE(ABORT, 'a turn''s web record is written once; deleting its conversation clears its text');
+END;
+
+CREATE TRIGGER turn_web_kept BEFORE DELETE ON turn_web
+BEGIN
+    SELECT RAISE(ABORT, 'a turn''s web record is kept');
+END;
+
+-- turn_notices: text becomes nullable.
+CREATE TABLE turn_notices_v14 (
+    turn_id TEXT NOT NULL REFERENCES turns(id),
+    attempt INTEGER NOT NULL CHECK (attempt >= 1),
+    seq INTEGER NOT NULL CHECK (seq >= 1),
+    text TEXT CHECK (text != ''),  -- NULL only once its conversation is deleted
+    noticed_at TEXT NOT NULL,
+    PRIMARY KEY (turn_id, attempt, seq)
+);
+INSERT INTO turn_notices_v14 SELECT turn_id, attempt, seq, text, noticed_at FROM turn_notices;
+DROP TABLE turn_notices;
+ALTER TABLE turn_notices_v14 RENAME TO turn_notices;
+
+CREATE TRIGGER turn_notices_written_with_text BEFORE INSERT ON turn_notices
+WHEN NEW.text IS NULL
+BEGIN
+    SELECT RAISE(ABORT, 'a turn notice is written with its text');
+END;
+
+CREATE TRIGGER turn_notices_fixed BEFORE UPDATE OF turn_id, attempt, seq, noticed_at ON turn_notices
+BEGIN
+    SELECT RAISE(ABORT, 'turn notices are written once');
+END;
+
+CREATE TRIGGER turn_notices_cleared_on_delete BEFORE UPDATE OF text ON turn_notices
+WHEN NOT (NEW.text IS NULL AND {_DELETED_TURN.format("OLD.turn_id")})
+BEGIN
+    SELECT RAISE(ABORT, 'turn notices are written once; deleting their conversation clears them');
+END;
+
+CREATE TRIGGER turn_notices_kept BEFORE DELETE ON turn_notices
+BEGIN
+    SELECT RAISE(ABORT, 'turn notices are kept');
+END;
+
+-- answer_flags: detail (which can quote the answer's numbers) becomes nullable.
+CREATE TABLE answer_flags_v14 (
+    attempt_id TEXT NOT NULL REFERENCES answer_checks(attempt_id),
+    ordinal INTEGER NOT NULL CHECK (ordinal >= 1),
+    span_start INTEGER NOT NULL CHECK (span_start >= 0),
+    span_end INTEGER NOT NULL CHECK (span_end > span_start),
+    kind TEXT NOT NULL CHECK (kind IN ('unsupported', 'uncited', 'unknown_citation')),
+    detail TEXT,  -- NULL only once its conversation is deleted
+    PRIMARY KEY (attempt_id, ordinal)
+);
+INSERT INTO answer_flags_v14 SELECT attempt_id, ordinal, span_start, span_end, kind, detail FROM answer_flags;
+DROP TABLE answer_flags;
+ALTER TABLE answer_flags_v14 RENAME TO answer_flags;
+
+CREATE TRIGGER answer_flags_written_with_detail BEFORE INSERT ON answer_flags
+WHEN NEW.detail IS NULL
+BEGIN
+    SELECT RAISE(ABORT, 'a flag is written with its detail');
+END;
+
+CREATE TRIGGER answer_flags_written_once BEFORE UPDATE OF attempt_id, ordinal, span_start, span_end, kind ON answer_flags
+BEGIN
+    SELECT RAISE(ABORT, 'answer_flags rows are written once');
+END;
+
+CREATE TRIGGER answer_flags_cleared_on_delete BEFORE UPDATE OF detail ON answer_flags
+WHEN NOT (NEW.detail IS NULL AND {_DELETED_ATTEMPT.format("OLD.attempt_id")})
+BEGIN
+    SELECT RAISE(ABORT, 'answer_flags rows are written once; deleting their conversation clears their detail');
+END;
+
+CREATE TRIGGER answer_flags_kept BEFORE DELETE ON answer_flags
+BEGIN
+    SELECT RAISE(ABORT, 'answer_flags rows are kept');
+END;
+
+-- evidence: url becomes nullable. A cleared snapshot has no url or title, so a later fetch of the same page
+-- stores a new one.
+CREATE TABLE evidence_v14 (
+    id TEXT PRIMARY KEY,
+    url TEXT,  -- NULL only once no conversation that is not deleted uses the snapshot
+    kind TEXT NOT NULL CHECK (kind IN ('page', 'snippet')),
+    content_hash TEXT NOT NULL,
+    title TEXT,
+    published TEXT,
+    modified TEXT,
+    truncated INTEGER NOT NULL CHECK (truncated IN (0, 1)),
+    first_fetched_at TEXT,
+    created_at TEXT NOT NULL,
+    UNIQUE (url, kind, content_hash),
+    CHECK ((kind = 'snippet') = (first_fetched_at IS NULL))
+);
+INSERT INTO evidence_v14 SELECT id, url, kind, content_hash, title, published, modified, truncated, first_fetched_at,
+    created_at FROM evidence;
+DROP TABLE evidence;
+ALTER TABLE evidence_v14 RENAME TO evidence;
+
+CREATE TRIGGER evidence_written_with_url BEFORE INSERT ON evidence
+WHEN NEW.url IS NULL
+BEGIN
+    SELECT RAISE(ABORT, 'a snapshot is written with its url');
+END;
+
+CREATE TRIGGER evidence_written_once
+BEFORE UPDATE OF id, kind, content_hash, published, modified, truncated, first_fetched_at, created_at ON evidence
+BEGIN
+    SELECT RAISE(ABORT, 'evidence rows are written once');
+END;
+
+CREATE TRIGGER evidence_cleared_when_unused BEFORE UPDATE OF url, title ON evidence
+WHEN NOT (NEW.url IS NULL AND NEW.title IS NULL AND {_UNUSED_SNAPSHOT.format("OLD.id")})
+BEGIN
+    SELECT RAISE(ABORT, 'evidence rows are written once; a snapshot is cleared only when no kept conversation uses it');
+END;
+
+CREATE TRIGGER evidence_kept BEFORE DELETE ON evidence
+BEGIN
+    SELECT RAISE(ABORT, 'evidence rows are kept');
+END;
+
+-- evidence_passages: text becomes nullable.
+CREATE TABLE evidence_passages_v14 (
+    id TEXT PRIMARY KEY,
+    evidence_id TEXT NOT NULL REFERENCES evidence(id),
+    ordinal INTEGER NOT NULL CHECK (ordinal >= 1),
+    text TEXT,  -- NULL only once no conversation that is not deleted uses its snapshot
+    UNIQUE (evidence_id, ordinal)
+);
+INSERT INTO evidence_passages_v14 SELECT id, evidence_id, ordinal, text FROM evidence_passages;
+DROP TABLE evidence_passages;
+ALTER TABLE evidence_passages_v14 RENAME TO evidence_passages;
+
+CREATE TRIGGER evidence_passages_written_with_text BEFORE INSERT ON evidence_passages
+WHEN NEW.text IS NULL
+BEGIN
+    SELECT RAISE(ABORT, 'a passage is written with its text');
+END;
+
+CREATE TRIGGER evidence_passages_written_once BEFORE UPDATE OF id, evidence_id, ordinal ON evidence_passages
+BEGIN
+    SELECT RAISE(ABORT, 'evidence_passages rows are written once');
+END;
+
+CREATE TRIGGER evidence_passages_cleared_when_unused BEFORE UPDATE OF text ON evidence_passages
+WHEN NOT (NEW.text IS NULL AND {_UNUSED_SNAPSHOT.format("OLD.evidence_id")})
+BEGIN
+    SELECT RAISE(ABORT, 'evidence_passages rows are written once; a passage is cleared only when no kept conversation uses its snapshot');
+END;
+
+CREATE TRIGGER evidence_passages_kept BEFORE DELETE ON evidence_passages
+BEGIN
+    SELECT RAISE(ABORT, 'evidence_passages rows are kept');
+END;
+
+-- attempts and extraction attempts: a finished one may change only by clearing its error message, once its
+-- conversation is deleted (a provider's error can quote the request).
+DROP TRIGGER attempts_finished_are_final;
+CREATE TRIGGER attempts_finished_are_final
+BEFORE UPDATE OF id, turn_id, seq, status, started_at, finished_at, finish_reason, error_kind, http_status,
+                 interrupted, delivered_chars, client_closed, remote_stopped, response_id, reported_model,
+                 owner_host, owner_pid, input_tokens, input_tokens_method, input_tokens_exactness, output_tokens,
+                 output_tokens_method, output_tokens_exactness, admitted_input_tokens, admitted_input_method,
+                 admitted_input_exactness, context_exchanges, context_left_out, server_prompt_tokens,
+                 server_cached_tokens, server_generated_tokens, model_file, model_build, model_template_sha256,
+                 model_id ON attempts
+WHEN OLD.status != 'dispatched'
+BEGIN
+    SELECT RAISE(ABORT, 'attempt already finished');
+END;
+
+CREATE TRIGGER attempts_error_cleared_on_delete BEFORE UPDATE OF error_message ON attempts
+WHEN OLD.status != 'dispatched' AND NOT (NEW.error_message IS NULL AND {_DELETED_TURN.format("OLD.turn_id")})
+BEGIN
+    SELECT RAISE(ABORT, 'attempt already finished; deleting its conversation clears its error message');
+END;
+
+DROP TRIGGER extraction_attempts_finished_are_final;
+CREATE TRIGGER extraction_attempts_finished_are_final
+BEFORE UPDATE OF id, job_id, message_id, seq, status, started_at, finished_at, finish_reason, error_kind,
+                 http_status, invalid_reason, admitted_input_tokens, admitted_input_method, admitted_input_exactness,
+                 input_tokens, input_tokens_method, input_tokens_exactness, output_tokens, output_tokens_method,
+                 output_tokens_exactness, model_file, model_build, model_template_sha256 ON extraction_attempts
+WHEN OLD.status != 'dispatched'
+BEGIN
+    SELECT RAISE(ABORT, 'an extraction attempt already finished');
+END;
+
+CREATE TRIGGER extraction_attempts_error_cleared_on_delete BEFORE UPDATE OF error_message ON extraction_attempts
+WHEN OLD.status != 'dispatched' AND NOT (NEW.error_message IS NULL AND {_DELETED_MESSAGE.format("OLD.message_id")})
+BEGIN
+    SELECT RAISE(ABORT, 'an extraction attempt already finished; deleting its conversation clears its error message');
+END;
+"""
+
+# T18 (DECISIONS D28): the unsent-link rule (D8 rules 4) and the no-lookup note. answer_flags is rebuilt so its
+# kind accepts unsent_link; answer_checks gains the link count (NULL: not checked for links, as every check made
+# before v15 and every recheck is); attempts gain whether the attempt sent the note (NULL: not recorded).
+V15 = f"""
+CREATE TABLE answer_flags_v15 (
+    attempt_id TEXT NOT NULL REFERENCES answer_checks(attempt_id),
+    ordinal INTEGER NOT NULL CHECK (ordinal >= 1),
+    span_start INTEGER NOT NULL CHECK (span_start >= 0),
+    span_end INTEGER NOT NULL CHECK (span_end > span_start),
+    kind TEXT NOT NULL CHECK (kind IN ('unsupported', 'uncited', 'unknown_citation', 'unsent_link')),
+    detail TEXT,  -- NULL only once its conversation is deleted
+    PRIMARY KEY (attempt_id, ordinal)
+);
+INSERT INTO answer_flags_v15 SELECT attempt_id, ordinal, span_start, span_end, kind, detail FROM answer_flags;
+DROP TABLE answer_flags;
+ALTER TABLE answer_flags_v15 RENAME TO answer_flags;
+
+CREATE TRIGGER answer_flags_written_with_detail BEFORE INSERT ON answer_flags
+WHEN NEW.detail IS NULL
+BEGIN
+    SELECT RAISE(ABORT, 'a flag is written with its detail');
+END;
+
+CREATE TRIGGER answer_flags_written_once BEFORE UPDATE OF attempt_id, ordinal, span_start, span_end, kind ON answer_flags
+BEGIN
+    SELECT RAISE(ABORT, 'answer_flags rows are written once');
+END;
+
+CREATE TRIGGER answer_flags_cleared_on_delete BEFORE UPDATE OF detail ON answer_flags
+WHEN NOT (NEW.detail IS NULL AND {_DELETED_ATTEMPT.format("OLD.attempt_id")})
+BEGIN
+    SELECT RAISE(ABORT, 'answer_flags rows are written once; deleting their conversation clears their detail');
+END;
+
+CREATE TRIGGER answer_flags_kept BEFORE DELETE ON answer_flags
+BEGIN
+    SELECT RAISE(ABORT, 'answer_flags rows are kept');
+END;
+
+ALTER TABLE answer_checks ADD COLUMN unsent_links INTEGER CHECK (unsent_links >= 0);
+
+ALTER TABLE attempts ADD COLUMN no_lookup_note INTEGER CHECK (no_lookup_note IN (0, 1));
+
+DROP TRIGGER attempts_finished_are_final;
+CREATE TRIGGER attempts_finished_are_final
+BEFORE UPDATE OF id, turn_id, seq, status, started_at, finished_at, finish_reason, error_kind, http_status,
+                 interrupted, delivered_chars, client_closed, remote_stopped, response_id, reported_model,
+                 owner_host, owner_pid, input_tokens, input_tokens_method, input_tokens_exactness, output_tokens,
+                 output_tokens_method, output_tokens_exactness, admitted_input_tokens, admitted_input_method,
+                 admitted_input_exactness, context_exchanges, context_left_out, server_prompt_tokens,
+                 server_cached_tokens, server_generated_tokens, model_file, model_build, model_template_sha256,
+                 model_id, no_lookup_note ON attempts
+WHEN OLD.status != 'dispatched'
+BEGIN
+    SELECT RAISE(ABORT, 'attempt already finished');
+END;
+"""
+
+# T16 repair: record every source a turn stored, including sources with no ranked passage.
+# Older stores can recover links through ranked passages only. Snapshots with no surviving
+# link have no known live owner and keep only bookkeeping.
+_UNUSED_TURN_SNAPSHOT = (
+    "NOT EXISTS (SELECT 1 FROM turn_snapshots s JOIN turns t ON t.id = s.turn_id "
+    "JOIN conversations c ON c.id = t.conversation_id WHERE s.evidence_id = {} AND c.deleted_at IS NULL)"
+)
+
+V16 = f"""
+CREATE TRIGGER attempts_not_in_deleted BEFORE INSERT ON attempts
+WHEN {_DELETED_TURN.format("NEW.turn_id")}
+BEGIN
+    SELECT RAISE(ABORT, 'the conversation was deleted');
+END;
+
+CREATE TABLE turn_snapshots (
+    turn_id TEXT NOT NULL REFERENCES turns(id),
+    evidence_id TEXT NOT NULL REFERENCES evidence(id),
+    PRIMARY KEY (turn_id, evidence_id)
+);
+CREATE INDEX turn_snapshots_by_evidence ON turn_snapshots (evidence_id);
+
+INSERT INTO turn_snapshots (turn_id, evidence_id)
+SELECT DISTINCT te.turn_id, p.evidence_id
+FROM turn_evidence te JOIN evidence_passages p ON p.id = te.passage_id;
+
+CREATE TRIGGER turn_snapshots_written_once BEFORE UPDATE ON turn_snapshots
+BEGIN
+    SELECT RAISE(ABORT, 'turn_snapshots rows are written once');
+END;
+
+CREATE TRIGGER turn_snapshots_kept BEFORE DELETE ON turn_snapshots
+BEGIN
+    SELECT RAISE(ABORT, 'turn_snapshots rows are kept');
+END;
+
+DROP TRIGGER evidence_written_once;
+CREATE TRIGGER evidence_written_once
+BEFORE UPDATE OF id, kind, content_hash, truncated, first_fetched_at, created_at ON evidence
+BEGIN
+    SELECT RAISE(ABORT, 'evidence rows are written once');
+END;
+
+DROP TRIGGER evidence_cleared_when_unused;
+CREATE TRIGGER evidence_cleared_when_unused BEFORE UPDATE OF url, title, published, modified ON evidence
+WHEN NOT (NEW.url IS NULL AND NEW.title IS NULL AND NEW.published IS NULL AND NEW.modified IS NULL
+          AND {_UNUSED_TURN_SNAPSHOT.format("OLD.id")})
+BEGIN
+    SELECT RAISE(ABORT, 'evidence rows are written once; a snapshot is cleared only when no kept conversation uses it');
+END;
+
+DROP TRIGGER evidence_passages_cleared_when_unused;
+CREATE TRIGGER evidence_passages_cleared_when_unused BEFORE UPDATE OF text ON evidence_passages
+WHEN NOT (NEW.text IS NULL AND {_UNUSED_TURN_SNAPSHOT.format("OLD.evidence_id")})
+BEGIN
+    SELECT RAISE(ABORT, 'evidence_passages rows are written once; a passage is cleared only when no kept conversation uses its snapshot');
+END;
+
+UPDATE evidence SET url = NULL, title = NULL, published = NULL, modified = NULL
+WHERE (url IS NOT NULL OR title IS NOT NULL OR published IS NOT NULL OR modified IS NOT NULL)
+  AND {_UNUSED_TURN_SNAPSHOT.format("evidence.id")};
+UPDATE evidence_passages SET text = NULL
+WHERE text IS NOT NULL AND {_UNUSED_TURN_SNAPSHOT.format("evidence_passages.evidence_id")};
+"""
+
+MIGRATIONS: tuple[str, ...] = (V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, V15, V16)
 LATEST = len(MIGRATIONS)
-_REBUILDS = frozenset({10})  # versions that rebuild a table
+_REBUILDS = frozenset({10, 14, 15})  # versions that rebuild a table
 
 
 def migrate(conn: sqlite3.Connection) -> int:
@@ -1424,6 +1911,8 @@ def migrate(conn: sqlite3.Connection) -> int:
             if conn.in_transaction:
                 conn.execute("ROLLBACK")
             raise StoreError(f"migration v{version} failed: {exc}") from None
+        if version == 16:
+            conn.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()  # v16 clears old snapshot text
     return LATEST
 
 

@@ -13,6 +13,7 @@ import maintenance from "../fixtures/maintenance.json";
 import memoryOff from "../fixtures/memory_off.json";
 import notGranted from "../fixtures/not_granted.json";
 import cancelled from "../fixtures/stream_cancelled.json";
+import diagnostics from "../fixtures/diagnostics.json";
 import completed from "../fixtures/stream_completed.json";
 import type { StreamEvent } from "../types";
 import { controlledStream, deferred, events, json, mockFetch, refusal, type Route } from "./mock";
@@ -68,7 +69,7 @@ describe("a turn in the app", () => {
       "POST /api/conversations": () => json(memoryOff, 201),
       "POST /api/conversations/*/messages": () => incoming.response,
       "GET /api/conversations/*": { ...memoryOff, turns: [savedTurn] },
-      "GET /api/turns/*/diagnostics": { attempts: [{ id: first.data.attempt_id, status }] },
+      "GET /api/turns/*/diagnostics": { ...diagnostics, attempts: [{ ...diagnostics.attempts[0], id: first.data.attempt_id, status }] },
     });
     render(<App />);
     await screen.findByRole("option", { name: /hosted/ });
@@ -122,7 +123,7 @@ describe("a turn in the app", () => {
       "POST /api/conversations": () => json(memoryOff, 201),
       "POST /api/conversations/*/messages": () => incoming.response,
       "GET /api/conversations/*": memoryOff,
-      "GET /api/turns/*/diagnostics": { attempts: [] },
+      "GET /api/turns/*/diagnostics": { ...diagnostics, attempts: [] },
     });
     render(<App />);
     await screen.findByRole("option", { name: /hosted/ });

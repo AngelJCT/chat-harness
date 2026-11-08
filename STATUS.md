@@ -1,6 +1,234 @@
 # Status — updated every session
 
 ## Latest session
+- T15 evaluation metrics follow-up (2026-11-08, Angel requested the review
+  fixes). Harness and probe records separate `count_calls`,
+  `count_http_requests`, and `tokenizer_cache_hits`. The evaluation
+  observer counts requests issued within each counter call, including
+  failures. A successful native render that skips tokenization is a
+  cache hit. The probe reports reuse from preflight and earlier passes
+  and gives separate counts for the linear pass. Both generation arms
+  now record `first_visible_text_s` from the first answer text delta.
+  Legacy reports keep the old observations and mark HTTP and cache
+  counts unavailable. Fixture regressions cover cache reuse, render
+  failure, reasoning-only output and legacy reports. Strict pytest
+  passed 1379 tests, with the focused suite also passing after the final
+  report wording. The fixes moved to Implemented. The two-model
+  baseline remains pending Angel's runs. No live measurements or
+  qualification runs were made.
+- Conversation pagination (2026-11-08, Angel requested the remaining P2
+  fix). The active and archived API lists return a continuation cursor
+  based on updated time and conversation ID, with 50 rows by default.
+  The sidebar and command palette share the loaded pages. Both can load
+  older rows, and the palette can switch scopes and keep its search
+  text while loading. Refreshes keep the loaded range, and stale replies
+  are discarded. The P2 moved to Implemented.
+  A synthetic-store API regression used 53 active and 53 archived
+  conversations, tied timestamps and a deleted page boundary. Vitest
+  covers opening older rows from both surfaces and ignoring a late page
+  after a scope switch. Strict pytest passed 1376 tests, Vitest passed
+  111, and typecheck and the rebuilt served bundle passed. Playwright
+  checked 1440 light, 1024 dark, and 375 dark on a synthetic store.
+  No live bindings were exercised.
+- T18 link-check follow-up (2026-11-08, Angel requested the independent
+  guard). Default chat now checks links even when it sent no passages and
+  the answer has no citations. The existing counts and flag spans are
+  stored with the answer. A synthetic-store API regression covers a bare
+  URL absent from the request and the same URL supplied in the system
+  prompt. Both cases failed before the fix. The P2 moved to Implemented.
+  Strict pytest passed 1375 tests, including the existing evaluation
+  tests. All 109 Vitest tests, typecheck and the frontend build passed.
+  Live replay on Angel's local models remains pending.
+- T16 deletion fixes (2026-11-08, Angel requested both P1 repairs and
+  synthetic-store regressions). Schema v16 records every snapshot a turn
+  stored, including unranked sources. Delete clears the snapshot's URL,
+  title, raw published/modified metadata and passages once the last
+  live owner is gone. Migration recovers older ownership from ranked
+  links and scrubs snapshots with no known live owner, then checkpoints
+  the WAL. Dispatch checks the conversation's deletion state and Delete
+  checks for recorded work under the same SQLite write lock. A stale
+  retry cannot record an attempt or send a prompt. Both P1s moved from
+  Confirmed bugs to Implemented. The regression tests exercised disk
+  bytes, shared unranked sources, v15 migration, and both transaction
+  orderings with separate store connections and fixture transports.
+  Strict pytest passed 1373 tests. Vitest passed 109 tests, typecheck
+  passed, and the temporary frontend build matched the served bundle.
+  The migration and slot erase on Angel's store and live server remain
+  pending.
+- Codebase review (2026-11-08, Angel requested bugs, context and
+  improvements). Reviewed the current working tree, with a focus on
+  deletion and dispatch, evidence checks, conversation navigation and
+  evaluation instrumentation. Four findings added under Confirmed bugs
+  using synthetic stores and fixture transports. The packing probe's
+  zero-history fixture reused the preflight token count, so its header's
+  cold-cache and two-requests-per-count descriptions need correction.
+  Strict pytest passed
+  1368 tests with loopback access for the fixture servers. Vitest passed
+  109 tests and TypeScript type checking passed. The review used no live
+  bindings or personal store. D26 qualification and the v15 migration
+  on Angel's store remain pending.
+- Current-interface visual refinement (2026-11-08, Angel requested an
+  imagegen preview that stays within the actual UI/UX). Read the current
+  T17/T18 workbench components and styles; generated a dark graphite/lime
+  mockup preserving project groups, archive controls, turn minimap, inspector
+  tabs and composer-level model/web/memory controls. Proposed refinements
+  are spacing, typography, surface contrast, source-card hierarchy and action
+  styling. Synthetic conversation/source content is explicitly labeled;
+  context and diagnostics say not recorded, with no invented measurements
+  or factual-verification claims. Delivered inline as a concept preview.
+  No application changes, tests, model runs or column moves. Responsive
+  behavior, accessibility and implementation fidelity remain unverified.
+- T18 implemented (2026-11-08, Angel's "Approve as-is" of
+  docs/tickets/T18.md, with D28 written into DECISIONS). It came from a
+  read-only review of Angel's factuality test conversation on the local
+  Q6_K binding: turn 4 had no lookup and the model invented a stub-shaped
+  arXiv source that D8 flagged only by its marker.
+  - A turn with no web block, after an answer that cited a stored source,
+    carries a fixed no-lookup note after its message and before memory
+    (counted, required; `attempts.no_lookup_note` records it per attempt).
+  - History stubs now say "Sources cited above: id, title and link only.
+    Their passages are not in this request." Each conversation with stubs
+    misses its prompt cache once.
+  - D8 rules 4: a link in an answer that is in nothing the attempt sent is
+    flagged `unsent_link`; the check stores an `unsent_links` count (NULL
+    for older checks and rechecks). Schema v15.
+  - Page: unsent links marked inside their sentence's mark (a flagged
+    Markdown link still opens); "check: N flagged" or "check: nothing
+    flagged (numbers and links only)" under each checked answer ("numbers
+    only" for a check stored before T18); the minimap counts unsent links;
+    the Turn tab has a No-lookup note column.
+  - Not in the brief, decided in the work: the guards are a `source_guards`
+    option on the Controller, on for `chat` and `serve`
+    (`Controller.from_config`), off by default. The evaluation runner
+    builds its own Controller, and with the guards on its live checks
+    gained link counts that `recheck` cannot reproduce, which failed
+    tests/test_eval_harness.py. Off by default keeps evaluation runs as
+    they were, per the brief's "default arguments keep evaluation runs
+    reproducible".
+  - Also changed: the T16 v13-migration test could no longer write an old
+    store with current code (a v15 column is written at every dispatch).
+    It now copies a current store's rows into a v13 or v14 schema
+    (`at_version`) and checks both migrate unchanged.
+  1368 strict pytest (16 new in tests/test_source_guards.py), 109 Vitest
+  (8 new in guards.test.tsx), typecheck, build. Evaluation tests ran
+  unchanged (322) and no file under src/chat_harness/evaluation/ was
+  edited. Turn-4 shape checked on a synthetic store at 1440 light, 1024
+  dark and 375.
+- T17 implemented (2026-11-07, Angel's "Approve as-is" of
+  docs/tickets/T17.md, items 1–6 and 8; T17b not started). The web page is a
+  workbench: a collapsible conversation rail grouped by project (General
+  first, groups fold); the thread with a focused turn (click, or ↑/↓ while
+  the thread has focus) and a minimap of stored turn states; an inspector
+  with Turn, Memory, Suggestions, Models and Maintenance tabs. The Turn tab
+  replaces the Diagnostics panel and the folds under each answer: sources
+  with passages, memory sent, check and flags, diagnostics. Citations
+  highlight their source on hover and open the tab at it on click. ⌘K /
+  Ctrl+K palette (substring match; each action is its button's call; Delete
+  goes through the T16 confirmation). Model, Web, Remember, scope and grants
+  moved to chips above the message box; the top bar keeps the title, the
+  status dot, the binding readout, Notices and Panels. A context meter shows
+  the last stored turn's admitted input against its input allowance with
+  the stored label, "not recorded", or nothing before a first turn. The
+  Turn tab reads only while shown. No route, schema or dependency change;
+  colours unchanged; `/thin` unchanged. Not in the brief, added after the
+  375 px check: on a phone-sized window, picking a conversation from the
+  rail closes the drawer (not saved as the viewer's choice). 1351 strict
+  pytest, 101 Vitest (13 new in workbench.test.tsx), typecheck, build.
+  Checked on a synthetic store at 1440 light, 1024 dark and 375.
+- T17 brief drafted (2026-11-07, Angel's "now, let's proceed with the
+  layout"): docs/tickets/T17.md. Approved as-is the same day (entry above).
+- T16 implemented (2026-11-07, Angel's "Approve as-is" of
+  docs/tickets/T16.md; D27 recorded). Conversations can be archived and
+  deleted. Schema v14 (rebuilds messages, turn_web, turn_notices,
+  answer_flags, evidence, evidence_passages so their text columns can be
+  cleared; adds `archived_at`/`deleted_at`). Delete clears every column that
+  holds conversation text, keeps every row, withdraws pending and erases
+  rejected suggestions, clears unshared web snapshots, checkpoints the WAL
+  and erases the local slot cache. Notes and examples stay unless "Forget
+  them too". 409 while an answer or job runs; 410 on every route after.
+  UI: row menu, Select mode, Archived filter, confirmation with the store's
+  counts; the Memory panel labels items from a deleted conversation.
+  Deviation from the brief: keep triggers were added on conversations,
+  turns, messages and attempts (they had none; delete must not become a
+  row DELETE). 1351 strict pytest, 87 Vitest, typecheck, build. The v13→v14
+  migration ran on a backup copy of Angel's store (counts equal, foreign
+  key check clean, integrity ok); nothing was deleted from Angel's store.
+- Interface concept preview (2026-11-07, Angel's request to reimagine the
+  UI with imagegen in a futuristic but buildable style). Reviewed the current
+  React interface and generated one desktop mockup using the built-in image
+  tool: titanium/ivory reading surface, charcoal navigation, amber accents,
+  chamfered composer and a source inspector. Existing model, web, memory,
+  conversation and retry/reset controls informed the concept. All displayed
+  conversation/source content is synthetic and labeled as a sample; no
+  invented performance readings or factual-verification claims. Preview only,
+  delivered inline: no application changes or column moves. Responsive
+  behavior, accessibility and implementation fidelity remain unverified;
+  no tests or local model runs were needed for this visual exploration.
+- Thinking cap for loaded models (2026-11-06, Angel's choice). The first
+  turn on Ornith-1.5-9B-OBLITERATED-Q8_0.gguf (Qwen3.5 template, which opens
+  `<think>` by default) generated all 8192 output tokens as thinking (21
+  prompt tokens, 0 answer characters, finish `length`, about 319 s per the
+  server log). config.local.toml's `[local_models]` args gain
+  `--reasoning-budget 4096` (llama-server b11669 flag), a policy limit that
+  leaves at least 4096 tokens for the answer. Seen live on two turns after
+  a reload: thinking ended at the budget both times (4795 and 8192
+  generated). Turn 1 then answered (2617 characters, finish `stop`); on
+  turn 2 the cut came mid-thought, and the model continued reasoning in the
+  answer and repeated one sentence until the 8192 cap (18272 characters,
+  finish `length`). The args now also pass `--reasoning-budget-message` with
+  the early-stop sentence from Qwen's quickstart ("Thinking Budget"), which
+  llama-server inserts before `</think>`; UNVERIFIED that it stops the
+  answer continuing the reasoning. Needs a `serve` restart and a reload of
+  the model. Config only: no code, schema, or contract change.
+- Sampling flags for loaded models (2026-11-06). After that reload, four
+  Ornith answers still looped: each began repeating 860–2180 characters in
+  (repeat periods of 9–375 characters) and ran to the 8192 cap, under
+  llama-server's default sampling (the harness sends no sampling fields).
+  The `[local_models]` args now pass the Qwen3.5-9B model card's
+  thinking-mode values for general tasks: `--temp 1.0 --top-k 20 --top-p
+  0.95 --min-p 0 --presence-penalty 1.5`; the card names presence_penalty as
+  the lever against endless repetition. They apply to every model the app
+  loads, including the non-Qwen MiniMax file, and to any T15 baseline run on
+  the managed server. UNVERIFIED: that they stop Ornith's loops, and their
+  effect on citation markers (llama-server penalizes repeats within the
+  last 64 tokens). Needs a `serve` restart and a reload. Config only.
+  Result (2026-11-07, the same 75-token prompt, after the config change):
+  Ornith still looped (repeats from 3310 characters, period 933, ran to the
+  8192 cap); Qwythos-9B Q6_K finished (`stop`, 1992 generated, 4216
+  characters, no repeat). Angel's conclusion: the Ornith file itself
+  degenerates; the flags stay.
+- T15 implemented on fixtures (2026-11-06, Angel's "approve" of the brief
+  drafted the same day; docs/tickets/T15.md). The evaluation runner now:
+  (1) accepts a detecting binding, writes the model llama-server reported
+  into the run header (`model`: file, size, mtime, build, template SHA-256,
+  capacity, read time) and into every item, and stops an arm with a trailing
+  `stopped` record when the served model changes, so no run file mixes two
+  models; (2) records per item `generation_s`, `first_token_s`,
+  `dispatches`, and on harness arms `admission_s`, `counting_s`,
+  `count_requests` (by wrapping the adapter's `count_input` for the run;
+  nothing in the production path is instrumented) and
+  `searched_then_refused`; (3) has a `probe` subcommand that calls
+  `pack_context` on the binding's real counter with synthetic histories of
+  0/5/10/20/40/80 exchanges, zero generations and zero searches, and runs
+  the pre-T14 linear loop once to record whether its k agrees with the
+  binary search's (the live check of T14's UNVERIFIED monotonicity note);
+  (4) reports timing medians, keeps runs on different model files in
+  separate compare columns with no cross-model rate, and has
+  `probe-report`; (5) the local-runs checklist gains step 11 with the exact
+  per-model command sequence. A run refused before its header leaves no
+  empty results file. Verification: 1340 strict fixture tests (14 new in
+  tests/test_baseline_runner.py, one of them live-capable with
+  `--binding`), the refusal path of `probe` against a closed port exits 2
+  cleanly. Zero live model calls, searches, or measurements: the result
+  exit is Angel's two-model run. Move T15 implementation to Implemented;
+  the baseline itself stays Pending qualification. No dependency, schema,
+  policy, or stable-contract change.
+- D26 recorded (2026-11-06, Angel's "yes" to the proposed wording): the
+  acceptance target is the local models Angel qualifies across their sizes
+  and quantizations, not a ~9B Q4. AGENTS.md's non-negotiable line is
+  amended to cite D26. Earlier "Q4 unverified" entries are not rewritten;
+  they read as "not verified on the acceptance set". No code change. The
+  T14 second pass below was committed by Angel before this (d52868c).
 - T14 second pass implemented (2026-11-06, Angel's "approve as-is" on the
   brief drafted 2026-11-03 from the codebase review). Done: binary-search
   history packing (item 1), the web pre-fit check with the longest
@@ -462,6 +690,54 @@
   remain unchanged.
 
 ## Implemented
+- T15 evaluation metrics corrections (2026-11-08): count calls, HTTP
+  traffic and cache reuse are reported separately. Timing uses the
+  first visible text label, and legacy files still render. Regressions
+  in `tests/test_baseline_runner.py`.
+- Conversation pagination (2026-11-08): the sidebar and command palette
+  can load older active and archived conversations. Regression coverage
+  in `tests/test_conversation_delete.py` and
+  `frontend/src/test/workbench.test.tsx`.
+- T18 independent link check (2026-11-08): a link-bearing answer can have
+  a rules-4 check without passages or citations. Evaluation and offline
+  recheck retain their original behavior. Regression in
+  `tests/test_source_guards.py`.
+- T16 P1 deletion repairs (2026-11-08): v16 adds snapshot ownership and
+  redacts legacy unowned source content. The write transaction serializes
+  deletion against recorded attempts and jobs. Regressions in
+  `tests/test_conversation_delete.py`.
+- T18 guards against invented sources (2026-11-08, brief in
+  docs/tickets/T18.md, D28): no-lookup note (context.py `NO_LOOKUP_NOTE`,
+  controller `source_guards`), stub wording (storage/evidence.py), D8 rules
+  4 (grounding.py `unsent_links`, `with_links`), migration v15
+  (`answer_flags.kind` takes `unsent_link`, `answer_checks.unsent_links`,
+  `attempts.no_lookup_note`), page check line, flag nesting, minimap and
+  Turn tab column. Tests: tests/test_source_guards.py,
+  frontend/src/test/guards.test.tsx; the T16 migration test rewritten
+  (tests/test_conversation_delete.py `at_version`).
+- T17 workbench layout (2026-11-07, brief in docs/tickets/T17.md, items 1–6
+  and 8): rail collapse and project groups, inspector tabs with the Turn
+  tab, turn focus and citations into the tab, command palette, composer
+  chips, context meter, turn minimap. Interface only (`frontend/`). Tests:
+  frontend/src/test/workbench.test.tsx; tests rewritten to the new
+  behaviour in answers, feedback, localModels and models tests (listed in
+  the T17 report). T17b (live generation status) is a separate ticket, not
+  drafted.
+- T16 archive and delete conversations (2026-11-07, brief in
+  docs/tickets/T16.md, D27): migration v14; `PATCH {"archived"}`,
+  `GET ?archived=true`, `GET /deletion`, `DELETE` with optional
+  `forget_memory`; refusals 409/410; slot erase after delete; sidebar row
+  menu, Select mode, Archived filter, delete confirmation, Memory panel
+  label. Tests: tests/test_conversation_delete.py (no marker bytes left in
+  the db, WAL or shm; bookkeeping kept; keep rules; shared snapshot;
+  extraction; memory; refusals; archive; slot erase; v13 migration; trigger
+  column lists) and frontend/src/test/conversations.test.tsx.
+- T15 runner (2026-11-06, brief in docs/tickets/T15.md): detecting bindings
+  in `run` with the served model recorded per header and item and a stop on
+  change; per-item timing fields; the `probe` packing measurement with its
+  monotonicity check; timing and per-model-file columns in `report` and
+  `compare`; `probe-report`; checklist step 11. 1340 strict fixture tests.
+  The two-model baseline (result exit) is not run: see Pending qualification.
 - T14 second pass (2026-11-06, brief in docs/tickets/T14.md, items 1, 3, 4,
   5, 6): history packing by binary search over k (the chosen k's own full
   count is admitted; O(log N) counts, monotonicity marked UNVERIFIED); the
@@ -1415,12 +1691,11 @@
       Send was checked by the test only; no message was sent in the browser.
 
 ## Confirmed bugs — not fixed
-None open. The original review's P1 and five P2 findings, and the local
-smoke's two P2s and one P3 (docs/local-smoke-2026-11-01.md), are fixed under
-Implemented.
+None open.
 
 ## Drafted, not implemented
-- None.
+- T17b (live generation status) is proposed in docs/tickets/T17.md, item
+  7, and has no brief yet.
 
 ## Qualified (exercised live, results recorded)
 - Local reliability fixes only (2026-11-01): Huihui-Qwythos-9B-Claude-Mythos-
@@ -1454,6 +1729,27 @@ Implemented.
   `estimate`. OpenRouter returns usage, including reasoning tokens.
 
 ## Pending qualification
+- T18 on Angel's local models: replay the factuality test (including a
+  turn Auto skips after a cited answer) and see whether invented sources
+  still appear and whether the note and the unsent-link flag show. No
+  effect of the note is claimed before that (D28). The v15 migration has
+  not run on Angel's store; it is a table rebuild, so try it on a backup
+  copy first, as with v14.
+- T17 on Angel's machine: the layout was checked only on a synthetic store
+  in the agent's browser pane (1440 light, 1024 dark, 375). Angel looks at
+  the real app (his conversations, real model names in the Model chip, a
+  long thread for the minimap, ⌘K in his browser).
+- T16 on Angel's store and server: the v14 migration ran only on a backup
+  copy. Archive and Delete in the running app, and the slot erase on the
+  real llama-server, are not exercised; Angel tries them on a test
+  conversation (the agent deletes nothing from Angel's store).
+- T15 two-model baseline (D26): bare versus Web Auto on the 40 confirmed D12
+  questions, judged, plus the packing probe, on the ~9B Q6_K and the 27B
+  Q4_K_M (optional: 27B Q3_K_M, MiniMax-H3 Q5_K_S, a Web On arm). Angel
+  runs it (checklist step 11); the agent reads the files and writes
+  `measurements/<date>-t15-baseline.md`. Until then: T14's packing latency
+  effect, the monotonicity assumption on a real tokenizer, and every
+  "harness ≥ bare" claim on a local model remain unmeasured.
 - E15 semantic acceptance: no allowed development version retains actual
   conflict detection while fixing missing evidence. V2 passes 3/4, releasing
   Cervantes despite opposing S5/S6. Two supported development answers are
@@ -1791,6 +2087,9 @@ happened on 2026-10-27; Angel decides, D6)
   seen on macOS 15 (Darwin 24.6) only
 - src/chat_harness/local_models.py:395 — llama-server answers 503 while it loads, so `/props`
   naming the file means ready: seen on b11669 only (2026-11-01)
+- src/chat_harness/storage/evidence.py:182 — that the old stub line ("retrieve before
+  relying on it") invited invented sources: a hypothesis from one reviewed
+  conversation (T18), not measured
 - src/chat_harness/storage/migrations.py:223 — FTS5 secure-delete needs SQLite 3.42+;
   exercised on 3.50.4 only
 - src/chat_harness/storage/migrations.py:1370 — the v10 table rebuild relies on

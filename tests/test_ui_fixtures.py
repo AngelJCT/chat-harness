@@ -259,6 +259,15 @@ async def wait_for_running(controller: Controller) -> str:
     raise AssertionError("no attempt started")
 
 
+async def wait_for_idle(controller: Controller) -> None:
+    """Until no answer or job runs (a delete is refused while one does)."""
+    for _ in range(500):
+        if not controller._delete_refusals():
+            return
+        await asyncio.sleep(0.01)
+    raise AssertionError(f"still busy: {controller._delete_refusals()}")
+
+
 async def record_session(tmp_path: Path) -> dict[str, Any]:
     out: dict[str, Any] = {}
     hosted = Hosted()
@@ -275,7 +284,8 @@ async def record_session(tmp_path: Path) -> dict[str, Any]:
     local_models, launcher = local_models_for(tmp_path, bindings["detected"], served, transports["detected"])
     with ConversationStore.open(tmp_path / "chat.db", synthetic=True) as store:
         controller = Controller(store, bindings, make=lambda b: adapter_for(b, transports[b.name], environ={}),
-                                web=pipeline, maintenance=maintenance_settings("local"), local_models=local_models)
+                                web=pipeline, maintenance=maintenance_settings("local"), local_models=local_models,
+                                source_guards=True)  # as `serve` runs
         app = create_app(controller, port=PORT)
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url=ORIGIN) as client:
 
@@ -390,6 +400,18 @@ async def record_session(tmp_path: Path) -> dict[str, Any]:
             out["diagnostics"] = await call("GET", f"/api/turns/{turns[1]['id']}/diagnostics")
             local_turn = out["conversation_memory_off"]["turns"][0]["id"]
             out["diagnostics_local"] = await call("GET", f"/api/turns/{local_turn}/diagnostics")
+            # T16: archive and delete, last, so every recording above sees these conversations as they were.
+            out["deletion_preview"] = await call("GET", f"/api/conversations/{garden}/deletion")
+            out["archive"] = await call("PATCH", f"/api/conversations/{spare}", {"archived": True})
+            out["conversations_archived"] = await call("GET", "/api/conversations?archived=true")
+            await call("POST", "/api/maintenance/pause")
+            await wait_for_idle(controller)
+            claimed = await controller.new_turn(quiet, "Hold this answer", "local")  # an answer in progress
+            out["delete_refused"] = await call("DELETE", f"/api/conversations/{garden}", status=409)
+            controller.release(claimed)
+            out["delete"] = await call("DELETE", f"/api/conversations/{garden}")
+            out["deleted_conversation"] = await call("GET", f"/api/conversations/{garden}", status=410)
+            out["memory_after_delete"] = await call("GET", "/api/memory")
         await controller.shutdown()
     # The synthetic folder lives under tmp_path; fixtures name it /fixture, not this machine's temporary folder.
     text = json.dumps(out, ensure_ascii=False)

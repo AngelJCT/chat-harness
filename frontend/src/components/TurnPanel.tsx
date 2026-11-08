@@ -1,0 +1,165 @@
+// The inspector's Turn tab (T17): for the turn in focus, its sources and passages, the memory it sent, its check, and
+// its diagnostics. Everything comes from routes that existed before T17; nothing here is computed for display.
+
+import { useEffect, useState } from "react";
+import { get, path } from "../api";
+import type { Binding, Conversation, Passage, SourceWithPassages } from "../types";
+import { cardId } from "./Answer";
+import { TurnDiagnostics } from "./Diagnostics";
+import { memorySent, Where, type Ended, type Live } from "./Log";
+import { SourceList, sourceKey } from "./Sources";
+
+/** A citation the user pointed at: the turn whose source it is, and the alias. `n` changes on every click. */
+export interface CiteTarget {
+  seq: number;
+  alias: string;
+  n: number;
+}
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="tp-section">
+      <h3>{title}</h3>
+      {children}
+    </section>
+  );
+}
+
+export function TurnPanel({
+  conversation,
+  focused,
+  live,
+  ended,
+  bindings,
+  reloadKey,
+  hover,
+  target,
+}: {
+  conversation: Conversation | null;
+  focused: string | null;
+  live: Live | null;
+  ended: Map<string, Ended>;
+  bindings: Binding[];
+  reloadKey: number;
+  hover: { seq: number; alias: string } | null;
+  target: CiteTarget | null;
+}) {
+  const stored = conversation?.turns.find((t) => t.id === focused) ?? null;
+  const streaming = live?.turn && live.turn.turn_id === focused && live.end === null && !live.interrupted ? live : null;
+  const unstored = live?.turn && live.turn.turn_id === focused && !stored ? live : null;
+  const [passages, setPassages] = useState<Map<string, Passage[]> | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const storedId = stored?.id ?? null;
+  const hasSources = (stored?.sources.length ?? 0) > 0;
+
+  useEffect(() => {
+    setPassages(null);
+    setProblem(null);
+    if (!storedId || !hasSources) return;
+    let current = true;
+    get<{ sources: SourceWithPassages[] }>(path.sources(storedId)).then((r) => {
+      if (!current) return;
+      if (r.ok) setPassages(new Map(r.data.sources.map((s) => [sourceKey(s), s.passages])));
+      else setProblem(r.error.message);
+    });
+    return () => {
+      current = false;
+    };
+  }, [storedId, hasSources, reloadKey]);
+
+  const seq = stored?.seq ?? (unstored ? (conversation?.turns.length ?? 0) + 1 : null);
+  useEffect(() => {
+    if (!target || target.seq !== seq) return;
+    document.getElementById(cardId(target.seq, target.alias))?.scrollIntoView?.({ block: "nearest" });
+  }, [target, seq, passages]);
+
+  if (!conversation && !unstored) {
+    return <div className="meta">Open a conversation to see a turn's sources, memory, check, and diagnostics.</div>;
+  }
+  if (!stored && !unstored) {
+    return (
+      <div className="meta">
+        {conversation?.turns.length
+          ? "Choose a turn to see its sources, memory, check, and diagnostics."
+          : "This conversation has no turns yet."}
+      </div>
+    );
+  }
+  const marked = hover?.seq === seq ? hover.alias : target?.seq === seq ? target.alias : null;
+
+  if (stored) {
+    const end = ended.get(stored.id);
+    const sent = memorySent(stored.memory_used).replace(/^ · /, "");
+    return (
+      <div className="turn-panel" aria-label={`turn ${stored.seq} in focus`}>
+        <div className="tp-head">
+          <span className="tp-seq">Turn {String(stored.seq).padStart(2, "0")}</span>
+          <span className="meta">{stored.answer_text !== null ? "answered" : "unanswered"}</span>
+        </div>
+        <div className="tp-user">{stored.user_text}</div>
+        <Where answer={stored.destination} web={stored.web} />
+        <Section title={`Sources (${stored.sources.length})`}>
+          {problem && <div className="meta bad">{problem}</div>}
+          {stored.sources.length ? (
+            <SourceList turnSeq={stored.seq} sources={stored.sources} passages={passages} marked={marked} />
+          ) : (
+            <div className="meta">no sources sent</div>
+          )}
+        </Section>
+        <Section title="Memory">
+          <div className="meta">{sent}</div>
+        </Section>
+        <Section title="Check">
+          {stored.check ? (
+            <>
+              <div className="meta">{stored.check.label}</div>
+              {stored.check.flags.map((f, i) => (
+                <div key={i} className="meta warn">
+                  {f.kind}: {f.detail}
+                </div>
+              ))}
+            </>
+          ) : (
+            <div className="meta">no check recorded</div>
+          )}
+          {end?.kind === "completed" && <div className="meta">{end.summary}</div>}
+        </Section>
+        <Section title="Diagnostics">
+          <TurnDiagnostics turnId={stored.id} bindings={bindings} liveTurn={streaming?.turn ?? null}
+            liveUsage={streaming?.usage ?? null} reloadKey={reloadKey} />
+        </Section>
+      </div>
+    );
+  }
+
+  const t = unstored!.turn!;
+  return (
+    <div className="turn-panel" aria-label={`turn ${seq} in focus`}>
+      <div className="tp-head">
+        <span className="tp-seq">Turn {String(seq).padStart(2, "0")}</span>
+        <span className="meta">{unstored!.end ? unstored!.end.kind : "streaming"}</span>
+      </div>
+      <div className="tp-user">{unstored!.userText}</div>
+      <Where answer={t.destination} web={t.web} />
+      <Section title={`Sources (${t.web?.sources.length ?? 0})`}>
+        {t.web?.sources.length ? (
+          <SourceList turnSeq={seq!} sources={t.web.sources} passages={null} marked={marked} />
+        ) : (
+          <div className="meta">no sources sent</div>
+        )}
+      </Section>
+      <Section title="Memory">
+        <div className="meta">{t.memory?.label ?? "not recorded"}</div>
+      </Section>
+      {unstored!.end?.kind === "completed" && (
+        <Section title="Check">
+          <div className="meta">{unstored!.end.data.check?.label ?? "no check recorded"}</div>
+          <div className="meta">{unstored!.end.data.summary}</div>
+        </Section>
+      )}
+      <Section title="Diagnostics">
+        <TurnDiagnostics turnId={null} bindings={bindings} liveTurn={t} liveUsage={unstored!.usage} reloadKey={reloadKey} />
+      </Section>
+    </div>
+  );
+}

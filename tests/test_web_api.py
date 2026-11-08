@@ -73,7 +73,7 @@ async def serving(tmp_path, *, search=None, pages=None, execution=ALLOWANCES, sy
     pipeline, searches, fetches = web(search, pages)
     with ConversationStore.open(tmp_path / "chat.db", synthetic=synthetic) as store:
         controller = Controller(store, bindings, make=lambda b: adapter_for(b, transports[b.name]),
-                                web=pipeline if configured else None)
+                                web=pipeline if configured else None, source_guards=True)  # as `serve` runs
         app = create_app(controller, port=PORT)
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url=ORIGIN) as client:
             yield Harness(client, store, controller, transports, searches, fetches)

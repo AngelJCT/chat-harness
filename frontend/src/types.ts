@@ -116,6 +116,12 @@ export interface ConversationSummary {
   web_mode: WebMode;
   turns: number;
   answered: number;
+  archived_at: string | null; // T16: set while it is archived
+}
+
+export interface ConversationPage {
+  conversations: ConversationSummary[];
+  next_cursor: string | null;
 }
 
 export interface Grant {
@@ -160,6 +166,7 @@ export interface Check {
   unsupported: number;
   uncited: number;
   unknown_citations: number;
+  unsent_links: number | null; // null: not checked for links (a check stored before T18)
   label: string;
   flags: Flag[];
 }
@@ -223,7 +230,31 @@ export interface Conversation {
   web_mode: WebMode;
   grants: Grant[];
   turns: Turn[];
+  archived_at?: string | null; // T16
+  deleted_at?: string | null; // T16: a deleted conversation answers 410, so this is null on every one shown
   lines?: string[];
+}
+
+/** What deleting a conversation would leave in memory, and where its turns went (T16). */
+export interface DeletionPreview {
+  turns: number;
+  notes: number;
+  examples: number;
+  hosts: string[]; // hosted destinations that received a turn; empty when every turn stayed local
+}
+
+/** DELETE /api/conversations/{id}, as the server did it (T16). */
+export interface DeletionResult {
+  deleted: string;
+  turns: number;
+  messages_cleared: number;
+  snapshots_cleared: number;
+  snapshots_kept: number;
+  notes_kept: number;
+  examples_kept: number;
+  forgotten: number;
+  server_cache_erased: boolean;
+  lines: string[];
 }
 
 /** Correct or Mark good (T12a), as stored: references only, never text. */
@@ -265,6 +296,7 @@ export interface MemoryItem {
   aliases: string[];
   provenance: string;
   source_conversation_id: string | null;
+  source_deleted: boolean; // T16: its source conversation was deleted
   status: string;
   revision: number;
   created_at: string;
@@ -476,6 +508,7 @@ export interface AttemptDiagnostics {
   server: ServerCounts | null;
   memory_sent: Ref[];
   model: ModelOnRecord | null;
+  no_lookup_note: boolean | null; // T18; null: not recorded (an attempt stored before v15)
 }
 
 export interface Diagnostics {

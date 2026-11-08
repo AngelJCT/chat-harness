@@ -51,10 +51,14 @@ function ExemplarText({ item, onOpenAnswer }: { item: MemoryItem; onOpenAnswer: 
       <div>Request: {item.request_text}</div>
       <div>Answer{item.outcome === "approved" ? " (the model's, marked good)" : " (your correction)"}: {item.original_text}</div>
       <div>Used for requests containing: {item.applicability}</div>
-      {conversation && message && (
-        <button type="button" className="link" onClick={() => onOpenAnswer(conversation, message)}>
-          Open the source answer
-        </button>
+      {item.source_deleted ? (
+        <div className="meta">from a deleted conversation</div>
+      ) : (
+        conversation && message && (
+          <button type="button" className="link" onClick={() => onOpenAnswer(conversation, message)}>
+            Open the source answer
+          </button>
+        )
       )}
     </div>
   );
@@ -184,6 +188,7 @@ function Item({
               Aliases{item.aliases_derived ? " (machine-made)" : ""}: {item.aliases.join(", ")}
             </div>
           )}
+          {item.source_deleted && <div className="meta">from a deleted conversation</div>}
         </div>
       )}
       {!forgotten && (
@@ -282,10 +287,10 @@ export function MemoryPanel({
   const examples = active.filter((m) => m.kind === "exemplar").length;
 
   return (
-    <details className="panel">
-      <summary>
+    <section className="panel">
+      <h2 className="panel-head">
         Memory ({active.length - examples} notes, {examples} examples)
-      </summary>
+      </h2>
       <form className="memory-form" onSubmit={submit}>
         <textarea
           aria-label="New note"
@@ -348,6 +353,6 @@ export function MemoryPanel({
         ))}
         {list && !items.length && <li className="meta">Nothing in this view.</li>}
       </ul>
-    </details>
+    </section>
   );
 }

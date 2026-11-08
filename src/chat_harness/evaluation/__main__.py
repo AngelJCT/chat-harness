@@ -1,4 +1,4 @@
-"""python -m chat_harness.evaluation run | judge | report | flags | recheck | compare"""
+"""python -m chat_harness.evaluation run | judge | report | flags | recheck | compare | probe | probe-report"""
 
 from __future__ import annotations
 
@@ -16,11 +16,13 @@ from chat_harness.evaluation.flags import (
     LABELS_SUFFIX, REVIEW_SUFFIX, carried_labels, labels_skeleton, load_labels, review,
 )
 from chat_harness.evaluation.judge import judge_header, judge_items
+from chat_harness.evaluation.probe import PROBE_SIZES, check_counting, probe_header, run_probe
 from chat_harness.evaluation.questions import load_question_set
 from chat_harness.evaluation.records import JsonlWriter, read_jsonl
-from chat_harness.evaluation.report import outcome, render, render_comparison
+from chat_harness.evaluation.report import outcome, render, render_comparison, render_probe
 from chat_harness.evaluation.run import ARM_BARE, ARMS, harness_header, run_bare, run_harness, run_header
 from chat_harness.grounding import RULES
+from chat_harness.providers import make_adapter
 from chat_harness.providers.openai_chat import OpenAIChatAdapter
 from chat_harness.search.pipeline import WebSearch
 from chat_harness.storage.store import ConversationStore
@@ -58,10 +60,23 @@ def main(argv: list[str] | None = None) -> int:
     compare.add_argument("judged_files", type=Path, nargs="+")
     compare.add_argument("--out", type=Path, help="default: beside the first run")
 
+    probe = commands.add_parser("probe", help="measure history packing on a binding's counter (T15); no generation")
+    probe.add_argument("--binding", required=True)
+    probe.add_argument("--config", default="config.local.toml")
+    probe.add_argument("--out-dir", type=Path, default=Path("evals/runs"))
+    probe.add_argument("--sizes", type=int, nargs="+", default=list(PROBE_SIZES), help="exchanges of history")
+
+    probe_report = commands.add_parser("probe-report", help="write a markdown table of a probe run")
+    probe_report.add_argument("probe_file", type=Path)
+
     args = parser.parse_args(argv)
     try:
         if args.command == "run":
             return _run(args)
+        if args.command == "probe":
+            return _probe(args)
+        if args.command == "probe-report":
+            return _probe_report(args)
         if args.command == "judge":
             return _judge(args)
         if args.command == "flags":
@@ -86,36 +101,44 @@ def _run(args: argparse.Namespace) -> int:
         raise ConfigError(f"no confirmed questions in {args.set}; Angel confirms gold answers first (D12)")
     config = load_config(args.config)
     binding = config.binding(args.binding)
-    if binding.detects:  # T13a: a run's header names the model it ran on, from config
-        raise ConfigError(f"binding {binding.name!r} detects its model from llama-server; evaluation runs need a "
-                          "binding that names its model (model_id), so each run records which model it ran")
+    # T15 (D26): a detecting binding runs on whatever llama-server serves; the header and every item record
+    # the model that was read, and the arm stops if it changes. A binding that names its model records that.
     run_id = new_id("evalrun")
     date = dt.date.today().isoformat()
     path = args.out_dir / f"{date}-{binding.name}-{args.arm}-{run_id[-8:]}.jsonl"
     header = dict(run_id=run_id, set_path=args.set, set_sha256=sha256, questions=len(questions),
                   repo_root=REPO_ROOT, arm=args.arm)
+    stopped: list[dict] = []
 
     def progress(done: int, record: dict) -> None:
+        if record.get("record") == "stopped":
+            stopped.append(record)
+            print(f"stopped after {record['items_done']} items: {record['detail']}", file=sys.stderr)
+            return
         print(f"[{done}/{len(questions)}] {record['question']['id']} {record['status']} {record['wall_time_s']}s")
 
     if args.arm == ARM_BARE:
-        adapter = OpenAIChatAdapter(binding)
+        adapter = make_adapter(binding) if binding.detects else OpenAIChatAdapter(binding)
 
         async def go(out: JsonlWriter) -> None:
-            out.write(run_header(adapter, **header))
+            identity = None
+            if binding.detects:
+                await adapter.prepare()
+                identity = adapter.identity
+            out.write(run_header(adapter, **header, identity=identity))
             done = 0
-            async for record in run_bare(adapter, questions, run_id=run_id):
+            async for record in run_bare(adapter, questions, run_id=run_id, identity=identity):
                 out.write(record)
-                done += 1
+                done += record.get("record") == "item"
                 progress(done, record)
 
-        return _write_run(path, go)
+        return _write_run(path, go, stopped)
 
     if config.web is None:
         raise ConfigError("the harness arms need a [web] section in the config")
     if binding.execution.evidence_limit_tokens is None:
         raise ConfigError(f"binding {binding.name!r} has no evidence_limit_tokens, so its turns are never searched")
-    binding.context_policy()  # refuses a binding without context limits before anything is created
+    binding.check_limits()  # refuses a binding without context limits before anything is created
     database = path.with_suffix(".db")
     if database.exists():
         raise FileExistsError(errno.EEXIST, "exists", str(database))
@@ -125,26 +148,76 @@ def _run(args: argparse.Namespace) -> int:
         with ConversationStore.open(database) as store:
             controller = Controller(store, {binding.name: binding}, web=WebSearch(config.web))
             try:
-                out.write({**run_header(controller.adapter(binding.name), **header),
-                           **harness_header(binding, config.web, database)})
+                identity = None
+                if binding.detects:
+                    await controller.prepare(binding.name)
+                    identity = controller.identity(binding.name)
+                adapter = controller.adapter(binding.name)
+                out.write({**run_header(adapter, **header, identity=identity),
+                           **harness_header(adapter.binding, config.web, database)})
                 done = 0
-                async for record in run_harness(controller, binding.name, args.arm, questions):
+                async for record in run_harness(controller, binding.name, args.arm, questions, identity=identity):
                     out.write(record)
-                    done += 1
+                    done += record.get("record") == "item"
                     progress(done, record)
             finally:
                 await controller.shutdown()
 
-    return _write_run(path, go_harness)
+    return _write_run(path, go_harness, stopped)
 
 
-def _write_run(path: Path, go) -> int:
+def _write_run(path: Path, go, stopped: list[dict] | None = None) -> int:
     with JsonlWriter(path) as out:
         try:
             asyncio.run(go(out))
         except KeyboardInterrupt:
             print(f"interrupted; partial run kept at {path}", file=sys.stderr)
             return 130
+        except HarnessError:
+            if path.stat().st_size == 0:  # refused before a header was written: leave no empty results file
+                out.close()
+                path.unlink()
+            raise
+    if stopped:
+        print(f"stopped; partial run kept at {path}", file=sys.stderr)
+        return 2
+    print(f"wrote {path}")
+    return 0
+
+
+def _probe(args: argparse.Namespace) -> int:
+    """T15: history packing cost on the binding's counter, with no generation and no search."""
+    binding = load_config(args.config).binding(args.binding)
+    binding.check_limits()
+    adapter = make_adapter(binding)
+    run_id = new_id("probe")
+    path = args.out_dir / f"{dt.date.today().isoformat()}-{binding.name}-probe-{run_id[-8:]}.jsonl"
+
+    async def go(out: JsonlWriter) -> None:
+        await adapter.prepare()
+        identity = adapter.identity if binding.detects else None
+        counting = await check_counting(adapter)
+        out.write(probe_header(adapter, run_id=run_id, repo_root=REPO_ROOT, identity=identity, counting=counting,
+                               sizes=args.sizes))
+        async for record in run_probe(adapter, sizes=args.sizes):
+            out.write(record)
+            if record["record"] == "probe":
+                print(f"[{record['exchanges']} exchanges] {record['count_calls']} counter calls, {record['packing_s']}s, "
+                      f"kept {record['exchanges_kept']}")
+            else:
+                print(f"[monotonicity at {record['exchanges']}] binary {record['binary_k']} linear {record['linear_k']}"
+                      f" ({'agree' if record['agree'] else 'DISAGREE'})")
+
+    return _write_run(path, go)
+
+
+def _probe_report(args: argparse.Namespace) -> int:
+    records = list(read_jsonl(args.probe_file))
+    if not records or records[0].get("record") != "probe_run":
+        raise ConfigError(f"{args.probe_file} is not a probe run file (no probe_run header)")
+    path = args.probe_file.with_name(_stem(args.probe_file) + ".report.md")
+    with path.open("x", encoding="utf-8") as f:
+        f.write(render_probe(records[0], records[1:]))
     print(f"wrote {path}")
     return 0
 

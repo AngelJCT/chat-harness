@@ -134,8 +134,8 @@ export function SuggestionsPanel({
   };
 
   return (
-    <details className="panel">
-      <summary>Suggested notes ({pending?.length ?? 0} to review)</summary>
+    <section className="panel">
+      <h2 className="panel-head">Suggested notes ({pending?.length ?? 0} to review)</h2>
       <div className="row">
         <button type="button" onClick={suggest} disabled={!extractionConfigured}
           title="Queue this conversation's messages that are not queued yet">
@@ -162,6 +162,6 @@ export function SuggestionsPanel({
           {rejected && !rejected.length && <li className="meta">No rejected suggestions.</li>}
         </ul>
       )}
-    </details>
+    </section>
   );
 }

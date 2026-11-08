@@ -92,6 +92,15 @@ managed model load; it does not restart an existing server. The 32768 launch
 above remains the Phase 0 baseline. Always keep the server's per-slot capacity
 at least as large as the intended working limit; reducing that limit would
 also reduce the evidence/history available to answers.
+Its launch flags also include `--reasoning-budget 4096` (2026-11-06): a
+thinking model's thinking stops at 4096 tokens, leaving the rest of the 8192
+output reserve for the answer. `--reasoning-budget-message` adds an
+early-stop sentence before `</think>`, so the model writes its answer instead
+of continuing to reason. The flags also set sampling to the Qwen3.5 model
+card's thinking-mode values (`--temp 1.0 --top-k 20 --top-p 0.95 --min-p 0
+--presence-penalty 1.5`, the last against repetition loops) for every model
+the app loads, since the harness sends no sampling fields. All take effect on
+the next managed load.
 
 ## Chat
 
@@ -252,6 +261,27 @@ turn's attempt count. If a session ended mid-answer (a crash or `kill -9`), its
 attempt is marked abandoned the next time the store opens. It still counts
 against the turn's attempts, and on resume the chat tells you whether `/retry`
 can run the turn again.
+
+**Archive and delete** (T16, DECISIONS D27), in the web page's sidebar: each
+row's **⋯** menu, or **Select** for several at once.
+- **Archive** hides a conversation from the list; **Archived** shows those, and
+  **Unarchive** brings one back. An archived conversation still opens and
+  answers.
+- **Delete** is permanent. It clears every piece of text the conversation
+  produced: title, system prompt, messages and answers, error messages,
+  notices, search queries and reasons, check details, and the text of web
+  pages no other conversation used. The rows stay, with their counts, times
+  and statuses, so the store's history and attempt accounting are unchanged.
+  Pending suggested notes are withdrawn and rejected ones erased. Then the
+  database file is checkpointed and the local llama-server slot cache erased,
+  so the text is not left in the WAL or the server's cache.
+- Notes and examples learned from it stay unless you tick **Forget them too**;
+  each example keeps a copy of one answer. The confirmation shows the real
+  counts, and names a hosted model that received a turn: copies outside the
+  app (backups, exports, a hosted provider) are not affected.
+- Delete is refused (409) while any answer is generating or a suggestions or
+  maintenance job runs; try again when it ends. A deleted conversation
+  answers 410 on every route and is never listed.
 
 ### Data policy: local and hosted
 
@@ -522,9 +552,20 @@ sources it sent, once per source, with the ids of its passages.
   ids and with no new search, even after a restart.
 - In later turns' history, an earlier answer's `[S1]` becomes `[t3:S1]`
   (turn 3's source 1), followed by a short note: the source's title, URL,
-  and fetch time, marked "passage omitted; retrieve before relying on it".
-  The model is not shown that passage again, so a citation to it is not
-  evidence for a new answer.
+  and fetch time, under "Sources cited above: id, title and link only.
+  Their passages are not in this request." (T18; it used to say "retrieve
+  before relying on it", which the model cannot do). The model is not shown
+  that passage again, so a citation to it is not evidence for a new answer.
+- **No-lookup note (T18, DECISIONS D28).** When a turn has no web lookup
+  (Web Off, or Auto did not search) and an earlier answer in the
+  conversation cited a stored source, the message carries a fixed note
+  after it and before any memory: no lookup ran, earlier sources are only
+  ids, titles and links, and the model should not write a source id, link
+  or fetch date the conversation does not show. It is counted like the rest
+  of the message; a message that cannot fit it is refused. It carries no
+  user data and goes to whichever binding answers. Whether each attempt
+  sent it is in the Turn tab. Nothing shows yet that it reduces invented
+  sources; that needs a measured run on your local models.
 
 **Number check (DECISIONS D8).** After an answer that used sources, with no
 extra model call:
@@ -534,10 +575,24 @@ extra model call:
   number and no citation is marked **uncited**;
 - a citation to an id that was not sent is shown as **unknown**.
 
+**Link check (T18, rules 4).** The harness checks bare URLs and Markdown
+links in default chat, including answers with no passages or citations.
+It compares each link with the whole request, including the system
+prompt, history with its source notes, the current message, sources and
+memory. The scheme and host may differ in case, and trailing punctuation
+is ignored. The rest must match exactly. An **unsent link** mark means
+the URL was absent from the request. Even a real URL the model knows
+from training gets marked if it was absent.
+
 Numbers match across English and Spanish separators (1,009 and 1.009).
-Passing means no mismatched numbers, not that the answer is verified. Each
-answer's counts are recorded. The CLI prints them with each flagged
-sentence; the page marks the flagged sentences.
+Passing means no mismatched numbers or links, not that the answer is
+verified. Each answer's counts are recorded. The CLI prints them with each
+flagged sentence; the page marks the flagged sentences and links (a marked
+Markdown link still opens), and under the answer shows "check: N flagged"
+or "check: nothing flagged (numbers and links only)". A check stored
+before T18 did not look at links: it says "(numbers only)", and a recheck
+(`evaluation recheck`) does not run the link rule either, since the full
+request is not stored.
 
 ## Web page and API
 
@@ -551,33 +606,67 @@ This opens nothing by itself; browse to <http://127.0.0.1:8765/>. Use
 the package.
 
 `/` is the interface (T11). It does everything listed below, and also:
-- **Show passages** on a turn's sources, with the passage text each source
-  supplied;
-- a **Diagnostics** panel per turn: each attempt's outcome, wall time
-  between its stored start and finish, admitted and reported counts,
-  llama-server's own counters, and the memory it sent, next to the limits
-  frozen for the turn and the binding's limits now. Time to first token is
-  not recorded;
+- a **Turn** tab for the turn in focus (T17): its sources with the passage
+  text each one supplied, the memory it sent, the number check and its
+  flags, and its diagnostics: each attempt's outcome, wall time between its
+  stored start and finish, admitted and reported counts, llama-server's own
+  counters, whether it sent the no-lookup note ("not recorded" before
+  T18), next to the limits frozen for the turn and the binding's limits
+  now. Time to first token is not recorded;
 - **Correct** and **Mark good** under each stored answer, and examples in
   the Memory panel (with a kind filter and a link to the answer each came
   from). API: `POST /api/feedback`, and `GET /api/memory?kind=exemplar`;
 - for a detecting llama-server binding (T13a), the picker reads
-  `local · <model file>`, the bar shows the capacity and when it was read,
+  `local · <model file>`, the top bar shows the capacity and when it was read,
   the limits (and what they were cut from), and how counts are labeled, with
   **Verify counting**. Diagnostics name the model each attempt ran on;
 - a **Models** panel, with `[local_models]` (T13b): the GGUF files you can
   load, which one llama-server serves and who started it, and Load. While a
-  detecting binding has no model read, **Load a model** in the bar opens
-  it; after a load, the picker switches to the binding the model was loaded
+  detecting binding has no model read, **Load a model** next to the picker
+  opens it; after a load, the picker switches to the binding the model was loaded
   for.
 
-Layout: conversations on the left, the chat in the middle, and the panels
-(Models, Memory, Suggested notes, Maintenance, Diagnostics) in a column on
-the right. **Panels** in the bar shows or hides them, and the page remembers
-the choice in this browser. Below 1100 px wide the panels slide over the
-chat instead; Esc or a click outside closes them. Light or dark follows the
-system setting. The page uses system fonts and loads nothing from outside the
-machine.
+Layout (T17): the conversation rail on the left, the thread in the middle,
+and the inspector on the right.
+- **The rail** lists conversations grouped by project, General first; a
+  group folds. **Load older conversations** adds the next page in the
+  current Conversations or Archived list. **«** collapses the rail to a
+  strip with New conversation, search
+  (the command palette) and the open conversation's initial; **»** expands
+  it.
+- **The thread** marks the turn in focus with a line in its gutter. Click a
+  turn, or press ↑/↓ while the thread has focus, to move the focus. A thin
+  strip on the thread's right edge has one tick per turn: answered,
+  flagged by the check (numbers, citations or links), unanswered, or
+  streaming. A click on a tick
+  jumps to that turn.
+- **The inspector** has tabs: Turn, Memory, Suggestions, Models,
+  Maintenance (←/→ moves between them). **Panels** in the top bar shows or
+  hides it. Below 1100 px wide it slides over the thread; Esc or a click
+  outside closes it.
+- **The composer** carries the conversation's controls as chips above the
+  message box: Model, Web (Off, Auto, On), Remember across chats, the
+  memory scope, and granted hosts. Under the box, **context** shows the last
+  stored turn's admitted input against its input allowance, with its stored
+  label, for example `837 / 4000 (utf8_bytes, estimate)`. It reads "not
+  recorded" when nothing was stored and shows nothing before the first
+  turn. It is never a prediction for the message being typed.
+- **The command palette** (⌘K on macOS, Ctrl+K elsewhere, or the ⌘K button
+  in the top bar) searches conversation titles and actions: new
+  conversation, switch to a ready model, web mode, Remember across chats,
+  show a tab, archive, delete, collapse the rail. Each action makes the same
+  call as its button. Use **Show archived conversations** or **Show active
+  conversations** to switch lists, and **Load older conversations** to add
+  more titles while keeping the search text. Delete opens the usual
+  confirmation. Arrows, Enter and Esc work it; Esc returns the focus where
+  it was.
+- Below 720 px the rail is a drawer across the top (picking a conversation
+  closes it) and the inspector covers the screen.
+
+The page remembers, in this browser only, whether the inspector is open,
+its tab, whether the rail is collapsed, and which project groups are
+folded. Light or dark follows the system setting. The page uses system
+fonts and loads nothing from outside the machine.
 
 Every count reads like `6273 (utf8_bytes, estimate)`: the method, then
 whether it is exact. A value that was not stored shows as "not recorded".
@@ -585,12 +674,21 @@ whether it is exact. A value that was not stored shows as "not recorded".
 `/thin` is the earlier single-file page, kept frozen as a no-build
 fallback. Read-only routes for the interface:
 `GET /api/turns/{id}/diagnostics` and `GET /api/turns/{id}/sources`.
+Archive and delete (T16): `PATCH /api/conversations/{id}` with
+`{"archived": true|false}`, `GET /api/conversations?archived=true`,
+`GET /api/conversations/{id}/deletion` (the counts the confirmation shows),
+and `DELETE /api/conversations/{id}` with an optional
+`{"forget_memory": true}`.
+`GET /api/conversations` lists 50 rows by default. Pass its `next_cursor`
+back as `cursor` with the same archive filter to get the next page. A
+null cursor means the list is complete.
 
 The page has a model picker, a conversation list, streaming answers, Stop,
 Retry, and Reset cache. Under each answer, where it was generated and where
-its search went stay in view; **Sources (n)** and **Details** (the same
-summary line as the CLI, the attempts, the memory sent, the number check)
-are folded, and a citation opens the folded source it points to. Failures,
+its search went stay in view, with one summary line (binding, state,
+attempts). **Sources (n)** and **Details** open the turn in the Turn tab.
+Hovering a citation such as `[S1]` highlights its source there; clicking it
+opens the tab at that source's passages. Failures,
 warnings, notices of a model change, and an unanswered turn's state are
 never folded. An attempt that finishes without writing any text (for
 example when reasoning used the whole output cap) is shown as "no answer
@@ -604,7 +702,7 @@ citations and check flags still cover the characters they name. Nothing in
 an answer is parsed as HTML, and only http(s) links become links.
 A new conversation can take a project, the Remember across chats switch, and
 a web mode, under **Options for the next one**. A first Send from the empty
-view starts its conversation with them too. The bar changes the web mode later. The Memory panel lists, saves,
+view starts its conversation with them too. The Web chip changes the web mode later. The Memory panel lists, saves,
 corrects, forgets, and undoes maintenance on notes. The Maintenance panel
 shows the backlog and has Run now, Pause, and Resume. The Suggested notes
 panel has Suggest notes for the open conversation, each suggestion with its
@@ -613,7 +711,7 @@ rejected ones with Erase (API: `POST /api/conversations/{id}/suggest`,
 `GET /api/candidates`, `POST /api/candidates/{id}/accept|reject|erase`).
 Searched answers list
 their sources as links:
-- each citation links to its source;
+- each citation links to its source in the Turn tab;
 - an unknown id is struck through;
 - unsupported and uncited sentences are underlined and labeled.
 
@@ -636,7 +734,9 @@ Three arms run on the confirmed questions in
 - `bare` sends each question alone, with no system prompt, search, or memory.
 - `web_auto` and `web_on` send each question as a new conversation in that
   web mode, with memory off, through the harness: routing, search, packing,
-  and the D8 check all run as in chat.
+  and the D8 check all run as in chat. The T18 guards (the no-lookup note
+  and the unsent-link rule) are off in these runs, so they stay comparable
+  with the runs measured before T18.
 
 A judge binding then labels each answer, and a report summarizes the labels.
 Every entry starts as a `candidate`; only you confirm gold answers. The

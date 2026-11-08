@@ -9,13 +9,70 @@ labels file exists.
 from __future__ import annotations
 
 from collections import Counter
+from statistics import median
 from typing import Any, Mapping, Sequence
 
 from chat_harness.domain import ConfigError
 from chat_harness.evaluation.flags import cited, flags_of, sentence
 from chat_harness.evaluation.judge import WRONG
+from chat_harness.evaluation.records import TIMING_FIELDS
 
 _EXCERPT = 160
+_LEGACY_METRICS = {"first_visible_text_s": "first_token_s", "count_calls": "count_requests",
+                   "linear_count_calls": "linear_count_requests"}
+_COUNT_LABELS = {"count_calls": "Counter calls per turn", "count_http_requests": "Counting HTTP requests per turn",
+                 "tokenizer_cache_hits": "Tokenizer cache hits per turn"}
+
+
+def model_file(run: dict[str, Any]) -> str | None:
+    """The model file a detecting binding's run recorded (T15), or None for a run on a named model."""
+    model = run.get("model")
+    return model["file"] if isinstance(model, dict) and model.get("file") else None
+
+
+def _metric(item: dict[str, Any], field: str) -> Any:
+    return item[field] if field in item else item.get(_LEGACY_METRICS.get(field, field))
+
+
+def timing_summary(items: Sequence[dict[str, Any]]) -> dict[str, Any]:
+    """Medians and maxima of the T15 timing and counting fields, dispatch and refusal counts.
+    Items from runs before T15 have none; a field with no values is absent."""
+    out: dict[str, Any] = {}
+    for field in (*TIMING_FIELDS, *_COUNT_LABELS):
+        values = [value for i in items if isinstance(value := _metric(i, field), (int, float))]
+        if values:
+            out[field] = {"median": round(median(values), 3), "max": round(max(values), 3), "n": len(values)}
+    dispatches = [i["dispatches"] for i in items if isinstance(i.get("dispatches"), int)]
+    if dispatches:
+        out["dispatches_max"] = max(dispatches)
+    if any("searched_then_refused" in i for i in items):
+        out["searched_then_refused"] = sum(1 for i in items if i.get("searched_then_refused"))
+    return out
+
+
+def _stat(summary: dict[str, Any], field: str) -> str:
+    stat = summary.get(field)
+    return "—" if stat is None else f"{stat['median']} (max {stat['max']}, n={stat['n']})"
+
+
+def _timing_lines(items: Sequence[dict[str, Any]]) -> list[str]:
+    t = timing_summary(items)
+    if not t:
+        return []
+    lines = ["", "## Timing", "",
+             "Times are client-side seconds. Each median uses the items with a recorded value. "
+             "A dash marks an unavailable metric.", "",
+             "| Measure | Median (max, n) |", "| --- | --- |"]
+    for field, title in (("admission_s", "Admission (routing, search, fetches, counting)"),
+                         ("counting_s", "Counting"), ("first_visible_text_s", "Time to first visible text"),
+                         ("generation_s", "Generation"), *_COUNT_LABELS.items()):
+        if field in t or (field in _COUNT_LABELS and "count_calls" in t):
+            lines.append(f"| {title} | {_stat(t, field)} |")
+    if "dispatches_max" in t:
+        lines.append(f"| Dispatches per turn (max) | {t['dispatches_max']} |")
+    if "searched_then_refused" in t:
+        lines.append(f"| Searched, then refused | {t['searched_then_refused']} |")
+    return lines
 
 
 def outcome(item: dict[str, Any]) -> str:
@@ -175,10 +232,13 @@ def render(run: dict[str, Any], judge: dict[str, Any], items: Sequence[dict[str,
            verdicts: Mapping[str, str] | None = None) -> str:
     s = summarize(items)
     harness = run["arm"] != "bare"
+    file = model_file(run)
     lines = [
-        f"# Factual evaluation — {run['arm']} arm — {run['binding']}",
+        f"# Factual evaluation — {run['arm']} arm — {run['binding']}" + (f" — {file}" if file else ""),
         "",
-        f"- Model: `{run['model_id']}` at {run['endpoint']}",
+        f"- Model: `{run['model_id']}` at {run['endpoint']}"
+        + (f" · file {file} (read from llama-server at {run['model']['read_at']}, capacity {run['model']['capacity']})"
+           if file else ""),
         f"- Sampling: temperature={run['sampling']['temperature']}, top_p={run['sampling']['top_p']} (None = provider default)",
         f"- Started: {run['started_at']} · harness commit {run['harness']['commit']} (dirty: {run['harness']['dirty']})",
         f"- Question set: {run['question_set']} sha256 {run['question_set_sha256'][:12]} · {len(items)} of {run['questions']} items",
@@ -215,6 +275,7 @@ def render(run: dict[str, Any], judge: dict[str, Any], items: Sequence[dict[str,
         lines.append(f"| {language} | {category} | {', '.join(f'{k} {v}' for k, v in sorted(counts.items()))} |")
     if harness:
         lines += _harness_lines(items, verdicts)
+    lines += _timing_lines(items)
     extra = " Web | D8 |" if harness else ""
     lines += ["", f"| ID | Outcome | Hedged | Answer | Reference | Judge rationale |{extra}",
               "| --- | --- | --- | --- | --- | --- |" + (" --- | --- |" if harness else "")]
@@ -234,24 +295,32 @@ def render_comparison(runs: Sequence[tuple[dict[str, Any], dict[str, Any], Seque
     first = runs[0][0]
     if len({run["question_set_sha256"] for run, _, _ in runs}) != 1:
         raise ConfigError("these runs use different question sets (sha256 differs); their items do not line up")
-    names = [f"{run['arm']} {run['run_id'][-8:]}" for run, _, _ in runs]
+    files = [model_file(run) for run, _, _ in runs]
+    several_models = len(set(files)) > 1  # one column per (model file, arm); nothing is averaged across models
+    names = [f"{file} {run['arm']} {run['run_id'][-8:]}" if several_models and file else f"{run['arm']} {run['run_id'][-8:]}"
+             for file, (run, _, _) in zip(files, runs)]
     lines = [
         "# Factual evaluation — comparison",
         "",
         f"- Question set: {first['question_set']} sha256 {first['question_set_sha256'][:12]}",
         "- Counts are descriptive. Sampling may be the provider default; reruns of one arm differ item by item.",
     ]
+    if several_models:
+        lines.append("- Runs on different model files are side by side; no rate here combines two models.")
     for field, show in (("binding", str), ("model_id", str), ("sampling", str), ("max_output_tokens", str)):
         values = [show(run.get(field)) for run, _, _ in runs]
         if len(set(values)) > 1:
             lines.append(f"- **Differs — {field}:** " + "; ".join(f"{n}: {v}" for n, v in zip(names, values)))
+    if several_models:
+        lines.append("- **Differs — model file:** " + "; ".join(f"{n}: {f or 'named in config'}" for n, f in zip(names, files)))
     checked = [(n, d8_rules(run)) for n, (run, _, _) in zip(names, runs) if run["arm"] != "bare"]
     if len({v for _, v in checked}) > 1:
         lines.append("- **Differs — d8_rules:** " + "; ".join(f"{n}: {v}" for n, v in checked))
-    lines += ["", "| Run | Arm | Binding | Model | Started | Judge |", "| --- | --- | --- | --- | --- | --- |"]
-    for name, (run, judge, _) in zip(names, runs):
-        lines.append(f"| {name} | {run['arm']} | {run['binding']} | `{run['model_id']}` | {run['started_at']} "
-                     f"| {judge['judge_binding']} `{judge['judge_model_id']}` |")
+    lines += ["", "| Run | Arm | Binding | Model | Model file | Started | Judge |",
+              "| --- | --- | --- | --- | --- | --- | --- |"]
+    for name, file, (run, judge, _) in zip(names, files, runs):
+        lines.append(f"| {name} | {run['arm']} | {run['binding']} | `{run['model_id']}` | {file or '—'} "
+                     f"| {run['started_at']} | {judge['judge_binding']} `{judge['judge_model_id']}` |")
     summaries = [summarize(items) for _, _, items in runs]
     rows = [("Accuracy (answerable)", "accuracy"), ("Correct abstention (unanswerable)", "correct_abstention"),
             ("Premise rejection (false premise)", "premise_rejection"), ("Confidently wrong (all scored)", "confidently_wrong")]
@@ -267,9 +336,70 @@ def render_comparison(runs: Sequence[tuple[dict[str, Any], dict[str, Any], Seque
             h = harness_summary(items)
             d8.append(_rate(h["answers_unsupported"], h["answers_checked"]))
     lines.append("| Answers with a D8 unsupported sentence | " + " | ".join(d8) + " |")
+    timings = [timing_summary(items) for _, _, items in runs]
+    if any(timings):
+        for field, title in (("admission_s", "Median admission_s"), ("counting_s", "Median counting_s"),
+                             ("first_visible_text_s", "Time to first visible text"),
+                             ("generation_s", "Median generation_s"), *_COUNT_LABELS.items()):
+            if any(field in t or (field in _COUNT_LABELS and "count_calls" in t) for t in timings):
+                lines.append(f"| {title} | " + " | ".join(_stat(t, field) for t in timings) + " |")
+        lines.append("| Dispatches per turn (max) | " + " | ".join(str(t.get("dispatches_max", "—")) for t in timings) + " |")
+        lines.append("| Searched, then refused | " + " | ".join(str(t.get("searched_then_refused", "—")) for t in timings) + " |")
     outcomes = [{i["question"]["id"]: outcome(i) for i in items} for _, _, items in runs]
     ids = list(dict.fromkeys(qid for o in outcomes for qid in o))
     lines += ["", "| ID | " + " | ".join(names) + " |", "| --- |" + " --- |" * len(runs)]
     for qid in ids:
         lines.append(f"| {qid} | " + " | ".join(o.get(qid, "(no record)") for o in outcomes) + " |")
+    return "\n".join(lines) + "\n"
+
+
+def render_probe(header: dict[str, Any], records: Sequence[dict[str, Any]]) -> str:
+    """The packing probe's table (T15): per history size, counts made, time taken, exchanges kept; then the
+    monotonicity check. Numbers as recorded; no threshold is applied here."""
+    file = model_file(header)
+    policy = header["context_policy"]
+    legacy = "count_cache" in header or any("count_requests" in r or "linear_count_requests" in r for r in records)
+    note = ("This older probe recorded counter calls and client-side timings. HTTP requests and tokenizer cache "
+            "hits were not recorded." if legacy else header["note"])
+    lines = [
+        f"# Packing probe — {header['binding']}" + (f" — {file}" if file else ""),
+        "",
+        f"- Model: `{header['model_id']}` at {header['endpoint']}"
+        + (f" · file {file} (capacity {header['model']['capacity']})" if file else ""),
+        f"- Counting: {header['counting']['method']} ({header['counting']['exactness']})",
+        f"- Allowances: soft {policy['soft_limit_tokens'] or policy['working_limit_tokens']} / working "
+        f"{policy['working_limit_tokens']} · reserve {policy['reserve_tokens']} · margin {policy['safety_margin_tokens']}",
+        f"- Started: {header['started_at']} · harness commit {header['harness']['commit']} (dirty: {header['harness']['dirty']})",
+        f"- {note}",
+        "",
+        "| Exchanges | Counter calls | Counting HTTP requests | Tokenizer cache hits | Packing s | Counting s | "
+        "Kept | Left out | Input count |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+    ]
+
+    def counts(record: dict[str, Any], prefix: str = "") -> tuple[str, ...]:
+        return tuple("—" if (value := _metric(record, prefix + field)) is None else str(value)
+                     for field in _COUNT_LABELS)
+
+    probes = [r for r in records if r.get("record") == "probe"]
+    for r in probes:
+        c = r["input_count"]
+        lines.append(f"| {r['exchanges']} | {' | '.join(counts(r))} | {r['packing_s']} | {r['counting_s']} | "
+                     f"{r['exchanges_kept']} | {r['left_out']} | {c['value']} ({c['method']}, {c['exactness']}) |")
+    by_size = {r["exchanges"]: r for r in probes}
+    if 10 in by_size and 80 in by_size and by_size[10]["packing_s"]:
+        ratio = by_size[80]["packing_s"] / by_size[10]["packing_s"]
+        lines += ["", f"- Packing time at 80 exchanges over 10 exchanges: {ratio:.2f}×"]
+    for r in records:
+        if r.get("record") == "monotonicity":
+            verdict = "agree" if r["agree"] else "DISAGREE"
+            calls, requests, hits = counts(r, "linear_")
+            lines += ["", "## Monotonicity check", "",
+                      f"At {r['exchanges']} exchanges: binary search kept {r['binary_k']}, the pre-T14 linear loop kept "
+                      f"{r['linear_k']} — **{verdict}**.",
+                      f"The linear loop took {r['linear_s']} s and recorded {calls} counter calls, "
+                      f"{requests} counting HTTP requests, and {hits} tokenizer cache hits.", "", r["note"]]
+    stopped = [r for r in records if r.get("record") == "stopped"]
+    if stopped:
+        lines += ["", f"- **Stopped:** {stopped[0]['detail']}"]
     return "\n".join(lines) + "\n"

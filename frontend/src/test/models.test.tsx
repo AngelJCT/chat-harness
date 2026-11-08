@@ -5,8 +5,8 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { describe, expect, it } from "vitest";
 import { parseEvents } from "../api";
 import { App } from "../App";
-import { Bar, bindingLabel } from "../components/Chrome";
-import { DiagnosticsPanel } from "../components/DiagnosticsPanel";
+import { Bar, Chips, bindingLabel } from "../components/Chrome";
+import { TurnDiagnostics } from "../components/Diagnostics";
 import { LiveTurn, Log } from "../components/Log";
 import bindings from "../fixtures/bindings.json";
 import candidates from "../fixtures/candidates.json";
@@ -24,9 +24,15 @@ const allBindings = bindings.bindings as Binding[];
 const detected = allBindings.find((b) => b.name === "detected")!;
 const noop = () => {};
 
-function bar(binding: string) {
-  render(<Bar bindings={allBindings} binding={binding} busy={false} conversation={null} onBinding={noop}
-    onMemory={noop} onWeb={noop} onVerify={noop} />);
+/** The top bar keeps the binding readout; the picker and Verify counting are composer chips (T17). */
+function bar(binding: string, list: Binding[] = allBindings) {
+  render(
+    <>
+      <Bar bindings={list} binding={binding} busy={false} conversation={null} />
+      <Chips bindings={list} binding={binding} busy={false} conversation={null} onBinding={noop} onMemory={noop}
+        onWeb={noop} onVerify={noop} />
+    </>,
+  );
 }
 
 describe("the picker", () => {
@@ -47,8 +53,7 @@ describe("the picker", () => {
 
   it("says when the limits were cut to the loaded model", () => {
     const cut: Binding = { ...detected, context: { ...detected.context!, working: 2048, cut: true, profile_working: 4096 } };
-    render(<Bar bindings={[cut]} binding="detected" busy={false} conversation={null} onBinding={noop}
-      onMemory={noop} onWeb={noop} onVerify={noop} />);
+    bar("detected", [cut]);
     expect(screen.getByText(/of working 2048 \(cut from 4096\)/)).toBeTruthy();
   });
 
@@ -108,14 +113,14 @@ describe("Verify counting in the app", () => {
 describe("a changed model", () => {
   it("is named in the turn that noticed it", () => {
     const turn = parseEvents(swap.sse).events[0].data as TurnEvent;
-    render(<LiveTurn live={{ conversationId: turn.conversation_id, userText: "And now?", turn, text: "", usage: null, end: null, errors: [] }} seq={2} />);
+    render(<LiveTurn live={{ conversationId: turn.conversation_id, userText: "And now?", turn, text: "", usage: null, end: null, errors: [] }} />);
     const region = screen.getByRole("region", { name: "current turn" });
     expect(region.textContent).toContain("llama-server now serves Orchard-3B-Q8_0.gguf (was Garden-7B-Q4_K_M.gguf)");
     expect(region.textContent).toContain("detected · Orchard-3B-Q8_0.gguf · attempt 1/2");
   });
 
   it("stays on the stored turn after the stream, with each turn's readable model name", () => {
-    render(<Log conversation={conversationDetected as Conversation} live={null} ended={new Map()} onDiagnostics={noop} />);
+    render(<Log conversation={conversationDetected as Conversation} live={null} ended={new Map()} />);
     const [first, second] = screen.getAllByRole("region", { name: /^turn / });
     expect(first.textContent).not.toContain("now serves");
     expect(first.textContent).toContain("detected (Garden-7B-Q4_K_M.gguf)");
@@ -125,8 +130,7 @@ describe("a changed model", () => {
 
   it("shows in diagnostics as the model the turn and each attempt ran on", async () => {
     mockFetch({ "GET /api/turns/*/diagnostics": diagnosticsDetected });
-    render(<DiagnosticsPanel turnId="turn_x" bindings={allBindings} liveTurn={null} liveUsage={null} open
-      onToggle={() => {}} reloadKey={0} />);
+    render(<TurnDiagnostics turnId="turn_x" bindings={allBindings} liveTurn={null} liveUsage={null} reloadKey={0} />);
     await screen.findByText(/^Admitted on Orchard-3B-Q8_0.gguf · build b0000-fixture · template sha256 [0-9a-f]{12}$/);
     expect(screen.getByText("Notice: llama-server now serves Orchard-3B-Q8_0.gguf (was Garden-7B-Q4_K_M.gguf)")).toBeTruthy();
     expect(screen.getByRole("columnheader", { name: "Model" })).toBeTruthy();
