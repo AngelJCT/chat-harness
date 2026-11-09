@@ -4,6 +4,39 @@ Session entries, newest first. Until 2026-11-09 this was STATUS.md; that
 text follows the entries added since, unchanged. STATUS.md is now one page
 and changes only when a row in it moves (plan 2026-11-08, step 0.3).
 
+## 2026-11-09 — code review; three bugs fixed
+- A read of `src/chat_harness` for bugs, asked for by Angel. No schema or
+  default changed; no row moved. Strict pytest 869.
+- Fixed (Angel: "Fix the crash"): `coverage.reason` raised IndexError when
+  every missing anchor folded to the same words as another
+  ("Verlandía"/"Verlandia", "7.25"/"7,25"), so with `coverage_trigger` on
+  the turn failed after its search was sent. `Coverage.missing` now lets
+  the first of such anchors stand for the others. Messages that did not
+  crash get the same reason as before.
+- Fixed (Angel: "Fix 5 and 6 too"), both in `cli.py`:
+  - `chat --resume <deleted id>` raised AttributeError in `_unanswered`.
+    `run_chat` now refuses an unknown or deleted conversation before it
+    prints anything or asks the server ("error: conversation … was
+    deleted", exit 2).
+  - `chat` on a detecting binding exited when `/props` could not be read
+    before a turn. It now prints `[not sent: …]`, stores nothing, and stays
+    open. The same holds for a swap to a model too small for the reserve
+    and margin (a ConfigError from the same read; Angel: "yes, handle the
+    llama-server swapped mid-session case"); the swap back is announced.
+- Reproduced on fixtures, not fixed:
+  - A supplied URL with a `#fragment` is fetched but not treated as
+    supplied (`pipeline._prepare` compares the fetch key with the raw URL);
+    a search result with a fragment is read and also kept as a snippet.
+  - A retry repacks under the current `coverage_trigger`, not the form its
+    turn was admitted with (D29 says the same form).
+  - The `no_passages` block is not checked against the hard input
+    allowance; a reason with non-ASCII anchors passed it by 160 (estimate).
+- Read only, not reproduced: `LocalModels.probe` uses the environment's
+  proxies; the API's `/reset-cache` does not take the local pool; table
+  rows split at `<br>` or `<p>` inside a cell.
+- Not read: `storage/migrations.py` beyond its schema, `storage/extraction.py`,
+  the evaluation reports, the web bundle, `tools/phase0`.
+
 ## 2026-11-09 — page read at start; meter test reads the fixture
 - `serve` reads the page and its assets once, when the app is made, and
   serves those. A bundle rebuilt or pulled while it runs is served after a

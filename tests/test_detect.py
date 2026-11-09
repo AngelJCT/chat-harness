@@ -617,6 +617,57 @@ def test_the_cli_header_names_the_loaded_model_and_the_chat_prints_a_swap(store)
     assert text.index("[llama-server now serves") < text.rindex("fixture reply 2")
 
 
+def test_the_cli_refuses_a_turn_while_the_server_cannot_be_read_and_stays_open(store):
+    served = Served()
+    sent = transport(fake_llama_server(served=served))
+    adapter = adapter_for(detecting(), sent)
+    lines = iter(["first", "/down", "second", "/up", "third"])
+
+    def read_line(prompt):
+        line = next(lines, None)
+        if line in ("/down", "/up"):
+            served.up = line == "/up"
+            return ""
+        return line
+
+    out: list[str] = []
+    conversation = store.create_conversation().id
+    code = cli.run_chat(adapter, store, conversation, read_line=read_line, write=out.append, handle_sigint=False)
+
+    assert code == 0  # the session ended at end of input, not at the unreadable server
+    assert "[not sent: cannot use llama-server at http://127.0.0.1:8080" in "".join(out)
+    assert [t.user_text for t in store.turns(conversation)] == ["first", "third"]  # "second" was never stored
+    assert sent.count == 2
+
+
+def test_the_cli_refuses_a_turn_on_a_model_too_small_for_the_binding_and_stays_open(store):
+    served = Served()
+    sent = transport(fake_llama_server(served=served))
+    adapter = adapter_for(detecting(), sent)
+    lines = iter(["first", "/small", "second", "/back", "third"])
+
+    def read_line(prompt):
+        line = next(lines, None)
+        if line == "/small":
+            served.swap(C, n_ctx=96)  # the reserve and margin (64 + 32) leave no input room
+            return ""
+        if line == "/back":
+            served.swap(A, n_ctx=8192)
+            return ""
+        return line
+
+    out: list[str] = []
+    conversation = store.create_conversation().id
+    code = cli.run_chat(adapter, store, conversation, read_line=read_line, write=out.append, handle_sigint=False)
+    text = "".join(out)
+
+    assert code == 0
+    assert "[not sent: binding 'local': working_limit_tokens 96, cut to the slot context 96, leaves no input room" in text
+    assert [t.user_text for t in store.turns(conversation)] == ["first", "third"]  # "second" was never stored
+    assert sent.count == 2
+    assert "[llama-server now serves A-Q4_K_M.gguf (was C-Q2_K.gguf)]" in text  # the swap back is still announced
+
+
 async def test_the_cli_prints_each_probes_numbers(store):
     controller, _ = controller_for(store, Served(offset=2))
     record = await controller.verify_counting("local")

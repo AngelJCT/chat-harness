@@ -224,6 +224,19 @@ def test_missing_names_the_longest_anchor_once():
     assert found.missing() == ["Zorvale", "Kestrel Province"]
 
 
+@pytest.mark.parametrize("message, named", [
+    ("¿Dónde queda Verlandía? Mi amigo dice que Verlandia tiene playa.", "Verlandía"),
+    ("Is the rate 7.25 or 7,25 this year?", "7.25"),
+    ('Tell me about "Zorvale-Institute" and the Zorvale Institute founder.', "Zorvale-Institute"),
+])
+def test_anchors_that_fold_to_the_same_words_leave_the_first_to_name(message, named):
+    # Each used to stand for the other, so none was named and the reason raised IndexError inside admission.
+    found = coverage(message, [passage("Seedlings need light.")])
+    assert fires(found)
+    assert found.missing() == [named]
+    assert reason(found, 240) == f"none of the 1 passage read mentions '{named}'"
+
+
 def test_the_reason_names_the_missing_anchors_within_the_limit():
     found = coverage("Who founded the Halvorsen-Okafor Institute of Tidal Botany in Zorvale in 1931?",
                      [passage("Botany in Lisbon."), passage("Tidal charts.")])

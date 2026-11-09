@@ -34,7 +34,10 @@ folders; the chat attaches to whatever llama-server serves.
 `verify-counting` (T13a) runs Verify counting on a detecting llama-server
 binding's loaded model and prints each probe's numbers. In the chat, a
 detecting binding's model is read again before each turn, and a change is
-printed before the answer.
+printed before the answer. When llama-server cannot be read then, or serves a
+model too small for the binding's output reserve and margin, the message is
+not stored or sent and the chat stays open. A deleted conversation is not
+resumed.
 """
 
 from __future__ import annotations
@@ -82,7 +85,7 @@ from chat_harness.memory import (
 from chat_harness.policy import DestinationNotGranted
 from chat_harness.providers import make_adapter
 from chat_harness.providers.base import ChatAdapter
-from chat_harness.providers.llama_server import LlamaServerAdapter
+from chat_harness.providers.llama_server import LlamaServerAdapter, LlamaServerError
 from chat_harness.search.pipeline import WebSearch
 from chat_harness.search.routing import DEFAULT_MODE, InvalidWebMode, WebMode
 from chat_harness.storage.extraction import KIND as EXTRACT, CandidateRefused, UnknownCandidate
@@ -327,6 +330,7 @@ def run_chat(
     binding = adapter.binding
     controller = Controller(store, {binding.name: binding}, make=lambda _: adapter, web=web, extraction=extraction,
                             source_guards=True)
+    controller._require_conversation(conversation_id)  # unknown or deleted (T16): refused before anything is read
     binding.check_limits()  # refuses a binding without limits before anything else
     notes = asyncio.run(controller.prepare(binding.name))  # may refuse: unreachable server, too small a slot context
     policy = adapter.binding.context_policy()  # a detecting binding's, cut to the loaded model
@@ -597,6 +601,10 @@ def _prepared(write: Write, preparing) -> Turn | None:
         write(f"[{exc}; send a new message to start a new turn]\n")
     except (RetryRefused, Busy, DestinationNotGranted) as exc:
         write(f"[{exc}]\n")
+    except (LlamaServerError, ConfigError) as exc:
+        # A detecting binding's /props read before the turn (T13a): the server did not answer, or the model it
+        # serves now cannot take this binding's turns. Nothing was stored; the next message reads it again.
+        write(f"[not sent: {exc}]\n")
     return None
 
 

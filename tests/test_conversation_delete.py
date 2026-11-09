@@ -13,13 +13,14 @@ from contextlib import closing
 import httpx
 import pytest
 
+from chat_harness import cli
 from chat_harness.controller import Busy, ConversationDeleted
 from chat_harness.storage import migrations
 from chat_harness.storage.migrations import StoreError
 from chat_harness.storage.store import ConversationStore
-from support import fake_chat_server, fake_llama_server, make_binding
+from support import adapter_for, fake_chat_server, fake_llama_server, make_binding, transport
 from test_extraction import by_message, extract_server, harness
-from test_web_api import events, serving
+from test_web_api import LOCAL, events, serving
 from web_support import fake_tavily, result
 
 pytestmark = pytest.mark.anyio
@@ -348,6 +349,20 @@ async def test_a_deleted_conversation_answers_410_everywhere_and_is_never_listed
 
 
 # --- archive --------------------------------------------------------------------------------------
+
+
+def test_the_chat_does_not_resume_a_deleted_conversation(tmp_path):
+    binding = make_binding("local", **LOCAL)
+    sent = transport(fake_llama_server())
+    out: list[str] = []
+    with ConversationStore.open(tmp_path / "chat.db") as store:
+        cid = store.create_conversation().id
+        store.admit_turn(cid, "hello there", binding, context=binding.context_policy())
+        store.delete_conversation(cid)
+        with pytest.raises(ConversationDeleted, match="was deleted"):
+            cli.run_chat(adapter_for(binding, sent), store, cid, read_line=lambda _: None, write=out.append,
+                         handle_sigint=False)
+    assert out == [] and sent.requests == []  # refused before anything was printed or the server was asked
 
 
 async def test_archive_only_changes_which_list_shows_it(tmp_path):

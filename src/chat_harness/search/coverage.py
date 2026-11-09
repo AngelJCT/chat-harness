@@ -122,11 +122,17 @@ class Coverage:
 
     def missing(self) -> list[str]:
         """The anchors in no passage, in message order, without one that a longer missing anchor already
-        names ("Zorvale Institute" stands for "Zorvale" and "Institute"; a quoted title for the names in it)."""
+        names ("Zorvale Institute" stands for "Zorvale" and "Institute"; a quoted title for the names in it).
+        Of anchors that fold to the same words ("Verlandía" and "Verlandia", "7.25" and "7,25"), the first
+        stands for the others, so at least one anchor is always named when any is missing."""
         absent = [t.text for t in self.terms if t.kind != "word" and t.hits == 0]
-        folded = {text: " ".join(_WORD.findall(plain(text.casefold()))) for text in absent}
-        return [text for text in absent
-                if not any(other != text and f" {folded[text]} " in f" {folded[other]} " for other in absent)]
+        folded = [" ".join(_WORD.findall(plain(text.casefold()))) for text in absent]
+
+        def named_by_another(i: int) -> bool:
+            return any(j != i and f" {folded[i]} " in f" {folded[j]} " and (folded[j] != folded[i] or j < i)
+                       for j in range(len(absent)))
+
+        return [text for i, text in enumerate(absent) if not named_by_another(i)]
 
 
 RULE = "r1"  # D29: any anchor missing. The rule is a decision (DECISIONS D29), not a setting.
