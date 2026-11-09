@@ -101,9 +101,11 @@ def run_header(
 
 
 def harness_header(binding: Binding, web: WebSettings, database: Path) -> dict[str, Any]:
-    """What a harness arm adds to the run header: the limits, web bounds, D8 rules, and where the passages are."""
+    """What a harness arm adds to the run header: the limits, web bounds, D8 rules, and where the passages are.
+    `source_guards`: the arm ran with T18's note and link rule, as chat does (absent from earlier runs: off)."""
     return {
         "d8_rules": RULES,
+        "source_guards": True,
         "memory": "off",
         "database": str(database),
         "context_policy": asdict(binding.context_policy()),

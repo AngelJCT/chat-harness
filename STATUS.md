@@ -28,9 +28,10 @@ holds this file's text up to 2026-11-09).
 - **Store**: SQLite outside the repository, schema v17. An older store is
   copied next to itself before it is upgraded. Delete clears a
   conversation's text from the store; it does not reach copies.
-- **Evaluation** (D12 runner): the T18 guards are off, so its runs stay
-  comparable with the ones before them. The coverage trigger follows
-  `[web] coverage_trigger` in the config; each run header records it.
+- **Evaluation** (D12 runner): harness arms take chat's path, T18 guards
+  included (`source_guards: true` in the header; earlier runs had them
+  off). The coverage trigger follows `[web] coverage_trigger`, or the
+  `row` command's setting per run; each header records it.
 
 ## Qualified on
 No answer-quality result exists yet on any local model.
@@ -42,12 +43,11 @@ No answer-quality result exists yet on any local model.
 | OpenRouter claude-haiku-5.5 and qwen3.8-27b (hosted: a convenience, not acceptance) | — | Provider suite 4/4; bare arm and judge | 2026-10-27 | status-history, "Qualified" |
 
 ## Pending (code exists, no local row)
-- **T15 baseline** (D26): bare against Web Auto on the 40 confirmed questions,
-  judged, on the ~9B Q6_K and the 27B Q4_K_M. Every quality claim waits on
-  it. Plan step 2's `row` command is meant to run it in one command.
-- **T19 Stage B**: the same rows with `coverage_trigger` off (baseline)
-  against `no_passages`. Your default chat already uses `no_passages`, so it
-  changes on upgrade; whether it helps is unmeasured.
+- **T15 baseline and T19 Stage B, in one command** (D26, D29):
+  `evaluation row --models <9B Q6_K> <27B Q4_K_M>` (docs/local-runs-checklist.md
+  step 11). Each row covers bare and Web Auto with the trigger off and then
+  `no_passages`, judged. Every quality claim waits on it. Your default chat
+  already uses `no_passages`; whether it helps is unmeasured.
 - **T18**: a replay of the factuality test on a local model, to see whether
   the note and the unsent-link flag change invented sources.
 - **Your store**: v15 (a table rebuild), v16 and v17 have not run on it. The

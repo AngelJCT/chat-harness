@@ -283,7 +283,12 @@ async def test_an_invented_link_is_flagged_and_links_that_were_sent_are_not(tmp_
         assert [(f.kind, answer[f.start:f.end], f.detail) for f in check.flags if f.kind == "unsent_link"] == [
             ("unsent_link", INVENTED, UNSENT_LINK)]
         assert check.label().endswith(", 1 unsent link (digits and links only; passing is not verification)")
-        assert s.store.recheck_answer(record.id, answer).unsent is None  # the request is not stored
+        # The request is not stored, so a recheck carries the stored link result over unchanged.
+        rechecked = s.store.recheck_answer(record.id, answer)
+        assert rechecked.unsent == 1
+        assert [f for f in rechecked.flags if f.kind == "unsent_link"] == [
+            f for f in check.flags if f.kind == "unsent_link"]
+        assert rechecked == check  # same rules, same answer: the same check
     finally:
         await s.close()
 

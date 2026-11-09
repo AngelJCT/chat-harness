@@ -13,3 +13,15 @@ version, and fixture revision. Unknown fields stay unknown; they are not
 filled with typical values.
 
 This artifact is what permits blueprint v0.3.
+
+## Rows (plan 2026-11-08, step 2)
+
+- `measurements/<date>-row-<model file stem>.md`: one model's row, written
+  by `python -m chat_harness.evaluation row` when Angel runs it, from the
+  run records it lists (in `evals/runs/`). The **Spot checks** section is
+  Angel's to fill. Agents still create no result here: the command writes
+  the row, and only Angel runs it on his models.
+- `measurements/<date>-all-rows.md`: `compare --all-rows`, one table across
+  the latest row of each model file, listing the row files it read.
+
+Rows recorded so far: none.

@@ -765,9 +765,10 @@ Three arms run on the confirmed questions in
 - `bare` sends each question alone, with no system prompt, search, or memory.
 - `web_auto` and `web_on` send each question as a new conversation in that
   web mode, with memory off, through the harness: routing, search, packing,
-  and the D8 check all run as in chat. The T18 guards (the no-lookup note
-  and the unsent-link rule) are off in these runs, so they stay comparable
-  with the runs measured before T18.
+  and the D8 check all run as in chat, including the T18 guards (the
+  no-lookup note and the unsent-link rule; the header records
+  `source_guards: true`). Runs written before 2026-11-09 have no such field
+  and ran with the guards off.
 
 A judge binding then labels each answer, and a report summarizes the labels.
 Every entry starts as a `candidate`; only you confirm gold answers. The
@@ -796,6 +797,43 @@ gitignored. That database holds the fetched passages. The run file names its
 sources by alias, URL, and title, without passage text. Its report adds the
 web outcomes, the D8 totals, and every flag.
 
+### One model's whole row: `row`
+
+`row` runs everything a model's row needs, unattended:
+
+```bash
+uv run python -m chat_harness.evaluation row --models Qwythos-9B-Q6_K.gguf Qwen3.8-27B-Q4_K_M.gguf
+```
+
+For each model file (by path or file name, under `[local_models] folders`),
+it starts llama-server through the Models launcher with the launch flags in
+`config.local.toml`, unless `/props` already reports that file. Then, in order:
+- the packing probe;
+- the bare arm;
+- Web Auto with the coverage trigger off (the baseline);
+- Web Auto with `no_passages`;
+- with `--also-boundary` or `--also-web-on`, those runs too.
+
+It judges each run with `strong_hosted` (`--no-judge` skips this; without the
+judge's key the files say "not judged"). Then it writes the probe report, a
+coverage report per harness run, one comparison, and
+`measurements/<date>-row-<model file stem>.md`. That file is built from those
+records only, and ends with a **Spot checks** section for you to fill. The
+row stops the server it started and never deletes anything.
+
+- **Resuming.** A step whose complete run file already exists for the same
+  model, arm, trigger setting, D8 rules and question set is reused. A row
+  interrupted overnight picks up where it stopped.
+- **Model changes.** If the loaded model changes during a row, the row stops
+  and writes no row file; the finished runs stay.
+- **Another model loaded.** If another model is already loaded, the row
+  refuses. With `--replace` it stops that server, but only if an earlier
+  chat-harness run started it.
+
+`compare --all-rows` writes one table across the latest row of every model
+(`measurements/<date>-all-rows.md`). It has one column per model file and
+arm; nothing is averaged across models.
+
 To measure D8's false-flag rate:
 
 ```bash
@@ -819,7 +857,8 @@ uv run python -m chat_harness.evaluation recheck evals/runs/<run>.jsonl
 ```
 
 This writes `<run>.d8r<rules>.jsonl`, and a `.judged.jsonl` beside it when
-the run was judged. The judge's verdicts carry over, since the answers are
+the run was judged. The request is not stored, so the link rule cannot run
+again: each answer keeps its stored unsent-link flags and count. The judge's verdicts carry over, since the answers are
 the same. `flags` on the rechecked run starts each flag that is identical to
 a labeled flag of the source run with that verdict.
 

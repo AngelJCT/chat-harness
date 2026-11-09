@@ -4,6 +4,26 @@ Session entries, newest first. Until 2026-11-09 this was STATUS.md; that
 text follows the entries added since, unchanged. STATUS.md is now one page
 and changes only when a row in it moves (plan 2026-11-08, step 0.3).
 
+## 2026-11-09 — optimization plan, step 2
+- `evaluation row --models <file> …` (`evaluation/row.py`): per model, start
+  llama-server through the Models launcher unless `/props` already reports
+  the file. Then probe, bare, Web Auto with the trigger off, then with
+  `no_passages` (`--also-boundary`, `--also-web-on`), judge, probe report,
+  coverage reports, compare, and `measurements/<date>-row-<stem>.md` from
+  the records. It stops the server it started. Complete runs for the same
+  model, arm, trigger, rules and set are reused; a model change stops the
+  row; another loaded model is refused (`--replace` stops only a server an
+  earlier chat-harness run started); a missing search key is refused before
+  anything starts; a missing judge key leaves "not judged".
+- `compare --all-rows`: one table across the latest row of every model.
+- One turn path: harness arms run with the T18 guards on, as chat does
+  (`source_guards: true` in the header). `recheck` now carries the stored
+  unsent-link flags over instead of dropping them. Compare names harness
+  runs by trigger when they differ.
+- `evaluation/steps.py`: `run`, `probe` and `judge` and the row share one
+  code path. Strict pytest 859. No model was run; the row's output on a real
+  model is Angel's to produce.
+
 ## 2026-11-09 — optimization plan, step 1
 - 1.1: `evals/factual/README.md` freezes the 40-question D12 set and says
   where new questions go; `tests/test_question_set_frozen.py` fails if the

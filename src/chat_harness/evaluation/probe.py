@@ -27,7 +27,7 @@ from typing import Any, AsyncIterator, Sequence
 from chat_harness.context import Counter, Exchange, pack_context
 from chat_harness.domain import ConfigError, ContextPolicy, Exactness, Message, ModelIdentity, Role
 from chat_harness.evaluation.counting import CountingProbe
-from chat_harness.evaluation.records import count_to_dict, harness_revision, identity_fields
+from chat_harness.evaluation.records import count_to_dict, harness_revision, identity_fields, launch_fields
 from chat_harness.providers.base import ChatAdapter
 
 PROBE_SIZES = (0, 5, 10, 20, 40, 80)  # exchanges of history; a policy choice, not a measurement
@@ -75,13 +75,16 @@ def probe_header(
     sizes: Sequence[int],
 ) -> dict[str, Any]:
     binding = adapter.binding
+    model = identity_fields(identity)
+    if model is not None:  # plan step 1.2, as in a run header
+        model["launch"] = launch_fields(getattr(adapter, "last_props", None))
     return {
         "record": "probe_run",
         "kind": "packing",
         "run_id": run_id,
         "binding": binding.name,
         "model_id": binding.model.model_id,
-        "model": identity_fields(identity),
+        "model": model,
         "endpoint": adapter.capabilities().endpoint,
         "context_policy": asdict(binding.context_policy()),
         "counting": counting,

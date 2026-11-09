@@ -315,8 +315,13 @@ def render_comparison(runs: Sequence[tuple[dict[str, Any], dict[str, Any], Seque
         raise ConfigError("these runs use different question sets (sha256 differs); their items do not line up")
     files = [model_file(run) for run, _, _ in runs]
     several_models = len(set(files)) > 1  # one column per (model file, arm); nothing is averaged across models
-    names = [f"{file} {run['arm']} {run['run_id'][-8:]}" if several_models and file else f"{run['arm']} {run['run_id'][-8:]}"
-             for file, (run, _, _) in zip(files, runs)]
+    triggers = [(run.get("web") or {}).get("coverage_trigger") for run, _, _ in runs]
+    harness_triggers = {t for (run, _, _), t in zip(runs, triggers) if run["arm"] != "bare"}
+    # Two harness runs that differ only in D9 trigger 2's setting (a row's baseline and Stage B) are told apart.
+    arms = [f"{run['arm']} {t}" if len(harness_triggers) > 1 and run["arm"] != "bare" and t else run["arm"]
+            for (run, _, _), t in zip(runs, triggers)]
+    names = [f"{file} {arm} {run['run_id'][-8:]}" if several_models and file else f"{arm} {run['run_id'][-8:]}"
+             for file, arm, (run, _, _) in zip(files, arms, runs)]
     lines = [
         "# Factual evaluation — comparison",
         "",

@@ -965,9 +965,20 @@ class ConversationStore:
 
     def recheck_answer(self, turn_id: str, text: str) -> Check | None:
         """D8 under the current number rules for a stored answer, against the passages its turn sent (T8b). The
-        request itself is not stored, so the link rule does not run: the check's link count is None."""
+        request itself is not stored, so the link rule cannot run again; its result does not depend on the
+        number rules, so the stored check's link flags and count carry over unchanged. A check stored without
+        a link count (before v15, or by a controller with the guards off) gets none."""
+        record = self.get_turn(turn_id)
         sent = {s.alias: seen(s.passage) for s in self.turn_sources(turn_id)}
-        return self._check(self.get_turn(turn_id), text, sent)
+        found = self._check(record, text, sent)
+        stored = self.answer_check(record.answer_attempt_id)
+        if stored is None or stored.unsent is None:
+            return found
+        if found is None:
+            if not answer_links(text):
+                return None
+            found = Check(0, 0, 0, 0, ())
+        return with_links(found, [f for f in stored.flags if f.kind == "unsent_link"])
 
     def _check(self, record: TurnRecord, text: str, sent: dict[str, str]) -> Check | None:
         echoes, today = [record.user_text], set()

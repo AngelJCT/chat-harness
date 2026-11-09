@@ -303,6 +303,20 @@ build for every row; the header records it.
   run, `run ... --dry-run` prints the model it reads from `/props` and the
   trigger setting, and stops without writing or sending anything.
 
+**One command instead (plan 2026-11-08, step 2):** `row` runs this whole
+step and step 12's `no_passages` run for each model, judges them, and
+writes the reports and `measurements/<date>-row-<model>.md`. It sets the
+trigger per run itself, so leave `coverage_trigger` as it is. Stop any
+llama-server you started by hand first (the row starts its own and stops
+it after):
+
+```bash
+uv run python -m chat_harness.evaluation row --models <the 9B Q6_K file> <the 27B Q4_K_M file>
+```
+
+Then fill each row file's Spot checks section and commit the files. The
+manual steps below do the same thing one command at a time.
+
 Per model, in this order (the probe first: it generates nothing and shows the
 counting path works):
 

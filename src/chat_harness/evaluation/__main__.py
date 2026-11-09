@@ -1,5 +1,5 @@
-"""python -m chat_harness.evaluation run | judge | report | flags | recheck | compare | probe | probe-report |
-coverage-report"""
+"""python -m chat_harness.evaluation row | run | judge | report | flags | recheck | compare | probe |
+probe-report | coverage-report"""
 
 from __future__ import annotations
 
@@ -12,22 +12,24 @@ from pathlib import Path
 
 from chat_harness.cli import open_store
 from chat_harness.config import load_config
-from chat_harness.controller import Controller
 from chat_harness.domain import ConfigError, HarnessError, new_id
 from chat_harness.evaluation.coverage_report import coverage_rows, render_coverage
 from chat_harness.evaluation.flags import (
     LABELS_SUFFIX, REVIEW_SUFFIX, carried_labels, labels_skeleton, load_labels, review,
 )
-from chat_harness.evaluation.judge import judge_header, judge_items
-from chat_harness.evaluation.probe import PROBE_SIZES, check_counting, probe_header, run_probe
+from chat_harness.evaluation.probe import PROBE_SIZES
 from chat_harness.evaluation.questions import load_question_set
 from chat_harness.evaluation.records import JsonlWriter, read_jsonl
-from chat_harness.evaluation.report import outcome, render, render_comparison, render_probe
-from chat_harness.evaluation.run import ARM_BARE, ARMS, harness_header, run_bare, run_harness, run_header
+from chat_harness.evaluation.report import render, render_comparison, render_probe
+from chat_harness.evaluation.row import RowOptions, RowStopped, find_model, row_records, run_row
+from chat_harness.evaluation.run import ARM_BARE, ARMS
+from chat_harness.evaluation.steps import bare_step, harness_step, item_progress, judge_step, probe_step
 from chat_harness.grounding import RULES
+from chat_harness.local_models import LocalModels
 from chat_harness.providers import make_adapter
 from chat_harness.providers.openai_chat import OpenAIChatAdapter
 from chat_harness.search.pipeline import WebSearch
+from chat_harness.storage.store import default_db_path
 from chat_harness.views import check_view
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -61,8 +63,11 @@ def main(argv: list[str] | None = None) -> int:
     recheck.add_argument("run_file", type=Path)
 
     compare = commands.add_parser("compare", help="compare judged runs of the same question set")
-    compare.add_argument("judged_files", type=Path, nargs="+")
+    compare.add_argument("judged_files", type=Path, nargs="*")
     compare.add_argument("--out", type=Path, help="default: beside the first run")
+    compare.add_argument("--all-rows", action="store_true",
+                         help="one table across the latest row file of every model in --measurements-dir")
+    compare.add_argument("--measurements-dir", type=Path, default=Path("measurements"))
 
     probe = commands.add_parser("probe", help="measure history packing on a binding's counter (T15); no generation")
     probe.add_argument("--binding", required=True)
@@ -77,8 +82,26 @@ def main(argv: list[str] | None = None) -> int:
         "coverage-report", help="key-term coverage of a harness run's sent passages, per category (T19); no model call")
     coverage_report.add_argument("run_file", type=Path, help="a harness-arm run file, or its judged file for labels")
 
+    row = commands.add_parser("row", help="one model's whole row: load it, probe, every arm, judge, reports (plan step 2)")
+    row.add_argument("--model", "--models", dest="models", nargs="+", required=True, metavar="MODEL",
+                     help="GGUF files under local_models.folders, by path or file name; rows run in this order")
+    row.add_argument("--config", default="config.local.toml")
+    row.add_argument("--set", type=Path, default=Path("evals/factual/questions.toml"))
+    row.add_argument("--out-dir", type=Path, default=Path("evals/runs"))
+    row.add_argument("--measurements-dir", type=Path, default=Path("measurements"))
+    row.add_argument("--data-dir", type=Path, help="where the launcher keeps llama-server.log and its record "
+                     "(default: the conversation store's folder, as serve uses)")
+    row.add_argument("--judge-binding", default="strong_hosted")
+    row.add_argument("--no-judge", action="store_true", help="write the runs and reports; judge later")
+    row.add_argument("--also-boundary", action="store_true", help="also Web Auto with coverage_trigger = boundary")
+    row.add_argument("--also-web-on", action="store_true", help="also a Web On arm (trigger off)")
+    row.add_argument("--replace", action="store_true",
+                     help="stop a llama-server an earlier chat-harness run started, if one serves another model")
+
     args = parser.parse_args(argv)
     try:
+        if args.command == "row":
+            return _row(args)
         if args.command == "run":
             return _run(args)
         if args.command == "probe":
@@ -121,28 +144,13 @@ def _run(args: argparse.Namespace) -> int:
     header = dict(run_id=run_id, set_path=args.set, set_sha256=sha256, questions=len(questions),
                   repo_root=REPO_ROOT, arm=args.arm)
     stopped: list[dict] = []
-
-    def progress(done: int, record: dict) -> None:
-        if record.get("record") == "stopped":
-            stopped.append(record)
-            print(f"stopped after {record['items_done']} items: {record['detail']}", file=sys.stderr)
-            return
-        print(f"[{done}/{len(questions)}] {record['question']['id']} {record['status']} {record['wall_time_s']}s")
+    progress = item_progress(len(questions), stopped, print, _warn)
 
     if args.arm == ARM_BARE:
         adapter = make_adapter(binding) if binding.detects else OpenAIChatAdapter(binding)
 
         async def go(out: JsonlWriter) -> None:
-            identity = None
-            if binding.detects:
-                await adapter.prepare()
-                identity = adapter.identity
-            out.write(run_header(adapter, **header, identity=identity))
-            done = 0
-            async for record in run_bare(adapter, questions, run_id=run_id, identity=identity):
-                out.write(record)
-                done += record.get("record") == "item"
-                progress(done, record)
+            await bare_step(out, adapter, binding, questions, header, progress)
 
         return _write_run(path, go, stopped)
 
@@ -158,22 +166,8 @@ def _run(args: argparse.Namespace) -> int:
 
     async def go_harness(out: JsonlWriter) -> None:
         with open_store(database) as store:
-            controller = Controller(store, {binding.name: binding}, web=WebSearch(config.web))
-            try:
-                identity = None
-                if binding.detects:
-                    await controller.prepare(binding.name)
-                    identity = controller.identity(binding.name)
-                adapter = controller.adapter(binding.name)
-                out.write({**run_header(adapter, **header, identity=identity),
-                           **harness_header(adapter.binding, config.web, database)})
-                done = 0
-                async for record in run_harness(controller, binding.name, args.arm, questions, identity=identity):
-                    out.write(record)
-                    done += record.get("record") == "item"
-                    progress(done, record)
-            finally:
-                await controller.shutdown()
+            await harness_step(out, store, binding, WebSearch(config.web), args.arm, questions, header, progress,
+                               database=database)
 
     return _write_run(path, go_harness, stopped)
 
@@ -209,6 +203,80 @@ def _dry_run(args: argparse.Namespace, config, binding, questions: int, sha256: 
     return 0
 
 
+def _row(args: argparse.Namespace) -> int:
+    """Plan 2026-11-08 step 2: each model's row in one command. Angel runs it; it is the overnight command."""
+    question_set, sha256 = load_question_set(args.set)
+    questions = question_set.confirmed()
+    if not questions:
+        raise ConfigError(f"no confirmed questions in {args.set}; Angel confirms gold answers first (D12)")
+    config = load_config(args.config)
+    if config.local_models is None:
+        raise ConfigError("row starts llama-server with each model file, so the config needs [local_models]")
+    binding = config.binding(config.local_models.binding)
+    models = LocalModels(config.local_models, binding, data_dir=args.data_dir or default_db_path().parent)
+    chosen = [find_model(models, wanted) for wanted in args.models]  # every name checked before anything starts
+    options = RowOptions(set_path=args.set, set_sha256=sha256, out_dir=args.out_dir,
+                         measurements_dir=args.measurements_dir, repo_root=REPO_ROOT,
+                         judge_binding=None if args.no_judge else args.judge_binding,
+                         also_boundary=args.also_boundary, also_web_on=args.also_web_on, replace=args.replace)
+
+    async def go() -> list[Path]:
+        written = []
+        try:
+            for model in chosen:
+                written.append(await run_row(config, binding, models, model, questions, options))
+        finally:
+            await models.shutdown()
+        return written
+
+    try:
+        written = asyncio.run(go())
+    except RowStopped as exc:
+        print(f"row stopped: {exc}. Finished runs are kept; the next row command reuses them.", file=sys.stderr)
+        return 2
+    except KeyboardInterrupt:
+        print("interrupted; finished runs are kept, and the next row command reuses them", file=sys.stderr)
+        return 130
+    print("rows written: " + ", ".join(str(p) for p in written))
+    return 0
+
+
+def _compare_rows(args: argparse.Namespace) -> int:
+    """Plan step 2.2: the nightly table. One comparison across the judged runs of the latest row of every model
+    (one column per model file and arm; nothing is averaged across models), listing the row files it read."""
+    if args.judged_files:
+        raise ConfigError("compare --all-rows reads the row files; give no run files with it")
+    rows = row_records(args.measurements_dir)
+    if not rows:
+        raise ConfigError(f"no row files in {args.measurements_dir}; `evaluation row` writes them")
+    judged, missing = [], []
+    for path, record in rows:
+        for run in record["runs"]:
+            if run["judged"] and Path(run["judged"]).exists():
+                judged.append(Path(run["judged"]))
+            else:
+                missing.append(f"{path.name}: {run['step']}")
+    if len(judged) < 2:
+        raise ConfigError("fewer than two judged runs across the row files; judge them first")
+    lines = ["# All rows", "", "Row files read (the latest of each model):", *(f"- {p.name}" for p, _ in rows)]
+    if missing:
+        lines += ["", "Left out, not judged or not found:", *(f"- {m}" for m in missing)]
+    text = "\n".join(lines) + "\n\n" + render_comparison([_judged(p) for p in judged])
+    out = args.out
+    if out is None:
+        stem = f"{dt.date.today().isoformat()}-all-rows"
+        out = next(args.measurements_dir / f"{stem}{'' if n == 1 else f'-{n}'}.md" for n in range(1, 100)
+                   if not (args.measurements_dir / f"{stem}{'' if n == 1 else f'-{n}'}.md").exists())
+    with out.open("x", encoding="utf-8") as f:
+        f.write(text)
+    print(f"wrote {out}")
+    return 0
+
+
+def _warn(line: str) -> None:
+    print(line, file=sys.stderr)
+
+
 def _write_run(path: Path, go, stopped: list[dict] | None = None) -> int:
     with JsonlWriter(path) as out:
         try:
@@ -237,19 +305,7 @@ def _probe(args: argparse.Namespace) -> int:
     path = args.out_dir / f"{dt.date.today().isoformat()}-{binding.name}-probe-{run_id[-8:]}.jsonl"
 
     async def go(out: JsonlWriter) -> None:
-        await adapter.prepare()
-        identity = adapter.identity if binding.detects else None
-        counting = await check_counting(adapter)
-        out.write(probe_header(adapter, run_id=run_id, repo_root=REPO_ROOT, identity=identity, counting=counting,
-                               sizes=args.sizes))
-        async for record in run_probe(adapter, sizes=args.sizes):
-            out.write(record)
-            if record["record"] == "probe":
-                print(f"[{record['exchanges']} exchanges] {record['count_calls']} counter calls, {record['packing_s']}s, "
-                      f"kept {record['exchanges_kept']}")
-            else:
-                print(f"[monotonicity at {record['exchanges']}] binary {record['binary_k']} linear {record['linear_k']}"
-                      f" ({'agree' if record['agree'] else 'DISAGREE'})")
+        await probe_step(out, adapter, binding, run_id=run_id, sizes=args.sizes, repo_root=REPO_ROOT, echo=print)
 
     return _write_run(path, go)
 
@@ -277,13 +333,7 @@ def _judge(args: argparse.Namespace) -> int:
     path = args.run_file.with_name(args.run_file.stem + ".judged.jsonl")
 
     async def go(out: JsonlWriter) -> None:
-        out.write(header)
-        out.write(judge_header(adapter, header))
-        done = 0
-        async for record in judge_items(adapter, items, run_id=header["run_id"]):
-            out.write(record)
-            done += 1
-            print(f"[{done}/{len(items)}] {record['question']['id']} {outcome(record)}")
+        await judge_step(out, adapter, header, items, print)
 
     with JsonlWriter(path) as out:
         try:
@@ -408,6 +458,8 @@ def _recheck(args: argparse.Namespace) -> int:
 
 
 def _compare(args: argparse.Namespace) -> int:
+    if args.all_rows:
+        return _compare_rows(args)
     if len(args.judged_files) < 2:
         raise ConfigError("compare needs at least two judged runs")
     runs = [_judged(path) for path in args.judged_files]
