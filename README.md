@@ -635,6 +635,9 @@ This opens nothing by itself; browse to <http://127.0.0.1:8765/>. Use
 `--port` to choose another port, and `--config` and `--db` as with `chat`.
 `serve` needs no Node: the interface is built ahead of time and ships with
 the package.
+`serve` reads the page when it starts, so the page it serves is always the
+one built with the code it runs. After a pull or a `pnpm build`, restart
+`serve` to get the new page.
 
 `/` is the interface (T11). It does everything listed below, and also:
 - a **Turn** tab for the turn in focus (T17): its sources with the passage

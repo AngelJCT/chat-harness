@@ -4,6 +4,16 @@ Session entries, newest first. Until 2026-11-09 this was STATUS.md; that
 text follows the entries added since, unchanged. STATUS.md is now one page
 and changes only when a row in it moves (plan 2026-11-08, step 0.3).
 
+## 2026-11-09 — page read at start; meter test reads the fixture
+- `serve` reads the page and its assets once, when the app is made, and
+  serves those. A bundle rebuilt or pulled while it runs is served after a
+  restart, never against older code (the skew seen on port 8765).
+- The workbench test reads the last admitted input and allowance from
+  `diagnostics.json` instead of copying 854 / 4000, so re-recording the
+  fixtures does not mean editing it. Fixture ids and timestamps still
+  change on every `--update-ui-fixtures`; not addressed.
+- Strict pytest 863; Vitest 118.
+
 ## 2026-11-09 — kinds in code (schema v18)
 - v18 rebuilds `answer_flags` and `evidence` with `CHECK (kind != '')`
   instead of a list of kinds; their triggers are recreated as at v17. The

@@ -281,22 +281,24 @@ def create_app(controller: Controller, *, port: int) -> FastAPI:
         return JSONResponse({"error": body}, status_code=status)
 
     web = files("chat_harness") / "web"
+    # The bundle is read once, when the app is made: the page this process serves is always the one built with
+    # the code it runs. A bundle rebuilt or pulled later is served after a restart, never against older code.
+    index_file, folder = web / "app" / "index.html", web / "app" / "assets"
+    index_html = index_file.read_text(encoding="utf-8") if index_file.is_file() else None
+    bundle = {p.name: p.read_bytes() for p in folder.iterdir() if p.is_file()} if folder.is_dir() else {}
 
     @app.get("/", response_class=HTMLResponse)
     async def page() -> Response:
-        index = web / "app" / "index.html"
-        if not index.is_file():
+        if index_html is None:
             return HTMLResponse("The interface bundle is missing (web/app); the thin client is at /thin.", 503)
-        return HTMLResponse(index.read_text(encoding="utf-8"), headers=_APP_HEADERS)
+        return HTMLResponse(index_html, headers=_APP_HEADERS)
 
     @app.get("/assets/{name}")
     async def asset(name: str) -> Response:
-        folder = web / "app" / "assets"
-        found = {p.name: p for p in folder.iterdir() if p.is_file()} if folder.is_dir() else {}
-        if name not in found:  # only files the bundle has; a name is never joined into a path
+        if name not in bundle:  # only files the bundle has; a name is never joined into a path
             return JSONResponse({"error": {"code": "not_found", "message": f"no asset {name!r}"}}, status_code=404)
         suffix = name[name.rfind("."):] if "." in name else ""
-        return Response(found[name].read_bytes(), media_type=_ASSET_TYPES.get(suffix, "application/octet-stream"),
+        return Response(bundle[name], media_type=_ASSET_TYPES.get(suffix, "application/octet-stream"),
                         headers=_APP_HEADERS)
 
     @app.get("/thin", response_class=HTMLResponse)

@@ -20,7 +20,10 @@ import { deferred, json, mockFetch, type Route } from "./mock";
 
 const list = conversations.conversations as ConversationSummary[];
 const stored = diagnostics as unknown as Diagnostics;
-const METER = "854 / 4000 (utf8_bytes, estimate)"; // diagnostics.json: the last admitted input and the input allowance
+// The recorded fixture's last admitted input and input allowance, read rather than copied, so a change to what the
+// recorded session sends does not mean editing the tests. The hosted fixture binding estimates.
+const admitted = [...stored.attempts].reverse().find((a) => a.admitted_input)!.admitted_input!;
+const METER = `${admitted.value} / ${stored.context!.input_allowance} (${admitted.method}, ${admitted.exactness})`;
 
 const reads: Record<string, Route> = {
   "GET /api/bindings": bindings,
@@ -204,7 +207,7 @@ describe("the Turn tab", () => {
     expect(await within(tab).findByText(/added an erase action for server slots/)).toBeTruthy(); // a passage
     expect(within(tab).getByText(garden.turns[0].check!.label)).toBeTruthy();
     expect(await within(tab).findByText(/Limits frozen for this turn/)).toBeTruthy();
-    expect(within(tab).getAllByText("854 (utf8_bytes, estimate)").length).toBeGreaterThan(0);
+    expect(within(tab).getAllByText(admitted.label).length).toBeGreaterThan(0);
   });
 
   it("moves the focus with the arrow keys only while the thread has focus", async () => {
@@ -262,6 +265,7 @@ describe("the context meter", () => {
   it("shows the last stored turn's admitted input against its allowance, with the stored label", async () => {
     const calls = mockFetch(reads);
     await openGarden();
+    expect(admitted.exactness).toBe("estimate");
     const count = await screen.findByText(METER);
     expect(count.getAttribute("data-exactness")).toBe("estimate");
     expect(calls.some((c) => c.url === `/api/turns/${garden.turns.at(-1)!.id}/diagnostics`)).toBe(true);

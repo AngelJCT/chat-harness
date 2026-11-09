@@ -183,3 +183,17 @@ async def test_a_turns_sources_carry_the_passage_text_it_sent_under_each_alias(t
     assert [{k: v for k, v in s.items() if k != "passages"} for s in sources] == view
     assert {p["alias"]: p["text"] for s in sources for p in s["passages"]} == sent
     assert all([p["alias"] for p in s["passages"]] == s["aliases"] for s in sources)
+
+
+async def test_the_page_is_the_one_read_at_start_so_it_always_matches_the_running_code(tmp_path, monkeypatch):
+    # A bundle rebuilt (or pulled) while serve runs is not served against the older code: the process keeps the
+    # page it started with until it restarts.
+    async with serving(tmp_path, hosted=fake_chat_server()) as (client, _):
+        before = await client.get("/")
+        js = re.findall(r'src="([^"]+)"', before.text)[0]
+        real_read = Path.read_text
+        monkeypatch.setattr(Path, "read_text", lambda self, *a, **k: "rebuilt" if self.name == "index.html"
+                            else real_read(self, *a, **k))
+        monkeypatch.setattr(Path, "read_bytes", lambda self: b"rebuilt")
+        after, asset = await client.get("/"), await client.get(js)
+    assert after.text == before.text and asset.content != b"rebuilt"
