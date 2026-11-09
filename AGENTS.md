@@ -31,6 +31,10 @@ Blueprint v0.2 is frozen. Do not edit it or propose edits to it.
   no behavior, no tests, no scaffolding.
 - If the exit condition is unachievable as written, stop and report why.
   Do not redefine the exit condition.
+- A ticket brief is required when a change touches (a) what the model is
+  sent, (b) data policy or external payloads, (c) a contract marked stable,
+  or (d) a default. Anything else needs a paragraph in the commit message
+  and a history entry, no brief (plan 2026-11-08, step 0.4).
 
 ## Decide vs ask
 Decide alone: module layout within the brief's locations, naming, test
@@ -49,7 +53,8 @@ commits but never closes, and the leak fails an unrelated test under the
 suite's command: `uv run pytest -q -p no:cacheprovider -W error`.
 
 ## Ending a session
-1. Update STATUS.md (what moved between columns, and why).
+1. Add an entry at the top of docs/status-history.md: what moved, the test
+   count, any row ids. Edit STATUS.md only when a row in it moves.
 2. Report using the format in the ticket brief.
 3. List anything you deferred, guessed, or could not verify. Guesses must be
    marked in code with `# UNVERIFIED:` comments.
