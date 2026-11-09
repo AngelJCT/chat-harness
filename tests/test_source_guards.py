@@ -372,5 +372,5 @@ async def test_an_older_store_reads_not_recorded_and_its_flags_table_takes_the_n
         check = store.answer_check(turn.answer_attempt_id)
         assert check.unsent is None and check.label().endswith("(digits only; passing is not verification)")
         kind = store._conn.execute("SELECT sql FROM sqlite_master WHERE name = 'answer_flags'").fetchone()[0]
-        assert "'unsent_link'" in kind
+        assert "CHECK (kind != '')" in kind  # since v18 the kinds are listed in code (grounding.FLAG_KINDS)
         assert store._conn.execute("SELECT MAX(version) FROM schema_migrations").fetchone()[0] == migrations.LATEST

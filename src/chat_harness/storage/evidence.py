@@ -25,9 +25,13 @@ from dataclasses import dataclass
 from typing import Mapping, Sequence
 
 from chat_harness.domain import new_id
-from chat_harness.grounding import MARKER, Check, Flag, Ref, refs
+from chat_harness.grounding import FLAG_KINDS, MARKER, Check, Flag, Ref, refs
 from chat_harness.search.passages import Passage, Source
 from chat_harness.search.pipeline import WebTurn, source_dates
+from chat_harness.storage.migrations import StoreError
+
+# Every kind of stored source. Since v18 the schema no longer lists them: a new kind is added here.
+EVIDENCE_KINDS = frozenset({"page", "snippet"})
 
 _BARE = re.compile(r"(?<![:\w])S(\d+)")  # a bare alias inside a marker: [S1, t2:S3] -> S1
 
@@ -83,6 +87,8 @@ def write_turn_evidence(tx: sqlite3.Connection, turn_id: str, web: WebTurn, sent
             continue
         first = source.passages[0]
         kind = "snippet" if first.snippet else "page"
+        if kind not in EVIDENCE_KINDS:
+            raise StoreError(f"unknown evidence kind {kind!r}")
         digest = content_hash(source)
         row = tx.execute("SELECT id FROM evidence WHERE url = ? AND kind = ? AND content_hash = ?",
                          (source.url, kind, digest)).fetchone()
@@ -189,6 +195,9 @@ def as_history(answer: str, seq: int, known: Aliases) -> str:
 
 
 def write_check(tx: sqlite3.Connection, attempt_id: str, check: Check) -> None:
+    unknown = sorted({f.kind for f in check.flags} - FLAG_KINDS)
+    if unknown:
+        raise StoreError(f"unknown flag kind {unknown[0]!r}; the kinds are grounding.FLAG_KINDS")
     tx.execute(
         """INSERT INTO answer_checks (attempt_id, checked, unsupported, uncited, unknown_citations, unsent_links)
            VALUES (?, ?, ?, ?, ?, ?)""",

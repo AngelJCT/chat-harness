@@ -449,7 +449,7 @@ def at_version(source, path, version: int) -> None:
         assert db.execute("PRAGMA foreign_key_check").fetchall() == []
 
 
-@pytest.mark.parametrize("version", [13, 14, 15, 16])
+@pytest.mark.parametrize("version", [13, 14, 15, 16, 17])
 async def test_an_older_store_migrates_with_its_data_unchanged(tmp_path, version):
     async with serving(tmp_path, synthetic=True, search=SEARCH, pages=PAGES, hosted=hosted_handler()) as h:
         cid = await full_conversation(h)
@@ -478,7 +478,11 @@ async def test_an_older_store_migrates_with_its_data_unchanged(tmp_path, version
             added += [("turn_web", "coverage")]  # v17 (T19)
         for table, column in added:
             assert conn.execute(f"SELECT COUNT(*) FROM {table} WHERE {column} IS NOT NULL").fetchone()[0] == 0
-        assert store.get_turn(first_turn).web.coverage is None  # a row from before v17 records none
+        if version < 17:
+            assert store.get_turn(first_turn).web.coverage is None  # a row from before v17 records none
+        for table in ("answer_flags", "evidence"):  # v18: the kinds are listed in code
+            sql = conn.execute("SELECT sql FROM sqlite_master WHERE name = ?", (table,)).fetchone()[0]
+            assert "CHECK (kind != '')" in sql and "kind IN" not in sql
         assert before["answer_flags"]  # the conversation's answer was flagged, so the rebuilt table held rows
         assert conn.execute("PRAGMA foreign_key_check").fetchall() == []
         assert conn.execute("PRAGMA integrity_check").fetchone()[0] == "ok"

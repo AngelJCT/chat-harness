@@ -25,7 +25,7 @@ holds this file's text up to 2026-11-09).
   not verification.
 - **Memory**: notes and examples (T9, T12a). Memory goes to a hosted binding
   only from a store created with `--synthetic`.
-- **Store**: SQLite outside the repository, schema v17. An older store is
+- **Store**: SQLite outside the repository, schema v18. An older store is
   copied next to itself before it is upgraded. Delete clears a
   conversation's text from the store; it does not reach copies.
 - **Evaluation** (D12 runner): harness arms take chat's path, T18 guards
@@ -50,7 +50,7 @@ No answer-quality result exists yet on any local model.
   already uses `no_passages`; whether it helps is unmeasured.
 - **T18**: a replay of the factuality test on a local model, to see whether
   the note and the unsent-link flag change invented sources.
-- **Your store**: v15 (a table rebuild), v16 and v17 have not run on it. The
+- **Your store**: v15 and v18 (table rebuilds), v16 and v17 have not run on it. The
   next `chat` or `serve` copies the store first and prints where.
 - **On your machine**: the T17 layout with real conversations; T16 Archive
   and Delete, and the slot erase on the real llama-server.

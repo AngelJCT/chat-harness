@@ -1903,9 +1903,93 @@ BEGIN
 END;
 """
 
-MIGRATIONS: tuple[str, ...] = (V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, V15, V16, V17)
+# Plan 2026-11-08 (approved by Angel, 2026-11-09): the allowed values of answer_flags.kind and evidence.kind
+# move from CHECK constraints to the code that writes them (grounding.FLAG_KINDS, evidence.EVIDENCE_KINDS), so
+# a new flag kind (plan step 4) or source kind (step 6) needs no table rebuild. Everything else is unchanged:
+# the tables' other constraints and their triggers are recreated as they stood at v17.
+V18 = f"""
+CREATE TABLE answer_flags_v18 (
+    attempt_id TEXT NOT NULL REFERENCES answer_checks(attempt_id),
+    ordinal INTEGER NOT NULL CHECK (ordinal >= 1),
+    span_start INTEGER NOT NULL CHECK (span_start >= 0),
+    span_end INTEGER NOT NULL CHECK (span_end > span_start),
+    kind TEXT NOT NULL CHECK (kind != ''),  -- the allowed values: grounding.FLAG_KINDS
+    detail TEXT,  -- NULL only once its conversation is deleted
+    PRIMARY KEY (attempt_id, ordinal)
+);
+INSERT INTO answer_flags_v18 SELECT attempt_id, ordinal, span_start, span_end, kind, detail FROM answer_flags;
+DROP TABLE answer_flags;
+ALTER TABLE answer_flags_v18 RENAME TO answer_flags;
+
+CREATE TRIGGER answer_flags_written_with_detail BEFORE INSERT ON answer_flags
+WHEN NEW.detail IS NULL
+BEGIN
+    SELECT RAISE(ABORT, 'a flag is written with its detail');
+END;
+
+CREATE TRIGGER answer_flags_written_once BEFORE UPDATE OF attempt_id, ordinal, span_start, span_end, kind ON answer_flags
+BEGIN
+    SELECT RAISE(ABORT, 'answer_flags rows are written once');
+END;
+
+CREATE TRIGGER answer_flags_cleared_on_delete BEFORE UPDATE OF detail ON answer_flags
+WHEN NOT (NEW.detail IS NULL AND {_DELETED_ATTEMPT.format("OLD.attempt_id")})
+BEGIN
+    SELECT RAISE(ABORT, 'answer_flags rows are written once; deleting their conversation clears their detail');
+END;
+
+CREATE TRIGGER answer_flags_kept BEFORE DELETE ON answer_flags
+BEGIN
+    SELECT RAISE(ABORT, 'answer_flags rows are kept');
+END;
+
+CREATE TABLE evidence_v18 (
+    id TEXT PRIMARY KEY,
+    url TEXT,  -- NULL only once no conversation that is not deleted uses the snapshot
+    kind TEXT NOT NULL CHECK (kind != ''),  -- the allowed values: storage.evidence.EVIDENCE_KINDS
+    content_hash TEXT NOT NULL,
+    title TEXT,
+    published TEXT,
+    modified TEXT,
+    truncated INTEGER NOT NULL CHECK (truncated IN (0, 1)),
+    first_fetched_at TEXT,
+    created_at TEXT NOT NULL,
+    UNIQUE (url, kind, content_hash),
+    CHECK ((kind = 'snippet') = (first_fetched_at IS NULL))
+);
+INSERT INTO evidence_v18 SELECT id, url, kind, content_hash, title, published, modified, truncated, first_fetched_at,
+    created_at FROM evidence;
+DROP TABLE evidence;
+ALTER TABLE evidence_v18 RENAME TO evidence;
+
+CREATE TRIGGER evidence_written_with_url BEFORE INSERT ON evidence
+WHEN NEW.url IS NULL
+BEGIN
+    SELECT RAISE(ABORT, 'a snapshot is written with its url');
+END;
+
+CREATE TRIGGER evidence_kept BEFORE DELETE ON evidence
+BEGIN
+    SELECT RAISE(ABORT, 'evidence rows are kept');
+END;
+
+CREATE TRIGGER evidence_written_once
+BEFORE UPDATE OF id, kind, content_hash, truncated, first_fetched_at, created_at ON evidence
+BEGIN
+    SELECT RAISE(ABORT, 'evidence rows are written once');
+END;
+
+CREATE TRIGGER evidence_cleared_when_unused BEFORE UPDATE OF url, title, published, modified ON evidence
+WHEN NOT (NEW.url IS NULL AND NEW.title IS NULL AND NEW.published IS NULL AND NEW.modified IS NULL
+          AND {_UNUSED_TURN_SNAPSHOT.format("OLD.id")})
+BEGIN
+    SELECT RAISE(ABORT, 'evidence rows are written once; a snapshot is cleared only when no kept conversation uses it');
+END;
+"""
+
+MIGRATIONS: tuple[str, ...] = (V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, V15, V16, V17, V18)
 LATEST = len(MIGRATIONS)
-_REBUILDS = frozenset({10, 14, 15})  # versions that rebuild a table
+_REBUILDS = frozenset({10, 14, 15, 18})  # versions that rebuild a table
 
 
 def version(conn: sqlite3.Connection) -> int:

@@ -4,6 +4,14 @@ Session entries, newest first. Until 2026-11-09 this was STATUS.md; that
 text follows the entries added since, unchanged. STATUS.md is now one page
 and changes only when a row in it moves (plan 2026-11-08, step 0.3).
 
+## 2026-11-09 — kinds in code (schema v18)
+- v18 rebuilds `answer_flags` and `evidence` with `CHECK (kind != '')`
+  instead of a list of kinds; their triggers are recreated as at v17. The
+  lists are `grounding.FLAG_KINDS` and `storage.evidence.EVIDENCE_KINDS`,
+  and the writers refuse any other kind before writing. Plan step 4's new
+  flag kind and step 6's `file` source need no rebuild now.
+- The older-store migration test covers v13–v17. Strict pytest 862.
+
 ## 2026-11-09 — optimization plan, step 2
 - `evaluation row --models <file> …` (`evaluation/row.py`): per model, start
   llama-server through the Models launcher unless `/props` already reports

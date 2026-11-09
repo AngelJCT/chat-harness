@@ -110,11 +110,16 @@ class Ref:
         return self.alias if self.turn is None or self.turn == current else f"t{self.turn}:{self.alias}"
 
 
+# Every flag kind there is. The store refuses any other (since v18 the schema no longer lists them, so a new
+# kind is added here and needs no migration).
+FLAG_KINDS = frozenset({"unsupported", "uncited", "unknown_citation", "unsent_link"})
+
+
 @dataclass(frozen=True)
 class Flag:
     start: int  # a span of the answer text
     end: int
-    kind: str  # unsupported | uncited | unknown_citation | unsent_link
+    kind: str  # one of FLAG_KINDS
     detail: str
 
 
