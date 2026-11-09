@@ -145,6 +145,11 @@ search_cache_max_entries = 128
 search_cache_max_bytes = 4194304   # 4 MiB of retained UTF-8 payload
 page_cache_max_entries = 128
 page_cache_max_bytes = 33554432    # 32 MiB; Python overhead is additionally bounded by entry count
+# D9 trigger 2 (T19 Stage B, DECISIONS D29). When a key term of the message (a quoted phrase, a name, a
+# number) is in none of the passages that fit, the controller changes the attachment and marks the answer
+# "not from sources". "no_passages" sends the D9 block naming the missing terms instead of the passages;
+# "boundary" keeps the passages and opens the instruction by naming them; "off" sends the passages as fitted.
+coverage_trigger = "no_passages"
 
 # --- maintenance (T10a) --------------------------------------------------------
 # Canonical English text and aliases for saved notes, filled in the background

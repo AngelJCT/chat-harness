@@ -255,3 +255,21 @@ async def test_a_turn_whose_sources_were_not_stored_says_so_and_cannot_be_retrie
             await controller.retry_turn(record.conversation_id)
     assert answer.content.startswith("Built in 1898 [t1:S1].\n\n")
     assert "t1:S1 — not stored (that turn predates evidence storage)" in answer.content
+
+
+def test_a_cited_range_goes_into_history_turn_scoped_with_a_stub_per_alias_it_names():
+    """T19 (D8 rules 5): [S1–S3] names S1, S2 and S3; the history carries a stub for each, resolved or not."""
+    from chat_harness.storage.evidence import Aliases, TurnSource, as_history
+
+    def source(alias: str) -> TurnSource:
+        passage = Passage(f"https://docs.fixture.example/{alias}", f"Page {alias}", "text", False,
+                          "2026-10-20T08:00:00+00:00", None, None)
+        return TurnSource(1, alias, f"p{alias}", f"e{alias}", passage)
+
+    known = Aliases({(1, "S1"): source("S1"), (1, "S2"): source("S2")}, frozenset())
+    text = as_history("Slot erase shipped [S1–S3]. Faster too [any of S2-S3].", 1, known)
+    assert text.startswith("Slot erase shipped [t1:S1–t1:S3]. Faster too [any of t1:S2-t1:S3].\n\n")
+    assert "t1:S1 Page S1 — https://docs.fixture.example/S1 · " in text
+    assert "t1:S2 Page S2 — https://docs.fixture.example/S2 · " in text
+    assert "t1:S3 — no such source was sent" in text
+    assert text.count("t1:S2 Page") == 1  # named by both markers, listed once

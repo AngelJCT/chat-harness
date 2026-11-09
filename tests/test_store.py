@@ -545,3 +545,28 @@ def test_a_turns_policy_reserves_its_own_output_cap(tmp_path):
         conversation_id = store.create_conversation().id
         with pytest.raises(StoreError, match="reserve"):
             store.admit_turn(conversation_id, "question", binding, context=mismatched)
+
+
+@pytest.mark.anyio
+async def test_a_web_turns_coverage_is_stored_as_json_and_reads_back(tmp_path):
+    from chat_harness.context import pack_context
+    from chat_harness.search.coverage import Coverage
+    from chat_harness.storage.store import WebRecord
+    from test_web_api import candidates, policy, words
+
+    message = "What is the population of Zorvale?"
+    web_turn = candidates("Zorvale counted 13500 souls", "nothing about it")
+    pack = await pack_context(words, policy(evidence=2048), system=None, history=(), current=message,
+                              web=web_turn)
+    assert pack.coverage is not None and pack.coverage.passages == len(pack.evidence)
+    with ConversationStore.open(tmp_path / "chat.db") as store:
+        conversation = store.create_conversation(web_mode="on")
+        record = store.admit_turn(conversation.id, message, make_binding(), web=WebRecord.of(pack))
+        stored = store.get_turn(record.id).web
+        assert stored.coverage == pack.coverage.to_dict()
+        assert Coverage.from_dict(stored.coverage) == pack.coverage
+        row = store._conn.execute("SELECT coverage FROM turn_web WHERE turn_id = ?", (record.id,)).fetchone()
+        assert row[0] is not None
+
+        bare = store.admit_turn(store.create_conversation().id, "question", make_binding())
+        assert bare.web is None

@@ -1887,7 +1887,23 @@ UPDATE evidence_passages SET text = NULL
 WHERE text IS NOT NULL AND {_UNUSED_TURN_SNAPSHOT.format("evidence_passages.evidence_id")};
 """
 
-MIGRATIONS: tuple[str, ...] = (V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, V15, V16)
+# T19 Stage A (DECISIONS D9 trigger 2's data): each web turn's record carries which of the message's key
+# terms its sent passages contain, as JSON (NULL: not recorded — every row from before v17, and a turn
+# whose web work did not run). It holds the user's words, so delete clears it with the record's other text.
+V17 = f"""
+ALTER TABLE turn_web ADD COLUMN coverage TEXT;
+
+DROP TRIGGER turn_web_cleared_on_delete;
+CREATE TRIGGER turn_web_cleared_on_delete BEFORE UPDATE OF reason, query, search_error, no_source_reason,
+                 coverage ON turn_web
+WHEN NOT (NEW.reason IS NULL AND NEW.query IS NULL AND NEW.search_error IS NULL AND NEW.no_source_reason IS NULL
+          AND NEW.coverage IS NULL AND {_DELETED_TURN.format("OLD.turn_id")})
+BEGIN
+    SELECT RAISE(ABORT, 'a turn''s web record is written once; deleting its conversation clears its text');
+END;
+"""
+
+MIGRATIONS: tuple[str, ...] = (V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, V15, V16, V17)
 LATEST = len(MIGRATIONS)
 _REBUILDS = frozenset({10, 14, 15})  # versions that rebuild a table
 

@@ -478,6 +478,7 @@ class Controller:
             adapter.count_input, policy, system=conversation.system_prompt, history=history, current=text,
             memory=memory, memory_excluded=excluded, exemplars=exemplars, exemplars_excluded=exemplars_excluded,
             web=web, no_lookup_note=note,
+            coverage_trigger="off" if self.web is None else self.web.settings.coverage_trigger,  # D29 (T19)
         )
 
     def _route(self, conversation: ConversationRecord, binding: Binding, text: str, policy: ContextPolicy) -> Route:

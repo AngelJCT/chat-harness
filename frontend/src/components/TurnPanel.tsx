@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from "react";
 import { get, path } from "../api";
-import type { Binding, Conversation, Passage, SourceWithPassages } from "../types";
+import type { Binding, Conversation, Coverage, Passage, SourceWithPassages, WebPack, WebRecord } from "../types";
 import { cardId } from "./Answer";
 import { TurnDiagnostics } from "./Diagnostics";
 import { memorySent, Where, type Ended, type Live } from "./Log";
@@ -22,6 +22,32 @@ function Section({ title, children }: { title: string; children: React.ReactNode
       <h3>{title}</h3>
       {children}
     </section>
+  );
+}
+
+/** Whether the turn did web work (searched or fetched a supplied URL): its record exists either way. */
+function didWebWork(web: WebRecord | WebPack | null): boolean {
+  return web !== null && web.from_sources !== null;
+}
+
+/** One line per anchor (quoted phrases, names, numbers), fewest hits first; words are not shown. */
+function CoverageLines({ coverage }: { coverage: Coverage | null | undefined }) {
+  if (coverage == null) return <div className="meta">not recorded</div>;
+  const anchors = coverage.terms.filter((t) => t.kind !== "word").sort((a, b) => a.hits - b.hits);
+  const fired = coverage.trigger;
+  const how = fired?.form === "no_passages"
+    ? `D9 trigger 2 (${fired.rule}) fired: ${fired.reason}; the ${coverage.passages} withheld, answer not from sources`
+    : fired ? `D9 trigger 2 (${fired.rule}) fired: ${fired.reason}; passages sent with that stated` : null;
+  if (anchors.length === 0) return <div className="meta">no key terms in the message</div>;
+  return (
+    <>
+      {how && <div className="meta tp-fired">{how}</div>}
+      {anchors.map((t, i) => (
+        <div key={i} className="meta">
+          {`'${t.text}' in ${t.hits} of ${coverage.passages} passages`}
+        </div>
+      ))}
+    </>
   );
 }
 
@@ -106,6 +132,11 @@ export function TurnPanel({
             <div className="meta">no sources sent</div>
           )}
         </Section>
+        {didWebWork(stored.web) && (
+          <Section title="Coverage">
+            <CoverageLines coverage={stored.web?.coverage} />
+          </Section>
+        )}
         <Section title="Memory">
           <div className="meta">{sent}</div>
         </Section>
@@ -148,6 +179,11 @@ export function TurnPanel({
           <div className="meta">no sources sent</div>
         )}
       </Section>
+      {didWebWork(t.web ?? null) && (
+        <Section title="Coverage">
+          <CoverageLines coverage={t.web?.coverage} />
+        </Section>
+      )}
       <Section title="Memory">
         <div className="meta">{t.memory?.label ?? "not recorded"}</div>
       </Section>

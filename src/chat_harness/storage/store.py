@@ -50,6 +50,7 @@ from __future__ import annotations
 
 import contextlib
 import datetime as dt
+import json
 import os
 import socket
 import sqlite3
@@ -199,6 +200,7 @@ class WebRecord:
     no_source_reason: str | None
     as_of_utc: str
     timezone: str | None
+    coverage: dict | None = None  # key-term coverage of the sent passages (T19); None: not recorded
 
     @classmethod
     def of(cls, pack: Pack) -> WebRecord | None:
@@ -211,8 +213,9 @@ class WebRecord:
             results=web.results, urls_supplied=len(web.route.urls),
             pages_read=sum(1 for f in web.fetches if f.status not in ("failed", "refused")),
             passages_sent=len(pack.evidence), from_sources=pack.from_sources,
-            no_source_reason=pack.evidence_none if pack.from_sources is False else None,
+            no_source_reason=pack.none_reason,
             as_of_utc=web.as_of.astimezone(dt.timezone.utc).isoformat(timespec="seconds"), timezone=web.timezone,
+            coverage=None if pack.coverage is None else pack.coverage.to_dict(),
         )
 
 
@@ -449,8 +452,8 @@ class ConversationStore:
             tx.execute(f"UPDATE attempts SET error_message = NULL WHERE error_message IS NOT NULL "
                        f"AND turn_id IN ({turns})", params)
             tx.execute(f"UPDATE turn_notices SET text = NULL WHERE text IS NOT NULL AND turn_id IN ({turns})", params)
-            tx.execute(f"""UPDATE turn_web SET reason = NULL, query = NULL, search_error = NULL, no_source_reason = NULL
-                           WHERE reason IS NOT NULL AND turn_id IN ({turns})""", params)
+            tx.execute(f"""UPDATE turn_web SET reason = NULL, query = NULL, search_error = NULL, no_source_reason = NULL,
+                           coverage = NULL WHERE reason IS NOT NULL AND turn_id IN ({turns})""", params)
             tx.execute(f"""UPDATE answer_flags SET detail = NULL WHERE detail IS NOT NULL
                            AND attempt_id IN (SELECT id FROM attempts WHERE turn_id IN ({turns}))""", params)
             tx.execute("""UPDATE extraction_attempts SET error_message = NULL WHERE error_message IS NOT NULL
@@ -700,12 +703,13 @@ class ConversationStore:
                 tx.execute(
                     """INSERT INTO turn_web (turn_id, mode, searched, reason, query, provider_host, search_status,
                                              search_error, results, urls_supplied, pages_read, passages_sent,
-                                             from_sources, no_source_reason, as_of_utc, timezone)
-                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                                             from_sources, no_source_reason, as_of_utc, timezone, coverage)
+                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                     (turn_id, str(web.mode), int(web.searched), web.reason, web.query, web.provider_host,
                      web.search_status, web.search_error, web.results, web.urls_supplied, web.pages_read,
                      web.passages_sent, None if web.from_sources is None else int(web.from_sources),
-                     web.no_source_reason, web.as_of_utc, web.timezone),
+                     web.no_source_reason, web.as_of_utc, web.timezone,
+                     None if web.coverage is None else json.dumps(web.coverage, ensure_ascii=False)),
                 )
             if evidence is not None and evidence.web is not None and evidence.web.runs:
                 write_turn_evidence(tx, turn_id, evidence.web, evidence.evidence, now)
@@ -973,7 +977,8 @@ def _web(row: sqlite3.Row) -> WebRecord:
     fields = {k: row[k] for k in row.keys() if k != "turn_id"}
     from_sources = fields["from_sources"]
     return WebRecord(**{**fields, "mode": WebMode(fields["mode"]), "searched": bool(fields["searched"]),
-                        "from_sources": None if from_sources is None else bool(from_sources)})
+                        "from_sources": None if from_sources is None else bool(from_sources),
+                        "coverage": None if fields["coverage"] is None else json.loads(fields["coverage"])})
 
 
 class StoreRecorder:

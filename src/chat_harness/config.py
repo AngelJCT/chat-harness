@@ -269,6 +269,10 @@ class WebSettings(_Frozen):
     search_cache_max_bytes: int = Field(default=4 * 1024 * 1024, ge=0)
     page_cache_max_entries: int = Field(default=128, ge=0)
     page_cache_max_bytes: int = Field(default=32 * 1024 * 1024, ge=0)
+    # D9 trigger 2 (T19 Stage B, DECISIONS D29): when a key term of the message is in none of the passages that
+    # fit, the controller changes the attachment. "no_passages": the D9 no-passage block names the missing terms.
+    # "boundary": the passages stay and the instruction opens by naming them. "off": the passages go as fitted.
+    coverage_trigger: Literal["off", "no_passages", "boundary"] = "no_passages"
 
     @model_validator(mode="after")
     def _checked(self) -> WebSettings:

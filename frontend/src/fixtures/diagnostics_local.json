@@ -1,6 +1,6 @@
 {
-  "turn_id": "turn_b7acfac1224a4064a7c0205b1a688c60",
-  "conversation_id": "conv_e384fa6552144450afd0230e1201f74f",
+  "turn_id": "turn_1cdd0187480641c4bbb8b7d993f8e793",
+  "conversation_id": "conv_0359225dfa9342889348844370e22b71",
   "seq": 1,
   "binding": "local",
   "model_id": "fixture-model",
@@ -25,7 +25,7 @@
   "wall_time": "wall seconds between the attempt's stored start and finish, by this machine's clock",
   "attempts": [
     {
-      "id": "att_e55f834b18454dbe908c80a6b436ea14",
+      "id": "att_1c1c61cf676943fab673ae90babdee65",
       "seq": 1,
       "status": "completed",
       "finish_reason": "stop",
@@ -35,9 +35,9 @@
       "http_status": null,
       "reported_model": "fixture-model",
       "delivered_chars": 24,
-      "started_at": "2026-11-08T17:32:38.157+00:00",
-      "finished_at": "2026-11-08T17:32:38.157+00:00",
-      "wall_s": 0.0,
+      "started_at": "2026-11-08T23:28:25.399+00:00",
+      "finished_at": "2026-11-08T23:28:25.400+00:00",
+      "wall_s": 0.001,
       "admitted_input": {
         "value": 4,
         "method": "llama_server_tokenize",

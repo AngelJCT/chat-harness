@@ -62,7 +62,7 @@ class Harness:
 
 @contextlib.asynccontextmanager
 async def serving(tmp_path, *, search=None, pages=None, execution=ALLOWANCES, synthetic=False, configured=True,
-                  **handlers):
+                  web_settings=None, **handlers):
     handlers = handlers or {"local": fake_llama_server(), "hosted": fake_chat_server()}
     bindings = {}
     if "local" in handlers:
@@ -70,7 +70,7 @@ async def serving(tmp_path, *, search=None, pages=None, execution=ALLOWANCES, sy
     if "hosted" in handlers:
         bindings["hosted"] = make_binding("hosted", execution=execution)
     transports = {name: transport(handler) for name, handler in handlers.items()}
-    pipeline, searches, fetches = web(search, pages)
+    pipeline, searches, fetches = web(search, pages, **(web_settings or {}))
     with ConversationStore.open(tmp_path / "chat.db", synthetic=synthetic) as store:
         controller = Controller(store, bindings, make=lambda b: adapter_for(b, transports[b.name]),
                                 web=pipeline if configured else None, source_guards=True)  # as `serve` runs
@@ -416,6 +416,168 @@ def test_the_cli_sets_the_web_mode_and_lists_the_sources_it_sent(tmp_path):
     assert text.count(f"— {PAGE_A} ·") == 1  # one line per source, however many of its passages were sent
     assert "[number check: 0 cited sentences checked, 0 unsupported, 1 uncited" in text  # "fixture reply 2"
     assert len(searches.requests) == 1
+
+
+# --- key-term coverage (T19) ---------------------------------------------------------------
+
+
+KOSTRELL = "https://pages.fixture.example/kostrell"
+KOSTRELL_HTML = """<!doctype html><html><head><title>Kestrel greenhouse notes</title></head>
+<body><main><p>Dr. Nyla Kostrell keeps 13,500 seedlings in the Kestrel greenhouse and writes
+about pruning.</p></main></body></html>"""
+COVERAGE_SEARCH = fake_tavily([result(KOSTRELL, "Kestrel greenhouse notes", "Nyla Kostrell's greenhouse")])
+COVERAGE_QUESTION = "Summarize the 2019 paper 'Gradient Folding in Sparse Arrays' by Dr. Nyla Kostrell"
+
+
+async def test_coverage_records_which_key_terms_the_sent_passages_contain(tmp_path):
+    async with serving(tmp_path, search=COVERAGE_SEARCH, pages={KOSTRELL: KOSTRELL_HTML}) as h:
+        conversation = await h.conversation(web_mode="on")
+        response = await h.send(conversation, COVERAGE_QUESTION, "hosted")
+        live = web_event(response)["coverage"]
+        stored = h.store.last_turn(conversation).web.coverage
+
+    assert live == stored  # the stream's view of the pack and the stored record agree
+    assert stored["passages"] == 1
+    by_text = {t["text"]: t for t in stored["terms"]}
+    for text in ("Gradient Folding in Sparse Arrays", "Gradient Folding", "Sparse Arrays", "2019"):
+        assert by_text[text]["hits"] == 0 and by_text[text]["in"] == []
+    for text in ("Dr", "Nyla Kostrell", "Nyla", "Kostrell"):
+        assert by_text[text]["hits"] == 1 and by_text[text]["in"] == ["S1"]
+    missing = {t["text"] for t in stored["terms"] if t["kind"] != "word" and t["hits"] == 0}
+    assert missing == {"Gradient Folding in Sparse Arrays", "Gradient Folding", "Gradient", "Folding",
+                       "Sparse Arrays", "Sparse", "Arrays", "2019"}  # the phrase, its name tokens, the year
+
+
+async def test_coverage_records_zero_passages_when_nothing_was_usable(tmp_path):
+    async with serving(tmp_path) as h:  # the default pages know nothing of Zorvale
+        conversation = await h.conversation(web_mode="on")
+        response = await h.send(conversation, "What's the elevation of Zorvale's Kestrel peak?", "hosted")
+        stored = h.store.last_turn(conversation).web.coverage
+    assert stored["passages"] == 0
+    assert all(t["hits"] == 0 and t["in"] == [] for t in stored["terms"])
+    assert any(t["kind"] != "word" for t in stored["terms"])  # anchors are missing too
+
+
+async def test_coverage_changes_nothing_the_model_is_sent_and_a_retry_records_the_same(tmp_path):
+    async with serving(tmp_path) as h:
+        conversation = await h.conversation()
+        await h.send(conversation, QUESTION, "hosted")
+        sent = h.transports["hosted"].bodies[-1]
+        record = h.store.last_turn(conversation)
+        assert record.web.coverage is not None
+        retried = await h.client.post(f"/api/conversations/{conversation}/retry")
+        assert events(retried)[-1][0] == "completed"
+        resent = h.transports["hosted"].bodies[-1]
+        recomputed = web_event(retried)["coverage"]
+
+        assert resent == sent  # the request the model saw is identical on a repack
+        assert "coverage" not in json.dumps(sent)
+        assert recomputed == record.web.coverage  # a retry recomputes over the restored passages
+        rebuilt = h.controller._retried_web(record)
+        expected = QUESTION + "\n\n" + rebuilt.block([s.passage for s in h.store.turn_sources(record.id)])
+        assert h.last_user("hosted") == expected  # the message and its block, nothing more
+
+
+# --- T19 Stage B: D9 trigger 2 (DECISIONS D29) ---------------------------------------------------
+
+TRIGGER_REASON = "none of the 1 passage read mentions '2019' or 'Gradient Folding in Sparse Arrays'"
+
+
+@pytest.mark.parametrize("binding", ["hosted", "local"])
+async def test_trigger_no_passages_withholds_the_fitted_passages_and_marks_not_from_sources(tmp_path, binding):
+    async with serving(tmp_path, search=COVERAGE_SEARCH, pages={KOSTRELL: KOSTRELL_HTML},
+                       web_settings={"coverage_trigger": "no_passages"}) as h:
+        conversation = await h.conversation(web_mode="on")
+        response = await h.send(conversation, COVERAGE_QUESTION, binding)
+        assert events(response)[-1][0] == "completed"
+        info = web_event(response)
+        record = h.store.last_turn(conversation)
+        sent = h.last_user(binding)
+        rebuilt = h.controller._retried_web(record)
+        first_request = h.transports[binding].bodies[-1]
+
+        # The block names what none of the fitted passages mentions, and carries no passage.
+        assert sent == COVERAGE_QUESTION + "\n\n" + rebuilt.block((), why_none=TRIGGER_REASON)
+        assert "Kostrell" not in sent.split("[Web lookup")[1] and "[S1]" not in sent
+        # The controller's marks, on the stream and in the store.
+        assert (info["from_sources"], info["no_source_reason"]) == (False, TRIGGER_REASON)
+        assert info["note"] == f"answer not from sources: {TRIGGER_REASON}; the passages were withheld (D9 trigger 2)"
+        assert f"{TRIGGER_REASON}: 1 withheld · answer not from sources" in info["label"]
+        assert (record.web.from_sources, record.web.passages_sent, record.web.no_source_reason) == (
+            False, 0, TRIGGER_REASON)
+        assert record.web.coverage["passages"] == 1  # counted over what fit, before it was withheld
+        assert record.web.coverage["trigger"] == {"rule": "r1", "form": "no_passages", "reason": TRIGGER_REASON}
+        assert h.store.turn_sources(record.id) == []  # nothing was sent, so nothing is stored as sent
+
+        # A retry sends the same request: the stored reason, no new search, no passages.
+        retried = await h.client.post(f"/api/conversations/{conversation}/retry")
+        assert events(retried)[-1][0] == "completed"
+        assert h.transports[binding].bodies[-1] == first_request
+        assert h.searches.requests and len(h.searches.requests) == 1
+
+
+async def test_trigger_boundary_keeps_the_passages_and_opens_with_what_none_mentions(tmp_path):
+    async with serving(tmp_path, search=COVERAGE_SEARCH, pages={KOSTRELL: KOSTRELL_HTML},
+                       web_settings={"coverage_trigger": "boundary"}) as h:
+        conversation = await h.conversation(web_mode="on")
+        response = await h.send(conversation, COVERAGE_QUESTION, "hosted")
+        info = web_event(response)
+        record = h.store.last_turn(conversation)
+        sent = h.last_user("hosted")
+        first_request = h.transports["hosted"].bodies[-1]
+
+        assert ("None of the 1 passage read mentions '2019' or 'Gradient Folding in Sparse Arrays'. Say so. "
+                "Answer only what these sources do cover; after each sentence that uses a source, put its id in "
+                "brackets, like [S1]. If you add anything from general knowledge, say so.") in sent
+        assert "Answer from these sources." not in sent
+        assert "[S1] Kestrel greenhouse notes" in sent and "Nyla Kostrell keeps 13,500" in sent
+        # The passages were sent, so the answer may draw on them: not marked "not from sources"; the
+        # boundary is recorded and labeled instead.
+        assert (info["from_sources"], info["no_source_reason"]) == (True, None)
+        assert info["note"] == f"{TRIGGER_REASON}; the passages were sent with that stated (D9 trigger 2)"
+        assert f"{TRIGGER_REASON}: boundary stated" in info["label"]
+        assert (record.web.from_sources, record.web.passages_sent) == (True, 1)
+        assert record.web.coverage["trigger"]["form"] == "boundary"
+        assert [s.alias for s in h.store.turn_sources(record.id)] == ["S1"]
+
+        retried = await h.client.post(f"/api/conversations/{conversation}/retry")
+        assert events(retried)[-1][0] == "completed"
+        assert h.transports["hosted"].bodies[-1] == first_request  # the restored passages fire it again
+        assert "boundary stated" in web_event(retried)["label"]
+
+
+@pytest.mark.parametrize("setting", ["no_passages", "boundary"])
+async def test_trigger_stays_quiet_when_every_anchor_is_in_some_passage(tmp_path, setting):
+    async with serving(tmp_path, web_settings={"coverage_trigger": setting}) as h:
+        conversation = await h.conversation(web_mode="on")
+        response = await h.send(conversation, QUESTION, "hosted")  # b11669 is in the fixture pages
+        info = web_event(response)
+        record = h.store.last_turn(conversation)
+    assert (info["from_sources"], info["note"]) == (True, None)
+    assert record.web.passages_sent > 0 and "trigger" not in record.web.coverage
+    assert "Answer from these sources." in h.last_user("hosted")
+
+
+async def test_trigger_off_sends_the_passages_as_fitted(tmp_path):
+    async with serving(tmp_path, search=COVERAGE_SEARCH, pages={KOSTRELL: KOSTRELL_HTML},
+                       web_settings={"coverage_trigger": "off"}) as h:
+        conversation = await h.conversation(web_mode="on")
+        response = await h.send(conversation, COVERAGE_QUESTION, "hosted")
+        info = web_event(response)
+        record = h.store.last_turn(conversation)
+    assert (info["from_sources"], record.web.passages_sent) == (True, 1)
+    assert "trigger" not in record.web.coverage and record.web.coverage["passages"] == 1
+
+
+async def test_trigger_does_not_fire_on_trigger_ones_case(tmp_path):
+    """Zero passages is D9 trigger 1: its own reason, no trigger-2 record."""
+    async with serving(tmp_path, web_settings={"coverage_trigger": "no_passages"}) as h:
+        conversation = await h.conversation(web_mode="on")
+        response = await h.send(conversation, "What's the elevation of Zorvale's Kestrel peak?", "hosted")
+        info = web_event(response)
+        record = h.store.last_turn(conversation)
+    assert info["from_sources"] is False and "trigger" not in record.web.coverage
+    assert info["no_source_reason"] == "no fetched page or snippet contained the message's words"
 
 
 def test_the_cli_refuses_web_flags_on_resume(tmp_path, monkeypatch, capsys):

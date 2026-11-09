@@ -3,7 +3,11 @@
 A citation marker is `[S2]`, `[S1][S3]`, `[S1, S3]`, or `[t4:S2]`. A bare
 `S<k>` is the current turn's alias; `t<n>:S<k>` names turn n of the same
 conversation. A reference resolves when that alias was sent in that turn;
-anything else is unknown.
+anything else is unknown. A range `[S2–S5]` or `[t3:S2–S5]` (rules 5, T19)
+names every alias from the first to the last, in the first's turn; the
+marker may open with "any of" / "cualquiera de" / "alguno de". A range that
+runs backwards, or spans more than `RANGE_LIMIT` aliases, is read as its two
+ends only. The dash may be `-`, `–` or `—`. These are design choices.
 
 The check splits an answer into sentences at line breaks and at `.`, `!`, or
 `?` followed by space; citation markers right after a sentence's end belong to
@@ -60,13 +64,18 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import Callable, Collection, Mapping, Sequence
 
-RULES = 3  # the D8 rules version: 1 is T8's, 2 adds T8b's (DECISIONS D14), 3 skips uncited headings and labels (D16)
-# Rules 4 is rules 3 plus `unsent_links` (D28). RULES stays the number rules' version, which a recheck applies: a
-# recheck does not know the request, so it never runs the link rule. A check with a link count was made under 4.
+RULES = 5  # the D8 rules version: 1 is T8's, 2 adds T8b's (DECISIONS D14), 3 skips uncited headings and labels (D16),
+# 5 reads citation ranges (T19). Rules 4 was rules 3 plus `unsent_links` (D28); the link rule is separate from the
+# number rules a recheck applies (a recheck does not know the request), so a check with a link count ran it too.
+RANGE_LIMIT = 50  # aliases a range may name; wider ranges are read as their two ends (design choice, not a measurement)
 
 _REF = r"(?:t\d+:)?S\d+"
-MARKER = re.compile(rf"\[\s*{_REF}\s*(?:[,;]\s*{_REF}\s*)*\]")
+_RANGE_DASH = r"\s*[-–—]\s*"
+_ELEMENT = rf"{_REF}(?:{_RANGE_DASH}{_REF})?"
+_ANY_OF = r"(?:(?:any of|cualquiera de|alguno de|algunos de)\s+)?"
+MARKER = re.compile(rf"\[\s*{_ANY_OF}{_ELEMENT}\s*(?:[,;]\s*{_ELEMENT}\s*)*\]")
 _REF_IN = re.compile(rf"(?:t(\d+):)?S(\d+)")
+_ELEMENT_IN = re.compile(rf"(?:t(\d+):)?S(\d+)(?:{_RANGE_DASH}(?:t(\d+):)?S(\d+))?")
 _MENTION = re.compile(rf"(?<!\w){_REF}(?!\w)")  # a source named in prose: not a number
 _SENTENCE_END = re.compile(rf"[.!?]+[\"'”’»)]*(?:\s*{MARKER.pattern})*(?=\s|$)")
 _LIST_NUMBER = re.compile(r"^\s*(?:[-*+]\s+)?\d+[.)]\s+")
@@ -135,9 +144,22 @@ def refs(text: str) -> list[Ref]:
     """Every reference in the text's citation markers, in order."""
     found = []
     for marker in MARKER.finditer(text):
-        for ref in _REF_IN.finditer(marker.group(0)):
-            turn = None if ref.group(1) is None else int(ref.group(1))
-            found.append(Ref(marker.start() + ref.start(), marker.start() + ref.end(), turn, f"S{ref.group(2)}"))
+        at = marker.start()
+        for element in _ELEMENT_IN.finditer(marker.group(0)):
+            turn = None if element.group(1) is None else int(element.group(1))
+            first, last = int(element.group(2)), element.group(4)
+            if last is None:
+                found.append(Ref(at + element.start(), at + element.end(), turn, f"S{first}"))
+                continue
+            last_turn = None if element.group(3) is None else int(element.group(3))
+            same_turn = last_turn is None or last_turn == turn
+            if same_turn and first < int(last) <= first + RANGE_LIMIT:  # a range: every alias, over the whole span
+                found += [Ref(at + element.start(), at + element.end(), turn, f"S{k}") for k in range(first, int(last) + 1)]
+                continue
+            for ref in _REF_IN.finditer(element.group(0)):  # backwards, too wide, or across turns: its two ends
+                ref_turn = turn if ref.group(1) is None else int(ref.group(1))  # a bare end is in the first's turn
+                found.append(Ref(at + element.start() + ref.start(), at + element.start() + ref.end(), ref_turn,
+                                 f"S{ref.group(2)}"))
     return found
 
 
@@ -205,6 +227,36 @@ def values(text: str) -> frozenset[Decimal]:
     return frozenset(v for n in numbers(text) for v in n)
 
 
+def number_spans(text: str) -> list[tuple[int, int, frozenset[Decimal]]]:
+    """Each number's span in `text` and the values it can mean, as `numbers` reads them inside a sentence:
+    a Markdown list marker at a sentence's start is skipped, and `1,2,3` is three numbers."""
+    found = []
+    for start, end in sentences(text):
+        body = _LIST_NUMBER.sub("", text[start:end])
+        base = end - len(body)  # the body the sentence's numbers are read from
+        dropped: set[int] = set()  # positions in `body` the gap-space substitution removes
+
+        def squeeze(match: re.Match[str]) -> str:
+            dropped.add(match.start())
+            return ""
+
+        packed = _GROUPED.sub(squeeze, body)
+        original = [i for i in range(len(body)) if i not in dropped]  # packed index -> body index
+        for match in _NUMBER.finditer(packed):
+            token = match.group(0)
+            readings = {v for v in (_value(token, ",", "."), _value(token, ".", ",")) if v is not None}
+            if readings:
+                found.append((base + original[match.start()], base + original[match.end() - 1] + 1,
+                              frozenset(readings)))
+                continue
+            at = match.start()  # a list like 1,2,3: each part is its own number, as `numbers` reads it
+            for part in re.split(r"[.,]", token):
+                found.append((base + original[at], base + original[at + len(part) - 1] + 1,
+                              frozenset({Decimal(part)})))
+                at += len(part) + 1
+    return found
+
+
 def _date_forms(day: dt.date) -> re.Pattern[str]:
     """The day written as a date: day, month name, and year in English or Spanish order, ISO, or slashes."""
     names = "|".join(_MONTHS[day.month])
@@ -246,12 +298,17 @@ def check(
     def current(ref: Ref) -> bool:
         return ref.turn is None or ref.turn == turn
 
+    unresolved: dict[tuple[int, int], list[Ref]] = {}  # a range's aliases share its span: one flag per span
     for ref in all_refs:
         known = ref.alias in sources if current(ref) else resolves(ref.turn, ref.alias)
         if not known:
             unknown += 1
-            flags.append(Flag(ref.start, ref.end, "unknown_citation",
-                              f"{ref.label(turn)} is not a source {'of this turn' if current(ref) else 'that was sent'}"))
+            unresolved.setdefault((ref.start, ref.end), []).append(ref)
+    for (start, end), group in unresolved.items():
+        labels = ", ".join(r.label(turn) for r in group)
+        where = "of this turn" if all(current(r) for r in group) else "that was sent"
+        flags.append(Flag(start, end, "unknown_citation",
+                          f"{labels} {'is' if len(group) == 1 else 'are'} not {'a source' if len(group) == 1 else 'sources'} {where}"))
     for start, end in sentences(text):
         cited = [r for r in all_refs if start <= r.start < end]
         body = _LIST_NUMBER.sub("", _MENTION.sub(" ", MARKER.sub(" ", text[start:end])))

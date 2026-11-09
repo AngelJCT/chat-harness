@@ -758,7 +758,8 @@ def _web(pack: Pack | None) -> dict[str, Any] | None:
         "search_error": web.search_error, "results": web.results,
         "fetches": [vars(f) for f in web.fetches],
         "sources": source_views(sent(pack)),
-        "from_sources": pack.from_sources, "no_source_reason": pack.evidence_none,
+        "from_sources": pack.from_sources, "no_source_reason": pack.none_reason,
+        "coverage": None if pack.coverage is None else pack.coverage.to_dict(),
         "label": pack.web_label(), "lines": source_lines(sent(pack)), "note": sources_note(pack),
     }
 

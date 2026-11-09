@@ -538,6 +538,18 @@ What happens on a searched turn:
   the binding's `execution.evidence_limit_tokens`, the model is told so and
   the answer is marked "not from sources". A binding without that allowance
   is never searched.
+- **Coverage trigger (D9 trigger 2, DECISIONS D29):** when passages did fit
+  but a key term of your message — a quoted phrase, a name, a number — is in
+  none of them, the controller acts before the model answers. With
+  `coverage_trigger = "no_passages"` (the default) the passages are withheld
+  and the model is told "none of the 12 passages read mentions 'Verlanda'";
+  the answer is marked "not from sources". With `"boundary"` the passages
+  stay and the instruction opens with that sentence; the answer is not so
+  marked, since the sources were sent. `"off"` sends the passages as fitted.
+  The rule is lexical and fixed; the setting chooses the form. The Turn tab
+  names a fired trigger above the coverage lines. Nothing claims yet that it
+  improves answers: that is the Stage B run in `docs/local-runs-checklist.md`
+  step 12.
 
 Each turn's summary line says whether it searched and why, and lists the
 sources it sent, once per source, with the ids of its passages.
@@ -573,7 +585,18 @@ extra model call:
   sentence cites (title, stated dates, or text);
 - a sentence that fails is marked **unsupported**, and a sentence with a
   number and no citation is marked **uncited**;
-- a citation to an id that was not sent is shown as **unknown**.
+- a citation to an id that was not sent is shown as **unknown**;
+- a range such as `[S2–S5]` or `[any of S2–S12]` names every id from the
+  first to the last (rules 5, T19); its unknown ids make one mark on the
+  range, and the page links the range to its first id.
+
+**Key-term coverage (T19).** Every turn that did web work records which of
+the message's key terms — quoted phrases, names, numbers — the passages
+that fit contain, counted over what the model would see. The Turn tab
+shows one line per term, fewest hits first ("'Verlanda' in 0 of 12
+passages"), and the CLI prints the same. When the coverage trigger fired
+(above), the record says which form the attachment took and why.
+`evaluation coverage-report` tabulates coverage over a run (below).
 
 **Link check (T18, rules 4).** The harness checks bare URLs and Markdown
 links in default chat, including answers with no passages or citations.
@@ -786,6 +809,19 @@ To compare runs of the same question set:
 ```bash
 uv run python -m chat_harness.evaluation compare evals/runs/<bare>.judged.jsonl evals/runs/<web_on>.judged.jsonl
 ```
+
+To tabulate a harness run's key-term coverage (T19), from its records or
+recomputed from the passages in its database, with no model or search call:
+
+```bash
+uv run python -m chat_harness.evaluation coverage-report evals/runs/<web_auto>.judged.jsonl
+```
+
+This writes `<run>.coverage.md`: per category and per judge label, how many
+anchors each question had and how many were in none of the sent passages,
+and how many items each candidate rule would fire on. It applies no rule.
+The first tables, over the 2026-10-27/28 hosted runs, are in
+`measurements/2026-11-08-t19-coverage-hosted.md`.
 
 Each step writes a new file next to its input and never overwrites existing
 results.

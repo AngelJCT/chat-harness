@@ -144,6 +144,8 @@ def harness_summary(items: Sequence[dict[str, Any]]) -> dict[str, Any]:
         "not_searched": [(i["question"]["id"], w["reason"]) for i, w in webs if w is not None and not w["searched"]],
         "search_failed": sum(1 for _, w in webs if w is not None and w["search_status"] == "failed"),
         "not_from_sources": sum(1 for _, w in webs if w is not None and w["from_sources"] is False),
+        # D9 trigger 2 (T19 Stage B, D29): items whose coverage record carries a trigger, by form.
+        "trigger_fired": Counter(_trigger(w)["form"] for _, w in webs if _trigger(w) is not None),
         "refused": sum(1 for i in items if i["status"] == "refused"),
         "answers_checked": len(answered),
         "answers_unsupported": sum(1 for i in answered if i["harness"]["check"]["unsupported"]),
@@ -174,9 +176,24 @@ def _web_cell(item: dict[str, Any]) -> str:
         return f"not searched: {web['reason']}"
     if web["search_status"] == "failed":
         return "search failed · not from sources"
+    fired = _trigger(web)
+    if fired is not None and fired["form"] == "no_passages":
+        return f"trigger 2 · not from sources ({fired['reason']}; {web['coverage']['passages']} withheld)"
     if web["from_sources"] is False:
         return f"no usable source · not from sources ({web['no_source_reason']})"
-    return f"{web['passages_sent']} passages, {web['pages_read']} pages read"
+    text = f"{web['passages_sent']} passages, {web['pages_read']} pages read"
+    return text if fired is None else f"{text} · trigger 2 boundary stated ({fired['reason']})"
+
+
+def _trigger(web: dict[str, Any] | None) -> dict[str, Any] | None:
+    """The D9 trigger-2 record of a web record, when the run recorded one (T19 Stage B)."""
+    coverage = None if web is None else web.get("coverage")
+    return None if not isinstance(coverage, dict) else coverage.get("trigger")
+
+
+def _fired(h: dict[str, Any]) -> str:
+    fired = h["trigger_fired"]
+    return "0" if not fired else ", ".join(f"{n} ({form})" for form, n in sorted(fired.items()))
 
 
 def _d8_cell(item: dict[str, Any]) -> str:
@@ -196,7 +213,8 @@ def _harness_lines(items: Sequence[dict[str, Any]], verdicts: Mapping[str, str] 
         "",
         f"- Searched: {h['searched']} of {h['turns']} admitted turns"
         + (f" · refused before dispatch: {h['refused']}" if h["refused"] else ""),
-        f"- Failed searches: {h['search_failed']} · answers marked not from sources: {h['not_from_sources']}",
+        f"- Failed searches: {h['search_failed']} · answers marked not from sources: {h['not_from_sources']}"
+        f" · D9 trigger 2 fired: {_fired(h)}",
     ]
     if h["not_searched"]:
         lines.append("- Not searched: " + "; ".join(f"{qid} ({reason})" for qid, reason in h["not_searched"]))
@@ -336,6 +354,8 @@ def render_comparison(runs: Sequence[tuple[dict[str, Any], dict[str, Any], Seque
             h = harness_summary(items)
             d8.append(_rate(h["answers_unsupported"], h["answers_checked"]))
     lines.append("| Answers with a D8 unsupported sentence | " + " | ".join(d8) + " |")
+    lines.append("| D9 trigger 2 fired | " + " | ".join(
+        "—" if run["arm"] == "bare" else _fired(harness_summary(items)) for run, _, items in runs) + " |")
     timings = [timing_summary(items) for _, _, items in runs]
     if any(timings):
         for field, title in (("admission_s", "Median admission_s"), ("counting_s", "Median counting_s"),

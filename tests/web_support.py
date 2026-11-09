@@ -39,6 +39,9 @@ def settings(**overrides: Any) -> WebSettings:
         base_url=PROVIDER, max_results=5, max_pages=4, concurrent_fetches=3, search_timeout_s=5,
         fetch_timeout_s=5, max_page_bytes=200_000, max_redirects=3, max_query_chars=400, passage_words=60,
         max_passages=12, search_cache_ttl_s=60, page_cache_ttl_s=60,
+        # Fixtures keep D9 trigger 2 off unless a test turns it on (T19 Stage B): the T7–T18 tests measure
+        # the passages as fitted, and many fixture questions name things the fixture pages do not.
+        coverage_trigger="off",
     )
     values.update(overrides)
     return WebSettings.model_validate(values)

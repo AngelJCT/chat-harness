@@ -1,25 +1,25 @@
 {
-  "id": "conv_782e46fdf2fd40f3a2b49406a73958df",
+  "id": "conv_9089975ffbfe466ba0199547fdf6cb5a",
   "title": "Answer slowly please",
   "system_prompt": null,
-  "created_at": "2026-11-08T17:32:38.142+00:00",
-  "updated_at": "2026-11-08T17:32:38.158+00:00",
+  "created_at": "2026-11-08T23:28:25.374+00:00",
+  "updated_at": "2026-11-08T23:28:25.401+00:00",
   "project": null,
   "memory_enabled": false,
   "web_mode": "off",
-  "archived_at": "2026-11-08T17:32:38.313+00:00",
+  "archived_at": "2026-11-08T23:28:25.555+00:00",
   "deleted_at": null,
   "grants": [
     {
       "host": "fixture.invalid",
       "granted_by": "first_turn",
-      "granted_at": "2026-11-08T17:32:38.158+00:00",
+      "granted_at": "2026-11-08T23:28:25.401+00:00",
       "revoked_at": null
     }
   ],
   "turns": [
     {
-      "id": "turn_113fabf981604fe58d52e924b957cbe3",
+      "id": "turn_71d8c8c7b09940dcbef3a441e78905b2",
       "seq": 1,
       "binding": "hosted",
       "model_id": "fixture-model",
@@ -47,8 +47,9 @@
         "passages_sent": 0,
         "from_sources": null,
         "no_source_reason": null,
-        "as_of_utc": "2026-11-08T17:32:38+00:00",
-        "timezone": "Etc/UTC"
+        "as_of_utc": "2026-11-08T23:28:25+00:00",
+        "timezone": "Etc/UTC",
+        "coverage": null
       },
       "sources": [],
       "check": null,

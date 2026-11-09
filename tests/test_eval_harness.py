@@ -81,7 +81,7 @@ def servers(**handlers):
 
 
 @contextlib.asynccontextmanager
-async def harness(tmp_path, *, search=None, pages=None, **handlers):
+async def harness(tmp_path, *, search=None, pages=None, web_settings=None, **handlers):
     handlers = servers(**handlers)
     bindings = {}
     if "local" in handlers:
@@ -89,7 +89,7 @@ async def harness(tmp_path, *, search=None, pages=None, **handlers):
     if "hosted" in handlers:
         bindings["hosted"] = make_binding("hosted", execution=ALLOWANCES)
     transports = {name: transport(handler) for name, handler in handlers.items()}
-    pipeline, searches, fetches = web(search, pages)
+    pipeline, searches, fetches = web(search, pages, **(web_settings or {}))
     with ConversationStore.open(tmp_path / "run.db") as store:
         controller = Controller(store, bindings, make=lambda b: adapter_for(b, transports[b.name]), web=pipeline)
         yield controller, transports, searches
@@ -450,3 +450,17 @@ async def test_a_rechecked_run_keeps_the_verdicts_of_identical_flags_and_compare
     out = tmp_path / "compare.md"
     assert main(["compare", str(source_judged), str(rechecked_judged), "--out", str(out)]) == 0
     assert "- **Differs — d8_rules:** web_on aaaaaaaa: not recorded; web_on " in out.read_text()
+
+
+async def test_a_harness_items_web_record_carries_key_term_coverage(tmp_path):
+    async with harness(tmp_path) as (controller, _, _):
+        records = await run(controller, "hosted", ARM_WEB_ON)
+    web = records[0]["harness"]["web"]
+    coverage = web["coverage"]
+    assert coverage["passages"] == web["passages_sent"] and coverage["passages"] > 0
+    assert all(set(t) == {"text", "kind", "hits", "in"} for t in coverage["terms"])
+    by_text = {t["text"]: t for t in coverage["terms"]}
+    assert by_text["b11669"]["kind"] == "word" and by_text["b11669"]["hits"] >= 1
+    assert by_text["11669"]["kind"] == "number" and by_text["11669"]["hits"] >= 1
+    second = records[1]["harness"]["web"]["coverage"]
+    assert {t["text"] for t in second["terms"] if t["kind"] == "number"} == {"17", "23"}

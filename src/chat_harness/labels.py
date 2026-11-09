@@ -91,8 +91,15 @@ def check_lines(text: str, check: Check | None) -> list[str]:
 
 
 def sources_note(pack: Pack | None) -> str | None:
-    """D9: the controller's mark on an answer that had no sources to draw on."""
-    if pack is None or pack.from_sources is not False:
+    """D9: the controller's mark on an answer that had no sources to draw on, or whose sources were sent
+    with a stated boundary (trigger 2's "boundary" form, D29)."""
+    if pack is None or pack.from_sources is None:
+        return None
+    if pack.trigger is not None:
+        if pack.trigger.form == "no_passages":
+            return f"answer not from sources: {pack.trigger.reason}; the passages were withheld (D9 trigger 2)"
+        return f"{pack.trigger.reason}; the passages were sent with that stated (D9 trigger 2)"
+    if pack.from_sources:
         return None
     return f"answer not from sources: the web lookup found nothing usable ({pack.evidence_none})"
 

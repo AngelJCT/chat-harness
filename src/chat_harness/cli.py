@@ -648,6 +648,10 @@ def _run_attempt(turn: Turn, write: Write, handle_sigint: bool, store: Conversat
     write(f"[{attempt_summary(stream.result, turn)}]\n")
     for source in source_lines(sent(turn.context)):
         write(f"[{source}]\n")
+    pack = turn.context
+    if pack is not None and pack.coverage is not None:
+        for line in pack.coverage.lines() or ["no key terms in the message"]:
+            write(f"[coverage: {line}]\n")
     if stream.result.has_answer:
         for line in check_lines(stream.result.text, store.answer_check(stream.result.attempt_id)):
             write(f"[{line}]\n")

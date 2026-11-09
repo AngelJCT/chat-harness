@@ -295,6 +295,11 @@ build for every row; the header records it.
 - [ ] **Load the model** (Models panel in `serve`, or a manual launch with
   `--alias` and the README flags). Confirm the file in the picker or on
   `/props`.
+- [ ] **Trigger off for the baseline rows.** Since T19 Stage B, the `[web]`
+  setting `coverage_trigger` defaults to `no_passages`. The T15 rows are the
+  baseline Stage B is compared with, so set `coverage_trigger = "off"` in
+  `config.local.toml` for this step; step 12 turns it on. The run header
+  records the value under `web`; check it before judging.
 
 Per model, in this order (the probe first: it generates nothing and shows the
 counting path works):
@@ -354,6 +359,54 @@ uv run python -m chat_harness.evaluation compare evals/runs/<9b-bare>.judged.jso
   measurements file. Databases and flag reviews stay ignored.
 - [ ] If a model's slot context cannot hold 80 exchanges (the probe stops
   early or refuses), say so; do not change the sizes to make it pass.
+
+## 12. D9 trigger 2 on the same rows (T19 Stage B, D29)
+
+Written 2026-11-08. One variable against step 11's Web Auto rows: the
+coverage trigger. Same model files, same questions, same sampling, same
+llama.cpp build. One form per run.
+
+- [ ] Before anything: `coverage-report` on each step-11 Web Auto run (the
+  local-row gate the brief proposed; D29 opened Stage B without it, so this
+  is the first local look at what the rule fires on):
+
+```bash
+uv run python -m chat_harness.evaluation coverage-report evals/runs/<web_auto>.judged.jsonl
+```
+
+- [ ] Read "Candidate rules" for r1 against stable and time-sensitive items.
+  A stable item firing is a false fire: note its id and anchors.
+
+Per model, with the model loaded as in step 11:
+- [ ] Set `coverage_trigger = "no_passages"` in `config.local.toml` (the
+  default; the line can be removed instead), then:
+
+```bash
+uv run python -m chat_harness.evaluation run --binding local --arm web_auto
+uv run python -m chat_harness.evaluation judge evals/runs/<web_auto_np>.jsonl --judge-binding strong_hosted
+uv run python -m chat_harness.evaluation coverage-report evals/runs/<web_auto_np>.judged.jsonl
+```
+
+- [ ] Optionally, set `coverage_trigger = "boundary"` and run, judge and
+  coverage-report once more (`<web_auto_b>`).
+- [ ] Compare each against the step-11 rows of the same model:
+
+```bash
+uv run python -m chat_harness.evaluation compare evals/runs/<bare>.judged.jsonl evals/runs/<web_auto>.judged.jsonl evals/runs/<web_auto_np>.judged.jsonl
+```
+
+- [ ] The compare's `D9 trigger 2 fired` row says how many items fired and in
+  which form; the step-11 column shows `0`. The run headers' `web.coverage_trigger`
+  differ only in that setting.
+- [ ] Spot checks: every item whose outcome differs between the step-11 Web
+  Auto column and the trigger column, plus five agreements at random.
+- [ ] Write `measurements/<date>-t19-stage-b.md`: per model and form, the
+  four D12 rates beside step 11's, the fired count by category (from the
+  coverage report), and every false fire by id. The shape looked for, not
+  asserted: correct abstention on unanswerable and false-premise items not
+  lower; accuracy on stable and time-sensitive not lower; confidently-wrong
+  not higher; dispatches per turn still 1. Any direction is a result.
+- [ ] Commit the run files, judged files, reports and the measurements file.
 
 ## Afterwards
 

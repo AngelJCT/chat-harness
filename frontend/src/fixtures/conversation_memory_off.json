@@ -1,9 +1,9 @@
 {
-  "id": "conv_e384fa6552144450afd0230e1201f74f",
+  "id": "conv_0359225dfa9342889348844370e22b71",
   "title": "hola",
   "system_prompt": null,
-  "created_at": "2026-11-08T17:32:38.140+00:00",
-  "updated_at": "2026-11-08T17:32:38.157+00:00",
+  "created_at": "2026-11-08T23:28:25.374+00:00",
+  "updated_at": "2026-11-08T23:28:25.400+00:00",
   "project": null,
   "memory_enabled": false,
   "web_mode": "off",
@@ -12,7 +12,7 @@
   "grants": [],
   "turns": [
     {
-      "id": "turn_b7acfac1224a4064a7c0205b1a688c60",
+      "id": "turn_1cdd0187480641c4bbb8b7d993f8e793",
       "seq": 1,
       "binding": "local",
       "model_id": "fixture-model",
@@ -20,7 +20,7 @@
       "destination": "local",
       "user_text": "hola",
       "answer_text": "Una respuesta de prueba.",
-      "answer_message_id": "msg_fafe384774a3423b8c8b16bdbc177d2a",
+      "answer_message_id": "msg_f7af245738bc4e11943040dcec2c30c0",
       "attempts_used": 1,
       "max_attempts": 2,
       "last_attempt_status": "completed",
@@ -44,8 +44,9 @@
         "passages_sent": 0,
         "from_sources": null,
         "no_source_reason": null,
-        "as_of_utc": "2026-11-08T17:32:38+00:00",
-        "timezone": "Etc/UTC"
+        "as_of_utc": "2026-11-08T23:28:25+00:00",
+        "timezone": "Etc/UTC",
+        "coverage": null
       },
       "sources": [],
       "check": null,

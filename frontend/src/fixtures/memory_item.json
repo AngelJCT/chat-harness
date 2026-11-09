@@ -1,5 +1,5 @@
 {
-  "id": "mem_9645e931452a46dbaed266a0b14e568c",
+  "id": "mem_9c8c51a0d0574f769535d52a727c488b",
   "kind": "note",
   "project": null,
   "original_text": "Prefiero el té oolong",
@@ -12,8 +12,8 @@
   "source_conversation_id": null,
   "status": "active",
   "revision": 2,
-  "created_at": "2026-11-08T17:32:38.143+00:00",
-  "updated_at": "2026-11-08T17:32:38.278+00:00",
+  "created_at": "2026-11-08T23:28:25.376+00:00",
+  "updated_at": "2026-11-08T23:28:25.518+00:00",
   "deleted_at": null,
   "canonical_derived": true,
   "aliases_derived": true,
@@ -21,9 +21,9 @@
   "applicability": null,
   "source_message_id": null,
   "outcome": null,
-  "short_id": "mem_9645e931",
+  "short_id": "mem_9c8c51a0",
   "scope": "General",
-  "written_by_job": "job_b33235e2d60f4c0e857c955915f90347",
+  "written_by_job": "job_a27ff43816bf4f278fec33841b57acd8",
   "undoable": true,
   "source_deleted": false,
   "feedback": null,
@@ -41,7 +41,7 @@
         "original_text": "Prefiero el té oolong",
         "project": null
       },
-      "created_at": "2026-11-08T17:32:38.143+00:00",
+      "created_at": "2026-11-08T23:28:25.376+00:00",
       "job_id": null,
       "restores": null,
       "source": "user"
@@ -61,8 +61,8 @@
         "original_text": "Prefiero el té oolong",
         "project": null
       },
-      "created_at": "2026-11-08T17:32:38.278+00:00",
-      "job_id": "job_b33235e2d60f4c0e857c955915f90347",
+      "created_at": "2026-11-08T23:28:25.518+00:00",
+      "job_id": "job_a27ff43816bf4f278fec33841b57acd8",
       "restores": null,
       "source": "maintenance"
     }

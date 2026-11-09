@@ -116,6 +116,41 @@ def test_marker_forms():
     assert [(r.turn, r.alias) for r in found] == [(None, "S1"), (None, "S2"), (None, "S1"), (None, "S3"), (4, "S2")]
 
 
+# --- T19 (rules 5): citation ranges ---------------------------------------------------------------
+
+
+def test_a_range_names_every_alias_in_the_firsts_turn_over_the_whole_span():
+    text = "a [S2–S4] b [t3:S1-S2] c [any of S2—S3, S6] d"
+    found = refs(text)
+    assert [(r.turn, r.alias) for r in found] == [
+        (None, "S2"), (None, "S3"), (None, "S4"), (3, "S1"), (3, "S2"), (None, "S2"), (None, "S3"), (None, "S6")]
+    assert {text[r.start:r.end] for r in found[:3]} == {"S2–S4"}
+    assert {text[r.start:r.end] for r in found[3:5]} == {"t3:S1-S2"}
+    assert text[found[7].start:found[7].end] == "S6"
+
+
+def test_a_backwards_too_wide_or_cross_turn_range_is_read_as_its_two_ends():
+    text = "a [S5–S2] b [S1–S99] c [t2:S1–t4:S3] d [t2:S3–S1]"
+    found = refs(text)
+    assert [(r.turn, r.alias, text[r.start:r.end]) for r in found] == [
+        (None, "S5", "S5"), (None, "S2", "S2"), (None, "S1", "S1"), (None, "S99", "S99"),
+        (2, "S1", "t2:S1"), (4, "S3", "t4:S3"), (2, "S3", "t2:S3"), (2, "S1", "S1")]
+
+
+def test_a_range_cites_its_sentence_and_its_unknown_aliases_make_one_flag():
+    text = "There are 12 moons [S1–S3]. Also 7 rings [any of S2–S12]."
+    result = check(text, sources={"S1": "12 moons", "S2": "seven rings", "S3": "7 rings"}, resolves=NOWHERE, turn=3)
+    assert result.checked == 2 and result.unsupported == 0 and result.uncited == 0
+    assert result.unknown == 9  # S4..S12
+    assert [(f.kind, text[f.start:f.end], f.detail) for f in result.flags] == [
+        ("unknown_citation", "S2–S12", "S4, S5, S6, S7, S8, S9, S10, S11, S12 are not sources of this turn")]
+
+
+def test_a_range_in_a_sentence_end_keeps_the_sentence_whole():
+    text = "It has 12 moons [S1–S2]. Next sentence."
+    assert sentences(text)[0] == (0, len("It has 12 moons [S1–S2]."))
+
+
 def test_a_passing_check_never_says_verified():
     result = check("It has 12 moons [S1].", sources={"S1": "12 moons"}, resolves=NOWHERE, turn=1)
     assert "verified" not in result.label().replace("is not verification", "")

@@ -1,6 +1,74 @@
 # Status — updated every session
 
 ## Latest session
+- Optimization plan (2026-11-08, Angel asked what the agent would do if
+  it took charge, then "write the plan so my other agent can execute"):
+  `docs/plan-2026-11-08-optimization.md`. Ten ordered steps: archive the
+  E-series code, shrink STATUS, a `row` command that runs a whole model
+  row unattended, then evidence quality, answer-side coverage, per-model
+  profiles, local sources, deterministic answer paths, pool/prompt-cache
+  efficiency, export. Six points are marked "Angel decides" (0.2, 0.3,
+  3.1 pronoun resolution, 4's false-flag rate, 6.1 roots, 7.1). The four
+  non-negotiables are restated at the top; nothing in it weakens them.
+  No code changed for the plan itself.
+- T19 Stage B (2026-11-08, Angel: "proceed with stage b"; asked to choose,
+  rule r1 and "both forms as two config variants"; D29 recorded). D9
+  trigger 2 now runs inside `pack_context`: after the passages that fit
+  are known, their coverage is counted; when at least one passage fit and
+  some anchor is in none of them, the attachment changes by the `[web]
+  coverage_trigger` setting. `no_passages` (default) withholds the passages
+  and the D9 block names what none mentions ("none of the 12 passages read
+  mentions 'Verlanda'"), bounded by REASON_LIMIT so the T14 pre-fit check
+  is unchanged; the answer is marked not from sources. `boundary` keeps the
+  passages and the instruction opens with that sentence, dropping the last
+  passage while the longer block does not fit; not marked not from sources
+  (the stored invariant from_sources ⇔ passages sent would have needed a
+  table rebuild, and the sources were sent); the trigger is recorded and
+  labeled. `off` sends the passages as fitted. Each turn's coverage record
+  carries rule, form and reason; a retry resends the same form; the CLI,
+  the stream's note and label, the Turn tab, the run report, `compare`
+  (`D9 trigger 2 fired` row) and `coverage-report` show it. Study and
+  evaluation callers of `pack_context` default to off; fixtures default to
+  off and the trigger tests turn it on (hosted and local fixtures, both
+  forms, quiet when covered, trigger 1 untouched, retry, refit loop). The
+  stopword rule for a sentence's first token was tightened ("Is Zorvale" is
+  no name); the hosted tables did not change. Strict pytest passed 1437;
+  Vitest 118, typecheck and the rebuilt served bundle passed. Checklist
+  step 11 now says to set the trigger off for the baseline rows; step 12 is
+  the Stage B run. No model was called; nothing claims the trigger helps
+  until that run.
+- T19 Stage A (2026-11-08, Angel approved the brief as-is after the agent
+  reviewed the same factuality conversation T18 did; "proceed", then
+  "approve"). The finding: in every turn where the local 9B model invented
+  (the paper, the town), the question's distinguishing term was in none of
+  the twelve passages sent, while in the turn it answered correctly every
+  title word was in all twelve; `select()` keeps any passage sharing one
+  content word, and the block says "Answer from these sources". That is
+  D9 trigger 2's case, whose threshold D9 says comes from D12 data.
+  Stage A records the data and sends nothing differently:
+  `search/coverage.py` (key terms: quoted phrases, names, numbers as
+  anchors; other content words recorded; name runs break at punctuation),
+  schema v17 `turn_web.coverage` (JSON; NULL before v17; cleared by
+  delete), the Turn tab's Coverage section and the CLI's `[coverage: …]`
+  lines, `harness.web.coverage` in evaluation records, and
+  `evaluation coverage-report` with four candidate rules. Item 8: D8
+  rules 5 reads citation ranges (`[S2–S5]`, `[any of S2–S12]`); one flag
+  per range for its unknown aliases; the history stub lists each alias a
+  range names. Part of the work was done by a sidekick agent the agent
+  reviewed; the agent fixed the name-run rule it found through the table
+  ("Texas, Houston" had read as one name). Strict pytest passed 1422
+  (`tests/test_coverage.py`, `tests/test_coverage_report.py`, additions
+  to `test_store.py`, `test_conversation_delete.py`, `test_web_api.py`,
+  `test_eval_harness.py`, `test_grounding.py`, `test_evidence.py`);
+  Vitest 116, typecheck and the rebuilt served bundle passed. The hosted
+  tables were computed over the 2026-10-27/28 run databases and recorded
+  in `measurements/2026-11-08-t19-coverage-hosted.md` (evidence coverage,
+  not a model result; D9's data, as the brief directs): r1 "any anchor
+  missing" fires on 8/8 unanswerable items and 0/38 stable items in every
+  run; the one time-sensitive item it fires on was judged incorrect in
+  both runs. Stage B (the trigger) waits on the T15 local Web Auto rows
+  and on D29. No model was called and nothing live was exercised. The v17
+  migration has not run on Angel's store.
 - T15 evaluation metrics follow-up (2026-11-08, Angel requested the review
   fixes). Harness and probe records separate `count_calls`,
   `count_http_requests`, and `tokenizer_cache_hits`. The evaluation
@@ -690,6 +758,17 @@
   remain unchanged.
 
 ## Implemented
+- T19 Stage B (2026-11-08, D29): D9 trigger 2 in admission, rule r1,
+  forms `no_passages` (default) / `boundary` / `off` by `[web]
+  coverage_trigger`; recorded per turn, shown everywhere coverage is, and
+  counted in the run report and `compare`. Effect unmeasured: checklist
+  step 12.
+- T19 Stage A (2026-11-08): per-turn key-term coverage of the sent
+  passages (`search/coverage.py`, schema v17, Turn tab, CLI, evaluation
+  records), `evaluation coverage-report` with its candidate rules, and D8
+  rules 5 (citation ranges). Nothing the model is sent changed in Stage A.
+  Tests in `tests/test_coverage.py` and `tests/test_coverage_report.py`;
+  the first tables in `measurements/2026-11-08-t19-coverage-hosted.md`.
 - T15 evaluation metrics corrections (2026-11-08): count calls, HTTP
   traffic and cache reuse are reported separately. Timing uses the
   first visible text label, and legacy files still render. Regressions
@@ -1729,6 +1808,17 @@ None open.
   `estimate`. OpenRouter returns usage, including reasoning tokens.
 
 ## Pending qualification
+- T19 Stage B on Angel's local models (checklist step 12): the T15 Web
+  Auto rows with `coverage_trigger = "off"` as the baseline, then the same
+  rows with `no_passages` (and optionally `boundary`), judged and compared;
+  `coverage-report` on each for r1's false fires on stable items, which the
+  hosted tables put at 0/38 but no local row has shown yet. Nothing claims
+  the trigger helps before that. The v17 migration has not run on Angel's
+  store; it adds one column and replaces one trigger, no rebuild. The Turn
+  tab's Coverage section and the fired line were checked only on fixtures.
+  Since the default is `no_passages`, Angel's default chat changes on
+  upgrade: a question whose name or number is in no fitted passage now gets
+  the D9 block instead of the passages.
 - T18 on Angel's local models: replay the factuality test (including a
   turn Auto skips after a cited answer) and see whether invented sources
   still appear and whether the note and the unsent-link flag show. No

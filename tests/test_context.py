@@ -157,3 +157,74 @@ def test_a_turn_sends_exactly_its_pack():
 
     with pytest.raises(ValueError, match="pack's messages"):
         Turn(adapter, [Message(Role.USER, "something else")], conversation_id="c", context=FakePack())
+
+
+# --- T19 Stage B: D9 trigger 2 inside admission (DECISIONS D29) -----------------------------------
+
+
+def _web_turn(*passages):
+    import datetime as dt
+
+    from chat_harness.search.passages import Source
+    from chat_harness.search.pipeline import WebTurn
+    from chat_harness.search.routing import Route, WebMode
+
+    return WebTurn(Route(WebMode.ON, True, "on", "q"), dt.datetime(2026, 10, 27, tzinfo=dt.timezone.utc), "UTC",
+                   provider_host="search.invalid", search_status="ok", results=len(passages), candidates=passages,
+                   sources=tuple(Source(p.url, (p,)) for p in passages))
+
+
+def _passage(n: int, text: str):
+    from chat_harness.search.passages import Passage
+
+    return Passage(f"https://p.example/{n}", f"Page {n}", text, False, "2026-10-27T00:00:00+00:00", None, None)
+
+
+QUESTION_Z = "What is the population of Zorvale, Kestrel Province?"
+
+
+async def test_no_passages_form_withholds_the_fitted_passages_and_recounts():
+    web = _web_turn(_passage(1, "Kestrel Province has many towns."), _passage(2, "Kestrel Province is hilly."))
+    limits = policy(working=4096, soft=None)
+    limits = type(limits)(**{**vars(limits), "evidence_limit_tokens": 2048})
+    off = await pack_context(estimate, limits, system=None, history=[], current=QUESTION_Z, web=web)
+    fired = await pack_context(estimate, limits, system=None, history=[], current=QUESTION_Z, web=web,
+                               coverage_trigger="no_passages")
+    assert len(off.evidence) == 2 and off.coverage.trigger is None and off.from_sources is True
+    assert fired.evidence == () and fired.from_sources is False
+    assert fired.coverage.passages == 2 and fired.coverage.trigger.form == "no_passages"
+    assert fired.evidence_none == fired.coverage.trigger.reason == "none of the 2 passages read mentions 'Zorvale'"
+    assert fired.messages[-1].content == QUESTION_Z + "\n\n" + web.block((), why_none=fired.evidence_none)
+    assert fired.input_count.value == (await estimate(fired.messages)).value  # the admitted count is the sent request's
+
+
+async def test_boundary_form_drops_passages_while_the_longer_block_does_not_fit():
+    web = _web_turn(_passage(1, "Kestrel Province has many towns."), _passage(2, "Kestrel Province is hilly."))
+    limits = policy(working=4096, soft=None)
+    roomy = type(limits)(**{**vars(limits), "evidence_limit_tokens": 2048})
+    both = await pack_context(estimate, roomy, system=None, history=[], current=QUESTION_Z, web=web,
+                              coverage_trigger="boundary")
+    assert len(both.evidence) == 2 and both.coverage.trigger.form == "boundary" and both.from_sources is True
+    assert "None of the 2 passages read mentions 'Zorvale'. Say so." in both.messages[-1].content
+    assert both.input_count.value == (await estimate(both.messages)).value
+
+    # An evidence allowance that fits two passages under the plain instruction but not under the longer one.
+    plain_two = (await pack_context(estimate, roomy, system=None, history=[], current=QUESTION_Z, web=web))
+    plain_one = await pack_context(estimate, roomy, system=None, history=[], current=QUESTION_Z, web=_web_turn(web.candidates[0]))
+    base = (await pack_context(estimate, roomy, system=None, history=[], current=QUESTION_Z, web=_web_turn())).input_count.value
+    tight = type(limits)(**{**vars(limits), "evidence_limit_tokens": plain_two.input_count.value - base})
+    one = await pack_context(estimate, tight, system=None, history=[], current=QUESTION_Z, web=web,
+                             coverage_trigger="boundary")
+    assert len(one.evidence) == 1 and one.coverage.passages == 1
+    assert one.coverage.trigger.reason == "none of the 1 passage read mentions 'Zorvale'"
+    assert one.input_count.value <= tight.hard_input_allowance
+    assert one.input_count.value - base <= tight.evidence_limit_tokens
+    assert plain_one.input_count.value < one.input_count.value  # the boundary line is in the count
+
+
+async def test_the_default_leaves_evaluation_callers_as_they_were():
+    web = _web_turn(_passage(1, "Kestrel Province has many towns."))
+    limits = type(policy())(**{**vars(policy()), "evidence_limit_tokens": 2048})
+    pack = await pack_context(estimate, limits, system=None, history=[], current=QUESTION_Z, web=web)
+    assert len(pack.evidence) == 1 and pack.coverage is not None and pack.coverage.trigger is None
+    assert "Answer from these sources." in pack.messages[-1].content

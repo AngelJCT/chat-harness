@@ -1,4 +1,5 @@
-"""python -m chat_harness.evaluation run | judge | report | flags | recheck | compare | probe | probe-report"""
+"""python -m chat_harness.evaluation run | judge | report | flags | recheck | compare | probe | probe-report |
+coverage-report"""
 
 from __future__ import annotations
 
@@ -12,6 +13,7 @@ from pathlib import Path
 from chat_harness.config import load_config
 from chat_harness.controller import Controller
 from chat_harness.domain import ConfigError, HarnessError, new_id
+from chat_harness.evaluation.coverage_report import coverage_rows, render_coverage
 from chat_harness.evaluation.flags import (
     LABELS_SUFFIX, REVIEW_SUFFIX, carried_labels, labels_skeleton, load_labels, review,
 )
@@ -69,6 +71,10 @@ def main(argv: list[str] | None = None) -> int:
     probe_report = commands.add_parser("probe-report", help="write a markdown table of a probe run")
     probe_report.add_argument("probe_file", type=Path)
 
+    coverage_report = commands.add_parser(
+        "coverage-report", help="key-term coverage of a harness run's sent passages, per category (T19); no model call")
+    coverage_report.add_argument("run_file", type=Path, help="a harness-arm run file, or its judged file for labels")
+
     args = parser.parse_args(argv)
     try:
         if args.command == "run":
@@ -77,6 +83,8 @@ def main(argv: list[str] | None = None) -> int:
             return _probe(args)
         if args.command == "probe-report":
             return _probe_report(args)
+        if args.command == "coverage-report":
+            return _coverage_report(args)
         if args.command == "judge":
             return _judge(args)
         if args.command == "flags":
@@ -289,6 +297,19 @@ def _harness_run(run_file: Path, purpose: str) -> tuple[dict, list[dict], Path]:
     if not database.exists():
         raise ConfigError(f"the run's database {database} is missing; {purpose}")
     return run, items, database
+
+
+def _coverage_report(args: argparse.Namespace) -> int:
+    """T19 Stage A: the key-term coverage tables of a harness run, from its records or recomputed from its
+    stored passages. No model or search call. Writes `<stem>.coverage.md` beside the run."""
+    run, items, database = _harness_run(args.run_file, "the report reads the passages from it")
+    path = args.run_file.with_name(_stem(args.run_file) + ".coverage.md")
+    with ConversationStore.open(database) as store:
+        rows = coverage_rows(items, store)
+    with path.open("x", encoding="utf-8") as f:
+        f.write(render_coverage(run, rows))
+    print(f"wrote {path}")
+    return 0
 
 
 def _flags(args: argparse.Namespace) -> int:

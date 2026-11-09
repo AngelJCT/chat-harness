@@ -78,6 +78,7 @@ async def test_delete_leaves_no_text_on_disk_and_keeps_the_bookkeeping(tmp_path)
         cid = await full_conversation(h)
         first = h.store.turns(cid)[0]
         assert MARK in first.web.query and first.web.passages_sent > 0
+        assert MARK in str(first.web.coverage)  # the message's words are in the coverage record too
         assert h.store.answer_check(first.answer_attempt_id).unsupported >= 1
         conn = h.store._conn
         before = {t: conn.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0]
@@ -104,7 +105,7 @@ async def test_delete_leaves_no_text_on_disk_and_keeps_the_bookkeeping(tmp_path)
         for sql in ("SELECT content FROM messages", "SELECT text FROM turn_notices", "SELECT detail FROM answer_flags",
                     "SELECT error_message FROM attempts", "SELECT url FROM evidence", "SELECT title FROM evidence",
                     "SELECT text FROM evidence_passages",
-                    "SELECT reason || query || search_error || no_source_reason FROM turn_web"):
+                    "SELECT reason || query || search_error || no_source_reason || coverage FROM turn_web"):
             assert {r[0] for r in conn.execute(sql)} == {None}, sql
 
 
@@ -121,8 +122,8 @@ async def test_the_keep_rules_still_hold_and_only_a_deleted_conversation_is_clea
         live_turns = f"(SELECT id FROM turns WHERE conversation_id = '{live}')"
         for sql in (f"UPDATE messages SET content = NULL WHERE conversation_id = '{live}'",
                     f"UPDATE turn_notices SET text = NULL WHERE turn_id IN {live_turns}",
-                    f"UPDATE turn_web SET reason = NULL, query = NULL, search_error = NULL, no_source_reason = NULL "
-                    f"WHERE turn_id IN {live_turns}",
+                    f"UPDATE turn_web SET reason = NULL, query = NULL, search_error = NULL, no_source_reason = NULL, "
+                    f"coverage = NULL WHERE turn_id IN {live_turns}",
                     f"UPDATE attempts SET error_message = NULL WHERE turn_id IN {live_turns} AND error_message IS NOT NULL",
                     "UPDATE evidence SET url = NULL, title = NULL",
                     "UPDATE evidence_passages SET text = NULL",
@@ -448,10 +449,11 @@ def at_version(source, path, version: int) -> None:
         assert db.execute("PRAGMA foreign_key_check").fetchall() == []
 
 
-@pytest.mark.parametrize("version", [13, 14, 15])
+@pytest.mark.parametrize("version", [13, 14, 15, 16])
 async def test_an_older_store_migrates_with_its_data_unchanged(tmp_path, version):
     async with serving(tmp_path, synthetic=True, search=SEARCH, pages=PAGES, hosted=hosted_handler()) as h:
-        await full_conversation(h)
+        cid = await full_conversation(h)
+        first_turn = h.store.turns(cid)[0].id
         h.store.checkpoint()
     path = tmp_path / f"v{version}.db"
     at_version(tmp_path / "chat.db", path, version)
@@ -472,8 +474,11 @@ async def test_an_older_store_migrates_with_its_data_unchanged(tmp_path, version
             added += [("answer_checks", "unsent_links"), ("attempts", "no_lookup_note")]  # v15 (T18)
         if version < 14:
             added += [("conversations", "archived_at"), ("conversations", "deleted_at")]
+        if version < 17:
+            added += [("turn_web", "coverage")]  # v17 (T19)
         for table, column in added:
             assert conn.execute(f"SELECT COUNT(*) FROM {table} WHERE {column} IS NOT NULL").fetchone()[0] == 0
+        assert store.get_turn(first_turn).web.coverage is None  # a row from before v17 records none
         assert before["answer_flags"]  # the conversation's answer was flagged, so the rebuilt table held rows
         assert conn.execute("PRAGMA foreign_key_check").fetchall() == []
         assert conn.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
@@ -517,7 +522,7 @@ async def test_v16_scrubs_unowned_legacy_snapshots_and_preserves_live_sources(tm
 
 
 # Columns a written-once rule leaves out on purpose: the ones delete clears.
-CLEARABLE = {"messages": {"content"}, "turn_web": {"reason", "query", "search_error", "no_source_reason"},
+CLEARABLE = {"messages": {"content"}, "turn_web": {"reason", "query", "search_error", "no_source_reason", "coverage"},
              "turn_notices": {"text"}, "answer_flags": {"detail"}, "evidence": {"url", "title", "published", "modified"},
              "evidence_passages": {"text"}, "attempts": {"error_message"}, "extraction_attempts": {"error_message"}}
 GUARDS = {"messages": "messages_fixed", "turn_web": "turn_web_recorded_once", "turn_notices": "turn_notices_fixed",

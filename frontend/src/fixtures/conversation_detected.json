@@ -1,9 +1,9 @@
 {
-  "id": "conv_124e9ff0f0fe46a1940a2273d9257df1",
+  "id": "conv_b956b80b95c14cdaab7275efce6f8a1e",
   "title": "Which model answers?",
   "system_prompt": null,
-  "created_at": "2026-11-08T17:32:38.296+00:00",
-  "updated_at": "2026-11-08T17:32:38.302+00:00",
+  "created_at": "2026-11-08T23:28:25.536+00:00",
+  "updated_at": "2026-11-08T23:28:25.542+00:00",
   "project": null,
   "memory_enabled": false,
   "web_mode": "off",
@@ -12,7 +12,7 @@
   "grants": [],
   "turns": [
     {
-      "id": "turn_bd9908d7bdd64e30857ce7b667d6632a",
+      "id": "turn_a6c672793fba434880e0dc080031d0f8",
       "seq": 1,
       "binding": "detected",
       "model_id": "Garden-7B-Q4_K_M.gguf",
@@ -20,7 +20,7 @@
       "destination": "local",
       "user_text": "Which model answers?",
       "answer_text": "fixture reply 1",
-      "answer_message_id": "msg_9c40895718e64042afc87e513c99bd3c",
+      "answer_message_id": "msg_cd21d078fbc049a6ba61771f2c5f633a",
       "attempts_used": 1,
       "max_attempts": 2,
       "last_attempt_status": "completed",
@@ -44,15 +44,16 @@
         "passages_sent": 0,
         "from_sources": null,
         "no_source_reason": null,
-        "as_of_utc": "2026-11-08T17:32:38+00:00",
-        "timezone": "Etc/UTC"
+        "as_of_utc": "2026-11-08T23:28:25+00:00",
+        "timezone": "Etc/UTC",
+        "coverage": null
       },
       "sources": [],
       "check": null,
       "citations": []
     },
     {
-      "id": "turn_73847f8a8d6344d393a8f22c4122a976",
+      "id": "turn_7757d0ecb1a147409e3d29198870e8e3",
       "seq": 2,
       "binding": "detected",
       "model_id": "Orchard-3B-Q8_0.gguf",
@@ -62,7 +63,7 @@
       "destination": "local",
       "user_text": "And now?",
       "answer_text": "fixture reply 2",
-      "answer_message_id": "msg_836fd0dd3f2148a8bc3f9b9b17432d4d",
+      "answer_message_id": "msg_5444d7b338ed4a38a9d30d91a5bbe76c",
       "attempts_used": 1,
       "max_attempts": 2,
       "last_attempt_status": "completed",
@@ -86,8 +87,9 @@
         "passages_sent": 0,
         "from_sources": null,
         "no_source_reason": null,
-        "as_of_utc": "2026-11-08T17:32:38+00:00",
-        "timezone": "Etc/UTC"
+        "as_of_utc": "2026-11-08T23:28:25+00:00",
+        "timezone": "Etc/UTC",
+        "coverage": null
       },
       "sources": [],
       "check": null,

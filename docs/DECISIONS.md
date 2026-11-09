@@ -320,3 +320,40 @@ D28 — Guards against invented sources (T18). Amends D8, and narrows D17
   - Results measured before T18 describe the old default chat. Nothing
     claims the note reduces invented sources until a measured run on the
     acceptance set shows it.
+  - D8 rules 5 (T19 item 8, approved 2026-11-08 with the brief's defaults):
+    a citation range `[S2–S5]` or `[any of S2–S12]` names every alias from
+    the first to the last, in the first's turn; a backwards, cross-turn or
+    over-wide range (more than 50 aliases) is read as its two ends. Checks
+    already stored keep the rules they were made under. D9 trigger 2's
+    rule and the coverage trigger itself are D29 (T19 Stage B).
+
+D29 — D9 trigger 2's rule and forms (T19 Stage B). Angel, 2026-11-08
+  ("proceed with stage b", then, asked to choose: rule r1 and "Both, as two
+  config variants"). Opens Stage B before the local-row gate the brief
+  proposed; the hosted tables in
+  measurements/2026-11-08-t19-coverage-hosted.md are the data it rests on
+  (r1: 8/8 unanswerable items fire, 0/38 stable items, in three runs).
+  - The rule is r1: at least one passage fit the evidence allowance and
+    some anchor of the message (a quoted phrase, a name, a number) is in
+    none of them, counted over the title, dates line and text the model
+    would see. Zero passages stays trigger 1. The rule is lexical, runs
+    inside admission, and makes no model call. It is a decision, not a
+    setting.
+  - The form is the `[web] coverage_trigger` setting. `no_passages`
+    (default): the fitted passages are withheld and the D9 no-passage
+    block names what none of them mentions ("none of the 12 passages read
+    mentions 'Verlanda'"); the answer is marked "not from sources".
+    `boundary`: the passages stay and the instruction opens by naming it;
+    the last passage is dropped while the longer block does not fit; the
+    answer is not marked "not from sources", since the passages were sent
+    and may support it — the trigger is recorded and labeled instead.
+    `off`: the passages go as fitted. Each turn records the rule, the
+    form and the reason with its coverage; a retry sends the same form.
+  - The reason is bounded like a D9 reason (REASON_LIMIT), so the T14
+    pre-fit check is unchanged.
+  - Evaluation and study callers pass nothing and get `off`; the
+    controller passes the setting. Runs record it in their header under
+    `web`.
+  - Nothing claims the trigger helps until Angel's D12 Web Auto run with
+    it on, on the T15 model rows, is compared with the T15 rows (one
+    variable; one form per run). Any direction is a result.

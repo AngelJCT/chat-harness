@@ -41,13 +41,14 @@ not fit ends the selection, so an exemplar never displaces a note.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Awaitable, Callable, Sequence
 
 from chat_harness.domain import ContextPolicy, ContextRefused, Exactness, Message, Role, TokenCount
 from chat_harness.memory import MAX_EXEMPLARS, MemoryItem, MemoryRef, attachment
+from chat_harness.search.coverage import RULE, Coverage, Trigger, coverage, fires, reason
 from chat_harness.search.passages import Passage
-from chat_harness.search.pipeline import WebTurn
+from chat_harness.search.pipeline import REASON_LIMIT, WebTurn
 
 Counter = Callable[[Sequence[Message]], Awaitable[TokenCount]]
 
@@ -79,15 +80,28 @@ class Pack:
     web: WebTurn | None = None  # this turn's routing and web work; None when web was not considered
     evidence: tuple[Passage, ...] = ()  # passages sent, as S1, S2, ... in this order
     evidence_none: str | None = None  # why no passage was sent, on a turn that did web work
+    coverage: Coverage | None = None  # which of the message's key terms the sent passages contain (T19)
     no_lookup_note: bool = False  # the no-lookup note was sent (T18)
+
+    @property
+    def trigger(self) -> Trigger | None:
+        """D9 trigger 2, when it fired on this turn (T19 Stage B, D29)."""
+        return None if self.coverage is None else self.coverage.trigger
 
     @property
     def from_sources(self) -> bool | None:
         """Whether the answer had sources to draw on; None when the turn did no web work.
-        False is D9's "not from sources", set here by the controller, never by the model."""
+        False is D9's "not from sources", set here by the controller, never by the model: no passage was
+        sent — including trigger 2's "no_passages" form, which withholds them (D29). The "boundary" form
+        sends the passages, so it stays True; its trigger is recorded and labeled."""
         if self.web is None or not self.web.runs:
             return None
         return bool(self.evidence)
+
+    @property
+    def none_reason(self) -> str | None:
+        """Why the answer is "not from sources"; None when it is not so marked."""
+        return self.evidence_none if self.from_sources is False else None
 
     def label(self) -> str:
         text = f"context {self.input_count.label()} of {self.policy.hard_input_allowance} input allowance"
@@ -108,7 +122,8 @@ class Pack:
             if not self.evidence:
                 return f"no usable source ({self.evidence_none}) · answer not from sources · no new search"
             n = len(self.evidence)
-            return f"resent the {n} passage{'s' if n != 1 else ''} stored at admission · no new search"
+            boundary = "" if self.trigger is None else f" · {self.trigger.reason}: boundary stated"
+            return f"resent the {n} passage{'s' if n != 1 else ''} stored at admission{boundary} · no new search"
         parts = []
         if web.route.search:
             searched = f"searched {web.route.query!r} on {web.provider_host}"
@@ -128,6 +143,10 @@ class Pack:
                     f"source{'s' if sources != 1 else ''} sent")
             unused = len(web.candidates) - len(self.evidence)
             parts.append(sent + (f" ({unused} more did not fit)" if unused else ""))
+            if self.trigger is not None:  # the "boundary" form (D29)
+                parts.append(f"{self.trigger.reason}: boundary stated")
+        elif self.trigger is not None:  # the "no_passages" form: the fitted passages were withheld
+            parts.append(f"{self.trigger.reason}: {self.coverage.passages} withheld · answer not from sources")
         else:
             parts.append(f"no usable source ({self.evidence_none}) · answer not from sources")
         return " · ".join(parts)
@@ -171,12 +190,16 @@ async def pack_context(
     exemplars_excluded: str | None = None,
     web: WebTurn | None = None,
     no_lookup_note: bool = False,
+    coverage_trigger: str = "off",
 ) -> Pack:
-    """`no_lookup_note`: send the no-lookup note when the turn attaches no web block (T18)."""
+    """`no_lookup_note`: send the no-lookup note when the turn attaches no web block (T18).
+    `coverage_trigger`: D9 trigger 2's form (D29) — "off", "no_passages" or "boundary"; the controller passes
+    the `[web]` setting, and the default leaves evaluation and study callers as they were."""
     head = (Message(Role.SYSTEM, system),) if system else ()
     working = web is not None and web.runs
     note = no_lookup_note and not working
     none = None
+    boundary = None
     if working:
         none = web.why_none() if not web.candidates else "no passage fit the evidence allowance"
 
@@ -184,8 +207,9 @@ async def pack_context(
         passages: Sequence[Passage], items: Sequence[MemoryItem], examples: Sequence[MemoryItem] = ()
     ) -> tuple[Message, ...]:
         text = current
-        if working:
-            text += "\n\n" + web.block(passages, why_none=none)
+        if working:  # `boundary` only when the trigger fired: study subclasses override block() without it
+            text += "\n\n" + (web.block(passages, why_none=none, boundary=boundary) if boundary
+                              else web.block(passages, why_none=none))
         elif note:
             text += "\n\n" + NO_LOOKUP_NOTE
         if items or examples:
@@ -207,6 +231,37 @@ async def pack_context(
                 break
             passages.append(passage)
             tail, with_evidence = candidate_tail, candidate_count
+
+    # D9 trigger 2 (T19 Stage B, D29): the terms are counted over the passages that fit. When the rule fires,
+    # "no_passages" withholds them and the D9 block names what none of them mentions, under the same bound the
+    # pre-fit check carried (REASON_LIMIT); "boundary" keeps them and the instruction names it, dropping the
+    # last passage while the longer block does not fit (the terms are counted again over what remains).
+    found = coverage(current, passages) if working else None
+    if found is not None and coverage_trigger != "off" and fires(found):
+        why = reason(found, REASON_LIMIT)
+        if coverage_trigger == "no_passages":
+            found = replace(found, trigger=Trigger(RULE, "no_passages", why))
+            none, passages = why, []
+            tail = user((), ())
+            with_evidence = await _counted(count, head + tail)
+        else:
+            while passages:
+                boundary = why
+                candidate_tail = user(passages, ())
+                candidate_count = await _counted(count, head + candidate_tail)
+                if (candidate_count.value - required.value <= policy.evidence_limit_tokens
+                        and candidate_count.value <= allowance):
+                    found = replace(found, trigger=Trigger(RULE, "boundary", why))
+                    tail, with_evidence = candidate_tail, candidate_count
+                    break
+                boundary = None
+                passages.pop()
+                found = coverage(current, passages)
+                if not passages or not fires(found):
+                    tail = user(passages, ())
+                    with_evidence = await _counted(count, head + tail)
+                    break
+                why = reason(found, REASON_LIMIT)
 
     chosen: list[MemoryItem] = []
     with_memory = with_evidence
@@ -254,6 +309,7 @@ async def pack_context(
         memory=tuple(item.ref for item in chosen), memory_matched=len(memory), memory_excluded=memory_excluded,
         exemplars=tuple(item.ref for item in examples), exemplars_matched=len(exemplars),
         exemplars_excluded=exemplars_excluded, web=web, evidence=tuple(passages), evidence_none=None if passages else none,
+        coverage=found,
         no_lookup_note=note,
     )
 

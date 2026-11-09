@@ -181,6 +181,14 @@ export interface Citation {
   title: string | null;
 }
 
+/** Which of the message's key terms the sent passages contain (T19); null: not recorded. */
+export interface Coverage {
+  passages: number;
+  terms: { text: string; kind: string; hits: number; in: string[] }[];
+  /** D9 trigger 2 fired on this turn (T19 Stage B, D29); absent when it did not or was off. */
+  trigger?: { rule: string; form: "no_passages" | "boundary"; reason: string } | null;
+}
+
 export interface WebRecord {
   mode: WebMode;
   searched: boolean;
@@ -196,6 +204,7 @@ export interface WebRecord {
   from_sources: boolean | null;
   no_source_reason: string | null;
   as_of_utc: string;
+  coverage?: Coverage | null; // turns stored before v17 have none
 }
 
 export interface Turn {
@@ -549,6 +558,7 @@ export interface WebPack {
   sources: SourceView[];
   from_sources: boolean | null;
   no_source_reason: string | null;
+  coverage?: Coverage | null;
   label: string;
   lines: string[];
   note: string | null;
