@@ -834,43 +834,16 @@ The first tables, over the 2026-10-27/28 hosted runs, are in
 Each step writes a new file next to its input and never overwrites existing
 results.
 
-### Local evidence-sufficiency and claim-support pilot (E3)
+### Archived experiments (E3–E15)
 
-The experimental study replays saved E2 passages on the currently loaded
-local model. It compares the bare question, current evidence instructions,
-an explicit sufficiency assessment, and that assessment with claim-to-quote
-mappings. The default chat policy is unchanged. Matching a quotation proves
-its occurrence, not that it entails the claim; sufficiency remains the
-model's assessment. Invalid JSON and missing answers count as failures to
-produce a usable answer, not successful abstentions.
-
-The predeclared manifest uses 12 already confirmed EN/ES questions and their
-saved Web On passages. It needs the original run's gitignored evidence
-database. It performs no new search. Each variant gets the same complete
-passage list or is refused, one persisted attempt, temperature 0/top_p 1,
-and the configured output/deadline limits. Runtime identity is checked around
-each item. Any model/build/template/capacity change stops the study.
-
-```bash
-uv run python -m chat_harness.evaluation.study run --binding local --out evals/runs/my-evidence-pilot
-uv run python -m chat_harness.evaluation judge evals/runs/my-evidence-pilot/bare.jsonl --judge-binding strong_hosted
-uv run python -m chat_harness.evaluation judge evals/runs/my-evidence-pilot/replay.jsonl --judge-binding strong_hosted
-uv run python -m chat_harness.evaluation judge evals/runs/my-evidence-pilot/sufficiency.jsonl --judge-binding strong_hosted
-uv run python -m chat_harness.evaluation judge evals/runs/my-evidence-pilot/claim_support.jsonl --judge-binding strong_hosted
-uv run python -m chat_harness.evaluation.study report evals/runs/my-evidence-pilot
-```
-
-The existing judge receives only the question, approved reference and final
-answer. Source snapshots and raw protocol outputs stay in the gitignored
-`evidence.db` and `answers.db`; exported records contain hashes and audit
-metadata. As in normal chat, failed/cancelled partial answer text is discarded;
-its raw-output location is null. Output directories and reports are never
-overwritten. Partial runs retain completed items. See [E3](docs/tickets/E3.md) for the study's
-scope and limits; this is not Phase 0 or automatic Q4 qualification.
-
-The [first local pilot](docs/evidence-pilot-2026-11-01.md) scored 5/12 correct
-outcomes for bare and replay, 6/12 for sufficiency, and 4/12 for claim support
-on the loaded 9B Q6_K model. The protocols remain experimental.
+E3 through E15 tried to make the local model check its own evidence: a
+sufficiency step, claim-to-quote mappings, and a series of review gates and
+studies. None passed semantic acceptance; DECISIONS D18 records why (the
+reviewer is correlated with the proposal). Their code was removed on
+2026-11-09 and is kept at the git tag `pre-archive-e-series`. Each brief in
+[docs/tickets](docs/tickets) (E3.md to E15.md), the review documents in
+`docs/`, and the run records in `evals/runs/` remain as the record of what was
+tried and how it scored.
 
 ## Tests
 

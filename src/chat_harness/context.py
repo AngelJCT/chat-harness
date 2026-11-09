@@ -194,7 +194,7 @@ async def pack_context(
 ) -> Pack:
     """`no_lookup_note`: send the no-lookup note when the turn attaches no web block (T18).
     `coverage_trigger`: D9 trigger 2's form (D29) — "off", "no_passages" or "boundary"; the controller passes
-    the `[web]` setting, and the default leaves evaluation and study callers as they were."""
+    the `[web]` setting, and the default leaves evaluation callers as they were."""
     head = (Message(Role.SYSTEM, system),) if system else ()
     working = web is not None and web.runs
     note = no_lookup_note and not working
@@ -207,9 +207,8 @@ async def pack_context(
         passages: Sequence[Passage], items: Sequence[MemoryItem], examples: Sequence[MemoryItem] = ()
     ) -> tuple[Message, ...]:
         text = current
-        if working:  # `boundary` only when the trigger fired: study subclasses override block() without it
-            text += "\n\n" + (web.block(passages, why_none=none, boundary=boundary) if boundary
-                              else web.block(passages, why_none=none))
+        if working:
+            text += "\n\n" + web.block(passages, why_none=none, boundary=boundary)
         elif note:
             text += "\n\n" + NO_LOOKUP_NOTE
         if items or examples:
