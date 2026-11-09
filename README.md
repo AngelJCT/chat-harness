@@ -249,6 +249,14 @@ Conversations are personal data, so the database lives outside the repository:
 when `XDG_DATA_HOME` is unset. Use `--db <path>` to choose another file. The
 database files are readable only by you (0600).
 
+**Upgrades are copied first.** When a new version of the harness opens an
+older store, it first copies the whole store next to it, as
+`chat.db.backup-v<old schema>-<UTC time>.db` (0600), and only then upgrades
+it. If the copy cannot be made, the store is not upgraded and the command
+stops. `chat`, `serve` and the other commands print the copy's path. The copy
+is kept until you delete it: deleting a conversation later does not reach it,
+and neither does a migration that clears old text.
+
 ```bash
 uv run python -m chat_harness conversations
 uv run python -m chat_harness chat --binding small_hosted --resume last

@@ -87,7 +87,7 @@ from chat_harness.search.pipeline import WebSearch
 from chat_harness.search.routing import DEFAULT_MODE, InvalidWebMode, WebMode
 from chat_harness.storage.extraction import KIND as EXTRACT, CandidateRefused, UnknownCandidate
 from chat_harness.storage.feedback import FeedbackRefused, UnknownAnswer
-from chat_harness.storage.migrations import StoreError
+from chat_harness.storage.migrations import LATEST, StoreError
 from chat_harness.storage.store import ConversationStore, default_db_path
 from chat_harness.turn import Turn
 
@@ -172,11 +172,22 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
 
+def open_store(path: str | Path, *, synthetic: bool = False) -> ConversationStore:
+    """Open a store, and say so on stderr when opening it upgraded it: where the earlier version was copied,
+    and that deleting a conversation does not reach that copy."""
+    store = ConversationStore.open(path, synthetic=synthetic)
+    if store.backup is not None:
+        print(f"[store upgraded to schema v{LATEST}; the earlier version is copied to {store.backup}. Deleting a "
+              "conversation does not reach that copy; delete the file when you no longer need it]",
+              file=sys.stderr, flush=True)
+    return store
+
+
 def _chat(args: argparse.Namespace) -> int:
     config = load_config(args.config)
     adapter = make_adapter(config.binding(args.binding))
     web = None if config.web is None else WebSearch(config.web)
-    with ConversationStore.open(args.db or default_db_path(), synthetic=args.synthetic) as store:
+    with open_store(args.db or default_db_path(), synthetic=args.synthetic) as store:
         conversation_id = _conversation(store, args)
         extraction = None if config.maintenance is None else config.maintenance.extraction
         return run_chat(adapter, store, conversation_id, read_line=_read_line, write=_write, web=web,
@@ -198,7 +209,7 @@ def _conversation(store: ConversationStore, args: argparse.Namespace) -> str:
 
 
 def _list(args: argparse.Namespace) -> int:
-    with ConversationStore.open(args.db or default_db_path()) as store:
+    with open_store(args.db or default_db_path()) as store:
         for c in store.list_conversations(args.limit):
             scope = f"  project {c.project}" if c.project else ""
             memory = "" if c.memory_enabled else "  memory off"
@@ -214,7 +225,7 @@ def _serve(args: argparse.Namespace) -> int:
 
     config = load_config(args.config)
     db = args.db or default_db_path()
-    with ConversationStore.open(db, synthetic=args.synthetic) as store:
+    with open_store(db, synthetic=args.synthetic) as store:
         local_models = None
         if config.local_models is not None:  # T13b: the server's log and record go next to the database
             local_models = LocalModels(config.local_models, config.bindings[config.local_models.binding],
@@ -231,7 +242,7 @@ def _serve(args: argparse.Namespace) -> int:
 
 def _verify(args: argparse.Namespace) -> int:
     config = load_config(args.config)
-    with ConversationStore.open(args.db or default_db_path()) as store:
+    with open_store(args.db or default_db_path()) as store:
         controller = Controller.from_config(config, store)
         name = config.binding(args.binding).name
         for line in verification_lines(name, asyncio.run(controller.verify_counting(name))):
@@ -254,7 +265,7 @@ def verification_lines(binding_name: str, record) -> list[str]:
 
 def _maintain(args: argparse.Namespace) -> int:
     config = load_config(args.config)
-    with ConversationStore.open(args.db or default_db_path(), synthetic=args.synthetic) as store:
+    with open_store(args.db or default_db_path(), synthetic=args.synthetic) as store:
         maintenance = Controller.from_config(config, store).maintenance
         if args.pause:
             maintenance.pause()

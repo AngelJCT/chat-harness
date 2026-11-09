@@ -92,6 +92,7 @@ from chat_harness.storage.evidence import (
 from chat_harness.policy import LOCAL, DestinationNotGranted, destination_of
 from chat_harness.pool import Busy
 from chat_harness.search.routing import DEFAULT_MODE, WebMode, web_mode as _web_mode
+from chat_harness.storage import migrations
 from chat_harness.storage.migrations import StoreError, migrate
 
 _TITLE_LIMIT = 60
@@ -115,6 +116,40 @@ def _make_private(path: Path) -> None:
     for file in (path, path.with_name(path.name + "-wal"), path.with_name(path.name + "-shm")):
         if file.exists():
             os.chmod(file, 0o600)
+
+
+def _stamp() -> str:
+    return dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+
+
+def backup_before_upgrade(conn: sqlite3.Connection, path: Path) -> Path | None:
+    """Copy a store that is about to be upgraded, next to it and owner-only, before any migration runs; None
+    when nothing will be upgraded (a new store, or one already at LATEST). The copy is SQLite's online
+    backup, so it includes what is still in the write-ahead log. Nothing deletes it: deleting a conversation
+    later, or a migration that clears text, does not reach it (Angel chose "automatic, kept", 2026-11-09).
+    It ends in .db, so the repository's ignore rules cover a copy of a store kept inside the checkout."""
+    current = migrations.version(conn)
+    if current == 0 or current >= migrations.LATEST:
+        return None
+    for n in range(1, 100):
+        target = path.with_name(f"{path.name}.backup-v{current}-{_stamp()}{'' if n == 1 else f'-{n}'}.db")
+        try:
+            os.close(os.open(target, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600))
+            break
+        except FileExistsError:
+            continue
+        except OSError as exc:
+            raise StoreError(f"cannot create {target} to copy the store before upgrading it from v{current}: "
+                             f"{exc.strerror}; the store was not upgraded") from None
+    else:
+        raise StoreError(f"cannot choose a backup name next to {path}")
+    try:
+        with contextlib.closing(sqlite3.connect(target)) as copy:
+            conn.backup(copy)
+    except sqlite3.Error as exc:
+        raise StoreError(f"cannot copy the store to {target} before upgrading it from v{current}: {exc}; "
+                         "the store was not upgraded") from None
+    return target
 
 
 def owner_alive(host: str, pid: int) -> bool | None:
@@ -294,6 +329,7 @@ class AttemptRecord:
 class ConversationStore:
     def __init__(self, conn: sqlite3.Connection) -> None:
         self._conn = conn
+        self.backup: Path | None = None  # the copy made before this open upgraded the store, if it did
 
     @classmethod
     def open(cls, path: str | Path, *, synthetic: bool = False) -> ConversationStore:
@@ -308,8 +344,10 @@ class ConversationStore:
             conn.execute("PRAGMA foreign_keys = ON")
             conn.execute("PRAGMA busy_timeout = 5000")
             conn.execute("PRAGMA secure_delete = ON")  # freed space is zeroed, so forgotten text does not linger
+            backup = None
             if target != ":memory:":
                 conn.execute("PRAGMA journal_mode = WAL")
+                backup = backup_before_upgrade(conn, Path(target))
             migrate(conn)
         except BaseException as exc:
             if conn is not None:
@@ -318,6 +356,7 @@ class ConversationStore:
                 raise StoreError(f"cannot open conversation store {target}: {exc}") from None
             raise
         store = cls(conn)
+        store.backup = backup
         try:
             if synthetic and not store.synthetic:
                 with store._tx() as tx:

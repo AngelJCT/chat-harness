@@ -1908,6 +1908,13 @@ LATEST = len(MIGRATIONS)
 _REBUILDS = frozenset({10, 14, 15})  # versions that rebuild a table
 
 
+def version(conn: sqlite3.Connection) -> int:
+    """The schema version a database is at, without writing to it: 0 for a new database."""
+    if conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'schema_migrations'").fetchone() is None:
+        return 0
+    return conn.execute("SELECT COALESCE(MAX(version), 0) FROM schema_migrations").fetchone()[0]
+
+
 def migrate(conn: sqlite3.Connection) -> int:
     """Bring the database to LATEST. Returns the resulting version."""
     conn.execute("CREATE TABLE IF NOT EXISTS schema_migrations (version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL)")

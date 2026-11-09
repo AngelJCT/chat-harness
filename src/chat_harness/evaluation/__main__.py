@@ -10,6 +10,7 @@ import errno
 import sys
 from pathlib import Path
 
+from chat_harness.cli import open_store
 from chat_harness.config import load_config
 from chat_harness.controller import Controller
 from chat_harness.domain import ConfigError, HarnessError, new_id
@@ -27,7 +28,6 @@ from chat_harness.grounding import RULES
 from chat_harness.providers import make_adapter
 from chat_harness.providers.openai_chat import OpenAIChatAdapter
 from chat_harness.search.pipeline import WebSearch
-from chat_harness.storage.store import ConversationStore
 from chat_harness.views import check_view
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -153,7 +153,7 @@ def _run(args: argparse.Namespace) -> int:
     path.parent.mkdir(parents=True, exist_ok=True)
 
     async def go_harness(out: JsonlWriter) -> None:
-        with ConversationStore.open(database) as store:
+        with open_store(database) as store:
             controller = Controller(store, {binding.name: binding}, web=WebSearch(config.web))
             try:
                 identity = None
@@ -304,7 +304,7 @@ def _coverage_report(args: argparse.Namespace) -> int:
     stored passages. No model or search call. Writes `<stem>.coverage.md` beside the run."""
     run, items, database = _harness_run(args.run_file, "the report reads the passages from it")
     path = args.run_file.with_name(_stem(args.run_file) + ".coverage.md")
-    with ConversationStore.open(database) as store:
+    with open_store(database) as store:
         rows = coverage_rows(items, store)
     with path.open("x", encoding="utf-8") as f:
         f.write(render_coverage(run, rows))
@@ -320,7 +320,7 @@ def _flags(args: argparse.Namespace) -> int:
     if run.get("rechecked_from"):  # a recheck: identical flags keep the source run's verdicts
         source = args.run_file.with_name(_stem(Path(run["rechecked_file"])) + LABELS_SUFFIX)
         carried = carried_labels(source, run["rechecked_from"]) if source.exists() else None
-    with ConversationStore.open(database) as store:
+    with open_store(database) as store:
         text = review(run, items, store)
     with labels.open("x", encoding="utf-8") as f:
         f.write(labels_skeleton(run, items, carried))
@@ -347,7 +347,7 @@ def _recheck(args: argparse.Namespace) -> int:
               "rechecked_file": args.run_file.name,
               "rechecked_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")}
     checks: dict[str, dict | None] = {}
-    with ConversationStore.open(database) as store:
+    with open_store(database) as store:
         for item in items:
             turn_id = (item.get("harness") or {}).get("turn_id")
             if item["status"] == "completed" and turn_id is not None:
