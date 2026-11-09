@@ -4,6 +4,27 @@ Session entries, newest first. Until 2026-11-09 this was STATUS.md; that
 text follows the entries added since, unchanged. STATUS.md is now one page
 and changes only when a row in it moves (plan 2026-11-08, step 0.3).
 
+## 2026-11-09 — T20: fragment URLs and split table rows
+- Angel: "i give you permission to run the evaluation row and and fix
+  evidence bugs". Asked which first, he chose the fixes, so the baseline
+  row runs on code that has them. Brief: docs/tickets/T20.md.
+- `search/pipeline.py`: supplied and search-result URLs are compared with
+  fetched pages by the fetcher's name for them (no fragment). A supplied
+  `…/page#section` is treated as supplied again; URLs that differ only by
+  fragment are one fetch and one of `max_pages`; a page that was read
+  keeps no "page not read" snippet.
+- `search/extract.py`: inside a table cell, `<br>`, `<p>`, `<div>`, a list
+  item or another block that is not table structure or a heading ends a
+  piece of the cell, not the row. A cell of several pieces and more than
+  60 words (`_CELL_WORDS`, a design choice) is a layout cell and keeps
+  its paragraphs as blocks. On nine layout, nested and plain cases the
+  blocks equal the previous extractor's.
+- Not measured: whether either changes an answer on a local model. No
+  row existed before them to compare with.
+- The row itself has not run yet. Angel stopped his `serve` (it owned the
+  llama-server on port 8080) so the row can start its own.
+- Strict pytest 873. No `# UNVERIFIED:` added.
+
 ## 2026-11-09 — code review; three bugs fixed
 - A read of `src/chat_harness` for bugs, asked for by Angel. No schema or
   default changed; no row moved. Strict pytest 869.

@@ -50,6 +50,8 @@ No answer-quality result exists yet on any local model.
   already uses `no_passages`; whether it helps is unmeasured.
 - **T18**: a replay of the factuality test on a local model, to see whether
   the note and the unsent-link flag change invented sources.
+- **T20** (fragment URLs, table rows kept whole): fixtures only. The first
+  row will include it, so its own effect is not measured.
 - **Your store**: v15 and v18 (table rebuilds), v16 and v17 have not run on it. The
   next `chat` or `serve` copies the store first and prints where.
 - **On your machine**: the T17 layout with real conversations; T16 Archive

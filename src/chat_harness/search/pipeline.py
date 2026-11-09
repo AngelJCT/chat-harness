@@ -12,6 +12,10 @@ and the effective parameters; a message with a recency word is searched
 again. Pages have their own cache (search.fetch). Both caches live in the
 process; the store keeps each turn's sources as snapshots (T8).
 
+A page is named by its URL without the fragment, as the fetcher names it
+(T20): a supplied or search-result URL with a `#fragment` is that page, is
+fetched once, and takes one of the turn's `max_pages`.
+
 Extracting, chunking, and selecting run in a worker thread: they are pure
 Python over pages of up to `max_page_bytes`, and on the event loop they would
 hold up every other request (another answer's stream, Stop, the page's polls).
@@ -31,10 +35,19 @@ import httpx
 from chat_harness.cache import BoundedCache, text_bytes
 from chat_harness.config import WebSettings
 from chat_harness.search.extract import extract
-from chat_harness.search.fetch import Fetched, Fetcher
+from chat_harness.search.fetch import Fetched, Fetcher, cache_key
 from chat_harness.search.passages import Passage, Source, chunk, select
 from chat_harness.search.routing import Route, query_of
 from chat_harness.search.tavily import SearchFailed, SearchResult, TavilyClient
+
+
+def page_key(url: str) -> str:
+    """The URL as the fetcher names its page (`fetch.cache_key`: without the fragment), so a URL written with a
+    fragment is compared with the page it fetched (T20). A malformed URL keeps its text; the fetcher refuses it."""
+    try:
+        return cache_key(url)
+    except ValueError:
+        return url
 
 
 @dataclass(frozen=True)
@@ -72,7 +85,8 @@ class WebTurn:
         unread = [f for f in self.fetches if f.status in ("failed", "refused")]  # neither produced a body
         if self.search_status == "failed" and len(unread) == len(self.fetches):
             reason = f"the search failed: {self.search_error}"
-            supplied = [f for f in unread if f.url in self.route.urls]
+            asked = {page_key(url) for url in self.route.urls}
+            supplied = [f for f in unread if f.url in asked]
             if supplied:
                 reason += f"; the supplied page could not be fetched: {_fetch_detail(supplied)}"
             return _cut(reason)
@@ -201,8 +215,8 @@ class WebSearch:
                              search_cached=cached)
             except SearchFailed as exc:
                 turn = replace(turn, provider_host=self.client.host, search_status="failed", search_error=str(exc))
-        found = {r.url: r for r in results}
-        urls = list(dict.fromkeys([*route.urls, *found]))[: self.settings.max_pages]
+        urls = list(dict.fromkeys(page_key(u) for u in [*route.urls, *(r.url for r in results)]))
+        urls = urls[: self.settings.max_pages]
         fetched = await self.fetcher.fetch_all(urls) if urls else []
         sources, candidates = await asyncio.to_thread(self._prepare, route, text, fetched, results)
         notes = tuple(FetchNote(f.url, f.status, f.detail) for f in fetched)
@@ -211,7 +225,10 @@ class WebSearch:
     def _prepare(self, route: Route, text: str, fetched: Sequence[Fetched], results: Sequence[SearchResult]
                  ) -> tuple[list[Source], list[Passage]]:
         """The fetched pages' sources (then the snippets of results not read) and the candidates in rank order."""
-        found = {r.url: r for r in results}
+        found: dict[str, SearchResult] = {}
+        for r in results:
+            found.setdefault(page_key(r.url), r)  # of results that differ only by fragment, the first
+        supplied = {page_key(url) for url in route.urls}
         sources: list[Source] = []
         read = set()
         for item in fetched:
@@ -222,12 +239,12 @@ class WebSearch:
             if result is not None:
                 page = replace(page, title=page.title or result.title, published=page.published or result.published)
             source = chunk(page, self.settings.passage_words, fetched_at=item.body.fetched_at,
-                           stale=item.status == "stale", supplied=item.url in route.urls)
+                           stale=item.status == "stale", supplied=item.url in supplied)
             if source.passages:
                 read.add(item.url)
                 sources.append(source)
         for result in results:
-            if result.url not in read and result.snippet:
+            if page_key(result.url) not in read and result.snippet:
                 snippet = Passage(result.url, result.title, result.snippet, True, None, result.published, None)
                 sources.append(Source(result.url, (snippet,)))
         return sources, select(query_of(text, self.settings.max_query_chars), sources, self.settings.max_passages)

@@ -347,6 +347,24 @@ def test_extraction_keeps_text_and_dates_and_drops_page_furniture():
     assert extract(body_of(HTML_B, PAGE_B)).published == "2026-10-02"  # from JSON-LD
 
 
+def test_a_table_row_keeps_a_cells_breaks_paragraphs_and_list_items_in_one_cell():
+    # T20: a block tag inside a cell used to end the row, so a value left its label.
+    html = ("<table><tr><td>Build</td><td>b11669<br>stable</td><td>2026</td></tr>"
+            "<tr><th>Born</th><td><div>Ana Vela</div>29 September 1947<br/>Alcala</td></tr>"
+            "<tr><td><p>A</p></td><td><ul><li>One</li><li>Two</li></ul></td></tr></table>")
+    assert [b.text for b in extract(body_of(html)).blocks] == [
+        "Build | b11669 stable | 2026", "Born | Ana Vela 29 September 1947 Alcala", "A | One Two"]
+
+
+def test_a_page_laid_out_with_a_table_keeps_its_headings_and_paragraphs():
+    first, second = " ".join(f"alpha{n}" for n in range(40)), " ".join(f"beta{n}" for n in range(40))
+    html = f"<table><tr><td>menu</td><td><p>{first}</p><p>{second}</p><h2>More</h2><p>after</p></td></tr></table>"
+    blocks = extract(body_of(html)).blocks
+    assert [(b.text, b.heading) for b in blocks] == [("menu", 0), (first, 0), (second, 0), ("More", 2), ("after", 0)]
+    nested = "<table><tr><td>X</td><td>text<table><tr><td>a</td><td>b</td></tr></table>more</td></tr></table>"
+    assert [b.text for b in extract(body_of(nested)).blocks] == ["X | text", "a | b", "more"]
+
+
 def test_an_svg_title_is_not_part_of_the_page_title():
     # As in the US government banner, which census.gov pages carry (seen on the T7 live run).
     html = ('<html><head><title>Puerto Rico Profile</title></head><body><p>A <span><svg role="img">'
@@ -464,6 +482,35 @@ async def test_a_supplied_page_is_read_first_even_where_it_lacks_the_message_wor
     turn = await pipeline.run(route(text, WebMode.ON, max_query_chars=400), text, as_of=AS_OF)
     assert fetches.urls[0] == mine and turn.candidates[0].url == mine and turn.candidates[0].supplied
     assert "An introduction with nothing to match." in turn.candidates[0].text
+
+
+async def test_a_supplied_url_with_a_fragment_is_the_page_it_names():
+    # T20: the page was fetched under the URL without its fragment, and then not recognised as supplied.
+    mine = "https://mine.fixture.example/notes"
+    pages = {PAGE_A: HTML_A, mine: "<h1>My notes</h1><p>An introduction with nothing to match.</p>"}
+    seen = []
+    for url in (mine, mine + "#section-2"):
+        pipeline, _, fetches = web(pages=pages)
+        text = f"b11669 release {url}"
+        turn = await pipeline.run(route(text, WebMode.ON, max_query_chars=400), text, as_of=AS_OF)
+        assert fetches.urls.count(mine) == 1 and turn.candidates[0].url == mine and turn.candidates[0].supplied
+        seen.append([(p.url, p.text, p.supplied) for p in turn.candidates])
+    assert seen[0] == seen[1]
+
+
+async def test_urls_that_differ_only_by_fragment_are_one_page_read_once_with_no_snippet():
+    search = fake_tavily([result(PAGE_A + "#downloads", "llama.cpp releases", "b11669 release notes snippet")])
+    pipeline, _, fetches = web(search)
+    text = f"What did b11669 add? {PAGE_A}#top"
+    turn = await pipeline.run(route(text, WebMode.ON, max_query_chars=400), text, as_of=AS_OF)
+    assert fetches.urls == [PAGE_A] and [f.url for f in turn.fetches] == [PAGE_A]
+    assert [s.url for s in turn.sources] == [PAGE_A]  # the page that was read keeps no "page not read" snippet
+    assert turn.candidates and all(p.supplied and not p.snippet for p in turn.candidates)
+
+    failing, _, _ = web(fake_tavily(status=500))
+    text = f"b11669 {PAGE_MISSING}#part"
+    turn = await failing.run(route(text, WebMode.ON, max_query_chars=400), text, as_of=AS_OF)
+    assert turn.why_none().endswith(f"; the supplied page could not be fetched: {PAGE_MISSING}: failed (HTTP 404)")
 
 
 async def test_pages_beyond_the_page_cap_contribute_only_their_snippets():

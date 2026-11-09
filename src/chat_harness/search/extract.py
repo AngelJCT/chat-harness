@@ -6,6 +6,13 @@ preformatted text, quotations, and text placed directly in containers).
 Dropped: scripts, styles, navigation, headers, footers, asides, forms, and
 embedded frames. Dates the page states (meta tags and JSON-LD) are kept as
 written; the fetch time is recorded separately and never stands in for them.
+
+A table row is one block. Inside a cell, a line break, paragraph, list item or
+other block that is not table structure or a heading ends a piece of the
+cell, not the row; the pieces are joined with a space (T20). A heading or a
+nested table inside a cell ends the row. A cell with several pieces and more
+than `_CELL_WORDS` words is a layout cell, as on a page laid out with a
+table: its pieces are blocks of their own.
 """
 
 from __future__ import annotations
@@ -24,6 +31,9 @@ _BLOCK = frozenset(
     "address article blockquote body br caption dd details div dl dt fieldset figcaption figure h1 h2 h3 h4 h5 h6 "
     "hr li main ol p pre section summary table tbody td tfoot th thead tr ul".split()
 )
+# Block tags that end a piece of an open table cell instead of its row (T20).
+_CELL_BREAKS = _BLOCK - frozenset("caption h1 h2 h3 h4 h5 h6 table tbody td tfoot th thead tr".split())
+_CELL_WORDS = 60  # a design choice, not a measurement: a longer cell of several pieces is layout, not data
 _VOID = frozenset("area base br col embed hr img input link meta param source track wbr".split())
 _PUBLISHED = frozenset({"article:published_time", "og:published_time", "datepublished", "date", "dc.date",
                         "dcterms.date", "dcterms.created"})
@@ -86,7 +96,9 @@ class _Reader(HTMLParser):
         self._in_ld = False
         self._heading = 0
         self._text: list[str] = []
-        self._cells: list[str] | None = None  # the current table row's cells
+        self._cells: list[str] | None = None  # the current table row's closed cells
+        self._parts: list[str] = []  # the open cell's pieces so far
+        self._in_cell = False
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         attributes = {k.lower(): v or "" for k, v in attrs}
@@ -109,9 +121,10 @@ class _Reader(HTMLParser):
             self._cell()
             if self._cells is None:
                 self._cells = []
+            self._in_cell = True
             return
         if tag in _BLOCK:
-            self.flush()
+            self._boundary(tag)
             if tag == "tr":
                 self._cells = []
             if len(tag) == 2 and tag[0] == "h" and tag[1].isdigit():
@@ -121,7 +134,7 @@ class _Reader(HTMLParser):
         if tag == "meta":
             self._meta({k.lower(): v or "" for k, v in attrs})
         elif tag in _BLOCK and not self._dropped:
-            self.flush()
+            self._boundary(tag)
 
     def handle_endtag(self, tag: str) -> None:
         if tag == "script" and self._in_ld:
@@ -138,7 +151,7 @@ class _Reader(HTMLParser):
         if tag in ("td", "th"):
             self._cell()
         elif tag in _BLOCK:
-            self.flush()
+            self._boundary(tag)
 
     def handle_data(self, data: str) -> None:
         if self._in_ld:
@@ -166,19 +179,45 @@ class _Reader(HTMLParser):
         elif name in _MODIFIED:
             self.modified = self.modified or content
 
-    def _cell(self) -> None:
+    def _boundary(self, tag: str) -> None:
+        """A block tag: inside an open cell it ends a piece of the cell, unless it is table structure or a heading."""
+        if self._in_cell and tag in _CELL_BREAKS:
+            self._piece()
+        else:
+            self.flush()
+
+    def _piece(self) -> None:
         text = " ".join("".join(self._text).split())
         self._text = []
-        if text and self._cells is not None:
-            self._cells.append(text)
-        elif text:
-            self.blocks.append(Block(text))
+        if text:
+            self._parts.append(text)
+
+    def _cell(self) -> None:
+        """Close the open cell. Its pieces, joined, are one cell of the row; a long cell of several pieces is a
+        layout cell, and its pieces are blocks."""
+        self._piece()
+        parts, self._parts, self._in_cell = self._parts, [], False
+        if not parts:
+            return
+        if self._cells is None:  # text outside any row
+            self.blocks += [Block(part) for part in parts]
+        elif len(parts) > 1 and sum(len(part.split()) for part in parts) > _CELL_WORDS:
+            if self._cells:
+                self.blocks.append(Block(" | ".join(self._cells)))
+                self._cells = []
+            self.blocks += [Block(part) for part in parts]
+        else:
+            self._cells.append(" ".join(parts))
 
     def flush(self) -> None:
         if self._cells:
             self._cell()
-            self.blocks.append(Block(" | ".join(self._cells)))
+            if self._cells:
+                self.blocks.append(Block(" | ".join(self._cells)))
             self._cells = None
+        self._in_cell = False
+        parts, self._parts = self._parts, []
+        self.blocks += [Block(part) for part in parts]  # an open cell's pieces, when a heading or a table ends it
         text = " ".join("".join(self._text).split())
         self._text = []
         if text:
