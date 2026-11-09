@@ -772,7 +772,18 @@ Three arms run on the confirmed questions in
 A judge binding then labels each answer, and a report summarizes the labels.
 Every entry starts as a `candidate`; only you confirm gold answers. The
 runner refuses a set with no confirmed entries. Each run makes one dispatch
-per question and never retries.
+per question and never retries. The confirmed set is frozen so rows compare
+over time; new questions go into a new file
+([evals/factual/README.md](evals/factual/README.md)).
+
+`run --dry-run` prints what a run would do and stops: the model (read from
+`/props` for a detecting binding), the arm, the question count and the set's
+checksum, the coverage trigger setting, and the output path. It writes
+nothing and sends no question. For a detecting binding, a run's header
+records the loaded model under `model`, including how llama-server was
+launched (`model.launch`: the slot count and `/props`'
+`default_generation_settings` as sent; a field `/props` does not send is
+null).
 
 ```bash
 uv run python -m chat_harness.evaluation run --binding small_hosted --arm web_on

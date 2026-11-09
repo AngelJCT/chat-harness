@@ -4,6 +4,20 @@ Session entries, newest first. Until 2026-11-09 this was STATUS.md; that
 text follows the entries added since, unchanged. STATUS.md is now one page
 and changes only when a row in it moves (plan 2026-11-08, step 0.3).
 
+## 2026-11-09 — optimization plan, step 1
+- 1.1: `evals/factual/README.md` freezes the 40-question D12 set and says
+  where new questions go; `tests/test_question_set_frozen.py` fails if the
+  file's sha256 changes.
+- 1.2: a detecting binding's run header records `model.slots` and
+  `model.launch` (`total_slots` and `default_generation_settings` as
+  `/props` sent them; null when not sent). The llama-server adapter keeps
+  its last `/props` read (`last_props`).
+- 1.3: `evaluation run --dry-run` prints the model read from `/props`, the
+  arm, the set's count and checksum, the coverage trigger and the output
+  path, and writes and sends nothing.
+- STATUS corrected: evaluation runs follow `[web] coverage_trigger` (only
+  the T18 guards are off there). Strict pytest 848.
+
 ## 2026-11-09 — optimization plan, step 0 (Angel: "proceed")
 - T19 Stage A and B and the plan committed on branch `plan-2026-11-08`
   (T17 and T18 were already in commit c46a414). One T19 commit, not three:

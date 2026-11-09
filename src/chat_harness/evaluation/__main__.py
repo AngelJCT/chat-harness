@@ -43,6 +43,8 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("--arm", choices=ARMS, default=ARM_BARE)
     run.add_argument("--config", default="config.local.toml")
     run.add_argument("--out-dir", type=Path, default=Path("evals/runs"))
+    run.add_argument("--dry-run", action="store_true",
+                     help="say what the run would do (model from /props, trigger setting, output path) and stop")
 
     judge = commands.add_parser("judge", help="label a run's answers with a judge binding")
     judge.add_argument("run_file", type=Path)
@@ -114,6 +116,8 @@ def _run(args: argparse.Namespace) -> int:
     run_id = new_id("evalrun")
     date = dt.date.today().isoformat()
     path = args.out_dir / f"{date}-{binding.name}-{args.arm}-{run_id[-8:]}.jsonl"
+    if args.dry_run:
+        return _dry_run(args, config, binding, len(questions), sha256, path)
     header = dict(run_id=run_id, set_path=args.set, set_sha256=sha256, questions=len(questions),
                   repo_root=REPO_ROOT, arm=args.arm)
     stopped: list[dict] = []
@@ -172,6 +176,37 @@ def _run(args: argparse.Namespace) -> int:
                 await controller.shutdown()
 
     return _write_run(path, go_harness, stopped)
+
+
+def _dry_run(args: argparse.Namespace, config, binding, questions: int, sha256: str, path: Path) -> int:
+    """Plan step 1.3: what `run` would do, before a long run rather than after judging it. Reads /props for a
+    detecting binding (no generation); writes nothing."""
+    if binding.detects:
+        adapter = make_adapter(binding)
+
+        async def read():
+            await adapter.prepare()
+            return adapter.identity
+
+        identity = asyncio.run(read())
+        slots = "not reported" if identity.slots is None else identity.slots
+        model = (f"{identity.file_name} (read from /props: build {identity.build or 'not reported'}, slot context "
+                 f"{identity.capacity}, slots {slots})")
+    else:
+        model = f"{binding.model.model_id} (named in {args.config})"
+    lines = ["dry run: nothing is written and no question is sent",
+             f"binding: {binding.name}; model {model}",
+             f"arm: {args.arm}; {questions} confirmed questions from {args.set} (sha256 {sha256[:12]})"]
+    harness = args.arm != ARM_BARE
+    if not harness:
+        lines.append("coverage trigger: not used (the bare arm sends each question alone)")
+    elif config.web is None:
+        lines.append("web: the config has no [web] section, so this arm would refuse to run")
+    else:
+        lines.append(f"coverage trigger: {config.web.coverage_trigger} ([web] coverage_trigger in {args.config})")
+    lines.append(f"would write: {path}" + (f" and {path.with_suffix('.db')}" if harness else ""))
+    print("\n".join(lines))
+    return 0
 
 
 def _write_run(path: Path, go, stopped: list[dict] | None = None) -> int:

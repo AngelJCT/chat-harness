@@ -111,6 +111,7 @@ class LlamaServerAdapter(OpenAIChatAdapter):
         self._native_counting = True
         self._contradicted = False
         self._total_slots: int | None = None
+        self.last_props: dict[str, Any] | None = None  # the last /props read, as the server sent it
         self.identity: ModelIdentity | None = None  # a detecting binding's loaded model, once read
         self.unfit: str | None = None  # why the loaded model cannot take this binding's turns
         self._verified = False  # a passing verification record matches the identity
@@ -180,12 +181,14 @@ class LlamaServerAdapter(OpenAIChatAdapter):
 
     async def _props(self) -> dict[str, Any]:
         try:
-            return await self._native_json("GET", "/props")
+            props = await self._native_json("GET", "/props")
         except LlamaServerError as exc:
             self._invalidate_counts()
             raise LlamaServerError(
                 f"cannot use llama-server at {self._native.base_url}: {exc}. Start it first (DECISIONS D13)."
             ) from None
+        self.last_props = props
+        return props
 
     def _identify(self, props: Mapping[str, Any]) -> ModelIdentity:
         """What /props says is loaded. A detecting binding needs the model file and the slot context."""

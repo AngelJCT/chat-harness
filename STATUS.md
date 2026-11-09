@@ -28,8 +28,9 @@ holds this file's text up to 2026-11-09).
 - **Store**: SQLite outside the repository, schema v17. An older store is
   copied next to itself before it is upgraded. Delete clears a
   conversation's text from the store; it does not reach copies.
-- **Evaluation** (D12 runner): the T18 guards and the coverage trigger are
-  off, so its runs stay comparable with the ones before them.
+- **Evaluation** (D12 runner): the T18 guards are off, so its runs stay
+  comparable with the ones before them. The coverage trigger follows
+  `[web] coverage_trigger` in the config; each run header records it.
 
 ## Qualified on
 No answer-quality result exists yet on any local model.

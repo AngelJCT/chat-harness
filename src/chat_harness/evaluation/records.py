@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import subprocess
 from pathlib import Path
-from typing import Any, Iterator
+from typing import Any, Iterator, Mapping
 
 from chat_harness.domain import AttemptError, AttemptResult, ModelIdentity, TokenCount, Usage
 from chat_harness.evaluation.questions import Question
@@ -74,7 +74,19 @@ def identity_fields(identity: ModelIdentity | None) -> dict[str, Any] | None:
         return None
     return {"file": identity.file_name, "path": identity.model_path, "size_bytes": identity.file_size,
             "modified": identity.file_mtime, "build": identity.build, "template_sha256": identity.template_sha256,
-            "capacity": identity.capacity, "read_at": identity.read_at}
+            "capacity": identity.capacity, "slots": identity.slots, "read_at": identity.read_at}
+
+
+def launch_fields(props: Mapping[str, Any] | None) -> dict[str, Any] | None:
+    """How the loaded llama-server was launched, as far as /props reports it (plan 2026-11-08, step 1.2): the
+    slot count and the default generation settings, as sent. A field /props did not send is None; None when no
+    /props was read (a binding that is not llama-server)."""
+    if props is None:
+        return None
+    settings = props.get("default_generation_settings")
+    slots = props.get("total_slots")
+    return {"total_slots": slots if isinstance(slots, int) and not isinstance(slots, bool) else None,
+            "default_generation_settings": settings if isinstance(settings, dict) else None}
 
 
 def seconds(started: float, ended: float | None) -> float | None:

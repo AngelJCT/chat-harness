@@ -41,6 +41,7 @@ from chat_harness.evaluation.records import (
     count_to_dict,
     harness_revision,
     identity_fields,
+    launch_fields,
     question_snapshot,
     refused_fields,
     seconds,
@@ -73,6 +74,9 @@ def run_header(
     arm: str = ARM_BARE, identity: ModelIdentity | None = None,
 ) -> dict[str, Any]:
     binding = adapter.binding
+    model = identity_fields(identity)
+    if model is not None:  # plan step 1.2: two rows with different launches are never mistaken for one
+        model["launch"] = launch_fields(getattr(adapter, "last_props", None))
     return {
         "record": "run",
         "kind": "factual",
@@ -80,7 +84,7 @@ def run_header(
         "run_id": run_id,
         "binding": binding.name,
         "model_id": binding.model.model_id,
-        "model": identity_fields(identity),  # a detecting binding's loaded model (T15); None when named in config
+        "model": model,  # a detecting binding's loaded model (T15); None when named in config
         "endpoint": adapter.capabilities().endpoint,
         "sampling": {"temperature": binding.model.temperature, "top_p": binding.model.top_p},
         "max_output_tokens": binding.execution.max_output_tokens,

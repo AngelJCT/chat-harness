@@ -299,7 +299,9 @@ build for every row; the header records it.
   setting `coverage_trigger` defaults to `no_passages`. The T15 rows are the
   baseline Stage B is compared with, so set `coverage_trigger = "off"` in
   `config.local.toml` for this step; step 12 turns it on. The run header
-  records the value under `web`; check it before judging.
+  records the value under `web`; check it before judging. Before a long
+  run, `run ... --dry-run` prints the model it reads from `/props` and the
+  trigger setting, and stops without writing or sending anything.
 
 Per model, in this order (the probe first: it generates nothing and shows the
 counting path works):
