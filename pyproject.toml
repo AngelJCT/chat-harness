@@ -10,6 +10,7 @@ dependencies = [
     "httpcore>=1.0.9,<1.1",  # T7 page fetches: a network backend that connects only to checked public addresses
     "httpx>=0.28.1,<0.29",   # streaming HTTP; MockTransport doubles as the fixture transport
     "pydantic>=2.14,<3",     # typed config/contract validation
+    "pypdf>=7.0.1,<8",       # T21: text from PDF files in the local library (Angel, 2026-11-10)
     "uvicorn>=0.54,<0.55",   # serves the T5 API on loopback
 ]
 

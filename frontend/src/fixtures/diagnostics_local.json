@@ -1,6 +1,6 @@
 {
-  "turn_id": "turn_1cdd0187480641c4bbb8b7d993f8e793",
-  "conversation_id": "conv_0359225dfa9342889348844370e22b71",
+  "turn_id": "turn_ad80ef3ef17e42debb8f8fa37d8adc13",
+  "conversation_id": "conv_d19b26ea334942e19fe237fe821a7f90",
   "seq": 1,
   "binding": "local",
   "model_id": "fixture-model",
@@ -25,7 +25,7 @@
   "wall_time": "wall seconds between the attempt's stored start and finish, by this machine's clock",
   "attempts": [
     {
-      "id": "att_1c1c61cf676943fab673ae90babdee65",
+      "id": "att_61595bb76c314f34920965271148983c",
       "seq": 1,
       "status": "completed",
       "finish_reason": "stop",
@@ -35,8 +35,8 @@
       "http_status": null,
       "reported_model": "fixture-model",
       "delivered_chars": 24,
-      "started_at": "2026-11-08T23:28:25.399+00:00",
-      "finished_at": "2026-11-08T23:28:25.400+00:00",
+      "started_at": "2026-11-11T18:05:38.838+00:00",
+      "finished_at": "2026-11-11T18:05:38.839+00:00",
       "wall_s": 0.001,
       "admitted_input": {
         "value": 4,
@@ -56,7 +56,8 @@
       },
       "memory_sent": [],
       "model": null,
-      "no_lookup_note": false
+      "no_lookup_note": false,
+      "answered_by": null
     }
   ]
 }

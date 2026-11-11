@@ -71,10 +71,12 @@ from __future__ import annotations
 import asyncio
 import dataclasses
 import datetime as dt
-from typing import Callable, Mapping
+import zoneinfo
+from typing import Callable, Mapping, Sequence
 
 from chat_harness import extraction
 from chat_harness.attempt import AttemptStream
+from chat_harness.computed import Computed, ComputedAdapter, answered_by, compute
 from chat_harness.config import Binding, ExtractionSettings, HarnessConfig, MaintenanceSettings, check_maintenance
 from chat_harness.context import Pack, pack_context, require_fit
 from chat_harness.domain import (
@@ -97,7 +99,7 @@ from chat_harness.pool import Busy, LocalPool
 from chat_harness.providers import make_adapter
 from chat_harness.providers.base import ChatAdapter
 from chat_harness.providers.llama_server import LlamaServerAdapter, LlamaServerError, VerificationIncomplete
-from chat_harness.search.pipeline import WebSearch, WebTurn
+from chat_harness.search.pipeline import LibraryLookup, WebSearch, WebTurn
 from chat_harness.search.routing import Route, WebMode, route, skipped, supplied_urls
 from chat_harness.storage.extraction import Candidate
 from chat_harness.storage.feedback import Feedback, FeedbackStore
@@ -177,6 +179,7 @@ class Controller:
         extraction: ExtractionSettings | None = None,
         local_models: LocalModels | None = None,
         source_guards: bool = False,
+        computed: Sequence[str] = (),
     ) -> None:
         """`extraction` without `maintenance`: a process that runs no maintenance (the CLI chat) but queues
         messages for extraction and handles candidates; `serve` or `maintain` runs the jobs. `source_guards`
@@ -184,6 +187,8 @@ class Controller:
         are off by default so an evaluation run that builds its own controller keeps its recorded behaviour."""
         self.store = store
         self.source_guards = source_guards
+        # T25: the kinds of answer the controller computes itself (computed.KINDS). Empty: none, as before.
+        self.computed = tuple(computed)
         self.memory = MemoryStore(store)
         self.feedback = FeedbackStore(store)
         self.verifications = VerificationStore(store)
@@ -227,7 +232,8 @@ class Controller:
         if web is None and config.web is not None:
             web = WebSearch(config.web)
         return cls(store, config.bindings, default_binding=config.default_binding, make=make, web=web,
-                   maintenance=config.maintenance, local_models=local_models, source_guards=source_guards)
+                   maintenance=config.maintenance, local_models=local_models, source_guards=source_guards,
+                   computed=() if config.computed is None else config.computed.kinds)
 
     # --- bindings ----------------------------------------------------------------
 
@@ -385,7 +391,14 @@ class Controller:
             await self.prepare(binding.name)
             binding = self.adapter(binding.name).binding  # a detecting binding, fitted to the loaded model
             policy = binding.context_policy()  # new turns are admitted under these limits
-            web = await self._web_for(binding, conversation_id, text, policy)
+            computed = self._computed(conversation_id, text)
+            if computed is None:
+                web = await self._web_for(binding, conversation_id, text, policy)
+            else:  # T25: the controller answers; nothing is searched, fetched or read from the library
+                mode = self.store.get_conversation(conversation_id).web_mode
+                web = WebTurn(skipped(mode, f"the controller computed the answer ({computed.kind}); nothing was "
+                                            "searched"),
+                              dt.datetime.now(dt.timezone.utc), None if self.web is None else self.web.settings.timezone)
             # Pack before admitting, so a message that cannot fit leaves nothing behind.
             try:
                 pack = await self._pack(binding, conversation_id, text, policy, before_seq=None, web=web)
@@ -399,7 +412,7 @@ class Controller:
                                            evidence=pack, extraction_cue=cue, identity=self.identity(binding.name))
             if cue is not None:
                 self.maintenance.wake()
-            return self._turn(binding, record, pack, prior_attempts=0)
+            return self._turn(binding, record, pack, prior_attempts=0, computed=computed)
         except BaseException:
             self._release(conversation_id)
             raise
@@ -479,6 +492,7 @@ class Controller:
             memory=memory, memory_excluded=excluded, exemplars=exemplars, exemplars_excluded=exemplars_excluded,
             web=web, no_lookup_note=note,
             coverage_trigger="off" if self.web is None else self.web.settings.coverage_trigger,  # D29 (T19)
+            corroboration="off" if self.web is None else self.web.settings.corroboration,  # D31 (T22)
         )
 
     def _route(self, conversation: ConversationRecord, binding: Binding, text: str, policy: ContextPolicy) -> Route:
@@ -487,29 +501,54 @@ class Controller:
             return skipped(mode, "off for this conversation")
         if self.web is None:
             return skipped(mode, "web search is not configured (no [web] section)")
+        if not self.web.settings.enabled:  # T21: nothing leaves the machine; a supplied URL is not fetched either
+            return skipped(mode, "offline: local documents only ([web] enabled = false)")
         if policy.evidence_limit_tokens is None:
             return skipped(mode, f"{binding.name} has no evidence allowance (execution.evidence_limit_tokens)")
-        routed = route(text, mode, max_query_chars=self.web.settings.max_query_chars)
+        routed = route(text, mode, max_query_chars=self.web.settings.max_query_chars,
+                       query_form=self.web.settings.query_form)
         missing = self.web.client.missing_key()
         if routed.search and missing:  # configuration, not a failed search: nothing is sent, D9 does not apply
             routed = dataclasses.replace(routed, search=False, query=None,
                                          reason=f"{routed.reason}; not searched: {missing}")
         return routed
 
+    def _library_for(self, conversation: ConversationRecord, binding: Binding, text: str,
+                     policy: ContextPolicy) -> str | None:
+        """Whether this turn reads the local library (T21, DECISIONS D30): a key of `LIBRARY_STATUS`, or None
+        when no library is configured. Library text goes to a local binding only; the rule is here, not in
+        a prompt. Web mode Off still reads it: Off means no query leaves the machine, and the library is on
+        the machine; whether the message calls for a lookup is then decided by Auto's rules (D10)."""
+        if self.web is None or self.web.library is None:
+            return None
+        if not destination_of(binding).local:
+            return "hosted"
+        if policy.evidence_limit_tokens is None:
+            return "no_allowance"
+        if self.web.library.built_at() is None:
+            return "no_index"
+        mode = WebMode.AUTO if conversation.web_mode is WebMode.OFF else conversation.web_mode
+        cue = route(text, mode, max_query_chars=self.web.settings.max_query_chars).search
+        return "searched" if cue else "no_cue"
+
     async def _web_for(self, binding: Binding, conversation_id: str, text: str, policy: ContextPolicy) -> WebTurn:
-        """Route the message, and run its web work when it has some."""
+        """Route the message, and run its web work and its library lookup when it has some."""
         conversation = self.store.get_conversation(conversation_id)
         as_of = dt.datetime.now(dt.timezone.utc)  # the turn's one instant for its temporal envelope
         routed = self._route(conversation, binding, text, policy)
-        if not routed.runs:
-            return WebTurn(routed, as_of, None if self.web is None else self.web.settings.timezone)
+        library = self._library_for(conversation, binding, text, policy)
+        looked = None if library is None else LibraryLookup(library)
+        if not routed.runs and library != "searched":
+            return WebTurn(routed, as_of, None if self.web is None else self.web.settings.timezone, library=looked)
         # Nothing goes to the search provider or a page for a message that could not be admitted. The required
         # set after web work is the message plus the web block, so the check carries the longest no-passage
         # block (T14); a real block, with or without passages, is admitted by the same allowance.
         head = (Message(Role.SYSTEM, conversation.system_prompt),) if conversation.system_prompt else ()
-        probe = text + "\n\n" + WebTurn(routed, as_of, self.web.settings.timezone).longest_none_block()
+        probe = text + "\n\n" + WebTurn(routed, as_of, self.web.settings.timezone,
+                                        library=looked).longest_none_block()
         await require_fit(self.adapter(binding.name).count_input, policy, head + (Message(Role.USER, probe),))
-        return await self.web.run(routed, text, as_of=as_of)
+        turn = await self.web.run(routed, text, as_of=as_of, library=library == "searched")
+        return turn if library in (None, "searched") else dataclasses.replace(turn, library=looked)
 
     def _retried_web(self, record: TurnRecord) -> WebTurn | None:
         """The web work a retry sends again: the passages stored at admission, never a new search."""
@@ -517,8 +556,10 @@ class Controller:
         if stored is None:
             return None
         as_of = dt.datetime.fromisoformat(stored.as_of_utc)
-        if not (stored.searched or stored.urls_supplied):
-            return WebTurn(skipped(stored.mode, stored.reason), as_of, stored.timezone)
+        kept = record.library  # T21: the library lookup as admitted; a retry reads no index
+        library = None if kept is None else LibraryLookup(kept.status, kept.hits, kept.files, kept.index_built_at)
+        if not (stored.searched or stored.urls_supplied or (kept is not None and kept.searched)):
+            return WebTurn(skipped(stored.mode, stored.reason), as_of, stored.timezone, library=library)
         sent = self.store.turn_sources(record.id)
         if stored.passages_sent and len(sent) != stored.passages_sent:
             raise RetryRefused(
@@ -530,7 +571,7 @@ class Controller:
         return WebTurn(
             route, as_of, stored.timezone, provider_host=stored.provider_host, search_status=stored.search_status,
             search_error=stored.search_error, results=stored.results, candidates=tuple(s.passage for s in sent),
-            restored=True, none_reason=stored.no_source_reason,
+            restored=True, none_reason=stored.no_source_reason, library=library,
         )
 
     def _memory_for(
@@ -557,20 +598,36 @@ class Controller:
             return [], f"{binding.name} has no exemplar allowance (execution.exemplar_limit_tokens)"
         return applicable(self.memory.exemplars(project=conversation.project), text), None
 
-    def _turn(self, binding: Binding, record: TurnRecord, pack: Pack, *, prior_attempts: int) -> Turn:
+    def _computed(self, conversation_id: str, text: str) -> Computed | None:
+        """The controller's own answer to a message (T25), or None: the model answers. The clock is the web
+        settings' time zone, or UTC without a [web] section."""
+        if not self.computed:
+            return None
+        zone = "UTC" if self.web is None else self.web.settings.timezone
+        now = dt.datetime.now(dt.timezone.utc).astimezone(zoneinfo.ZoneInfo(zone))
+        return compute(text, self.computed, now=now, zone=zone,
+                       earlier=lambda: self.store.user_messages(conversation_id))
+
+    def _turn(self, binding: Binding, record: TurnRecord, pack: Pack, *, prior_attempts: int,
+              computed: Computed | None = None) -> Turn:
+        """A retry never passes `computed`: the second attempt of a computed turn goes to the model."""
         notices = self._notices.pop(binding.name, [])
         self.store.record_notices(record.id, prior_attempts + 1, notices)  # kept past the stream
+        adapter = self.adapter(binding.name)
         return Turn(
-            self.adapter(binding.name),
+            adapter if computed is None else ComputedAdapter(adapter, computed),
             pack.messages,
             conversation_id=record.conversation_id,
             turn_id=record.id,
             budget=record.budget,
             prior_attempts=prior_attempts,
-            recorder=StoreRecorder(self.store, links=self.source_guards),
+            recorder=StoreRecorder(self.store, links=self.source_guards,
+                                   corroborate=self.web is not None and self.web.settings.corroboration != "off",
+                                   entities=self.web is not None and self.web.settings.entity_check),
             context=pack,
             model_identity=self.identity(binding.name),
             notices=notices,
+            answered_by=None if computed is None else answered_by(computed),
         )
 
     def _require_conversation(self, conversation_id: str) -> ConversationRecord:

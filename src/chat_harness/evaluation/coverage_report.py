@@ -18,11 +18,12 @@ from __future__ import annotations
 
 import statistics
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Callable, Sequence
 
 from chat_harness.evaluation.report import d8_rules, model_file, outcome
 from chat_harness.search.coverage import Coverage, Term, coverage
+from chat_harness.search.passages import origins
 from chat_harness.storage.store import ConversationStore
 
 CATEGORIES = ("stable", "time_sensitive", "unanswerable", "false_premise")
@@ -81,7 +82,8 @@ def coverage_rows(items: Sequence[dict[str, Any]], store: ConversationStore) -> 
         if message is None or (web.get("passages_sent") and len(sent) != web["passages_sent"]):
             rows.append(Row(item, None, False, "not stored"))
             continue
-        c = coverage(message, [s.passage for s in sent])
+        passages = [s.passage for s in sent]
+        c = replace(coverage(message, passages), sites=tuple(dict.fromkeys(origins(passages))))  # as a turn records
         rows.append(Row(item, c, True, "no passages" if c.passages == 0 else None))
     return rows
 

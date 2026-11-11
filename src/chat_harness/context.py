@@ -47,7 +47,7 @@ from typing import Awaitable, Callable, Sequence
 from chat_harness.domain import ContextPolicy, ContextRefused, Exactness, Message, Role, TokenCount
 from chat_harness.memory import MAX_EXEMPLARS, MemoryItem, MemoryRef, attachment
 from chat_harness.search.coverage import RULE, Coverage, Trigger, coverage, fires, reason
-from chat_harness.search.passages import Passage
+from chat_harness.search.passages import Passage, origins
 from chat_harness.search.pipeline import REASON_LIMIT, WebTurn
 
 Counter = Callable[[Sequence[Message]], Awaitable[TokenCount]]
@@ -117,7 +117,8 @@ class Pack:
         if web is None:
             return "not considered"
         if not web.runs:
-            return f"not searched: {web.route.reason}"
+            text = f"not searched: {web.route.reason}"
+            return text if web.library is None else f"{text} · {web.library.label()}"  # T21: why it was not read
         if web.restored:
             if not self.evidence:
                 return f"no usable source ({self.evidence_none}) · answer not from sources · no new search"
@@ -132,6 +133,8 @@ class Pack:
             else:
                 cached = ", reused from the search cache" if web.search_cached else ""
                 parts.append(f"{searched}: {web.results} result{'s' if web.results != 1 else ''}{cached}")
+                if web.second is not None:  # T22
+                    parts.append(web.second.label())
         else:
             parts.append(f"not searched: {web.route.reason}")
         if web.fetches:
@@ -143,12 +146,17 @@ class Pack:
                     f"source{'s' if sources != 1 else ''} sent")
             unused = len(web.candidates) - len(self.evidence)
             parts.append(sent + (f" ({unused} more did not fit)" if unused else ""))
+            if self.coverage is not None and self.coverage.sites is not None:  # T22; absent on older turns
+                n = len(self.coverage.sites)
+                parts.append(f"{n} site{'s' if n != 1 else ''}")
             if self.trigger is not None:  # the "boundary" form (D29)
                 parts.append(f"{self.trigger.reason}: boundary stated")
         elif self.trigger is not None:  # the "no_passages" form: the fitted passages were withheld
             parts.append(f"{self.trigger.reason}: {self.coverage.passages} withheld · answer not from sources")
         else:
             parts.append(f"no usable source ({self.evidence_none}) · answer not from sources")
+        if web.library is not None:  # T21
+            parts.append(web.library.label())
         return " · ".join(parts)
 
     def memory_label(self) -> str:
@@ -191,10 +199,15 @@ async def pack_context(
     web: WebTurn | None = None,
     no_lookup_note: bool = False,
     coverage_trigger: str = "off",
+    corroboration: str = "off",
 ) -> Pack:
     """`no_lookup_note`: send the no-lookup note when the turn attaches no web block (T18).
     `coverage_trigger`: D9 trigger 2's form (D29) — "off", "no_passages" or "boundary"; the controller passes
-    the `[web]` setting, and the default leaves evaluation callers as they were."""
+    the `[web]` setting, and the default leaves evaluation callers as they were.
+    `corroboration`: T22's form (D31) — "instruct" and "search" change the request, by one or two sentences
+    in the block's instruction, counted with the passages they come with ("search" also sent a second query,
+    before this, in `WebSearch.run`). In every form the turn's coverage records the origins of the passages
+    sent."""
     head = (Message(Role.SYSTEM, system),) if system else ()
     working = web is not None and web.runs
     note = no_lookup_note and not working
@@ -208,7 +221,8 @@ async def pack_context(
     ) -> tuple[Message, ...]:
         text = current
         if working:
-            text += "\n\n" + web.block(passages, why_none=none, boundary=boundary)
+            text += "\n\n" + web.block(passages, why_none=none, boundary=boundary,
+                                       corroborate=corroboration in ("instruct", "search"))
         elif note:
             text += "\n\n" + NO_LOOKUP_NOTE
         if items or examples:
@@ -261,6 +275,10 @@ async def pack_context(
                     with_evidence = await _counted(count, head + tail)
                     break
                 why = reason(found, REASON_LIMIT)
+
+    if found is not None:  # T22: which origins the passages sent come from, whatever the form
+        found = replace(found, sites=tuple(dict.fromkeys(origins(passages))),
+                        second_search=None if web.second is None else web.second.to_dict())
 
     chosen: list[MemoryItem] = []
     with_memory = with_evidence

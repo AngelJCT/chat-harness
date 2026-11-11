@@ -33,7 +33,7 @@ from chat_harness.evaluation.coverage_report import coverage_rows, render_covera
 from chat_harness.evaluation.probe import PROBE_SIZES
 from chat_harness.evaluation.questions import Question
 from chat_harness.evaluation.records import JsonlWriter, identity_fields, launch_fields, read_jsonl
-from chat_harness.evaluation.report import render_comparison, render_probe
+from chat_harness.evaluation.report import EVIDENCE_DEFAULTS, render_comparison, render_probe
 from chat_harness.evaluation.run import ARM_BARE, ARM_WEB_AUTO, ARM_WEB_ON
 from chat_harness.evaluation.steps import bare_step, harness_step, item_progress, judge_step, probe_step
 from chat_harness.grounding import RULES
@@ -102,6 +102,9 @@ class RowOptions:
     also_web_on: bool = False
     replace: bool = False
     sizes: tuple[int, ...] = tuple(PROBE_SIZES)
+    corroboration: str = "off"  # the config's `[web] corroboration` (T22): a run under another form is not reused
+    # The config's evidence settings (T23): a run made under other ones is not reused.
+    evidence: Mapping[str, Any] = dataclasses.field(default_factory=lambda: dict(EVIDENCE_DEFAULTS))
 
 
 @dataclasses.dataclass
@@ -214,8 +217,12 @@ def reusable(out_dir: Path, step: Step, key: str, binding: str, options: RowOpti
             match = (header.get("record") == "run" and header.get("arm") == step.arm
                      and header.get("question_set_sha256") == options.set_sha256)
             if match and step.arm != ARM_BARE:
+                web = header.get("web") or {}
                 match = (header.get("source_guards") is True and header.get("d8_rules") == RULES
-                         and (header.get("web") or {}).get("coverage_trigger") == step.trigger)
+                         and web.get("coverage_trigger") == step.trigger
+                         and web.get("corroboration", "off") == options.corroboration
+                         and all(web.get(name, default) == options.evidence.get(name, default)
+                                 for name, default in EVIDENCE_DEFAULTS.items()))
         if match and complete(path, step, options.sizes):
             return path
     return None
@@ -409,6 +416,9 @@ def _write_row(model: LocalModel, model_header: dict[str, Any], done: list[Done]
               f"- Commit {harness.get('commit') or 'not recorded'} (uncommitted changes: "
               f"{'not recorded' if harness.get('dirty') is None else harness.get('dirty')})",
               f"- D8 rules {RULES}; harness arms ran with the source guards on, as chat does",
+              f"- Corroboration (T22): {options.corroboration}",
+              "- Evidence settings (T23): " + "; ".join(
+                  f"{name} {options.evidence.get(name, default)}" for name, default in EVIDENCE_DEFAULTS.items()),
               f"- Question set {options.set_path} sha256 {options.set_sha256[:12]}",
               "", "## Runs", "", "| Step | Run id | Run file | Judged |", "| --- | --- | --- | --- |"]
     for d in done:

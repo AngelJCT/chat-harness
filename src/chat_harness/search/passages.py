@@ -20,15 +20,37 @@ score; sources use the same ordering before the existing round-robin pass.
 Context-only matches remain eligible, without being treated as answers.
 Different titles prevent near-duplicate removal in this mode. Production
 uses the original selection until the candidate is qualified.
+
+T23 (plan 2026-11-08 step 3, both off unless `[web]` sets them):
+- `min_words` (3.3): a passage whose body, after its heading path, has fewer
+  distinct content words is not a candidate, unless it is its source's only
+  passage. A breadcrumb or a heading with no text under it says nothing.
+- `anchored` (3.2, 3.4): given each passage's anchors (the message's quoted
+  phrases, names and numbers it contains, `coverage.anchor_sets`), a source's
+  passages are ordered by how many anchors they hold, then BM25, and a
+  passage holding none is usable only when no passage of any source holds
+  one. Of two sources equal in anchors, a page read comes before a search
+  snippet. The limit is then a ceiling: after one passage of each source,
+  a passage is added only while it holds an anchor no chosen passage has.
+  A turn with a supplied URL is not cut short: the user asked for that page.
+  A message with no anchor is selected as before.
+
+Independence (T22, DECISIONS D31): `site_of` names the site a URL belongs to
+and `origins` groups sent passages into origins. Two passages are one origin
+when they are from one site, or when their text is near-identical (a mirror
+or a syndicated copy repeats a statement; it does not corroborate it). The
+site rule is a rule of thumb, not the public-suffix list.
 """
 
 from __future__ import annotations
 
+import ipaddress
 import math
 import re
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Callable, Sequence
+from urllib.parse import urlsplit
 
 from chat_harness.memory import content_words, plain
 from chat_harness.search.extract import Page
@@ -54,13 +76,32 @@ class Passage:
     truncated: bool = False  # the page was longer than the byte cap
 
 
+SCHEME = "library:"  # a local library file's name: library:<root folder name>/<path under the root> (T21)
+
+
+def is_file(url: str) -> bool:
+    """Whether a source is a local library file (T21), not a web page or a search snippet."""
+    return url.startswith(SCHEME)
+
+
+@dataclass(frozen=True)
+class FileInfo:
+    """What names a library file's content beyond the passages a lookup returned (T21)."""
+
+    bytes: int
+    sha256: str
+
+
 @dataclass(frozen=True)
 class Source:
-    """One page or search result and its passages, in document order."""
+    """One page, search result or library file and its passages, in document order. For a library file,
+    `passages` are the ones the lookup returned, and a passage's `fetched_at` is when the file was indexed,
+    `modified` the file's modification time, and `stale` that the file has changed since it was indexed."""
 
     url: str
     passages: tuple[Passage, ...]
     supplied: bool = False
+    file: FileInfo | None = None
 
 
 def _sentences(text: str, limit: int) -> list[str]:
@@ -126,6 +167,64 @@ def _similar(a: frozenset, b: frozenset) -> bool:
     return len(a & b) / len(a | b) >= _NEAR_DUPLICATE if a and b else False
 
 
+# UNVERIFIED: that these second-level labels, under a two-letter country code, are the ones a registrable
+# domain needs a third label for (bbc.co.uk, gob.com.mx). The public-suffix list is the full answer and would
+# be a new dependency (T22). A host this rule gets wrong is split into more sites or joined into fewer.
+_GENERIC_SECOND = frozenset("ac co com edu gob gov net org".split())
+
+
+def site_of(url: str) -> str:
+    """The site a source belongs to: its host's registrable domain by a rule of thumb. The last two labels
+    of the host, or three when the second-to-last is a short generic label under a two-letter country code
+    (`bbc.co.uk`). `en.wikipedia.org` and `es.wikipedia.org` are one site. An IP address or a one-label host
+    is its own site; a URL with no host is named by its own text. A library file (T21) belongs to its root's
+    first folder, so the chapters of one book are one origin."""
+    if is_file(url):  # a library file: its root and first folder (or the file itself, directly under the root)
+        return "/".join(url.split("/")[:2])
+    try:
+        host = (urlsplit(url).hostname or "").rstrip(".").lower()
+    except ValueError:
+        host = ""
+    if not host:
+        return url
+    try:
+        ipaddress.ip_address(host)
+        return host
+    except ValueError:
+        pass
+    labels = host.removeprefix("www.").split(".")
+    if len(labels) <= 2:
+        return ".".join(labels)
+    keep = 3 if len(labels[-1]) == 2 and labels[-2] in _GENERIC_SECOND else 2
+    return ".".join(labels[-keep:])
+
+
+def origins(passages: Sequence[Passage]) -> list[str]:
+    """Each passage's origin, in the passages' order: its site, or the sites joined with " = " when
+    near-identical text ties passages of several sites together. Passages with the same origin do not
+    corroborate each other (T22)."""
+    sites = [site_of(p.url) for p in passages]
+    group = list(range(len(passages)))
+
+    def root(i: int) -> int:
+        while group[i] != i:
+            group[i] = group[group[i]]
+            i = group[i]
+        return i
+
+    shingles = [_shingles(p.text) for p in passages]
+    for i in range(len(passages)):
+        for j in range(i):
+            if sites[i] == sites[j] or _similar(shingles[i], shingles[j]):
+                group[root(i)] = root(j)
+    members: dict[int, list[str]] = {}
+    for i, site in enumerate(sites):
+        members.setdefault(root(i), [])
+        if site not in members[root(i)]:
+            members[root(i)].append(site)
+    return [" = ".join(members[root(i)]) for i in range(len(passages))]
+
+
 def _bm25(terms: Sequence[str], everything: Sequence[Passage],
           field: Callable[[Passage], str]) -> Callable[[Passage], float]:
     documents = {id(p): Counter(_tokens(field(p))) for p in everything}
@@ -156,8 +255,13 @@ def _fields(passage: Passage) -> tuple[str, str]:
     return body, "\n".join(x for x in (passage.title, heading) if x)
 
 
-def select(query: str, sources: Sequence[Source], limit: int, *, context_fields: bool = False) -> list[Passage]:
+def select(query: str, sources: Sequence[Source], limit: int, *, context_fields: bool = False,
+           min_words: int = 0, anchored: Callable[[Passage], frozenset[str]] | None = None) -> list[Passage]:
     terms = list(dict.fromkeys(plain(t) for t in content_words(query)))
+    if min_words:  # T23 (3.3): a source's only passage stays, whatever its length
+        sources = [s if len(s.passages) == 1 else
+                   replace(s, passages=tuple(p for p in s.passages if len(content_words(_fields(p)[0])) >= min_words))
+                   for s in sources]
     everything = [p for s in sources for p in s.passages]
     if not everything:
         return []
@@ -168,31 +272,46 @@ def select(query: str, sources: Sequence[Source], limit: int, *, context_fields:
     else:
         body_score = _bm25(terms, everything, lambda p: p.text)
         context_score = lambda p: 0.0
+    held = {id(p): anchored(p) for p in everything} if anchored is not None else {}
+    by_anchor = any(held.values())  # T23 (3.2): some passage holds an anchor of the message
 
-    ranked: list[tuple[bool, tuple[float, float], list[Passage]]] = []
+    def anchors(passage: Passage) -> int:
+        return len(held[id(passage)]) if by_anchor else 0
+
+    ranked: list[tuple[tuple, list[Passage]]] = []
     for source in sources:
         scored = [((body_score(p), context_score(p)), i, p) for i, p in enumerate(source.passages)]
-        usable = sorted(((s, i, p) for s, i, p in scored if s > (0.0, 0.0)),
-                        key=lambda x: (-x[0][0], -x[0][1], x[1]))
+        usable = sorted(((s, i, p) for s, i, p in scored if (anchors(p) if by_anchor else s > (0.0, 0.0))),
+                        key=lambda x: (-anchors(x[2]), -x[0][0], -x[0][1], x[1]))
         order = [p for _, _, p in usable]
         if source.supplied:
-            order += [p for s, _, p in scored if s == (0.0, 0.0)]
+            order += [p for s, _, p in scored if not (anchors(p) if by_anchor else s > (0.0, 0.0))]
         if order:
             best = usable[0][0] if usable else (0.0, 0.0)
-            ranked.append((source.supplied, best, order))
-    ranked.sort(key=lambda r: (not r[0], -r[1][0], -r[1][1]))
+            top = anchors(usable[0][2]) if usable else 0
+            # Supplied pages first; then anchors held; then, of equals, a page read before a snippet (3.4).
+            ranked.append(((not source.supplied, -top, by_anchor and order[0].snippet, -best[0], -best[1]), order))
+    ranked.sort(key=lambda r: r[0])
 
+    ceiling = by_anchor and not any(s.supplied for s in sources)
+    wanted = frozenset().union(*held.values()) if ceiling else frozenset()
+    covered: set[str] = set()
     chosen: list[Passage] = []
     seen: list[tuple[str, frozenset]] = []
-    for depth in range(max((len(r[2]) for r in ranked), default=0)):
-        for _, _, order in ranked:
+    for depth in range(max((len(order) for _, order in ranked), default=0)):
+        if ceiling and depth and covered >= wanted:
+            break  # every anchor any candidate holds is in a chosen passage, and every source gave one
+        for _, order in ranked:
             if depth >= len(order) or len(chosen) >= limit:
                 continue
             passage = order[depth]
+            if ceiling and depth and held[id(passage)] <= covered:
+                continue  # it would add no anchor the chosen passages lack
             shingles = _shingles(passage.text)
             title = (passage.title or "") if context_fields else ""
             if any(title == other_title and _similar(shingles, other) for other_title, other in seen):
                 continue
             seen.append((title, shingles))
             chosen.append(passage)
+            covered |= held.get(id(passage), frozenset())
     return chosen

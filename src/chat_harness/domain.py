@@ -225,6 +225,9 @@ class ChatRequest:
     tools: tuple[Mapping[str, Any], ...] | None = None  # native tools deferred (D3)
     admitted_input: TokenCount | None = None  # the count context admission used (T6)
     model_identity: ModelIdentity | None = None  # what a detecting llama-server binding served (T13a)
+    # T25: "controller:<kind>" when the controller computes this attempt's answer and no model is sent the
+    # request; None for every attempt a model answers.
+    answered_by: str | None = None
 
     def requested_capabilities(self) -> frozenset[Capability]:
         requested = set()

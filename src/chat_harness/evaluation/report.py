@@ -87,6 +87,25 @@ def outcome(item: dict[str, Any]) -> str:
     return f"judge_{judge['status']}"
 
 
+def corroboration(run: dict[str, Any]) -> str:
+    """A harness run's `[web] corroboration` form (T22). A recheck names the form it applied; a run from
+    before T22 recorded none and ran none."""
+    return str(run.get("rechecked_corroboration") or (run.get("web") or {}).get("corroboration") or "off")
+
+
+EVIDENCE_DEFAULTS = {"query_form": "message", "selection": "bm25", "min_passage_words": 0, "entity_check": False}
+
+
+def evidence(run: dict[str, Any]) -> str:
+    """A harness run's evidence settings (T23) and whether the name rule ran (T24): the query's form, the
+    selection, the least words a passage needs, the entity check. A run from before them recorded none and
+    ran the defaults. A recheck names the entity check it applied."""
+    web = dict(run.get("web") or {})
+    if run.get("rechecked_entities") is not None:
+        web["entity_check"] = run["rechecked_entities"] == "check"
+    return "; ".join(f"{name} {web.get(name, default)}" for name, default in EVIDENCE_DEFAULTS.items())
+
+
 def d8_rules(run: dict[str, Any]) -> str:
     """The D8 rules a harness run was checked under; runs from before T8b did not record them."""
     return str(run.get("d8_rules", "not recorded"))
@@ -137,7 +156,11 @@ def harness_summary(items: Sequence[dict[str, Any]]) -> dict[str, Any]:
     for i in answered:
         check = i["harness"]["check"]
         totals.update(checked=check["checked"], unsupported=check["unsupported"], uncited=check["uncited"],
-                      unknown_citations=check["unknown_citations"])
+                      unknown_citations=check["unknown_citations"],
+                      single_source=check.get("single_source") or 0,  # absent before rules 6 (T22)
+                      answers_single=1 if check.get("single_source") else 0,
+                      entities=check.get("unsupported_entities") or 0,  # absent before rules 7 (T24)
+                      answers_entities=1 if check.get("unsupported_entities") else 0)
     return {
         "turns": sum(1 for _, w in webs if w is not None),
         "searched": sum(1 for _, w in webs if w is not None and w["searched"]),
@@ -229,6 +252,14 @@ def _harness_lines(items: Sequence[dict[str, Any]], verdicts: Mapping[str, str] 
         f"{t['unknown_citations']} unknown citations",
         f"- Answers with at least one unsupported sentence: {_rate(h['answers_unsupported'], h['answers_checked'])}",
     ]
+    if t["single_source"]:  # rules 6 (T22): only where the run's corroboration setting ran the rule
+        lines.append(f"- Cited sentences with a number that one site alone carries: {t['single_source']}, in "
+                     f"{t['answers_single']} answers. The other sites' passages do not hold those digits; "
+                     "that is not a verdict on the statement.")
+    if t["entities"]:  # rules 7 (T24): only where the name rule ran
+        lines.append(f"- Names or quoted phrases in cited sentences that are in nothing sent: {t['entities']}, in "
+                     f"{t['answers_entities']} answers. The words are absent from the passages and the message; "
+                     "that is not a verdict on the statement.")
     rates = false_flag_rates(items, verdicts)
     if rates:
         source = "no labels file yet" if verdicts is None else "from Angel's verdicts"
@@ -263,7 +294,8 @@ def render(run: dict[str, Any], judge: dict[str, Any], items: Sequence[dict[str,
         f"- Judge: {judge['judge_binding']} `{judge['judge_model_id']}` at {judge['judged_at']}",
     ]
     if harness:
-        lines.append(f"- D8 rules: {d8_rules(run)}")
+        lines.append(f"- D8 rules: {d8_rules(run)} · corroboration: {corroboration(run)}")
+        lines.append(f"- Evidence and check settings (T23, T24): {evidence(run)}")
     if run.get("rechecked_from"):
         lines.append(f"- Rechecked from run {run['rechecked_from']} ({run['rechecked_file']}) at {run['rechecked_at']}: "
                      "the same answers and passages, D8 rerun with no model or search call")
@@ -339,6 +371,12 @@ def render_comparison(runs: Sequence[tuple[dict[str, Any], dict[str, Any], Seque
     checked = [(n, d8_rules(run)) for n, (run, _, _) in zip(names, runs) if run["arm"] != "bare"]
     if len({v for _, v in checked}) > 1:
         lines.append("- **Differs — d8_rules:** " + "; ".join(f"{n}: {v}" for n, v in checked))
+    forms = [(n, corroboration(run)) for n, (run, _, _) in zip(names, runs) if run["arm"] != "bare"]
+    if len({v for _, v in forms}) > 1:
+        lines.append("- **Differs — corroboration:** " + "; ".join(f"{n}: {v}" for n, v in forms))
+    shapes = [(n, evidence(run)) for n, (run, _, _) in zip(names, runs) if run["arm"] != "bare"]
+    if len({v for _, v in shapes}) > 1:
+        lines.append("- **Differs — evidence settings:** " + "; ".join(f"{n}: {v}" for n, v in shapes))
     lines += ["", "| Run | Arm | Binding | Model | Model file | Started | Judge |",
               "| --- | --- | --- | --- | --- | --- | --- |"]
     for name, file, (run, judge, _) in zip(names, files, runs):

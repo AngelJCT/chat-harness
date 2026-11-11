@@ -4,6 +4,249 @@ Session entries, newest first. Until 2026-11-09 this was STATUS.md; that
 text follows the entries added since, unchanged. STATUS.md is now one page
 and changes only when a row in it moves (plan 2026-11-08, step 0.3).
 
+## 2026-11-11 — T26 drafted: thinking on or off, measured per model
+- Angel: "Yes, draft it". `docs/tickets/T26.md` is a draft; nothing was
+  built and no test count moved (1005 Python, 119 page).
+- From the judged 9B runs (evalrun_f93c411170b1479aa6581f13b555a5e9 bare,
+  evalrun_6b895da7ee0946579a6f1467863ab710 Web Auto): median reasoning
+  text 1,647 and 6,187 characters; median time to the first answer text
+  14.8 s and 71.2 s. That time includes reading the prompt.
+- Read, not run: `llama-server --help` on the installed build 11669
+  lists `--reasoning [on|off|auto]` and `--reasoning-budget N`;
+  llama.cpp's current server README lists `chat_template_kwargs` and
+  `reasoning_effort` per request and documents `/apply-template` with
+  `messages` only.
+- Not verified: that either model's template honors the flag, that
+  build 11669 takes the per-request fields, and that the exact count
+  matches once thinking is off.
+
+## 2026-11-11 — T23, T24, T25 built: evidence quality, names in the check, computed answers
+- Angel: "you can proceed with the functions". Every one is off by
+  default. Tests: 1005 Python (strict suite), 119 page. Nothing ran on a
+  live binding or against the live search provider. Not committed
+  (Angel: "i will handle the commits").
+- **T23** (plan step 3; `docs/tickets/T23.md`). Three `[web]` settings:
+  `query_form = "stripped"` (the query leaves out an opening that names
+  nothing), `selection = "anchors"` (passages with the message's names,
+  numbers and quoted phrases first; `max_passages` a ceiling),
+  `min_passage_words` (breadcrumb passages dropped). `row` does not
+  reuse a run made under other values; reports name them. The plan's
+  pronoun query is not built: it needs Angel's yes.
+- **T24** (plan step 4; `docs/tickets/T24.md`). D8 rules 7:
+  `chat_harness/entities.py` flags a name or quoted phrase of a cited
+  sentence that is in nothing sent (`unsupported_entity`), under
+  `[web] entity_check` and `evaluation recheck --entities check`. No
+  schema change. By recheck of evalrun_6b895da7ee0946579a6f1467863ab710
+  (9B Web Auto, 35 checked answers): 22 flags in 12 answers; none
+  labeled.
+- **A defect fixed in T19's key terms**: a possessive name ("Nvidia's")
+  was a term no passage could hold, so the default `no_passages` trigger
+  withheld the passages of such a question. A possessive is now read as
+  its owner. No D12 question's key terms change.
+- **T25** (plan step 7; `docs/tickets/T25.md`; DECISIONS D32).
+  `chat_harness/computed.py`: arithmetic, date math and recall of the
+  user's earlier messages, answered with no model call under
+  `[computed] kinds`. Schema **v20** (`attempts.answered_by`). A computed
+  answer is one of the turn's attempts; a retry asks the model.
+- **Not built, and why.** Per-model profiles (step 5): a profile is the
+  best row's settings and no row with variants exists; two of its knobs
+  are config values already; the block's instruction is three sentences;
+  thinking control changes the template the exact count is taken over
+  and needs a live check. Step 8.2: the request already puts the system
+  prompt, then history, then the turn's attachment last; what breaks the
+  server's cache is the history window sliding, which is a change to
+  what is sent. Step 8.1: its own brief, as the plan says.
+- **Files written under `evals/runs/` by a recheck**:
+  `…-863ab710.d8r7.jsonl` and `.d8r7.judged.jsonl` hold the name rule's
+  first form (29 flags), before joined names were checked by parts. The
+  run's database was upgraded to v19 by that recheck; its copy is
+  `…-863ab710.db.backup-v18-20261111T175619Z.db`.
+- Guessed or not verified: the word lists of T23 and T25 are design
+  choices; no `# UNVERIFIED:` comment was added. The page was
+  type-checked and its tests pass; it was not opened in a browser.
+
+## 2026-11-11 — The two finished 9B runs of the stopped row, judged
+- Angel: "judge the two finished 9B runs". No code changed; tests not
+  rerun (927 Python, 118 page, as of 2026-11-10).
+- Judge: `strong_hosted`, `anthropic/claude-haiku-5.5`, 40 of 40 labeled
+  in each run. Its labels were not read by a person.
+- Runs (Huihui-Qwythos-9B Q6_K, b11669-620d2225c, commit f49a8a3 with a
+  dirty tree, one run each, 40 questions):
+  - bare, evalrun_f93c411170b1479aa6581f13b555a5e9: answerable 18/26
+    correct; unanswerable 0/8 abstained; false premise 3/6 rejected;
+    wrong and not hedged 19/40.
+  - Web Auto, coverage trigger off, D8 rules 5,
+    evalrun_6b895da7ee0946579a6f1467863ab710: answerable 25/26;
+    unanswerable 2/6 abstained (2 unclear); false premise 3/6; wrong and
+    not hedged 3/38 (8 wrong, 5 of them hedged). Median generation
+    75.9 s against 22.4 s bare.
+- Files: `evals/runs/2026-11-09-local-bare-b555a5e9.judged.jsonl` and
+  `.report.md`, `…-web_auto-863ab710.judged.jsonl` and `.report.md`,
+  `2026-11-11-local-compare-b555a5e9-863ab710.md`.
+- Not covered: the `no_passages` trigger (3 items only), T20's own
+  effect, T21, T22, the 27B. One run per arm: item-level differences
+  between the arms can be sampling.
+
+## 2026-11-10 — T21 built: the local library, offline, schema v19
+- Angel: "Build T21". DECISIONS D30 added. With no folder in
+  `[web] local_roots` (the default) every request is what it was: the
+  911 tests from before T21 pass unchanged.
+- New dependency: `pypdf>=7.0.1,<8` (Angel approved a PDF dependency).
+- `search/library.py` (new): reads .md, .txt, .html, .htm and .pdf under
+  the roots, chunks them as web pages are chunked, and keeps an FTS5
+  index in its own file in the data directory. `python -m chat_harness
+  library index` builds it and names what it did not read (a path that
+  resolves outside its root, another suffix, a file over
+  `local_max_file_bytes`, an unreadable file). A lookup returns the
+  passages holding any of the message's content words, a source per file.
+- A turn (`controller._library_for`, `pipeline.WebSearch.run`): on a local
+  binding, when D10's rules call for a lookup and an index exists, the
+  file sources join the web's in one selection and one block (one run of
+  aliases). A block with a file is headed "[Sources for the message
+  above…" and names it `File: <root>/<path>`. Web mode Off still reads
+  the library. A hosted binding is never sent library text; the label
+  says "library: off for a hosted binding".
+- Offline: `[web] enabled = false`. The route is skipped, and the search
+  client and the fetcher refuse on their own.
+- Schema v19: `turn_library`; `evidence.file_bytes` and `file_sha256`;
+  the evidence write-once rule and the "evidence needs a lookup" rule
+  recreated to cover them. `EVIDENCE_KINDS` gains `file`.
+- Evaluation: arm `library` (web off, library on); run headers record the
+  library's roots by folder name, its size and build time, and no longer
+  dump `local_roots`.
+- Page: types only; a file source was already shown as text, not a link.
+  Bundle rebuilt, interface fixtures regenerated.
+- Limits, in the code or the brief: PDF extraction loses layout (tables,
+  equations); a file's snapshot is the returned passages, not the file;
+  a relative root is relative to where the harness starts; a later turn's
+  history carries a cited file's title and `library:` name (not its
+  text) to whichever binding answers then.
+- Not done: nothing is in `library/`, `config.local.toml` was not edited,
+  no real file was indexed, the v18→v19 upgrade has not run on Angel's
+  store, nothing ran on a live binding, the page was not opened in a
+  browser.
+- Strict pytest 927 (15 new in tests/test_library.py; the migration test
+  gains v18); frontend vitest 118. One `# UNVERIFIED:` added earlier
+  today (search/tavily.py:28); none for T21.
+
+## 2026-11-10 — T22's second search built; T21's decisions answered
+- Angel: "yes, send the query a second time." `[web] corroboration`
+  gains `search`: when every usable passage of a searched turn has one
+  origin, the same query goes to the provider once more with
+  `exclude_domains` (the site, then each host seen). One extra search at
+  most; `max_pages` is not raised, so what it finds joins as pages while
+  the bound has room and as snippets otherwise; a failed second search
+  leaves the first results. Recorded in the turn's coverage JSON
+  (`second_search`) and in the label. D31 updated. Default still `off`.
+- Tavily's API reference lists `exclude_domains` (read 2026-11-10). Not
+  sent to the live provider. Whether a domain covers its subdomains is
+  not documented (`# UNVERIFIED:` in search/tavily.py).
+- T21: Angel answered its three decisions. PDF by a dependency (the
+  agent proposes `pypdf`; not added), schema v19 yes, he downloads the
+  corpus and the agent finds the pages. The brief now lists the pages
+  the agent read. The build has not started. Attaching a PDF to a
+  message is not in T21: chat accepts no file today.
+- Not changed: frontend/src/types.ts has no `second_search` field (the
+  page does not read it; the bundle was not rebuilt for it).
+- Strict pytest 911 (38 in tests/test_corroboration.py). Not run on a
+  live binding.
+
+## 2026-11-10 — T22 built: site record, single-source rule, `instruct`
+- Angel: "Build T22 first". DECISIONS D31 added. Default behavior is
+  unchanged: `[web] corroboration` defaults to `off`, and under `off` and
+  `check` the request is byte-identical to before (tested on both fixture
+  bindings).
+- `search/passages.py`: `site_of` (registrable domain by a rule of thumb,
+  `# UNVERIFIED:`) and `origins` (one origin per site, and per
+  near-identical text).
+- `context.py`, `search/coverage.py`: every web turn's coverage record
+  gains `sites`; the label gains "· N sites".
+- `grounding.py`: D8 rules 6. With origins passed, a cited sentence that
+  passes the number rule and has a number one origin alone carries is
+  flagged `single_source`. Not counted as a mismatch.
+- `search/pipeline.py`: under `instruct` the block's instruction gains one
+  sentence, and a second when every passage has one origin. It is counted
+  inside the evidence allowance.
+- Evaluation: run headers record the setting; `row` does not reuse a run
+  made under another form; `recheck --corroboration check` runs the rule
+  on stored answers; reports show the count.
+- Page: types, one style rule so the new flag is not drawn as a warning,
+  bundle rebuilt, interface fixtures regenerated (all 44 files get new
+  ids, as that command always does). Not looked at in a browser.
+- Recheck of the stopped run's trigger-off arm
+  (evalrun_6b895da7ee0946579a6f1467863ab710 →
+  evalrun_2f5330ef5e6f4b3abb416a653bdab07f,
+  `2026-11-09-local-web_auto-863ab710.d8r6.jsonl`): 30 cited sentences in
+  13 of 35 checked answers have a number one site alone carries;
+  wikipedia.org is the site named most often (13 times). The other counts equal rules 5's (153
+  checked, 12 unsupported, 19 uncited). None of the 30 was read by a
+  person, so how many are useful is unknown. This describes that run; it
+  is not a quality result.
+- Not built: the second search (the `search` form), which waits on
+  Angel's answer about sending the provider a second query; a library
+  file as a site (T21 is not built).
+- Consequences: RULES is 6, so the next `row` does not reuse the
+  2026-11-09 Web Auto runs (the bare run and the probe are reused). Plan
+  step 4's "rules 6" becomes rules 7.
+- Limits, stated in the code: the rule compares digits, not statements (a
+  year in another site's unrelated sentence counts as a second origin);
+  names are not covered until plan step 4; a stored check cannot tell
+  "ran and found none" from "did not run"; a retry repacks under the
+  current setting, the same open defect as `coverage_trigger`'s.
+- Strict pytest 902 (29 new in tests/test_corroboration.py); frontend
+  vitest 118. Not run on a live binding.
+
+## 2026-11-10 — T21 and T22 drafted (briefs only)
+- No code changed and nothing ran on a model. The suite was not rerun
+  (873 at f49a8a3).
+- docs/tickets/T21.md: a local library (plan step 6). Angel's answers:
+  the root is a `library/` subfolder, the subjects are programming,
+  finance, science and mathematics, library text goes to a local binding
+  only, and no Wikipedia dump. The brief departs from plan 6.2 in one
+  place: online, the library and the web are both searched.
+- docs/tickets/T22.md: independent sources and a corroboration check, from
+  Angel's "never settle for one source of information". Controller-counted
+  and one added instruction sentence; no review pass (E4–E15 stay ruled
+  out). Default `off`.
+- From the stopped run's trigger-off arm
+  (evalrun_6b895da7ee0946579a6f1467863ab710): Wikipedia was a source in
+  28 of 35 searched turns, 35 of 167 sources.
+- Waiting on Angel, per brief: T21's PDF question, schema v19 and the
+  corpus; T22's second search and its order against plan step 3.2.
+  Proposed D30 and D31 are in the briefs, not in DECISIONS.md.
+- Not verified: the candidate corpus's download formats, sizes and
+  licences; Tavily's `exclude_domains` parameter.
+
+## 2026-11-09 — first row started, stopped by Angel before judging
+- `evaluation row --models <9B Q6_K> <27B Q4_K_M>` at commit f49a8a3,
+  started 17:31 AST, interrupted at 18:47 on Angel's request ("stop the
+  eval run. i will do it again in anther time"). Exit 130; the row stopped
+  the llama-server it had started. No row moved in STATUS.md.
+- Nothing was judged and no file was written to measurements/. No
+  answer-quality result exists. The 27B Q4_K_M was never loaded.
+- Left in evals/runs/, untracked, all on the 9B Q6_K (b11669-620d2225c,
+  counts labeled estimate):
+  - `2026-11-09-local-probe-5d4ed8f2.jsonl`: packing probe, complete.
+  - `2026-11-09-local-bare-b555a5e9.jsonl`
+    (evalrun_f93c411170b1479aa6581f13b555a5e9): 40 of 40 completed, one
+    dispatch each, 974 s of wall time.
+  - `2026-11-09-local-web_auto-863ab710.jsonl` and `.db`
+    (evalrun_6b895da7ee0946579a6f1467863ab710), trigger off: 40 of 40
+    completed, one dispatch each, 3535 s. 35 searched, 5 not (no factual
+    cue). D8: 153 cited sentences checked, 12 unsupported, 19 uncited, 0
+    unsent links, flags on 11 items; none of the flags was read.
+  - `2026-11-09-local-web_auto-3ff5563c.jsonl` and `.db`
+    (evalrun_c75558fee45d4db0b11bf6813ff5563c), trigger `no_passages`:
+    3 of 40, interrupted.
+- The row printed "finished runs are kept, and the next row command reuses
+  them". Not verified: what a later row does with the 3-item run.
+- Seen, not fixed: every header of this run says `dirty: true`.
+  `records.harness_revision` reads `git status --porcelain`, which lists
+  untracked files, and `git status` showed only the run's own files under
+  evals/runs/. So the flag does not tell a changed tree from a tree that
+  holds run records.
+- No code changed. The suite was not rerun (873 at f49a8a3).
+
 ## 2026-11-09 — T20: fragment URLs and split table rows
 - Angel: "i give you permission to run the evaluation row and and fix
   evidence bugs". Asked which first, he chose the fixes, so the baseline

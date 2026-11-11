@@ -26,5 +26,8 @@ evals/runs/*.flags-review.md
 # E3's local source-support review includes fetched passages and model quotations.
 evals/runs/**/source-review.md
 
+# The local library (T21): reference files Angel downloads; not part of the repository
+library/
+
 # Frontend dependencies (pnpm install recreates them; the built bundle in src/chat_harness/web/app is committed)
 frontend/node_modules/

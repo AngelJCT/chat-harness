@@ -1987,7 +1987,74 @@ BEGIN
 END;
 """
 
-MIGRATIONS: tuple[str, ...] = (V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, V15, V16, V17, V18)
+# T21 (DECISIONS D30; Angel, 2026-11-10: "on the schema, yes"): a local library file as a source. `evidence`
+# gains what names the file's content beyond the passages a lookup returned; its kind "file" is listed in code
+# (evidence.EVIDENCE_KINDS) since v18. `turn_library` is the lookup's record: `turn_web` cannot hold it, since
+# its constraints tie sources to the web mode (mode "off" requires zero pages read, and `from_sources` is NULL
+# unless a search ran or a URL was supplied). It holds counts and a status code, no text of the conversation,
+# so deleting a conversation has nothing to clear in it.
+V19 = """
+ALTER TABLE evidence ADD COLUMN file_bytes INTEGER CHECK (file_bytes >= 0);
+ALTER TABLE evidence ADD COLUMN file_sha256 TEXT;
+
+DROP TRIGGER evidence_written_once;
+CREATE TRIGGER evidence_written_once
+BEFORE UPDATE OF id, kind, content_hash, truncated, first_fetched_at, created_at, file_bytes, file_sha256 ON evidence
+BEGIN
+    SELECT RAISE(ABORT, 'evidence rows are written once');
+END;
+
+CREATE TABLE turn_library (
+    turn_id TEXT PRIMARY KEY REFERENCES turns(id),
+    status TEXT NOT NULL CHECK (status != ''),  -- a key of pipeline.LIBRARY_STATUS
+    hits INTEGER NOT NULL CHECK (hits >= 0),  -- passages the index returned
+    files INTEGER NOT NULL CHECK (files >= 0),
+    passages_sent INTEGER NOT NULL CHECK (passages_sent >= 0),  -- library passages among the turn's aliases
+    from_sources INTEGER CHECK (from_sources IN (0, 1)),  -- the turn's D9 mark; NULL: the library was not searched
+    index_built_at TEXT,
+    CHECK (status = 'searched' OR (hits = 0 AND files = 0 AND passages_sent = 0 AND from_sources IS NULL)),
+    CHECK ((status = 'searched') = (from_sources IS NOT NULL))
+);
+
+-- A turn's sent evidence needs a lookup behind it: web work, as before, or a library lookup.
+DROP TRIGGER turn_evidence_needs_web_work;
+CREATE TRIGGER turn_evidence_needs_web_work
+BEFORE INSERT ON turn_evidence
+WHEN NOT EXISTS (SELECT 1 FROM turn_web WHERE turn_id = NEW.turn_id AND (searched = 1 OR urls_supplied > 0))
+ AND NOT EXISTS (SELECT 1 FROM turn_library WHERE turn_id = NEW.turn_id AND status = 'searched')
+BEGIN
+    SELECT RAISE(ABORT, 'evidence belongs to a turn that searched, fetched, or read the library');
+END;
+
+CREATE TRIGGER turn_library_written_once BEFORE UPDATE ON turn_library
+BEGIN
+    SELECT RAISE(ABORT, 'a turn''s library record is written once');
+END;
+"""
+
+# T25 (plan 2026-11-08 step 7): who answered an attempt. NULL: the binding's model, as every attempt before
+# v20. Otherwise "controller:<kind>" (computed.KINDS; the store lists the kinds, not the schema): the
+# controller computed the answer and nothing was sent to a model.
+V20 = """
+ALTER TABLE attempts ADD COLUMN answered_by TEXT CHECK (answered_by != '');
+
+DROP TRIGGER attempts_finished_are_final;
+CREATE TRIGGER attempts_finished_are_final
+BEFORE UPDATE OF id, turn_id, seq, status, started_at, finished_at, finish_reason, error_kind, http_status,
+                 interrupted, delivered_chars, client_closed, remote_stopped, response_id, reported_model,
+                 owner_host, owner_pid, input_tokens, input_tokens_method, input_tokens_exactness, output_tokens,
+                 output_tokens_method, output_tokens_exactness, admitted_input_tokens, admitted_input_method,
+                 admitted_input_exactness, context_exchanges, context_left_out, server_prompt_tokens,
+                 server_cached_tokens, server_generated_tokens, model_file, model_build, model_template_sha256,
+                 model_id, no_lookup_note, answered_by ON attempts
+WHEN OLD.status != 'dispatched'
+BEGIN
+    SELECT RAISE(ABORT, 'attempt already finished');
+END;
+"""
+
+MIGRATIONS: tuple[str, ...] = (V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, V15, V16, V17, V18,
+                               V19, V20)
 LATEST = len(MIGRATIONS)
 _REBUILDS = frozenset({10, 14, 15, 18})  # versions that rebuild a table
 

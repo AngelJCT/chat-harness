@@ -265,6 +265,11 @@ pre.meta { margin: 0 0 10px; }
 .passage { margin: 6px 0 0; padding-left: 9px; border-left: 2px solid var(--line); color: var(--muted); white-space: pre-wrap; }
 .source { color: var(--muted); font-size: 13px; white-space: pre-wrap; border-left: 2px solid var(--line); padding-left: 8px; }
 mark.flag { background: color-mix(in srgb, var(--warn) 12%, transparent); color: inherit; border-bottom: 1px dashed var(--warn); }
+/* T22: a number one site alone carries is information, not a mismatch, so it is not drawn as a warning. */
+mark.flag.single_source { background: transparent; border-bottom: 1px dotted var(--muted); }
+mark.flag.single_source + .flag-label { color: var(--muted); }
+mark.flag.unsupported_entity { background: transparent; border-bottom: 1px dashed var(--muted); }
+mark.flag.unsupported_entity + .flag-label { color: var(--muted); }
 .flag-label { font: 10.5px var(--mono); color: var(--warn); margin: 0 3px; white-space: nowrap; overflow-wrap: normal; }
 a.cite { color: var(--accent); text-decoration: none; font-family: var(--mono); font-size: 0.86em; }
 a.cite:hover { text-decoration: underline; }

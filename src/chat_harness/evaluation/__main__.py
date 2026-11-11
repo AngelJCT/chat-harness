@@ -20,14 +20,15 @@ from chat_harness.evaluation.flags import (
 from chat_harness.evaluation.probe import PROBE_SIZES
 from chat_harness.evaluation.questions import load_question_set
 from chat_harness.evaluation.records import JsonlWriter, read_jsonl
-from chat_harness.evaluation.report import render, render_comparison, render_probe
+from chat_harness.evaluation.report import EVIDENCE_DEFAULTS, render, render_comparison, render_probe
 from chat_harness.evaluation.row import RowOptions, RowStopped, find_model, row_records, run_row
-from chat_harness.evaluation.run import ARM_BARE, ARMS
+from chat_harness.evaluation.run import ARM_BARE, ARM_LIBRARY, ARMS
 from chat_harness.evaluation.steps import bare_step, harness_step, item_progress, judge_step, probe_step
 from chat_harness.grounding import RULES
 from chat_harness.local_models import LocalModels
 from chat_harness.providers import make_adapter
 from chat_harness.providers.openai_chat import OpenAIChatAdapter
+from chat_harness.policy import destination_of
 from chat_harness.search.pipeline import WebSearch
 from chat_harness.storage.store import default_db_path
 from chat_harness.views import check_view
@@ -61,6 +62,13 @@ def main(argv: list[str] | None = None) -> int:
 
     recheck = commands.add_parser("recheck", help="rerun D8 under the current rules on a harness run's stored answers")
     recheck.add_argument("run_file", type=Path)
+    recheck.add_argument("--corroboration", choices=("off", "check"), default=None,
+                         help="run the single-source rule (rules 6, T22) over the stored passages; "
+                              "default: on when the run's own [web] corroboration was not off")
+
+    recheck.add_argument("--entities", choices=("off", "check"), default=None,
+                         help="run the name rule (rules 7, T24) over the stored answers and passages; "
+                              "default: on when the run's own [web] entity_check was on")
 
     compare = commands.add_parser("compare", help="compare judged runs of the same question set")
     compare.add_argument("judged_files", type=Path, nargs="*")
@@ -159,6 +167,13 @@ def _run(args: argparse.Namespace) -> int:
     if binding.execution.evidence_limit_tokens is None:
         raise ConfigError(f"binding {binding.name!r} has no evidence_limit_tokens, so its turns are never searched")
     binding.check_limits()  # refuses a binding without context limits before anything is created
+    if args.arm == ARM_LIBRARY:  # T21: refused before anything is created, since every turn would read nothing
+        if not config.web.local_roots:
+            raise ConfigError("the library arm needs [web] local_roots in the config")
+        if not destination_of(binding).local:
+            raise ConfigError(f"the library arm runs on a local binding only; {binding.name!r} is hosted")
+        if WebSearch(config.web).library.built_at() is None:
+            raise ConfigError("the library has no index; run `python -m chat_harness library index` first")
     database = path.with_suffix(".db")
     if database.exists():
         raise FileExistsError(errno.EEXIST, "exists", str(database))
@@ -198,6 +213,9 @@ def _dry_run(args: argparse.Namespace, config, binding, questions: int, sha256: 
         lines.append("web: the config has no [web] section, so this arm would refuse to run")
     else:
         lines.append(f"coverage trigger: {config.web.coverage_trigger} ([web] coverage_trigger in {args.config})")
+        lines.append(f"corroboration: {config.web.corroboration} ([web] corroboration in {args.config})")
+        lines.append("evidence settings: " + "; ".join(
+            f"{name} {getattr(config.web, name)}" for name in EVIDENCE_DEFAULTS) + f" ([web] in {args.config})")
     lines.append(f"would write: {path}" + (f" and {path.with_suffix('.db')}" if harness else ""))
     print("\n".join(lines))
     return 0
@@ -218,7 +236,10 @@ def _row(args: argparse.Namespace) -> int:
     options = RowOptions(set_path=args.set, set_sha256=sha256, out_dir=args.out_dir,
                          measurements_dir=args.measurements_dir, repo_root=REPO_ROOT,
                          judge_binding=None if args.no_judge else args.judge_binding,
-                         also_boundary=args.also_boundary, also_web_on=args.also_web_on, replace=args.replace)
+                         also_boundary=args.also_boundary, also_web_on=args.also_web_on, replace=args.replace,
+                         corroboration="off" if config.web is None else config.web.corroboration,
+                         evidence=dict(EVIDENCE_DEFAULTS) if config.web is None else {
+                             name: getattr(config.web, name) for name in EVIDENCE_DEFAULTS})
 
     async def go() -> list[Path]:
         written = []
@@ -428,15 +449,23 @@ def _recheck(args: argparse.Namespace) -> int:
     for path in outputs:
         if path.exists():
             raise FileExistsError(errno.EEXIST, "exists", str(path))
+    ran = (run.get("web") or {}).get("corroboration", "off")
+    corroborate = (ran != "off") if args.corroboration is None else args.corroboration == "check"
+    entities = bool((run.get("web") or {}).get("entity_check")) if args.entities is None else args.entities == "check"
     header = {**run, "run_id": new_id("evalrun"), "d8_rules": RULES, "rechecked_from": run["run_id"],
               "rechecked_file": args.run_file.name,
+              # The single-source rule as this recheck applied it (T22). The run's own `web` record is kept
+              # as it was: it says what the model was sent.
+              "rechecked_corroboration": "check" if corroborate else "off",
+              "rechecked_entities": "check" if entities else "off",  # the name rule as this recheck applied it (T24)
               "rechecked_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")}
     checks: dict[str, dict | None] = {}
     with open_store(database) as store:
         for item in items:
             turn_id = (item.get("harness") or {}).get("turn_id")
             if item["status"] == "completed" and turn_id is not None:
-                checks[item["question"]["id"]] = check_view(store.recheck_answer(turn_id, item["text"]))
+                checks[item["question"]["id"]] = check_view(
+                    store.recheck_answer(turn_id, item["text"], corroborate=corroborate, entities=entities))
 
     def rechecked(item: dict) -> dict:
         qid = item["question"]["id"]
@@ -453,7 +482,8 @@ def _recheck(args: argparse.Namespace) -> int:
             out.write(judge)
             for item in judged_items:
                 out.write(rechecked(item))
-    print(f"wrote {', '.join(str(p) for p in outputs)} (D8 rules {RULES}, from run {run['run_id']})")
+    print(f"wrote {', '.join(str(p) for p in outputs)} (D8 rules {RULES}, single-source rule "
+          f"{'on' if corroborate else 'off'}, name rule {'on' if entities else 'off'}, from run {run['run_id']})")
     return 0
 
 

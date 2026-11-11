@@ -1,6 +1,6 @@
 {
   "verification": {
-    "id": "verify_cca6460642f24157b018bfb837442ef4",
+    "id": "verify_901d1338783e491b9479562dad147e8e",
     "binding_name": "detected",
     "model_path": "/models/fixture/Garden-7B-Q4_K_M.gguf",
     "model_file": "Garden-7B-Q4_K_M.gguf",
@@ -10,11 +10,11 @@
     "template_sha256": "99ad1ebfd3350d60b6ea6c20ed011a46a8255eb6a9443d7444c8cb6fb487da83",
     "outcome": "exact",
     "dispatches": 2,
-    "verified_at": "2026-11-08T23:28:25.538+00:00",
+    "verified_at": "2026-11-11T18:05:38.982+00:00",
     "contradicted_at": null,
     "contradicted_turn_id": null,
     "contradicted_attempt_id": null,
-    "basis": "verified 2026-11-08",
+    "basis": "verified 2026-11-11",
     "probes": [
       {
         "native": 13,
@@ -45,14 +45,14 @@
       "output_reserve": 64,
       "input_allowance": 1952,
       "capacity_source": "llama-server /props slot context (n_ctx)",
-      "capacity_read_at": "2026-11-08T23:28:25+00:00",
+      "capacity_read_at": "2026-11-11T18:05:38+00:00",
       "profile_working": 4096,
       "profile_soft": null,
       "cut": true
     },
     "notes": [
       "llama-server: build b0000-fixture · slots 1 · slot context 2048",
-      "model: Garden-7B-Q4_K_M.gguf · capacity 2048, read from llama-server at 2026-11-08T23:28:25+00:00 · working 2048 (cut from 4096)",
+      "model: Garden-7B-Q4_K_M.gguf · capacity 2048, read from llama-server at 2026-11-11T18:05:38+00:00 · working 2048 (cut from 4096)",
       "input counting: llama_server_tokenize (estimate, not verified)"
     ],
     "detects": true,
@@ -66,9 +66,9 @@
       "request_model": "/models/fixture/Garden-7B-Q4_K_M.gguf",
       "capacity": 2048,
       "slots": 1,
-      "read_at": "2026-11-08T23:28:25+00:00"
+      "read_at": "2026-11-11T18:05:38+00:00"
     },
-    "counting_basis": "verified 2026-11-08",
+    "counting_basis": "verified 2026-11-11",
     "endpoint": "http://127.0.0.1:8081/v1/chat/completions"
   }
 }

@@ -48,6 +48,7 @@ from chat_harness.evaluation.records import (
 )
 from chat_harness.labels import sent
 from chat_harness.providers.base import ChatAdapter
+from chat_harness.search.library import Library
 from chat_harness.search.routing import WebMode
 from chat_harness.storage.store import ConversationStore
 from chat_harness.turn import Turn
@@ -56,7 +57,8 @@ from chat_harness.views import check_view, citation_views, source_views
 ARM_BARE = "bare"
 ARM_WEB_AUTO = "web_auto"
 ARM_WEB_ON = "web_on"
-WEB_MODES = {ARM_WEB_AUTO: WebMode.AUTO, ARM_WEB_ON: WebMode.ON}
+ARM_LIBRARY = "library"  # T21: web off, the local library on — the offline arm. Local bindings only.
+WEB_MODES = {ARM_WEB_AUTO: WebMode.AUTO, ARM_WEB_ON: WebMode.ON, ARM_LIBRARY: WebMode.OFF}
 ARMS = (ARM_BARE, *WEB_MODES)
 WALL_TIME_NOTE = "wall_time_s is measured client-side and includes network time"
 HARNESS_TIME_NOTE = "wall_time_s includes routing, search, page fetches, and counting as well as generation"
@@ -100,16 +102,28 @@ def run_header(
     }
 
 
-def harness_header(binding: Binding, web: WebSettings, database: Path) -> dict[str, Any]:
+def library_header(library: Library | None) -> dict[str, Any] | None:
+    """The local library an arm could read (T21): its roots by folder name (not where they are on this
+    machine), and the index's size and build time. None: no library is configured."""
+    if library is None:
+        return None
+    files, passages = library.counts()
+    return {"roots": [root.name for root in library.roots], "files": files, "passages": passages,
+            "built_at": library.built_at()}
+
+
+def harness_header(binding: Binding, web: WebSettings, database: Path,
+                   library: Library | None = None) -> dict[str, Any]:
     """What a harness arm adds to the run header: the limits, web bounds, D8 rules, and where the passages are.
     `source_guards`: the arm ran with T18's note and link rule, as chat does (absent from earlier runs: off)."""
     return {
+        "library": library_header(library),
         "d8_rules": RULES,
         "source_guards": True,
         "memory": "off",
         "database": str(database),
         "context_policy": asdict(binding.context_policy()),
-        "web": web.model_dump(mode="json", exclude={"api_key_env"}),
+        "web": web.model_dump(mode="json", exclude={"api_key_env", "local_roots"}),
     }
 
 
@@ -224,6 +238,11 @@ def harness_fields(store: ConversationStore, turn: Turn, result: AttemptResult) 
     pack = turn.context
     answered = result.has_answer
     web = None if record.web is None else {**vars(record.web), "mode": str(record.web.mode)}
+    library = record.library
+    if web is not None and library is not None:  # T21: a turn that only read the library carries its D9 mark there
+        if library.searched and web["from_sources"] is None:
+            web["from_sources"] = library.from_sources
+        web["library"] = vars(library)
     return {
         "conversation_id": turn.conversation_id,
         "turn_id": turn.turn_id,

@@ -273,6 +273,36 @@ class WebSettings(_Frozen):
     # fit, the controller changes the attachment. "no_passages": the D9 no-passage block names the missing terms.
     # "boundary": the passages stay and the instruction opens by naming them. "off": the passages go as fitted.
     coverage_trigger: Literal["off", "no_passages", "boundary"] = "no_passages"
+    # Independent sources (T22, DECISIONS D31). "off": nothing changes but the record of which sites a turn's
+    # passages came from. "check": after the answer, a cited sentence with a number that passages of one site
+    # alone carry is flagged "single_source" (D8 rules 6); the request is unchanged. "instruct": the check, and
+    # the web block's instruction also asks the model to name one-source statements and disagreements.
+    # "search": all of that, and when every usable passage of a searched turn comes from one site, the same
+    # query goes to the provider once more with that site excluded (Angel, 2026-11-10); what it finds joins the
+    # turn within the same max_pages. At most one extra search per turn.
+    corroboration: Literal["off", "check", "instruct", "search"] = "off"
+    # Evidence quality (T23, plan 2026-11-08 step 3). Each is off until a row on the local models shows it is
+    # not worse; each is its own variable.
+    # "stripped": the search query drops a leading greeting or aside and a leading request phrase ("can you
+    # tell me") when what is left still names something. "message": the query is the message, as before.
+    query_form: Literal["message", "stripped"] = "message"
+    # "anchors": passages holding the message's names, numbers and quoted phrases come first, and passages
+    # stop being added once every such term a candidate holds is in a chosen passage (max_passages becomes
+    # a ceiling). "bm25": the selection as before.
+    selection: Literal["bm25", "anchors"] = "bm25"
+    # A passage with fewer distinct content words under its heading is not a candidate, unless it is its
+    # source's only passage. 0: off. The plan's starting value is 8 (a policy value, not a measurement).
+    min_passage_words: int = Field(default=0, ge=0)
+    # Names in the answer (T24, D8 rules 7): after the answer, a name or quoted phrase in a cited sentence
+    # that is in nothing the turn sent is flagged "unsupported_entity". The request is unchanged. Off until
+    # Angel has seen its false-flag rate from `evaluation recheck --entities check`.
+    entity_check: bool = False
+    # A local library (T21, DECISIONS D30): folders whose files are sources for a local binding, through the
+    # index `python -m chat_harness library index` builds. Empty: no library, and every request is what it was.
+    local_roots: tuple[Path, ...] = ()
+    local_max_file_bytes: int = Field(default=256 * 1024 * 1024, ge=1024)  # a policy bound, not a measurement
+    # False: offline. No search and no page fetch leave the machine; the library is still read.
+    enabled: bool = True
 
     @model_validator(mode="after")
     def _checked(self) -> WebSettings:
@@ -282,6 +312,10 @@ class WebSettings(_Frozen):
             zoneinfo.ZoneInfo(self.timezone)
         except (zoneinfo.ZoneInfoNotFoundError, ValueError):
             raise ValueError(f"web.timezone {self.timezone!r} is not a known IANA time zone") from None
+        names = [Path(root).expanduser().name for root in self.local_roots]
+        if "" in names or len(set(names)) != len(names):
+            raise ValueError("web.local_roots must be folders with different names: a file is named "
+                             "library:<folder name>/<path>")
         return self
 
 
@@ -389,12 +423,21 @@ def check_local_models(settings: LocalModelsSettings, bindings: dict[str, Bindin
     return binding
 
 
+class ComputedSettings(_Frozen):
+    """Answers the controller computes itself, with no model call (T25, plan 2026-11-08 step 7). A message is
+    computed only when the whole of it is one of the listed kinds' forms; anything else goes to the model.
+    Empty (the default, and what an absent section means): every message goes to the model, as before."""
+
+    kinds: tuple[Literal["arithmetic", "dates", "recall"], ...] = ()
+
+
 class HarnessConfig(_Frozen):
     default_binding: str | None = None
     bindings: dict[str, Binding] = Field(min_length=1)
     web: WebSettings | None = None  # absent: no conversation is searched
     maintenance: MaintenanceSettings | None = None  # absent: events are recorded, nothing runs
     local_models: LocalModelsSettings | None = None  # absent: `serve` loads no model (T13b)
+    computed: ComputedSettings | None = None  # absent: the controller computes no answer (T25)
 
     @model_validator(mode="before")
     @classmethod

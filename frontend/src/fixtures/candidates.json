@@ -2,22 +2,22 @@
   "candidates": [
     {
       "num": 3,
-      "id": "cnd_5c676a9d298e4cde8c7f2da477db4c8d",
+      "id": "cnd_7708a4c31d7a472c96267ad105be8031",
       "scope_key": "project:garden",
       "project": "garden",
-      "conversation_id": "conv_b87a52b7e3464b139bb27a45a0eb0553",
-      "message_id": "msg_e28e8c1121794f58859c39a3a83bfa15",
-      "job_id": "job_adcb6ba3d80f415c9cb938ae87449cea",
+      "conversation_id": "conv_8590d52dcb8a4fc4ba7a7a7db968ea03",
+      "message_id": "msg_24766c0307f841f9b0cbcd1964240772",
+      "job_id": "job_a4786db619ad41208714aefd04963b29",
       "binding_name": "local",
       "model_id": "fixture-model",
       "kind": "preference",
       "text": "Remember that the greenhouse faces east.",
       "status": "pending",
       "memory_id": null,
-      "created_at": "2026-11-08T23:28:25.522+00:00",
+      "created_at": "2026-11-11T18:05:38.964+00:00",
       "decided_at": null,
       "source_text": "Remember that the greenhouse faces east.",
-      "short_id": "cnd_5c676a9d",
+      "short_id": "cnd_7708a4c3",
       "scope": "project garden",
       "label": "suggested by fixture-model from your message"
     }

@@ -150,6 +150,54 @@ page_cache_max_bytes = 33554432    # 32 MiB; Python overhead is additionally bou
 # "not from sources". "no_passages" sends the D9 block naming the missing terms instead of the passages;
 # "boundary" keeps the passages and opens the instruction by naming them; "off" sends the passages as fitted.
 coverage_trigger = "no_passages"
+# Independent sources (T22, DECISIONS D31). Sources are grouped by site (en. and es.wikipedia.org are one
+# site; a page that repeats another's text is not a second source). "off": only the record of which sites a
+# turn's passages came from. "check": after the answer, a cited sentence with a number that one site's
+# passages alone carry is flagged "single_source"; the request is unchanged. "instruct": the check, and the
+# block's instruction also asks the model to name one-source statements and disagreements. "search": all of
+# that, and when every usable passage of a searched turn comes from one site, the same query is sent to the
+# search provider once more with that site excluded (one extra search at most; max_pages is not raised).
+# No site is blocked or ranked. Whether either form improves answers on a local model is not measured.
+corroboration = "off"
+# Evidence quality (T23, plan 2026-11-08 step 3). Three settings, each its own variable, each off until a
+# row on the local models shows it is not worse. None is measured.
+# query_form = "stripped": the search query leaves out an opening that names nothing ("ok, another
+#   question:", "can you tell me"). The model is still sent the whole message.
+# selection = "anchors": passages holding the message's names, numbers and quoted phrases come first, and
+#   no more are added once every such term a candidate holds is in a chosen passage (max_passages becomes a
+#   ceiling). A message with none of those terms, and a turn with a supplied URL, are selected as before.
+# min_passage_words = 8: a passage with fewer distinct content words under its heading (a breadcrumb) is
+#   not a candidate, unless it is its source's only passage. 0 is off; 8 is the plan's starting value.
+query_form = "message"
+selection = "bm25"
+min_passage_words = 0
+# Names in the answer (T24, D8 rules 7). After the answer, a name or quoted phrase in a cited sentence that
+# is in nothing the turn sent is flagged "unsupported_entity" on the page. The request is unchanged. The flag
+# says the words are absent from what was sent, not that the statement is false. Off until you have seen how
+# often it flags a sound answer: `python -m chat_harness.evaluation recheck <run file> --entities check`.
+entity_check = false
+# A local library (T21, DECISIONS D30): folders of reference files (.md, .txt, .html, .pdf) that a LOCAL
+# binding may cite; a hosted binding never receives their text. A relative folder is relative to where the
+# harness is started. Build the index after adding or changing files:
+#   python -m chat_harness library index
+# Empty (the default): no library, and every request is what it was.
+# local_roots = ["library"]
+# local_max_file_bytes = 268435456   # a larger file is not read (a policy bound, not a measurement)
+# enabled = false   # offline: no search and no page fetch leave the machine; the library is still read
+
+# --- answers the harness computes itself (T25) ---------------------------------
+# With a kind listed, a message that is nothing but that kind's form is answered
+# by the harness: no model is called, nothing is searched, and the attempt is
+# recorded as computed. Retry asks the model instead. Anything else, and anything
+# that can be read two ways ("1,500 + 2", "3/4"), goes to the model as before.
+#   arithmetic  "what is 15 + 27", "cuánto es 12 por 8", "15% of 240"
+#   dates       "how many days until December 25", "what is today's date"
+#               (the clock is [web] timezone, or UTC without a [web] section)
+#   recall      "what did I say about X": your earlier messages in this
+#               conversation that contain X's words, quoted with their turn
+# Uncomment to use; absent or empty, every message goes to the model.
+# [computed]
+# kinds = ["arithmetic", "dates", "recall"]
 
 # --- maintenance (T10a) --------------------------------------------------------
 # Canonical English text and aliases for saved notes, filled in the background

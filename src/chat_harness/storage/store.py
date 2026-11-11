@@ -50,6 +50,7 @@ from __future__ import annotations
 
 import contextlib
 import datetime as dt
+import functools
 import json
 import os
 import socket
@@ -74,8 +75,11 @@ from chat_harness.domain import (
     new_id,
 )
 from chat_harness.context import Exchange, Pack
+from chat_harness.computed import KINDS as COMPUTED_KINDS
+from chat_harness.entities import entity_flags, with_entities
 from chat_harness.grounding import Check, check, unsent_links, with_links
 from chat_harness.grounding import links as answer_links
+from chat_harness.search.passages import Passage, is_file, origins as passage_origins
 from chat_harness.search.pipeline import local_time, time_line
 from chat_harness.storage.evidence import (
     Aliases,
@@ -247,11 +251,37 @@ class WebRecord:
             provider_host=web.provider_host, search_status=web.search_status, search_error=web.search_error,
             results=web.results, urls_supplied=len(web.route.urls),
             pages_read=sum(1 for f in web.fetches if f.status not in ("failed", "refused")),
-            passages_sent=len(pack.evidence), from_sources=pack.from_sources,
+            # A turn that only read the library did no web work: its D9 mark is on its library record (T21).
+            passages_sent=len(pack.evidence), from_sources=pack.from_sources if web.route.runs else None,
             no_source_reason=pack.none_reason,
             as_of_utc=web.as_of.astimezone(dt.timezone.utc).isoformat(timespec="seconds"), timezone=web.timezone,
             coverage=None if pack.coverage is None else pack.coverage.to_dict(),
         )
+
+
+@dataclass(frozen=True)
+class LibraryRecord:
+    """A turn's local-library lookup (T21, v19), written once when the turn is admitted. Counts and a status
+    code only: nothing of the conversation's text."""
+
+    status: str  # a key of pipeline.LIBRARY_STATUS
+    hits: int
+    files: int
+    passages_sent: int  # library passages among the turn's sent aliases
+    from_sources: bool | None  # the turn's D9 mark; None: the library was not searched
+    index_built_at: str | None
+
+    @classmethod
+    def of(cls, pack: Pack | None) -> LibraryRecord | None:
+        found = None if pack is None or pack.web is None else pack.web.library
+        if found is None:
+            return None
+        return cls(found.status, found.hits, found.files, sum(1 for p in pack.evidence if is_file(p.url)),
+                   pack.from_sources if found.searched else None, found.built_at)
+
+    @property
+    def searched(self) -> bool:
+        return self.status == "searched"
 
 
 @dataclass(frozen=True)
@@ -268,6 +298,7 @@ class TurnRecord:
     answer_text: str | None
     attempts: int  # every recorded dispatch, finished or not
     web: WebRecord | None = None  # None for a turn stored before v6 or admitted without routing
+    library: LibraryRecord | None = None  # None before v19, or when no library is configured (T21)
     answer_attempt_id: str | None = None  # the attempt whose text is the answer
     answer_message_id: str | None = None  # the answer's message, which feedback names (T12a)
     model: ModelOnRecord | None = None  # what a detecting binding served at admission (T13a)
@@ -324,6 +355,11 @@ class AttemptRecord:
     delivered_chars: int | None = None
     model: ModelOnRecord | None = None  # what a detecting binding served at dispatch (T13a)
     no_lookup_note: bool | None = None  # the attempt sent the no-lookup note (T18); None: not recorded (before v15)
+    answered_by: str | None = None  # "controller:<kind>" when the controller computed the answer (T25); None: a model
+
+
+# Who may answer an attempt besides a model (T25). The schema does not list them; the store refuses any other.
+ANSWERED_BY = frozenset(f"controller:{kind}" for kind in COMPUTED_KINDS)
 
 
 class ConversationStore:
@@ -647,6 +683,13 @@ class ConversationStore:
             messages += exchange
         return messages
 
+    def user_messages(self, conversation_id: str) -> list[tuple[int, str]]:
+        """Each turn's number and user message, in order, answered or not (T25's recall reads them)."""
+        rows = self._conn.execute(
+            """SELECT t.seq, u.content FROM turns t JOIN messages u ON u.turn_id = t.id AND u.role = 'user'
+               WHERE t.conversation_id = ? ORDER BY t.seq""", (conversation_id,)).fetchall()
+        return [(r["seq"], r["content"]) for r in rows]
+
     def exchanges(
         self, conversation_id: str, *, before_seq: int | None = None, as_sent: bool = False
     ) -> list[Exchange]:
@@ -750,6 +793,14 @@ class ConversationStore:
                      web.no_source_reason, web.as_of_utc, web.timezone,
                      None if web.coverage is None else json.dumps(web.coverage, ensure_ascii=False)),
                 )
+            library = LibraryRecord.of(evidence)
+            if library is not None:
+                tx.execute(
+                    """INSERT INTO turn_library (turn_id, status, hits, files, passages_sent, from_sources,
+                                                 index_built_at) VALUES (?, ?, ?, ?, ?, ?, ?)""",
+                    (turn_id, library.status, library.hits, library.files, library.passages_sent,
+                     None if library.from_sources is None else int(library.from_sources), library.index_built_at),
+                )
             if evidence is not None and evidence.web is not None and evidence.web.runs:
                 write_turn_evidence(tx, turn_id, evidence.web, evidence.evidence, now)
             message_id = new_id("msg")
@@ -798,6 +849,8 @@ class ConversationStore:
                 exemplar_limit_tokens=row["exemplar_limit_tokens"],
             )
         web = self._conn.execute("SELECT * FROM turn_web WHERE turn_id = ?", (turn_id,)).fetchone()
+        library = (self._conn.execute("SELECT * FROM turn_library WHERE turn_id = ?", (turn_id,)).fetchone()
+                   if self._has_library else None)
         notices = self._conn.execute("SELECT text FROM turn_notices WHERE turn_id = ? ORDER BY attempt, seq",
                                      (turn_id,)).fetchall()
         return TurnRecord(
@@ -813,11 +866,22 @@ class ConversationStore:
             answer_text=row["answer_text"],
             attempts=row["attempt_count"],
             web=None if web is None else _web(web),
+            library=None if library is None else LibraryRecord(
+                library["status"], library["hits"], library["files"], library["passages_sent"],
+                None if library["from_sources"] is None else bool(library["from_sources"]),
+                library["index_built_at"]),
             answer_attempt_id=row["answer_attempt_id"],
             answer_message_id=row["answer_id"],
             model=ModelOnRecord.read(row),
             notices=tuple(n["text"] for n in notices),
         )
+
+    @functools.cached_property
+    def _has_library(self) -> bool:
+        """Whether this database has `turn_library` (v19). A store is migrated when it is opened, so only a
+        test that holds one at an older version sees False."""
+        return self._conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'turn_library'").fetchone() is not None
 
     def record_notices(self, turn_id: str, attempt: int, notices: Sequence[str]) -> None:
         """Keep the notices shown before a turn's attempt (T13a)."""
@@ -841,6 +905,8 @@ class ConversationStore:
         return None if row is None else self.get_turn(row["id"])
 
     def record_dispatch(self, request: ChatRequest, context: Pack | None = None) -> None:
+        if request.answered_by is not None and request.answered_by not in ANSWERED_BY:
+            raise StoreError(f"unknown answered_by {request.answered_by!r}")
         admitted = [None] * 6
         if context is not None:
             count = context.input_count
@@ -870,10 +936,10 @@ class ConversationStore:
                 """INSERT INTO attempts (id, turn_id, seq, status, started_at, owner_host, owner_pid,
                                          admitted_input_tokens, admitted_input_method, admitted_input_exactness,
                                          context_exchanges, context_left_out, no_lookup_note, model_file,
-                                         model_build, model_template_sha256, model_id)
-                   VALUES (?, ?, ?, 'dispatched', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                                         model_build, model_template_sha256, model_id, answered_by)
+                   VALUES (?, ?, ?, 'dispatched', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                 (request.attempt_id, request.turn_id, turn["next_seq"], _now(), socket.gethostname(), os.getpid(), *admitted,
-                 *model_columns(request.model_identity), request.model_id),
+                 *model_columns(request.model_identity), request.model_id, request.answered_by),
             )
             # Triggers refuse a memory that changed after packing, or that this attempt may not send.
             for ref in () if context is None else (*context.memory, *context.exemplars):
@@ -883,7 +949,8 @@ class ConversationStore:
                 )
 
     def record_outcome(
-        self, turn_id: str, result: AttemptResult, context: Pack | None = None, *, links: bool = False
+        self, turn_id: str, result: AttemptResult, context: Pack | None = None, *, links: bool = False,
+        corroborate: bool = False, entities: bool = False,
     ) -> None:
         """Finish a dispatched attempt. Only a completed attempt with text writes an answer, with its D8 check
         against the passages that attempt sent (`context`, its pack). A completed attempt with no text is
@@ -933,7 +1000,8 @@ class ConversationStore:
             )
             tx.execute("UPDATE turns SET answer_message_id = ? WHERE id = ?", (message_id, turn_id))
             tx.execute("UPDATE conversations SET updated_at = ? WHERE id = ?", (now, conversation_id))
-            verdict = self.check_answer(turn_id, result.text, context, links=links)
+            verdict = self.check_answer(turn_id, result.text, context, links=links, corroborate=corroborate,
+                                        entities=entities)
             if verdict is not None:
                 write_check(tx, result.attempt_id, verdict)
 
@@ -949,12 +1017,19 @@ class ConversationStore:
     def answer_check(self, attempt_id: str | None) -> Check | None:
         return None if attempt_id is None else read_check(self._conn, attempt_id)
 
-    def check_answer(self, turn_id: str, text: str, context: Pack | None, *, links: bool = False) -> Check | None:
+    def check_answer(self, turn_id: str, text: str, context: Pack | None, *, links: bool = False,
+                     corroborate: bool = False, entities: bool = False) -> Check | None:
         """Check numbers against sent passages and, with `links` and the attempt's pack, URLs against the whole
-        request (D28). An answer with URLs can have a link check even when the number check does not apply."""
+        request (D28). An answer with URLs can have a link check even when the number check does not apply.
+        With `corroborate`, the single-source rule runs too (rules 6, T22); with `entities`, the name rule
+        (rules 7, T24), against the passages and the request the attempt sent."""
         record = self.get_turn(turn_id)
-        sent = {f"S{n}": seen(p) for n, p in enumerate(() if context is None else context.evidence, 1)}
-        found = self._check(record, text, sent)
+        passages = () if context is None else context.evidence
+        sent = {f"S{n}": seen(p) for n, p in enumerate(passages, 1)}
+        found = self._check(record, text, sent, _origins(passages) if corroborate else None)
+        if found is not None and entities:
+            known = self._known(record) if context is None else [m.content for m in context.messages]
+            found = with_entities(found, entity_flags(text, sources=sent, known=known))
         if context is None or not links:
             return found
         if found is None:
@@ -963,14 +1038,22 @@ class ConversationStore:
             found = Check(0, 0, 0, 0, ())
         return with_links(found, unsent_links(text, [m.content for m in context.messages]))
 
-    def recheck_answer(self, turn_id: str, text: str) -> Check | None:
+    def recheck_answer(self, turn_id: str, text: str, *, corroborate: bool = False,
+                       entities: bool = False) -> Check | None:
         """D8 under the current number rules for a stored answer, against the passages its turn sent (T8b). The
         request itself is not stored, so the link rule cannot run again; its result does not depend on the
         number rules, so the stored check's link flags and count carry over unchanged. A check stored without
-        a link count (before v15, or by a controller with the guards off) gets none."""
+        a link count (before v15, or by a controller with the guards off) gets none. With `corroborate`,
+        the single-source rule runs over the stored passages (rules 6, T22). With `entities`, the name rule
+        (rules 7, T24) runs against the stored passages, the turn's message and the conversation's earlier
+        messages and answers; a system prompt or a memory note the request carried is not among them."""
         record = self.get_turn(turn_id)
-        sent = {s.alias: seen(s.passage) for s in self.turn_sources(turn_id)}
-        found = self._check(record, text, sent)
+        sources = self.turn_sources(turn_id)
+        sent = {s.alias: seen(s.passage) for s in sources}
+        by_alias = dict(zip((s.alias for s in sources), passage_origins([s.passage for s in sources])))
+        found = self._check(record, text, sent, by_alias if corroborate else None)
+        if found is not None and entities:
+            found = with_entities(found, entity_flags(text, sources=sent, known=self._known(record)))
         stored = self.answer_check(record.answer_attempt_id)
         if stored is None or stored.unsent is None:
             return found
@@ -980,15 +1063,24 @@ class ConversationStore:
             found = Check(0, 0, 0, 0, ())
         return with_links(found, [f for f in stored.flags if f.kind == "unsent_link"])
 
-    def _check(self, record: TurnRecord, text: str, sent: dict[str, str]) -> Check | None:
+    def _known(self, record: TurnRecord) -> list[str]:
+        """What the name rule may find a name in besides the sources, where the request is not at hand: the
+        turn's message, and the earlier messages and answers of its conversation (T24)."""
+        earlier = self.exchanges(record.conversation_id, before_seq=record.seq)
+        return [record.user_text, *(m.content for exchange in earlier for m in exchange)]
+
+    def _check(self, record: TurnRecord, text: str, sent: dict[str, str],
+               origins: dict[str, str] | None = None) -> Check | None:
         echoes, today = [record.user_text], set()
         web = record.web
-        if web is not None and (web.searched or web.urls_supplied):  # the turn's web block showed a time line
+        looked_up = record.library is not None and record.library.searched  # T21: that block has the line too
+        if web is not None and (web.searched or web.urls_supplied or looked_up):  # the block showed a time line
             as_of = dt.datetime.fromisoformat(web.as_of_utc)
             echoes.append(time_line(as_of, web.timezone))
             today = {local_time(as_of, web.timezone).date(), as_of.astimezone(dt.timezone.utc).date()}
         known = self.aliases(record.conversation_id)
-        return check(text, sources=sent, resolves=known.resolves, turn=record.seq, echoes=echoes, today=today)
+        return check(text, sources=sent, resolves=known.resolves, turn=record.seq, echoes=echoes, today=today,
+                     origins=origins)
 
     def attempts(self, turn_id: str) -> list[AttemptRecord]:
         rows = self._conn.execute("SELECT * FROM attempts WHERE turn_id = ? ORDER BY seq", (turn_id,)).fetchall()
@@ -1012,6 +1104,7 @@ class ConversationStore:
                 reported_model=r["reported_model"], delivered_chars=r["delivered_chars"],
                 model=ModelOnRecord.read(r),
                 no_lookup_note=None if r["no_lookup_note"] is None else bool(r["no_lookup_note"]),
+                answered_by=r["answered_by"] if "answered_by" in r.keys() else None,  # absent before v20
             )
             for r in rows
         ]
@@ -1031,14 +1124,22 @@ def _web(row: sqlite3.Row) -> WebRecord:
                         "coverage": None if fields["coverage"] is None else json.loads(fields["coverage"])})
 
 
+def _origins(passages: Sequence[Passage]) -> dict[str, str]:
+    """Each sent alias's origin (T22)."""
+    return {f"S{n}": origin for n, origin in enumerate(passage_origins(passages), 1)}
+
+
 class StoreRecorder:
     """Records a Turn's dispatches and outcomes in the store (Turn's recorder hook); a completed
     answer is checked (D8) against the passages its own attempt sent, and with `links` against the
     links of its whole request (D28)."""
 
-    def __init__(self, store: ConversationStore, *, links: bool = False) -> None:
+    def __init__(self, store: ConversationStore, *, links: bool = False, corroborate: bool = False,
+                 entities: bool = False) -> None:
         self._store = store
         self._links = links
+        self._corroborate = corroborate  # the single-source rule (rules 6, T22)
+        self._entities = entities  # the name rule (rules 7, T24)
         self._contexts: dict[str, Pack | None] = {}
 
     def attempt_dispatched(self, request: ChatRequest, context: Pack | None) -> None:
@@ -1047,4 +1148,4 @@ class StoreRecorder:
 
     def attempt_finished(self, turn_id: str, result: AttemptResult) -> None:
         self._store.record_outcome(turn_id, result, context=self._contexts.pop(result.attempt_id, None),
-                                   links=self._links)
+                                   links=self._links, corroborate=self._corroborate, entities=self._entities)

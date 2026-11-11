@@ -167,6 +167,8 @@ export interface Check {
   uncited: number;
   unknown_citations: number;
   unsent_links: number | null; // null: not checked for links (a check stored before T18)
+  single_source?: number; // cited sentences with a number one site alone carries (T22); absent before it
+  unsupported_entities?: number; // names in cited sentences that are in nothing sent (T24); absent before it
   label: string;
   flags: Flag[];
 }
@@ -187,6 +189,8 @@ export interface Coverage {
   terms: { text: string; kind: string; hits: number; in: string[] }[];
   /** D9 trigger 2 fired on this turn (T19 Stage B, D29); absent when it did not or was off. */
   trigger?: { rule: string; form: "no_passages" | "boundary"; reason: string } | null;
+  /** The origins of the passages sent: one name per site (T22); absent on turns stored before it. */
+  sites?: string[] | null;
 }
 
 export interface WebRecord {
@@ -205,6 +209,20 @@ export interface WebRecord {
   no_source_reason: string | null;
   as_of_utc: string;
   coverage?: Coverage | null; // turns stored before v17 have none
+  /** The local library's part of the turn (T21); null or absent when no library is configured. */
+  library?: LibraryRecord | null;
+}
+
+/** A turn's local-library lookup (T21): a status code and counts. */
+export interface LibraryRecord {
+  status: string; // searched | hosted | no_index | no_cue | no_allowance
+  hits: number;
+  files: number;
+  passages_sent?: number;
+  from_sources?: boolean | null;
+  index_built_at?: string | null;
+  built_at?: string | null;
+  label?: string;
 }
 
 export interface Turn {
@@ -220,6 +238,7 @@ export interface Turn {
   attempts_used: number;
   max_attempts: number;
   last_attempt_status: string | null;
+  answered_by?: string | null; // T25: "controller:<kind>" when the harness computed the answer; null: a model
   memory_used: Ref[]; // notes and exemplars, told apart by kind
   feedback: AnswerFeedback | null; // null: no stored answer
   web: WebRecord | null;
@@ -518,6 +537,7 @@ export interface AttemptDiagnostics {
   memory_sent: Ref[];
   model: ModelOnRecord | null;
   no_lookup_note: boolean | null; // T18; null: not recorded (an attempt stored before v15)
+  answered_by?: string | null; // T25: null when a model answered
 }
 
 export interface Diagnostics {
@@ -559,6 +579,7 @@ export interface WebPack {
   from_sources: boolean | null;
   no_source_reason: string | null;
   coverage?: Coverage | null;
+  library?: LibraryRecord | null; // T21
   label: string;
   lines: string[];
   note: string | null;
@@ -575,6 +596,7 @@ export interface TurnEvent {
   model: ModelOnRecord | null;
   notices: string[];
   destination: string;
+  answered_by?: string | null; // T25: the harness computes this attempt; no model is called
   context: string | null;
   input: Count | null;
   memory: { used: Ref[]; label: string; exemplars: Ref[]; exemplar_label: string } | null;

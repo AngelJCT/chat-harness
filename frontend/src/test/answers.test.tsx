@@ -148,3 +148,12 @@ describe("where a turn went", () => {
     expect(option.disabled).toBe(true);
   });
 });
+
+describe("computed answers (T25)", () => {
+  it("names the kind and that no model was called", async () => {
+    const { computedBy } = await import("../components/Log");
+    expect(computedBy("controller:arithmetic")).toBe("computed by the harness (arithmetic); no model was called");
+    expect(computedBy(null)).toBeNull();
+    expect(computedBy(undefined)).toBeNull();
+  });
+});

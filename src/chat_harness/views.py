@@ -24,7 +24,10 @@ def check_view(check: Check | None) -> dict[str, Any] | None:
     if check is None:
         return None
     return {"checked": check.checked, "unsupported": check.unsupported, "uncited": check.uncited,
-            "unknown_citations": check.unknown, "unsent_links": check.unsent, "label": check.label(),
+            "unknown_citations": check.unknown, "unsent_links": check.unsent,
+            "single_source": check.single,  # rules 6 (T22); zero when the rule did not run or found none
+            "unsupported_entities": check.entities,  # rules 7 (T24); zero when the rule did not run or found none
+            "label": check.label(),
             "flags": [vars(f) for f in check.flags]}
 
 

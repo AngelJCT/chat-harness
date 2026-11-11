@@ -64,6 +64,7 @@ class Turn:
         context: Pack | None = None,
         model_identity: ModelIdentity | None = None,
         notices: Sequence[str] = (),
+        answered_by: str | None = None,
     ) -> None:
         if context is not None and tuple(messages) != context.messages:
             raise ValueError("a turn built from a context pack must send the pack's messages")
@@ -81,6 +82,7 @@ class Turn:
         self.context = context
         self.model_identity = model_identity
         self.notices = list(notices)
+        self.answered_by = answered_by  # T25: "controller:<kind>" when the controller computes the answer
         self._streams: list[AttemptStream] = []
 
     @property
@@ -105,6 +107,7 @@ class Turn:
             thinking=self._thinking,
             admitted_input=None if self.context is None else self.context.input_count,
             model_identity=self.model_identity,
+            answered_by=self.answered_by,
         )
         # A capability refusal raises here, before the attempt is counted or sent.
         stream = self._adapter.start(request)

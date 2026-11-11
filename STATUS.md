@@ -20,12 +20,28 @@ holds this file's text up to 2026-11-09).
   the answer is marked not from sources.
 - **No-lookup note** (D28): when no web lookup runs and an earlier answer
   cited a stored source, the request says so.
-- **Answer check** (D8 rules 5, no model call): numbers, citations, citation
+- **Answer check** (D8 rules 7, no model call): numbers, citations, citation
   ranges, and links that were in nothing sent to the model. Passing it is
-  not verification.
+  not verification. `[web] entity_check` (T24, off) also flags a name in
+  a cited sentence that is in nothing sent.
+- **Evidence quality** (T23, all off): `[web] query_form`, `selection`
+  and `min_passage_words` change the search query, which passages are
+  sent and how many.
+- **Computed answers** (T25, D32, off): with `[computed] kinds`, the
+  harness answers plain arithmetic, date math and "what did I say about
+  X" itself; no model is called and Retry asks the model.
+- **Independent sources** (D31): every web turn records which sites its
+  passages came from. `[web] corroboration` is `off` by default; `check`
+  flags a cited number that one site alone carries, `instruct` also asks
+  the model to say so and to name disagreements, and `search` also sends
+  the query once more, without that site, when everything came from one.
 - **Memory**: notes and examples (T9, T12a). Memory goes to a hosted binding
   only from a store created with `--synthetic`.
-- **Store**: SQLite outside the repository, schema v18. An older store is
+- **Local library** (D30): off until `[web] local_roots` lists a folder
+  and `library index` has run. Then a local binding's turns can cite
+  files (.md, .txt, .html, .pdf); a hosted binding never receives them.
+  `[web] enabled = false` is offline: no search, no page fetch.
+- **Store**: SQLite outside the repository, schema v20. An older store is
   copied next to itself before it is upgraded. Delete clears a
   conversation's text from the store; it does not reach copies.
 - **Evaluation** (D12 runner): harness arms take chat's path, T18 guards
@@ -34,12 +50,14 @@ holds this file's text up to 2026-11-09).
   `row` command's setting per run; each header records it.
 
 ## Qualified on
-No answer-quality result exists yet on any local model.
+One partial answer-quality result: the 9B, bare against Web Auto with the
+trigger off, one run each (2026-11-11 history entry). No full row yet.
 
 | Model file | Build | What was exercised | Date | Record |
 |---|---|---|---|---|
 | Qwen3.8-27B-ABLITERATED-Q3_K_M.gguf | b11669 | T0 chat path; T2n native counts exact | 2026-10-25 | measurements/2026-10-25-t2n-qwen3.8-27b-abliterated-q3_k_m.md |
 | Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-Q6_K.gguf | b11669-620d2225c | Reliability fixes only (not quality, not counting) | 2026-11-01 | docs/local-smoke-2026-11-01.md |
+| Same file | b11669-620d2225c | Bare 18/26, Web Auto (trigger off, D8 rules 5) 25/26 on answerable questions; judged by haiku, one run each | 2026-11-09, judged 2026-11-11 | evals/runs/2026-11-11-local-compare-b555a5e9-863ab710.md |
 | OpenRouter claude-haiku-5.5 and qwen3.8-27b (hosted: a convenience, not acceptance) | — | Provider suite 4/4; bare arm and judge | 2026-10-27 | status-history, "Qualified" |
 
 ## Pending (code exists, no local row)
@@ -52,7 +70,7 @@ No answer-quality result exists yet on any local model.
   the note and the unsent-link flag change invented sources.
 - **T20** (fragment URLs, table rows kept whole): fixtures only. The first
   row will include it, so its own effect is not measured.
-- **Your store**: v15 and v18 (table rebuilds), v16 and v17 have not run on it. The
+- **Your store**: v15 and v18 (table rebuilds), v16, v17, v19 and v20 have not run on it. The
   next `chat` or `serve` copies the store first and prints where.
 - **On your machine**: the T17 layout with real conversations; T16 Archive
   and Delete, and the slot erase on the real llama-server.
@@ -63,6 +81,27 @@ No answer-quality result exists yet on any local model.
   (2026-10-29); the rules have changed since.
 - **Phase 0A on the Mac** (yours): blocks blueprint v0.3, not development.
 - **Drafted, no brief**: T17b (live generation status).
+- **Drafted, waits on your decision**: T26 (thinking on or off, measured
+  per model; `docs/tickets/T26.md`). Nothing built.
+- **T22** (independent sources): `check`, `instruct` and `search` exist,
+  fixtures only; no row has run with any, and the second search has not
+  been sent to the live provider. The next `row` reruns the Web Auto
+  arms: the 2026-11-09 runs are D8 rules 5.
+- **T23** (evidence quality): fixtures only. One `row` per setting,
+  against the same model's Web Auto arm. The 40 D12 queries do not change
+  under `query_form = "stripped"`, so a row shows only that it does no
+  harm there.
+- **T24** (names in the answer): 22 flags in 12 of 35 answers of the 9B
+  Web Auto run, by recheck; none labeled. Turning it on waits on your
+  labels (`evaluation flags`). The two `.d8r7` files in `evals/runs/` hold
+  the rule's first form (29 flags).
+- **T25** (computed answers): fixtures only. The D12 set has no such
+  message, so no row measures it.
+- **Not built**: per-model profiles (plan step 5) wait on rows and on
+  thinking control, which changes token counting and needs a live check;
+  the plan's pronoun query (3.1) and a history summary need your yes.
+- **T21** (local library): fixtures only. Nothing is in `library/` yet,
+  no real file has been indexed, and no `library` arm has run.
 
 ## Stable contracts
 None yet. The T0 contract may be proposed stable now that the first live
@@ -73,7 +112,9 @@ From `rg -n "UNVERIFIED" src/ config.example.toml`; the comment in the code is
 the full statement.
 - config.example.toml:99: llama-server serving one model accepts any model name.
 - config.py:35: `max_tokens` against `max_completion_tokens`, per provider.
-- context.py:293: a prompt's token count never decreases as messages are added.
+- context.py:311: a prompt's token count never decreases as messages are added.
+- search/passages.py:170: which second-level labels make a site's name
+  three labels long (bbc.co.uk); not the public-suffix list.
 - counting.py:14: the UTF-8 byte estimate is never below the token count.
 - extraction.py:31: recall of the suggested-note cue phrases.
 - extraction.py:79, maintenance.py:96: a ~9B model follows the note formats.
@@ -81,11 +122,13 @@ the full statement.
 - local_models.py:196: `ps -ww -o command=` output (macOS 15 only).
 - local_models.py:395: `/props` naming the file means the model is loaded.
 - providers/openai_chat.py:49: reasoning field names.
-- providers/openai_chat.py:295, providers/llama_server.py:13, :193, :221,
-  :365: llama-server fields and counts, seen on b11669 only.
+- providers/openai_chat.py:295, providers/llama_server.py:13, :196, :224,
+  :368: llama-server fields and counts, seen on b11669 only.
 - search/fetch.py:101: httpx's private pool attribute (httpx 0.28.1).
 - search/tavily.py:26: Tavily's `published_date`.
-- storage/evidence.py:184: the old stub line invited invented sources.
+- search/tavily.py:28: `exclude_domains` covering a domain's subdomains; not
+  yet sent to the live provider.
+- storage/evidence.py:192: the old stub line invited invented sources.
 - storage/migrations.py:223: FTS5 secure-delete needs SQLite 3.42 or later.
-- storage/migrations.py:1948: the legacy rename in table rebuilds (SQLite
+- storage/migrations.py:2099: the legacy rename in table rebuilds (SQLite
   3.50.4 only).

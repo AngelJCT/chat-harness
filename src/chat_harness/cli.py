@@ -47,7 +47,7 @@ import asyncio
 import signal
 import sys
 from pathlib import Path
-from typing import Callable
+from typing import Callable, Sequence
 
 from chat_harness.attempt import AttemptStream
 from chat_harness.config import ExtractionSettings, load_config
@@ -159,10 +159,17 @@ def main(argv: list[str] | None = None) -> int:
     verify.add_argument("--binding", default=None, help="binding name (default: the config's default_binding)")
     verify.add_argument("--db", type=Path, default=None, help=db_help)
 
+    library = commands.add_parser("library", help="the local library: files as sources for a local binding (T21)")
+    library_commands = library.add_subparsers(dest="library_command", required=True)
+    index = library_commands.add_parser("index", help="read the folders in [web] local_roots into the index")
+    index.add_argument("--config", default="config.local.toml", help=config_help)
+
     args = parser.parse_args(argv)
     try:
         if args.command == "conversations":
             return _list(args)
+        if args.command == "library":
+            return _library_index(args)
         if args.command == "verify-counting":
             return _verify(args)
         if args.command == "serve":
@@ -173,6 +180,23 @@ def main(argv: list[str] | None = None) -> int:
     except HarnessError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
+
+
+def _library_index(args: argparse.Namespace) -> int:
+    """Bring the library's index in line with the files under `[web] local_roots` (T21). Reads files on this
+    machine and writes the index beside the default store; sends nothing anywhere and calls no model."""
+    config = load_config(args.config)
+    if config.web is None or not config.web.local_roots:
+        raise ConfigError(f"{args.config} lists no folder in [web] local_roots, so there is nothing to index")
+    library = WebSearch(config.web).library
+    print(f"indexing {', '.join(str(root) for root in library.roots)} into {library.index_path}", flush=True)
+    report = library.index(progress=lambda line: print(line, flush=True))
+    for refused in report.refused:
+        print(f"not read: {refused.path}: {refused.reason}")
+    files, passages = library.counts()
+    print(f"{report.read} read, {report.kept} unchanged, {report.removed} removed, {len(report.refused)} not read; "
+          f"the index holds {files} file{'s' if files != 1 else ''} and {passages} passages (built {report.built_at})")
+    return 0
 
 
 def open_store(path: str | Path, *, synthetic: bool = False) -> ConversationStore:
@@ -194,7 +218,7 @@ def _chat(args: argparse.Namespace) -> int:
         conversation_id = _conversation(store, args)
         extraction = None if config.maintenance is None else config.maintenance.extraction
         return run_chat(adapter, store, conversation_id, read_line=_read_line, write=_write, web=web,
-                        extraction=extraction)
+                        extraction=extraction, computed=() if config.computed is None else config.computed.kinds)
 
 
 def _conversation(store: ConversationStore, args: argparse.Namespace) -> str:
@@ -326,10 +350,11 @@ def run_chat(
     handle_sigint: bool = True,
     web: WebSearch | None = None,
     extraction: ExtractionSettings | None = None,
+    computed: Sequence[str] = (),
 ) -> int:
     binding = adapter.binding
     controller = Controller(store, {binding.name: binding}, make=lambda _: adapter, web=web, extraction=extraction,
-                            source_guards=True)
+                            source_guards=True, computed=computed)
     controller._require_conversation(conversation_id)  # unknown or deleted (T16): refused before anything is read
     binding.check_limits()  # refuses a binding without limits before anything else
     notes = asyncio.run(controller.prepare(binding.name))  # may refuse: unreachable server, too small a slot context
@@ -369,6 +394,9 @@ def run_chat(
         if turn is not None:
             for notice in turn.notices:
                 write(f"[{notice}]\n")
+            if turn.answered_by is not None:  # T25
+                write(f"[computed by the harness ({turn.answered_by.partition(':')[2]}); no model is called. "
+                      "/retry asks the model instead]\n")
             try:
                 _run_attempt(turn, write, handle_sigint, store)
             finally:

@@ -680,9 +680,11 @@ def _conversation(controller: Controller, conversation_id: str) -> dict[str, Any
             "answer_message_id": t.answer_message_id,
             "attempts_used": t.attempts, "max_attempts": t.budget.max_attempts,
             "last_attempt_status": attempts[-1].status if attempts else None,
+            # T25: "controller:<kind>" when the controller computed the stored answer; null: a model wrote it.
+            "answered_by": next((x.answered_by for x in attempts if x.id == t.answer_attempt_id), None),
             "memory_used": [_ref(r, controller) for r in controller.memory.used(attempts[-1].id)] if attempts else [],
             "feedback": None if t.answer_message_id is None else _answer_feedback(controller, t.answer_message_id),
-            "web": None if t.web is None else vars(t.web),
+            "web": _stored_web(t),
             "sources": source_views([(s.alias, s.passage) for s in store.turn_sources(t.id)]),
             "check": check_view(store.answer_check(t.answer_attempt_id)),
             "citations": [] if t.answer_text is None else citation_views(t.answer_text, t.seq, known),
@@ -724,6 +726,7 @@ def _diagnostics(controller: Controller, turn_id: str) -> dict[str, Any]:
             "memory_sent": [_ref(r, controller) for r in controller.memory.used(a.id)],
             "model": _model_on_record(a.model),
             "no_lookup_note": a.no_lookup_note,
+            "answered_by": a.answered_by,  # T25: null when a model answered
         })
     return {
         "turn_id": t.id, "conversation_id": t.conversation_id, "seq": t.seq, "binding": t.binding_name,
@@ -750,6 +753,19 @@ def _sources_with_passages(sent_sources: list[TurnSource]) -> list[dict[str, Any
     return [{**view, "passages": by_source[key]} for view, key in zip(views, firsts)]
 
 
+def _stored_web(turn: TurnRecord) -> dict[str, Any] | None:
+    """A stored turn's web record, with its library record beside it (T21). A turn that only read the
+    library has no web work, so `turn_web` holds no D9 mark for it; the library record does, and it is
+    shown here as the turn's."""
+    if turn.web is None:
+        return None
+    view = vars(turn.web)
+    library = turn.library
+    if library is not None and library.searched and view["from_sources"] is None:
+        view = {**view, "from_sources": library.from_sources}
+    return {**view, "library": None if library is None else vars(library)}
+
+
 def _web(pack: Pack | None) -> dict[str, Any] | None:
     if pack is None or pack.web is None:
         return None
@@ -762,6 +778,7 @@ def _web(pack: Pack | None) -> dict[str, Any] | None:
         "sources": source_views(sent(pack)),
         "from_sources": pack.from_sources, "no_source_reason": pack.none_reason,
         "coverage": None if pack.coverage is None else pack.coverage.to_dict(),
+        "library": None if web.library is None else {**vars(web.library), "label": web.library.label()},  # T21
         "label": pack.web_label(), "lines": source_lines(sent(pack)), "note": sources_note(pack),
     }
 
@@ -852,6 +869,7 @@ def _stream(controller: Controller, running: Running) -> StreamingResponse:
                 "binding": turn.binding.name, "model_id": turn.binding.model.model_id,
                 "model": _model_on_record(ModelOnRecord.of(turn.model_identity)), "notices": turn.notices,
                 "destination": destination_of(turn.binding).label,
+                "answered_by": turn.answered_by,  # T25: the controller computes this attempt; no model is called
                 "context": None if turn.context is None else turn.context.label(),
                 "input": None if turn.context is None else _count(turn.context.input_count),
                 "memory": None if turn.context is None else {

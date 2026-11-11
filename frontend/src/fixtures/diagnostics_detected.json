@@ -1,6 +1,6 @@
 {
-  "turn_id": "turn_7757d0ecb1a147409e3d29198870e8e3",
-  "conversation_id": "conv_b956b80b95c14cdaab7275efce6f8a1e",
+  "turn_id": "turn_c590a6bb35c0406c80abb8e774005ba1",
+  "conversation_id": "conv_e11cd1fab39249a284e4ccbd8cecb6bb",
   "seq": 2,
   "binding": "detected",
   "model_id": "Orchard-3B-Q8_0.gguf",
@@ -31,7 +31,7 @@
   "wall_time": "wall seconds between the attempt's stored start and finish, by this machine's clock",
   "attempts": [
     {
-      "id": "att_83f6a3f276144196a57ebff591ff724e",
+      "id": "att_131c5d28f9c547e4836337e2ef25d37b",
       "seq": 1,
       "status": "completed",
       "finish_reason": "stop",
@@ -41,9 +41,9 @@
       "http_status": null,
       "reported_model": "fixture-model",
       "delivered_chars": 15,
-      "started_at": "2026-11-08T23:28:25.541+00:00",
-      "finished_at": "2026-11-08T23:28:25.542+00:00",
-      "wall_s": 0.001,
+      "started_at": "2026-11-11T18:05:38.986+00:00",
+      "finished_at": "2026-11-11T18:05:38.986+00:00",
+      "wall_s": 0.0,
       "admitted_input": {
         "value": 13,
         "method": "llama_server_tokenize",
@@ -66,7 +66,8 @@
         "build": "b0000-fixture",
         "template_sha256": "99ad1ebfd3350d60b6ea6c20ed011a46a8255eb6a9443d7444c8cb6fb487da83"
       },
-      "no_lookup_note": false
+      "no_lookup_note": false,
+      "answered_by": null
     }
   ]
 }

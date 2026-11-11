@@ -91,7 +91,7 @@ async def harness_step(out: JsonlWriter, store: ConversationStore, binding: Bind
             identity = controller.identity(binding.name)
         adapter = controller.adapter(binding.name)
         out.write({**run_header(adapter, **header, identity=identity),
-                   **harness_header(adapter.binding, web.settings, database)})
+                   **harness_header(adapter.binding, web.settings, database, web.library)})
         done = 0
         async for record in run_harness(controller, binding.name, arm, questions, identity=identity):
             out.write(record)

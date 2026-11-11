@@ -85,6 +85,7 @@ function Stored({ d, bindings }: { d: Diagnostics; bindings: Binding[] }) {
               <td>{a.seq}</td>
               <td>
                 {a.status}
+                {a.answered_by ? ` · computed by the harness (${a.answered_by.split(":")[1] ?? a.answered_by}), no model call` : ""}
                 {a.finish_reason ? ` (${a.finish_reason})` : ""}
                 {a.interrupted ? " · interrupted" : ""}
                 {a.error_kind ? ` · ${a.error_kind}${a.http_status ? ` ${a.http_status}` : ""}` : ""}

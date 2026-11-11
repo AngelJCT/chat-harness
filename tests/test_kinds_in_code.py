@@ -21,7 +21,8 @@ def test_the_schema_no_longer_lists_the_kinds(tmp_path):
         for table in ("answer_flags", "evidence"):
             sql = db.execute("SELECT sql FROM sqlite_master WHERE name = ?", (table,)).fetchone()[0]
             assert "CHECK (kind != '')" in sql and "kind IN" not in sql, table
-    assert migrations.LATEST == 18 and FLAG_KINDS >= {"unsent_link"} and EVIDENCE_KINDS == {"page", "snippet"}
+    assert migrations.LATEST >= 18 and FLAG_KINDS >= {"unsent_link"}
+    assert EVIDENCE_KINDS == {"page", "snippet", "file"}  # "file" (T21) was added in code, with no rebuild
 
 
 def test_a_flag_kind_the_code_does_not_list_is_refused_before_anything_is_written(tmp_path):

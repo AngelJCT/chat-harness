@@ -163,7 +163,10 @@ class Fetcher:
         )
 
     async def fetch_all(self, urls: Iterable[str]) -> list[Fetched]:
-        """Fetch pages concurrently within the configured bound, keeping the given order."""
+        """Fetch pages concurrently within the configured bound, keeping the given order. Offline
+        (`[web] enabled = false`, T21) nothing is requested: every URL is refused here, whoever asked."""
+        if not self.settings.enabled:
+            return [Fetched(url, "refused", "offline ([web] enabled = false)") for url in urls]
         limit = asyncio.Semaphore(self.settings.concurrent_fetches)
         transport = self._transport or PublicOnlyTransport()
         async with httpx.AsyncClient(

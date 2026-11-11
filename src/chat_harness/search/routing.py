@@ -19,6 +19,19 @@ URLs in the message are fetched in Auto and On whatever the rules decide. The
 query is the current message without its URLs: memory and history never
 enter it. The word lists are design choices, not measurements; routing misses
 are measured on the D12 set.
+
+T23 (plan 2026-11-08 step 3.1), under `[web] query_form = "stripped"`: the
+query leaves out what opens a message without naming anything. In order,
+repeated until nothing more applies:
+- a leading clause made only of greeting and aside words ("now a different
+  question,", "ok, thanks!");
+- a leading first-person statement with no anchor (`coverage.key_terms`:
+  no name, number or quoted phrase), when what follows has one;
+- a leading request phrase ("can you tell me", "dime").
+What is left always keeps a content word, or nothing is removed. The message
+the model is sent is unchanged; only the query is. Resolving a pronoun from
+the previous turn (the plan's other 3.1 item) is not built: it would put an
+earlier message's words into the query, which is Angel's decision.
 """
 
 from __future__ import annotations
@@ -28,7 +41,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 
 from chat_harness.domain import HarnessError
-from chat_harness.memory import plain
+from chat_harness.memory import content_words, plain
 
 
 class WebMode(StrEnum):
@@ -145,6 +158,61 @@ _SENTENCE = re.compile(r"(?<=[.!?:])\s+|\n+")
 _QUOTED = re.compile(r"[\"“«]([^\"”»]{3,})[\"”»]")
 
 
+# T23: words a leading clause may consist of and still say nothing to search. Design choices, not measurements.
+_ASIDE_WORDS = frozenset(
+    "now ok okay so well hi hello hey thanks thank you please also and but then next another different new "
+    "quick one more a an the question questions topic subject by way anyway alright right good morning "
+    "afternoon evening changing change switching unrelated separate i have got for me my to of here is heres "
+    "ahora bueno bien hola gracias por favor tambien y pero entonces otra otro pregunta preguntas tema "
+    "cambiando cierto oye mira una un la el siguiente nueva rapida mas buenos dias buenas tardes noches tengo "
+    "te hago de".split()
+)
+_ASIDE_MAX_WORDS = 8
+_ASIDE_END = re.compile(r"[,;:!]|\.(?=\s)|\s[-–—]\s")
+_STATEMENT_END = re.compile(r"[.!](?=\s)")
+_FIRST_PERSON = frozenset("i i'm im i've ive i'd we we're my yo estoy llevo mi".split())
+_REQUEST = re.compile(
+    r"[¿¡]?\s*(?:please\s+)?(?:(?:can|could|would|will)\s+you\s+(?:please\s+)?(?:tell|give|show|find|get)\s+me"
+    r"|(?:tell|give|show)\s+me|i\s+(?:want|need|would\s+like|'d\s+like)\s+to\s+know|do\s+you\s+know"
+    r"|i\s+was\s+wondering"
+    r"|(?:por\s+favor\s+)?(?:(?:me\s+)?(?:puedes|podr[ií]as)\s+(?:decirme|darme|buscarme|mostrarme|decir)"
+    r"|dime|quiero\s+saber|sabes))(?!\w)[\s,:]*",
+    re.IGNORECASE,
+)
+
+
+def _has_anchor(text: str) -> bool:
+    from chat_harness.search.coverage import key_terms  # coverage imports this module
+
+    return any(kind != "word" for _, kind in key_terms(text))
+
+
+def strip_opening(query: str) -> str:
+    """The query without an opening that names nothing (T23, plan step 3.1). See the module's text."""
+    rest = query
+    while True:
+        shorter = None
+        aside = _ASIDE_END.search(rest)
+        if aside:
+            words = re.findall(r"[^\W\d_]+", _fold(rest[: aside.start()]))
+            if words and len(words) <= _ASIDE_MAX_WORDS and all(w in _ASIDE_WORDS for w in words):
+                shorter = rest[aside.end():]
+        if shorter is None:
+            statement = _STATEMENT_END.search(rest)
+            first = rest.split(None, 1)[0].casefold().replace("’", "'") if rest.split() else ""
+            if statement and first in _FIRST_PERSON and not _has_anchor(rest[: statement.end()]) \
+                    and _has_anchor(rest[statement.end():]):
+                shorter = rest[statement.end():]
+        if shorter is None:
+            request = _REQUEST.match(rest)
+            if request:
+                shorter = rest[request.end():]
+        shorter = None if shorter is None else shorter.strip()
+        if not shorter or not content_words(shorter):
+            return rest
+        rest = shorter
+
+
 def _fold(text: str) -> str:
     return plain(text.casefold())
 
@@ -166,9 +234,12 @@ def _trim_url(url: str) -> str:
     return url
 
 
-def query_of(text: str, limit: int) -> str:
-    """The message without its URLs, whitespace collapsed, cut at a word boundary within `limit` characters."""
+def query_of(text: str, limit: int, *, strip: bool = False) -> str:
+    """The message without its URLs, whitespace collapsed, cut at a word boundary within `limit` characters.
+    With `strip` (T23), also without an opening that names nothing."""
     query = " ".join(_URL.sub(" ", text).split())
+    if strip:
+        query = strip_opening(query)
     if len(query) <= limit:
         return query
     cut = query[: limit + 1].rsplit(" ", 1)[0]
@@ -214,11 +285,12 @@ def _supplies_text(text: str, folded: str, urls: tuple[str, ...]) -> bool:
     return bool(colon) and len(after.split()) >= 5
 
 
-def route(text: str, mode: WebMode, *, max_query_chars: int) -> Route:
+def route(text: str, mode: WebMode, *, max_query_chars: int, query_form: str = "message") -> Route:
     urls = supplied_urls(text)
     if mode is WebMode.OFF:
         return skipped(mode, "off for this conversation")
-    query = query_of(text, max_query_chars)
+    query = query_of(text, max_query_chars, strip=query_form == "stripped")
+    stripped = query != query_of(text, max_query_chars)
     folded = _fold(_URL.sub(" ", text))
     fresh = bool(_RECENT.search(folded))
     fetch_note = "; the supplied URL is fetched" if len(urls) == 1 else "; the supplied URLs are fetched" if urls else ""
@@ -229,7 +301,8 @@ def route(text: str, mode: WebMode, *, max_query_chars: int) -> Route:
     def search(reason: str) -> Route:
         if not query.strip():
             return no_search("the message has no words to search besides its URLs")
-        return Route(mode, True, reason, query, urls, fresh)
+        note = "; the query leaves out the message's opening words" if stripped else ""
+        return Route(mode, True, reason + note, query, urls, fresh)
 
     if mode is WebMode.ON:
         return search("Web is On: the message is searched as written")

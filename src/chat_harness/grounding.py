@@ -54,6 +54,18 @@ lower-cased; the rest must match exactly. The flag says the link did not come
 from the request, never that it is false: a link the model knows from
 training is flagged too. Where the request is not known (a recheck), the link
 count is None, as it is for every check stored before v15.
+
+The single-source rule (D8 rules 6, T22, DECISIONS D31) runs only when the
+caller passes `origins`: each sent alias's origin (`passages.origins`: its
+site, or the sites near-identical text ties together). In a cited sentence
+that passes the number rule, each number is looked for in the text of every
+passage the turn sent, cited or not. One found under a single origin makes
+the sentence `single_source`; one found under two or more does not. A number
+no passage holds (today's date, a negated echo) is not a claim from a source
+and is skipped. The flag is information, not a mismatch: it is not counted
+in `flagged()`. It says where the digits are, not that two sites state the
+same thing: a year in an unrelated sentence of another site's passage counts
+as a second origin, and two sites can repeat one error.
 """
 
 from __future__ import annotations
@@ -64,9 +76,12 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import Callable, Collection, Mapping, Sequence
 
-RULES = 5  # the D8 rules version: 1 is T8's, 2 adds T8b's (DECISIONS D14), 3 skips uncited headings and labels (D16),
+RULES = 7  # the D8 rules version: 1 is T8's, 2 adds T8b's (DECISIONS D14), 3 skips uncited headings and labels (D16),
 # 5 reads citation ranges (T19). Rules 4 was rules 3 plus `unsent_links` (D28); the link rule is separate from the
 # number rules a recheck applies (a recheck does not know the request), so a check with a link count ran it too.
+# 6 adds the single-source rule (T22, D31), which runs only where the caller passes `origins`: with
+# `[web] corroboration = "off"` a rules 6 check is a rules 5 check. 7 adds the name rule (T24), which lives in
+# `chat_harness.entities` and runs only where the caller asks for it (`[web] entity_check`).
 RANGE_LIMIT = 50  # aliases a range may name; wider ranges are read as their two ends (design choice, not a measurement)
 
 _REF = r"(?:t\d+:)?S\d+"
@@ -112,7 +127,8 @@ class Ref:
 
 # Every flag kind there is. The store refuses any other (since v18 the schema no longer lists them, so a new
 # kind is added here and needs no migration).
-FLAG_KINDS = frozenset({"unsupported", "uncited", "unknown_citation", "unsent_link"})
+FLAG_KINDS = frozenset({"unsupported", "uncited", "unknown_citation", "unsent_link", "single_source",
+                        "unsupported_entity"})
 
 
 @dataclass(frozen=True)
@@ -132,14 +148,30 @@ class Check:
     flags: tuple[Flag, ...]
     unsent: int | None = None  # links in nothing the attempt sent (D28); None: not checked for links
 
+    @property
+    def single(self) -> int:
+        """Cited sentences with a number that one origin alone carries (rules 6, T22). Counted from the flags,
+        so a stored check reads the same; zero when the rule did not run or found none."""
+        return sum(1 for f in self.flags if f.kind == "single_source")
+
+    @property
+    def entities(self) -> int:
+        """Names and quoted phrases of cited sentences that are in nothing sent (rules 7, T24). Counted from
+        the flags; zero when the rule did not run or found none."""
+        return sum(1 for f in self.flags if f.kind == "unsupported_entity")
+
     def label(self) -> str:
         text = (f"number check: {self.checked} cited sentence{'s' if self.checked != 1 else ''} checked, "
                 f"{self.unsupported} unsupported, {self.uncited} uncited, {self.unknown} unknown "
                 f"citation{'s' if self.unknown != 1 else ''}")
         if self.unsent is None:
-            return text + " (digits only; passing is not verification)"
-        return (text + f", {self.unsent} unsent link{'s' if self.unsent != 1 else ''} "
-                "(digits and links only; passing is not verification)")
+            text += " (digits only; passing is not verification)"
+        else:
+            text += (f", {self.unsent} unsent link{'s' if self.unsent != 1 else ''} "
+                     "(digits and links only; passing is not verification)")
+        text += f" · {self.single} from one source only" if self.single else ""
+        return text + (f" · {self.entities} name{'s' if self.entities != 1 else ''} in no source"
+                       if self.entities else "")
 
     def flagged(self) -> int:
         return self.unsupported + self.uncited + self.unknown + (self.unsent or 0)
@@ -285,12 +317,14 @@ def check(
     turn: int | None,
     echoes: Sequence[str] = (),
     today: Collection[dt.date] = (),
+    origins: Mapping[str, str] | None = None,
 ) -> Check | None:
     """D8 for one answer. `sources` maps this turn's sent aliases to the text the model saw for each;
     `resolves(n, alias)` says whether turn n of the conversation sent that alias. `echoes` are the turn's
     own texts a negated sentence may repeat numbers from (its message and current-time line); `today` is
-    the date or dates of that line. None when the turn sent no passages and the answer cites nothing:
-    there is nothing to check."""
+    the date or dates of that line. `origins` maps each sent alias to its origin and turns the
+    single-source rule on (rules 6); None leaves it off. None when the turn sent no passages and the
+    answer cites nothing: there is nothing to check."""
     all_refs = refs(text)
     if not sources and not all_refs:
         return None
@@ -333,6 +367,10 @@ def check(
         if missing and _NEGATION.search(body):  # it states what a source lacks; echoes are not claims from it
             missing = [n for n in missing if not n & echoed]
         if not missing:
+            if origins is not None:
+                alone = _alone(numbers(body), support, origins)
+                if alone:
+                    flags.append(Flag(start, end, "single_source", alone))
             continue
         unsupported += 1
         if not usable:
@@ -389,6 +427,23 @@ def unsent_links(text: str, sent: Sequence[str]) -> tuple[Flag, ...]:
     known = {_normal(url) for t in sent for *_, url in links(t)}
     return tuple(Flag(start, end, "unsent_link", UNSENT_LINK)
                  for start, end, url in links(text) if _normal(url) not in known)
+
+
+def _alone(found: Sequence[frozenset[Decimal]], support: Mapping[str, frozenset[Decimal]],
+           origins: Mapping[str, str]) -> str | None:
+    """The single-source detail for a sentence's numbers, or None when none of them has exactly one origin
+    among every passage the turn sent."""
+    by_origin: dict[str, list[str]] = {}
+    for number in found:
+        holders = {origins[alias] for alias, seen in support.items() if number & seen and alias in origins}
+        if len(holders) == 1:
+            shown = by_origin.setdefault(next(iter(holders)), [])
+            if _show(number) not in shown:
+                shown.append(_show(number))
+    if not by_origin:
+        return None
+    return "; ".join(f"{', '.join(shown)}: in passages from {origin.replace(' = ', ' and ')} only"
+                     for origin, shown in by_origin.items())
 
 
 def with_links(found: Check, flags: Sequence[Flag]) -> Check:

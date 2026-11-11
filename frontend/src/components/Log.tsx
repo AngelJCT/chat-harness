@@ -81,6 +81,11 @@ export function CheckLine({ check }: { check: Check | null | undefined }) {
   return <span className="check-line" title={check.label}>check: nothing flagged ({scope})</span>;
 }
 
+/** "controller:arithmetic" as words (T25): the harness computed the answer and called no model. */
+export function computedBy(by: string | null | undefined): string | null {
+  return by ? `computed by the harness (${by.split(":")[1] ?? by}); no model was called` : null;
+}
+
 /** What the thread does with a turn (T17): focus it, open it in the inspector's Turn tab. */
 interface TurnActions {
   focused?: boolean;
@@ -129,7 +134,7 @@ function StoredTurn({
         <Where answer={turn.destination} web={turn.web} />
         <div className="foot-row">
           <span className="turn-line">
-            {turn.binding} ({turn.model_id}) · {state} · attempts {turn.attempts_used}/{turn.max_attempts}
+            {computedBy(turn.answered_by) ?? `${turn.binding} (${turn.model_id})`} · {state} · attempts {turn.attempts_used}/{turn.max_attempts}
           </span>
           {turn.answer_text !== null && <CheckLine check={turn.check} />}
           {turn.sources.length > 0 && (
@@ -212,8 +217,8 @@ export function LiveTurn({
           <Where answer={t.destination} web={t.web} />
           <div className="foot-row">
             <span className="turn-line">
-              {t.binding}
-              {t.model ? ` · ${t.model.file}` : ""} · attempt {t.attempt}/{t.max_attempts} · {t.context ?? "context not admitted"}
+              {computedBy(t.answered_by) ?? `${t.binding}${t.model ? ` · ${t.model.file}` : ""}`} · attempt {t.attempt}/{t.max_attempts}
+              {t.answered_by ? " · Retry asks the model" : ` · ${t.context ?? "context not admitted"}`}
             </span>
             {end?.kind === "completed" && !noAnswer && <CheckLine check={end.data.check} />}
             {t.web && t.web.sources.length > 0 && (

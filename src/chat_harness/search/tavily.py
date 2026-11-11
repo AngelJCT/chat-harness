@@ -12,7 +12,7 @@ import asyncio
 import json
 import os
 from dataclasses import dataclass
-from typing import Any, Mapping
+from typing import Any, Mapping, Sequence
 from urllib.parse import urlsplit
 
 import httpx
@@ -24,6 +24,9 @@ _DETAIL_LIMIT = 300
 # Seen live on 2026-10-25: POST /search with a Bearer key returns
 # results[{url, title, content, score, raw_content, id}], and a refused key is HTTP 401.
 # UNVERIFIED: published_date, absent from every general-topic result seen; read when present.
+# `exclude_domains` (T22's second search) is in Tavily's API reference as read on 2026-11-10: an array of up
+# to 150 domains. UNVERIFIED: that a domain also excludes its subdomains (the reference does not say), so the
+# caller sends the site and each host it saw; and the parameter has not been sent to the live provider.
 _SEARCH_PATH = "/search"
 
 
@@ -74,7 +77,11 @@ class TavilyClient:
             return None
         return f"environment variable {self.settings.api_key_env} is not set"
 
-    async def search(self, query: str) -> list[SearchResult]:
+    async def search(self, query: str, *, exclude_domains: Sequence[str] = ()) -> list[SearchResult]:
+        """One request. `exclude_domains`: T22's second search asks for results from anywhere else; without
+        it the request body is what it was before T22."""
+        if not self.settings.enabled:  # T21: offline is enforced where the request would be made
+            raise SearchFailed("offline ([web] enabled = false); nothing was sent")
         key = self._environ.get(self.settings.api_key_env)
         if not key:
             raise SearchFailed(f"environment variable {self.settings.api_key_env} is not set; nothing was sent")
@@ -88,7 +95,8 @@ class TavilyClient:
                 ) as client:
                     response = await client.post(
                         url,
-                        json={"query": query, **self.parameters()},
+                        json={"query": query, **self.parameters(),
+                              **({"exclude_domains": list(exclude_domains)} if exclude_domains else {})},
                         headers={"Authorization": f"Bearer {key}"},
                     )
         except TimeoutError:

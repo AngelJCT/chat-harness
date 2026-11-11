@@ -464,7 +464,7 @@ def at_version(source, path, version: int) -> None:
         assert db.execute("PRAGMA foreign_key_check").fetchall() == []
 
 
-@pytest.mark.parametrize("version", [13, 14, 15, 16, 17])
+@pytest.mark.parametrize("version", [13, 14, 15, 16, 17, 18])
 async def test_an_older_store_migrates_with_its_data_unchanged(tmp_path, version):
     async with serving(tmp_path, synthetic=True, search=SEARCH, pages=PAGES, hosted=hosted_handler()) as h:
         cid = await full_conversation(h)
@@ -491,6 +491,10 @@ async def test_an_older_store_migrates_with_its_data_unchanged(tmp_path, version
             added += [("conversations", "archived_at"), ("conversations", "deleted_at")]
         if version < 17:
             added += [("turn_web", "coverage")]  # v17 (T19)
+        added += [("evidence", "file_bytes"), ("evidence", "file_sha256")]  # v19 (T21): no file source before it
+        added += [("attempts", "answered_by")]  # v20 (T25): every earlier attempt was a model's
+        assert conn.execute("SELECT COUNT(*) FROM turn_library").fetchone()[0] == 0
+        assert store.get_turn(first_turn).library is None  # a turn from before v19 has no library record
         for table, column in added:
             assert conn.execute(f"SELECT COUNT(*) FROM {table} WHERE {column} IS NOT NULL").fetchone()[0] == 0
         if version < 17:

@@ -46,13 +46,16 @@ does not capitalize common nouns mid-sentence). A term counts once per
 passage however often it occurs, against what the model saw for it: the
 rendered title (or "(untitled)"), the source-dates line, and the passage
 text — not its URL or the fetch stamp.
+
+T22 (DECISIONS D31): the record also carries `sites`, the origins of the
+passages the turn sent after any trigger acted (`passages.origins`).
 """
 
 from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from typing import Sequence
+from typing import Callable, Sequence
 
 from chat_harness.grounding import number_spans, values
 from chat_harness.memory import content_words, plain
@@ -65,6 +68,7 @@ ANCHOR_KINDS = ("quoted", "name", "number")
 _WORD = re.compile(r"\w+")
 _QUOTED = re.compile(r'"([^"\n]+)"|“([^”\n]+)”|«([^»\n]+)»|‘([^’\n]+)’')
 _SINGLE_QUOTED = re.compile(r"(?<![^\s(\[])'([^'\n]+)'(?=$|\s|[^\w\s])")
+_POSSESSIVE = re.compile(r"['’][sS]$")
 _PARTICLES = frozenset("of de del la las los y and the e da do dos das von van".split())
 
 
@@ -91,6 +95,11 @@ class Coverage:
     passages: int  # the passages the terms were counted over: those that fit, before any trigger acted
     terms: tuple[Term, ...]  # in message order
     trigger: Trigger | None = None  # None: the rule did not fire, or the trigger is off
+    # The origins of the passages sent, after any trigger acted (T22, DECISIONS D31): one name per site, or
+    # sites joined with " = " where near-identical text ties them. None in records from before T22.
+    sites: tuple[str, ...] | None = None
+    # T22's second search, as `pipeline.SecondSearch.to_dict` records it; None when none was sent.
+    second_search: dict | None = None
 
     @property
     def anchors(self) -> int:
@@ -106,6 +115,10 @@ class Coverage:
                             for t in self.terms]}
         if self.trigger is not None:
             record["trigger"] = {"rule": self.trigger.rule, "form": self.trigger.form, "reason": self.trigger.reason}
+        if self.sites is not None:
+            record["sites"] = list(self.sites)
+        if self.second_search is not None:
+            record["second_search"] = self.second_search
         return record
 
     @classmethod
@@ -113,7 +126,9 @@ class Coverage:
         fired = record.get("trigger")  # absent in Stage A records
         return cls(record["passages"], tuple(
             Term(t["text"], t["kind"], t["hits"], tuple(t["in"])) for t in record["terms"]),
-            None if fired is None else Trigger(fired["rule"], fired["form"], fired["reason"]))
+            None if fired is None else Trigger(fired["rule"], fired["form"], fired["reason"]),
+            None if record.get("sites") is None else tuple(record["sites"]),  # absent before T22
+            record.get("second_search"))
 
     def lines(self) -> list[str]:
         """One line per anchor, fewest hits first (message order settles ties)."""
@@ -193,6 +208,23 @@ def coverage(message: str, passages: Sequence[Passage]) -> Coverage:
     return Coverage(len(passages), tuple(terms))
 
 
+def anchor_sets(message: str) -> Callable[[Passage], frozenset[str]]:
+    """Which of the message's anchors a passage holds, for selection (T23, plan step 3.2): the same terms
+    and the same matching as `coverage`, asked of one candidate at a time. A name of several words counts
+    with each of its content words, so a passage with the whole name holds more than one with a part."""
+    anchors = [(text, kind, match) for text, kind, match in _terms(_without_urls(message)) if kind != "word"]
+
+    def held(passage: Passage) -> frozenset[str]:
+        if not anchors:
+            return frozenset()
+        seen = seen_text(passage)
+        folded, readings = plain(seen.casefold()), values(seen)
+        return frozenset(text for text, kind, match in anchors
+                         if (match & readings if kind == "number" else match.search(folded)))
+
+    return held
+
+
 def _without_urls(message: str) -> str:
     """The message without its URLs (routing's ``_URL``), line structure kept for sentences and lists."""
     return _URL.sub(" ", message)
@@ -218,8 +250,21 @@ def _sentences(text: str) -> list[tuple[int, int]]:
 def _names(text: str) -> list[tuple[int, str]]:
     """Name runs and their qualifying content-word tokens, as (position, text) pairs."""
     found = []
+    for tokens, run in _name_runs(text):
+        found.append((tokens[run[0]][0], " ".join(tokens[i][1] for i in run)))
+        for i in run:
+            if content_words(tokens[i][1]):
+                found.append((tokens[i][0], tokens[i][1]))
+    return found
+
+
+def _name_runs(text: str) -> list[tuple[list[tuple[int, str]], list[int]]]:
+    """Each name run as (its sentence's tokens, the indexes of the run's tokens)."""
+    found = []
     for start, end in _sentences(text):
-        tokens = [(m.start(), m.group(0).rstrip(".'’-")) for m in _TOKEN.finditer(text, start, end)]
+        # A possessive names its owner: "Nvidia's" is "Nvidia" (T24; before it, the term was "Nvidia's" and
+        # matched no passage that said "Nvidia").
+        tokens = [(m.start(), _POSSESSIVE.sub("", m.group(0).rstrip(".'’-"))) for m in _TOKEN.finditer(text, start, end)]
         tokens = [(pos, word) for pos, word in tokens if word]
 
         def qualifies(i: int) -> bool:
@@ -257,12 +302,53 @@ def _names(text: str) -> list[tuple[int, str]]:
         if run:
             runs.append(run)
 
-        for run in runs:
-            found.append((tokens[run[0]][0], " ".join(tokens[i][1] for i in run)))
-            for i in run:
-                if content_words(tokens[i][1]):
-                    found.append((tokens[i][0], tokens[i][1]))
+        found += [(tokens, run) for run in runs]
     return found
+
+
+def phrase_pattern(phrase: str) -> re.Pattern[str] | None:
+    """The pattern that finds a phrase in folded text: its words in order, word-bounded at both ends."""
+    words = _WORD.findall(plain(phrase.casefold()))
+    if not words:
+        return None
+    return re.compile(r"(?<!\w)" + r"\W+".join(re.escape(w) for w in words) + r"(?!\w)")
+
+
+_ELISION = re.compile(r"\s*(?:…|\.{3,}|\[…\]|\[\.{3}\])\s*")
+
+
+def entity_spans(text: str) -> list[tuple[int, int, str, bool, tuple[str, ...]]]:
+    """The quoted phrases and whole names in a text (T24, the answer-side mirror of the key terms), each as
+    (start, end, text, opener, parts). A name is its whole run ("Elena Markovic"), not also its words; a
+    quoted phrase has at least two content words. `opener`: the name opens its sentence with a word that is
+    only capitalized, as any sentence's first word is, so that word may not be part of the name. `parts`:
+    what the text joins — the names on either side of a particle ("Brazil and Turkey", "Andy Burnham of the
+    Labour Party") or the pieces of a quotation around an elision; one part when it joins nothing."""
+    found: list[tuple[int, int, str, bool, tuple[str, ...]]] = []
+    for match in (*_QUOTED.finditer(text), *_SINGLE_QUOTED.finditer(text)):
+        group = next(i for i, g in enumerate(match.groups(), 1) if g is not None)
+        phrase = " ".join(match.group(group).split())
+        if len(content_words(phrase)) >= 2:
+            pieces = tuple(piece for piece in _ELISION.split(phrase) if content_words(piece))
+            found.append((match.start(group), match.end(group), phrase, False, pieces or (phrase,)))
+    for tokens, run in _name_runs(text):
+        first, last = tokens[run[0]], tokens[run[-1]]
+        word = first[1]
+        strong = (len(word) > 1 and word.isupper() and word.isalpha()) or (
+            any(c.isupper() for c in word[1:]) and any(c.islower() for c in word))
+        parts, current = [], []
+        for i in run:
+            if plain(tokens[i][1].casefold()) in _PARTICLES and not _name_token(tokens[i][1]):
+                if current:
+                    parts.append(" ".join(current))
+                current = []
+            else:
+                current.append(tokens[i][1])
+        if current:
+            parts.append(" ".join(current))
+        found.append((first[0], last[0] + len(last[1]), " ".join(tokens[i][1] for i in run),
+                      run[0] == 0 and not strong, tuple(parts)))
+    return sorted(found)
 
 
 def _terms(text: str) -> list[tuple[str, str, object]]:

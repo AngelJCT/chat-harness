@@ -26,12 +26,12 @@ from typing import Mapping, Sequence
 
 from chat_harness.domain import new_id
 from chat_harness.grounding import FLAG_KINDS, MARKER, Check, Flag, Ref, refs
-from chat_harness.search.passages import Passage, Source
+from chat_harness.search.passages import Passage, Source, is_file
 from chat_harness.search.pipeline import WebTurn, source_dates
 from chat_harness.storage.migrations import StoreError
 
 # Every kind of stored source. Since v18 the schema no longer lists them: a new kind is added here.
-EVIDENCE_KINDS = frozenset({"page", "snippet"})
+EVIDENCE_KINDS = frozenset({"page", "snippet", "file"})  # "file": a local library file (T21)
 
 _BARE = re.compile(r"(?<![:\w])S(\d+)")  # a bare alias inside a marker: [S1, t2:S3] -> S1
 
@@ -86,7 +86,7 @@ def write_turn_evidence(tx: sqlite3.Connection, turn_id: str, web: WebTurn, sent
         if not source.passages:
             continue
         first = source.passages[0]
-        kind = "snippet" if first.snippet else "page"
+        kind = "file" if is_file(source.url) else "snippet" if first.snippet else "page"
         if kind not in EVIDENCE_KINDS:
             raise StoreError(f"unknown evidence kind {kind!r}")
         digest = content_hash(source)
@@ -96,10 +96,12 @@ def write_turn_evidence(tx: sqlite3.Connection, turn_id: str, web: WebTurn, sent
             evidence_id = new_id("ev")
             tx.execute(
                 """INSERT INTO evidence (id, url, kind, content_hash, title, published, modified, truncated,
-                                         first_fetched_at, created_at)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                                         first_fetched_at, created_at, file_bytes, file_sha256)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                 (evidence_id, source.url, kind, digest, first.title, first.published, first.modified,
-                 int(first.truncated), None if first.snippet else first.fetched_at, now),
+                 int(first.truncated), None if first.snippet else first.fetched_at, now,
+                 None if source.file is None else source.file.bytes,
+                 None if source.file is None else source.file.sha256),
             )
             for ordinal, passage in enumerate(source.passages, 1):
                 tx.execute("INSERT INTO evidence_passages (id, evidence_id, ordinal, text) VALUES (?, ?, ?, ?)",

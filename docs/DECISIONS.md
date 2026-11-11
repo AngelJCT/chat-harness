@@ -357,3 +357,80 @@ D29 — D9 trigger 2's rule and forms (T19 Stage B). Angel, 2026-11-08
   - Nothing claims the trigger helps until Angel's D12 Web Auto run with
     it on, on the T15 model rows, is compared with the T15 rows (one
     variable; one form per run). Any direction is a result.
+
+D30 — Local files as sources (T21). Angel, 2026-11-10 ("library/ subfolder
+  sounds right"; "only local"; "on the schema, yes"; a PDF dependency; then
+  "Build T21" on docs/tickets/T21.md).
+  - Files under `[web] local_roots` are sources for a local binding only.
+    A hosted binding never receives their text; the controller enforces
+    it and the turn's label says so. Default: no roots, and every request
+    is what it was.
+  - A file is named `library:<root folder name>/<path>`; where the root is
+    on the machine is in no request, stored row or run header.
+  - Web mode Off still reads the library: Off means no query leaves the
+    machine. Whether a message calls for a lookup is D10's Auto rules.
+    Online, the library and the web are both read when the web would be
+    (this departs from plan 6.2, for D31's independent sources); the
+    query that leaves the machine is unchanged.
+  - `[web] enabled = false` is offline: no search and no page fetch,
+    refused where the request would be made. It does not stop a hosted
+    binding, which is itself a network destination.
+  - Nothing is indexed during a turn. A retry resends the stored
+    passages and reads no index.
+  - Schema v19: `turn_library` (a status code and counts, no text) and
+    two nullable `evidence` columns. New dependency: `pypdf`.
+  - Whether a library improves answers is not claimed until a `library`
+    arm, run by Angel on a required model, is compared with that model's
+    bare arm.
+
+D31 — Corroboration: independent sources (T22). Angel, 2026-11-10 ("instead
+  of blocking sites, we should improve how the model evaluate the info it
+  gets and never settle for one source of information"; then "Build T22
+  first" on docs/tickets/T22.md).
+  - Independence is counted by the controller, never judged by the model
+    in a second pass (E4-E15 stay ruled out). Sources of one site are one
+    origin: the host's registrable domain by a rule of thumb, so
+    en.wikipedia.org and es.wikipedia.org are one. Passages whose text is
+    near-identical are one origin whatever their sites.
+  - Every turn that does web work records the origins of the passages it
+    sent, in every form of the setting.
+  - D8 rules 6, the single-source rule: in a cited sentence that passes
+    the number rule, a number that passages of one origin alone carry is
+    flagged `single_source`. It is information, not a mismatch, and it is
+    not removed or rewritten. It compares digits, not statements: passing
+    it is not corroboration of the claim, and two sites can repeat one
+    error.
+  - The form is the `[web] corroboration` setting. `off` (default): the
+    record only. `check`: the rule runs; the request is unchanged.
+    `instruct`: the check, and the block's instruction asks the model to
+    name one-source statements and disagreements, and says so when every
+    passage has one origin. `search` (Angel, 2026-11-10: "yes, send the
+    query a second time"): all of that, and when every usable passage of
+    a searched turn has one origin, the same query goes to the search
+    provider once more with that origin's domains excluded. At most one
+    extra search per turn; the query text is unchanged, so D10's rule on
+    what a query may contain is unchanged; `max_pages` is not raised, so
+    what the second search finds joins as pages only while the bound has
+    room, and as search snippets otherwise. A failed second search leaves
+    the first results. The turn records it.
+  - No site is blocked, down-ranked or trusted by name (D23's "without
+    source-authority weighting" stands).
+  - Nothing claims a form improves answers until a row per form, on the
+    required models, is compared with the baseline row. The default stays
+    `off` until then.
+
+D32 — Answers computed by the controller (T25). Angel, 2026-11-11 ("you
+  can proceed with the functions", answering a list that named "answers
+  the harness computes itself (plan step 7): arithmetic, date math and
+  'what did I say about X' need no model call at all").
+  - Built, and off: with no `[computed]` section every message goes to
+    the model, as before. Turning a kind on is Angel's, per kind.
+  - A message is computed only when the whole of it is one form of a
+    listed kind. Anything that can be read two ways goes to the model.
+  - A computed answer is an attempt: recorded with
+    `attempts.answered_by = "controller:<kind>"` (schema v20), counted
+    against the turn's frozen ceiling, and never sent to any model. A
+    retry of the turn asks the model.
+  - A computed turn searches, fetches and reads nothing.
+  - Not decided: answering with no binding reachable; recall over the
+    assistant's answers.
