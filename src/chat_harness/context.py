@@ -37,6 +37,21 @@ the same attachment: what they add stays within the turn's exemplar
 allowance (measured against the request with the chosen notes), what is left
 of the memory allowance, and the soft input allowance. The first that does
 not fit ends the selection, so an exemplar never displaces a note.
+
+T29 (plan 2026-11-08 step 8.2), both off unless the caller asks. The order
+above already keeps what changes per turn last: system prompt, history, then
+the message with its attachment. What still moves the start of the request
+is the history window once exchanges are being left out: under "fit" it
+starts one exchange later on most turns. `history_window = "stepped"` starts
+it at a multiple of `history_step` exchanges, and never earlier than the
+previous turn's start (`history_floor`), so the text before the new message
+is the same from turn to turn until the next step. It can send up to
+`history_step - 1` fewer exchanges than fit. `history_digest`: when exchanges
+are left out, the attachment ends with the opening words of the user's
+left-out messages, at most DIGEST_MESSAGES of them and DIGEST_CHARS each,
+written by the controller from the stored text. History is then fitted with
+the digest in place, so the digest can displace the oldest exchanges that
+would have fit without it; when the digest alone does not fit, none is sent.
 """
 
 from __future__ import annotations
@@ -47,7 +62,7 @@ from typing import Awaitable, Callable, Sequence
 from chat_harness.domain import ContextPolicy, ContextRefused, Exactness, Message, Role, TokenCount
 from chat_harness.memory import MAX_EXEMPLARS, MemoryItem, MemoryRef, attachment
 from chat_harness.search.coverage import RULE, Coverage, Trigger, coverage, fires, reason
-from chat_harness.search.passages import Passage, origins
+from chat_harness.search.passages import Passage, is_attached, origins
 from chat_harness.search.pipeline import REASON_LIMIT, WebTurn
 
 Counter = Callable[[Sequence[Message]], Awaitable[TokenCount]]
@@ -62,6 +77,25 @@ NO_LOOKUP_NOTE = "\n".join((
     "[End of note]",
 ))
 Exchange = tuple[Message, Message]  # a user message and its answer
+# T27: an attached file is tried whole only when its passages' UTF-8 bytes are at most this many times the
+# evidence allowance in tokens. A guard against counting a very large file that could not fit, not a
+# measurement; a file it wrongly excludes is selected against the message instead of sent whole.
+WHOLE_FILE_BYTES_PER_TOKEN = 16
+DIGEST_MESSAGES = 12  # left-out user messages a digest lists, the most recent of them (T29); a policy value
+DIGEST_CHARS = 160  # characters of each; a policy value, not a measurement
+
+
+def digest(left_out: Sequence[Exchange], listed: int) -> str:
+    """The history digest (T29): the opening words of the last `listed` left-out user messages, oldest first."""
+    lines = [f"[Earlier in this conversation: {len(left_out)} exchange{'s' if len(left_out) != 1 else ''} "
+             "not shown above. The user's messages in them began as follows; the answers are not shown.]"]
+    for user, _ in left_out[-listed:]:
+        text = " ".join(user.content.split())
+        if len(text) > DIGEST_CHARS:
+            text = (text[: DIGEST_CHARS + 1].rsplit(" ", 1)[0] or text[:DIGEST_CHARS]) + "…"
+        lines.append(f"- {text}")
+    lines.append("[End of earlier messages]")
+    return "\n".join(lines)
 
 
 @dataclass(frozen=True)
@@ -82,6 +116,14 @@ class Pack:
     evidence_none: str | None = None  # why no passage was sent, on a turn that did web work
     coverage: Coverage | None = None  # which of the message's key terms the sent passages contain (T19)
     no_lookup_note: bool = False  # the no-lookup note was sent (T18)
+    digest: int = 0  # left-out user messages listed in the history digest (T29); 0: no digest was sent
+    stepped: int = 0  # exchanges that fit and were left out to keep the window's start in place (T29)
+    whole_file: bool = False  # T27: every passage of the attached file was sent, in file order
+
+    @property
+    def attached_sent(self) -> int:
+        """Passages of the attached file among those sent (T27)."""
+        return sum(1 for p in self.evidence if is_attached(p.url))
 
     @property
     def trigger(self) -> Trigger | None:
@@ -107,6 +149,10 @@ class Pack:
         text = f"context {self.input_count.label()} of {self.policy.hard_input_allowance} input allowance"
         if self.left_out:
             text += f", {self.left_out} older exchange{'s' if self.left_out != 1 else ''} left out"
+            if self.stepped:
+                text += f" ({self.stepped} of them to keep the start of the request unchanged)"
+            if self.digest:
+                text += f", the opening words of {self.digest} earlier message{'s' if self.digest != 1 else ''} listed"
         text += f" · memory: {self.memory_label()}"
         if self.exemplars_excluded is None or self.exemplars_excluded != self.memory_excluded:
             text += f" · examples: {self.exemplar_label()}"
@@ -140,6 +186,10 @@ class Pack:
         if web.fetches:
             read = sum(1 for f in web.fetches if f.status not in ("failed", "refused"))
             parts.append(f"{read}/{len(web.fetches)} page{'s' if len(web.fetches) != 1 else ''} read")
+        if web.attachment is not None:  # T27
+            a, n = web.attachment, self.attached_sent
+            parts.append(f"file {a.name}: " + (f"sent whole ({n} passage{'s' if n != 1 else ''})" if self.whole_file
+                                               else f"{n} of its {a.passages} passages sent"))
         if self.evidence:
             sources = len({p.url for p in self.evidence})
             sent = (f"{len(self.evidence)} passage{'s' if len(self.evidence) != 1 else ''} from {sources} "
@@ -200,6 +250,10 @@ async def pack_context(
     no_lookup_note: bool = False,
     coverage_trigger: str = "off",
     corroboration: str = "off",
+    history_window: str = "fit",
+    history_step: int = 4,
+    history_floor: int = 0,
+    history_digest: bool = False,
 ) -> Pack:
     """`no_lookup_note`: send the no-lookup note when the turn attaches no web block (T18).
     `coverage_trigger`: D9 trigger 2's form (D29) — "off", "no_passages" or "boundary"; the controller passes
@@ -207,7 +261,9 @@ async def pack_context(
     `corroboration`: T22's form (D31) — "instruct" and "search" change the request, by one or two sentences
     in the block's instruction, counted with the passages they come with ("search" also sent a second query,
     before this, in `WebSearch.run`). In every form the turn's coverage records the origins of the passages
-    sent."""
+    sent.
+    `history_window`, `history_step`, `history_floor`, `history_digest`: T29, in the module's text.
+    `history_floor` is how many exchanges the previous turn left out."""
     head = (Message(Role.SYSTEM, system),) if system else ()
     working = web is not None and web.runs
     note = no_lookup_note and not working
@@ -216,8 +272,14 @@ async def pack_context(
     if working:
         none = web.why_none() if not web.candidates else "no passage fit the evidence allowance"
 
+    # T30: a turn whose query names a pronoun's subject counts its terms over that query, so the name is an
+    # anchor of the turn and the next pronoun turn finds it in the record.
+    subject = web.route.subject if working else None
+    asked = web.route.query if subject and web.route.query else current
+
     def user(
-        passages: Sequence[Passage], items: Sequence[MemoryItem], examples: Sequence[MemoryItem] = ()
+        passages: Sequence[Passage], items: Sequence[MemoryItem], examples: Sequence[MemoryItem] = (),
+        earlier: str | None = None,
     ) -> tuple[Message, ...]:
         text = current
         if working:
@@ -227,6 +289,8 @@ async def pack_context(
             text += "\n\n" + NO_LOOKUP_NOTE
         if items or examples:
             text += "\n\n" + attachment(items, examples)
+        if earlier:
+            text += "\n\n" + earlier
         return (Message(Role.USER, text),)
 
     tail = user((), ())
@@ -235,8 +299,22 @@ async def pack_context(
 
     passages: list[Passage] = []
     with_evidence = required
+    whole = False
+    if working and web.attached and policy.evidence_limit_tokens is not None:
+        # T27: a file whose every passage fits goes whole, in file order, ahead of anything else the turn found.
+        size = sum(len(p.text.encode("utf-8")) for p in web.attached)
+        if size <= WHOLE_FILE_BYTES_PER_TOKEN * policy.evidence_limit_tokens:
+            candidate_tail = user(web.attached, ())
+            candidate_count = await _counted(count, head + candidate_tail)
+            if (candidate_count.value - required.value <= policy.evidence_limit_tokens
+                    and candidate_count.value <= allowance):
+                whole = True
+                passages = list(web.attached)
+                tail, with_evidence = candidate_tail, candidate_count
+                rest = tuple(c for c in web.candidates if not any(c is a for a in web.attached))
+                web = replace(web, candidates=(*web.attached, *rest))  # the order the turn's record keeps
     if working and policy.evidence_limit_tokens is not None:
-        for passage in web.candidates:
+        for passage in web.candidates[len(passages):]:
             candidate_tail = user([*passages, passage], ())
             candidate_count = await _counted(count, head + candidate_tail)
             if (candidate_count.value - required.value > policy.evidence_limit_tokens
@@ -249,8 +327,12 @@ async def pack_context(
     # "no_passages" withholds them and the D9 block names what none of them mentions, under the same bound the
     # pre-fit check carried (REASON_LIMIT); "boundary" keeps them and the instruction names it, dropping the
     # last passage while the longer block does not fit (the terms are counted again over what remains).
-    found = coverage(current, passages) if working else None
-    if found is not None and coverage_trigger != "off" and fires(found):
+    # T27 (DECISIONS D34; Angel, 2026-11-12: "Yes, exempt them"): on a turn with an attached file the trigger
+    # does not act, in either form. The user chose the file; a name in the message that the file does not
+    # mention ("summarize this for Maria") is no reason to withhold it. The terms are still counted and
+    # recorded. A retry is the same turn and is exempt too.
+    found = coverage(asked, passages) if working else None
+    if found is not None and coverage_trigger != "off" and fires(found) and web.attachment is None:
         why = reason(found, REASON_LIMIT)
         if coverage_trigger == "no_passages":
             found = replace(found, trigger=Trigger(RULE, "no_passages", why))
@@ -269,7 +351,7 @@ async def pack_context(
                     break
                 boundary = None
                 passages.pop()
-                found = coverage(current, passages)
+                found = coverage(asked, passages)
                 if not passages or not fires(found):
                     tail = user(passages, ())
                     with_evidence = await _counted(count, head + tail)
@@ -278,7 +360,7 @@ async def pack_context(
 
     if found is not None:  # T22: which origins the passages sent come from, whatever the form
         found = replace(found, sites=tuple(dict.fromkeys(origins(passages))),
-                        second_search=None if web.second is None else web.second.to_dict())
+                        second_search=None if web.second is None else web.second.to_dict(), subject=subject)
 
     chosen: list[MemoryItem] = []
     with_memory = with_evidence
@@ -321,13 +403,57 @@ async def pack_context(
             high = k - 1
         else:
             low, messages, input_count, kept = k, candidate, candidate_count, k
+
+    def window(k: int, lines: int) -> tuple[Message, ...]:
+        """The request with the k most recent exchanges and, with `lines`, a digest of what that leaves out."""
+        left_out = history[: len(history) - k]
+        recent = tuple(m for exchange in history[len(history) - k:] for m in exchange)
+        earlier = digest(left_out, min(lines, len(left_out))) if lines and left_out else None
+        return head + recent + (user(passages, chosen, examples, earlier) if earlier else tail)
+
+    # T29, the digest: when exchanges are left out, history is fitted again with the digest in place, each
+    # candidate counted in full with its own digest. The digest can displace the oldest exchanges that fit
+    # without it; when not even the digest alone fits, none is sent and the pack above stands.
+    listed = 0
+    if history_digest and kept < len(history):
+        low, high, best = 0, kept, None
+        while low < high:
+            k = (low + high + 1) // 2
+            candidate = window(k, DIGEST_MESSAGES)
+            candidate_count = await _counted(count, candidate)
+            if candidate_count.value > allowance:
+                high = k - 1
+            else:
+                low, best = k, (k, candidate, candidate_count)
+        if best is None:
+            candidate = window(0, DIGEST_MESSAGES)
+            candidate_count = await _counted(count, candidate)
+            if candidate_count.value <= allowance:
+                best = (0, candidate, candidate_count)
+        if best is not None:
+            kept, messages, input_count = best
+            listed = min(DIGEST_MESSAGES, len(history) - kept)
+
+    # T29, the stepped window: start at a multiple of the step, never earlier than the turn before.
+    stepped = 0
+    if history_window == "stepped":
+        start = len(history) - kept  # the earliest start that fits
+        aligned = -(-start // history_step) * history_step
+        start = min(max(aligned, history_floor), len(history))
+        fewer = len(history) - start
+        if fewer < kept:
+            candidate = window(fewer, DIGEST_MESSAGES if listed else 0)
+            candidate_count = await _counted(count, candidate)
+            if candidate_count.value <= allowance:  # fewer exchanges; refused only by a count that is not monotonic
+                messages, input_count, stepped, kept = candidate, candidate_count, kept - fewer, fewer
+                listed = min(DIGEST_MESSAGES, len(history) - kept) if listed else 0
     return Pack(
         messages, input_count, policy, exchanges=kept, left_out=len(history) - kept,
         memory=tuple(item.ref for item in chosen), memory_matched=len(memory), memory_excluded=memory_excluded,
         exemplars=tuple(item.ref for item in examples), exemplars_matched=len(exemplars),
         exemplars_excluded=exemplars_excluded, web=web, evidence=tuple(passages), evidence_none=None if passages else none,
         coverage=found,
-        no_lookup_note=note,
+        no_lookup_note=note, digest=listed, stepped=stepped, whole_file=whole and sum(1 for p in passages if is_attached(p.url)) == len(web.attached),
     )
 
 

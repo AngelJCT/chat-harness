@@ -3,8 +3,10 @@
 // citation and flag spans still cover the characters they name.
 
 import { memo, type ReactNode } from "react";
+import { knows, tokens } from "../highlight";
 import { parse, type Block, type Marks, type Span } from "../markdown";
-import type { Check, Citation, Flag } from "../types";
+import type { Check, Citation, Flag, Sentence } from "../types";
+import { CopyButton } from "./Copy";
 
 export interface Segment {
   text: string;
@@ -86,10 +88,16 @@ export const Answer = memo(function Answer({
   citations,
   className = "msg assistant",
   children,
+  sentences,
+  sourced = false,
 }: {
   text: string;
   check?: Check | null;
   citations?: Citation[];
+  /** The answer's sentences and what each cites (the proof view). Each shown run carries its sentence. */
+  sentences?: Sentence[];
+  /** The turn sent sources: only then does a sentence without a citation stand out from one with. */
+  sourced?: boolean;
   className?: string;
   children?: ReactNode;
 }) {
@@ -97,6 +105,39 @@ export const Answer = memo(function Answer({
   const segAt = new Int32Array(text.length);
   segs.reduce((at, s, k) => (segAt.fill(k, at, at + s.text.length), at + s.text.length), 0);
   const { blocks, marks } = parse(text);
+
+  // Proof view: for each character, the sentence it belongs to (-1: none). Python offsets are code points.
+  const sentenceAt = new Int32Array(text.length).fill(-1);
+  if (sentences?.length) {
+    const offsets = [0];
+    for (const point of text) offsets.push(offsets[offsets.length - 1] + point.length);
+    sentences.forEach((s, k) => {
+      const [a, b] = [offsets[s.start], offsets[s.end]];
+      if (a !== undefined && b !== undefined) sentenceAt.fill(k, a, b);
+    });
+  }
+
+  // Code colour: for each character of a block whose fence names a known language, an index into `shades`.
+  const shades: string[] = [""];
+  const shadeAt = new Uint16Array(text.length);
+  for (const b of blocks) {
+    if (b.kind !== "code" || !knows(b.lang) || b.lines.length === 0) continue;
+    const starts: number[] = []; // each line's offset in the block's own text
+    let code = "";
+    for (const l of b.lines) {
+      starts.push(code.length);
+      code += text.slice(l.start, l.end) + "\n";
+    }
+    for (const token of tokens(b.lang, code.slice(0, -1))) {
+      let shade = shades.indexOf(token.className);
+      if (shade < 0) shade = shades.push(token.className) - 1;
+      for (let k = 0; k < b.lines.length; k++) { // a token may run over several lines
+        const from = Math.max(token.start, starts[k]);
+        const to = Math.min(token.end, starts[k] + (b.lines[k].end - b.lines[k].start));
+        if (from < to) shadeAt.fill(shade, b.lines[k].start + from - starts[k], b.lines[k].start + to - starts[k]);
+      }
+    }
+  }
 
   const runs = (span: Span): Run[] => {
     const out: Run[] = [];
@@ -106,7 +147,8 @@ export const Answer = memo(function Answer({
         continue;
       }
       let j = i + 1;
-      while (j < span.end && !marks.hidden[j] && segAt[j] === segAt[i] && sameMarks(marks, i, j)) j++;
+      while (j < span.end && !marks.hidden[j] && segAt[j] === segAt[i] && shadeAt[j] === shadeAt[i]
+        && sentenceAt[j] === sentenceAt[i] && sameMarks(marks, i, j)) j++;
       out.push({ start: i, end: j, seg: segAt[i] });
       i = j;
     }
@@ -122,6 +164,7 @@ export const Answer = memo(function Answer({
 
   const runNode = (r: Run): ReactNode => {
     let node: ReactNode = text.slice(r.start, r.end);
+    if (shadeAt[r.start]) node = <span className={shades[shadeAt[r.start]]}>{node}</span>;
     if (marks.code[r.start]) node = <code>{node}</code>;
     if (marks.italic[r.start]) node = <em>{node}</em>;
     if (marks.bold[r.start]) node = <strong>{node}</strong>;
@@ -135,7 +178,9 @@ export const Answer = memo(function Answer({
         </a>
       );
     }
-    return <span key={`run-${r.start}`}>{node}</span>;
+    const k = sentenceAt[r.start];
+    if (k < 0) return <span key={`run-${r.start}`}>{node}</span>;
+    return <span key={`run-${r.start}`} data-s={k} className={`s-${sentences![k].support}`}>{node}</span>;
   };
 
   /** One range's runs; consecutive runs under one flag share one mark, and a flag inside another (an unsent
@@ -185,16 +230,21 @@ export const Answer = memo(function Answer({
         return <blockquote key={key} className={`md-quote${gap}`}>{inline(b.span)}</blockquote>;
       case "code":
         return (
-          <pre key={key} className={`md-code${gap}`}>
-            <code>
-              {b.lines.map((l, i) => (
-                <span key={i}>
-                  {inline(l)}
-                  {i + 1 < b.lines.length ? "\n" : ""}
-                </span>
-              ))}
-            </code>
-          </pre>
+          <div key={key} className={`md-codeblock${gap}`} data-lang={b.lang}>
+            <pre className="md-code">
+              <code>
+                {b.lines.map((l, i) => (
+                  <span key={i}>
+                    {inline(l)}
+                    {i + 1 < b.lines.length ? "\n" : ""}
+                  </span>
+                ))}
+              </code>
+            </pre>
+            {/* After the code in the document, so the block's text still starts with its first line. */}
+            <CopyButton className="md-copy" title="Copy this block"
+              text={b.lines.map((l) => runs(l).map((r) => text.slice(r.start, r.end)).join("")).join("\n")} />
+          </div>
         );
       case "hr":
         return <hr key={key} className={`md-hr${gap}`} />;
@@ -219,7 +269,7 @@ export const Answer = memo(function Answer({
   };
 
   return (
-    <div className={`${className} md`}>
+    <div className={`${className} md`} data-sourced={sourced || undefined}>
       {blocks.map(block)}
       {children}
     </div>

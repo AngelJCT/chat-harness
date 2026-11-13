@@ -318,7 +318,17 @@ class Cancelled:
     remote_stopped: bool | None
 
 
-AttemptEvent = Started | TextDelta | UsageReported | Completed | Failed | Cancelled
+@dataclass(frozen=True)
+class Progress:
+    """How much separate reasoning text the attempt has produced so far (T17b). A count, never the text;
+    it changes nothing in the result, whose `diagnostics.reasoning_chars` is the final count."""
+
+    kind: ClassVar[str] = "progress"
+    attempt_id: str
+    reasoning_chars: int
+
+
+AttemptEvent = Started | TextDelta | UsageReported | Progress | Completed | Failed | Cancelled
 
 
 # --- Attempt results --------------------------------------------------------

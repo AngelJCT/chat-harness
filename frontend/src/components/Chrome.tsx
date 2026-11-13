@@ -4,9 +4,13 @@ import { useEffect, useImperativeHandle, useRef, useState, type FormEvent, type 
   type Ref } from "react";
 import { createPortal } from "react-dom";
 import { get, path, request } from "../api";
-import type { Binding, Conversation, ConversationSummary, DeletionPreview, DeletionResult, Diagnostics, Verification,
+import { NEW_DRAFT, readDraft, removeDraft, writeDraft } from "../drafts";
+import type { Binding, Conversation, ConversationSummary, DeletionPreview, DeletionResult, Diagnostics, HarnessSettings,
+  PendingAttachment,
+  Verification,
   WebMode } from "../types";
 import { MOD } from "./Log";
+import { Sigil } from "./Sigil";
 import { StatusLine, type Status } from "./MemoryPanel";
 
 export interface NewConversationForm {
@@ -331,7 +335,7 @@ export function Sidebar({
         )}
         {open && (
           <span className="rail-mark" title={titleOf(open)} aria-label={`Open: ${titleOf(open)}`}>
-            {titleOf(open).trim().charAt(0).toUpperCase() || "·"}
+            <Sigil id={open.id} size={20} />
           </span>
         )}
         {dialog}
@@ -355,6 +359,7 @@ export function Sidebar({
             })} />
         )}
         <button type="button" className="open" onClick={() => onOpen(c.id)}>
+          <Sigil id={c.id} />
           {target.title}
           <small>
             {c.answered}/{c.turns} answered · {c.updated_at.slice(0, 16).replace("T", " ")}
@@ -490,7 +495,7 @@ export function Sidebar({
 }
 
 const WEB_TEXT: Record<WebMode, string> = {
-  off: "Web is off for this conversation: nothing is searched or fetched",
+  off: "Web is off for this conversation: no search and no page fetch (a local library, when one is set, is still read)",
   auto: "Web is Auto: factual-looking messages are searched (D10 rules); each turn says why or why not",
   on: "Web is On: every message is searched as written",
 };
@@ -544,7 +549,11 @@ export function Bar({
   onPanels,
   onPalette,
   notices,
+  proof,
+  onProof,
 }: {
+  proof?: boolean;
+  onProof?: () => void;
   bindings: Binding[];
   binding: string;
   busy: boolean;
@@ -559,6 +568,7 @@ export function Bar({
     <header className="bar">
       <div className="bar-row">
         <span className={`dot ${busy ? "busy" : b?.ready ? "on" : "off"}`} aria-hidden="true" />
+        {conversation && <Sigil id={conversation.id} size={20} />}
         <h1 className="title">{conversation ? (conversation.title ?? "(untitled)") : "No conversation open"}</h1>
         <div className="bar-end">
           {onPalette && (
@@ -569,6 +579,12 @@ export function Bar({
             </button>
           )}
           {notices}
+          {onProof && (
+            <button type="button" className="toggle" aria-pressed={Boolean(proof)} onClick={onProof}
+              title="Sentences that cite a sent source in full ink, the rest lighter. It shows what is cited, not what is true.">
+              Proof view
+            </button>
+          )}
           {onPanels && (
             <button type="button" className="toggle" aria-pressed={panelsOpen} onClick={onPanels}
               title="The turn in focus, memory, suggested notes, models, maintenance">
@@ -579,6 +595,43 @@ export function Bar({
       </div>
       <div className="meta readout">{bindingText(b)}</div>
     </header>
+  );
+}
+
+/** What the process runs under that changes what a turn does (T21, T25): offline, the library, computed answers.
+ * Read from `GET /api/settings`; a chip appears only for something that is on or missing. */
+export function SettingsChips({ settings }: { settings: HarnessSettings | null }) {
+  if (!settings) return null;
+  const web = settings.web;
+  const library = web?.library ?? null;
+  return (
+    <>
+      {web && !web.online && (
+        <span className="chip static warn" title="[web] enabled = false: no search and no page fetch leave this machine">
+          offline: local documents only
+        </span>
+      )}
+      {library && (
+        <span className={`chip static${library.indexed ? "" : " warn"}`}
+          title={library.indexed
+            ? `Folders: ${library.roots.join(", ")} · ${library.passages} passages · read by a local model only`
+            : "Run: python -m chat_harness library index"}>
+          {library.indexed
+            ? `library: ${library.files} file${library.files === 1 ? "" : "s"}, indexed ${(library.built_at ?? "").slice(0, 10)}`
+            : "library: not indexed yet"}
+        </span>
+      )}
+      {settings.computed.length > 0 && (
+        <span className="chip static" title="[computed] kinds: these are answered by the harness, with no model call">
+          computed: {settings.computed.join(", ")}
+        </span>
+      )}
+      {(settings.changed?.length ?? 0) > 0 && (
+        <span className="chip static warn" title={`Changed in the Settings tab since the app started: ${settings.changed.join(", ")}. The config file is unchanged.`}>
+          {settings.changed.length} setting{settings.changed.length === 1 ? "" : "s"} changed for this run
+        </span>
+      )}
+    </>
   );
 }
 
@@ -593,7 +646,14 @@ export function Chips({
   onWeb,
   onVerify,
   onLoadModel,
+  settings,
+  next,
+  onNext,
 }: {
+  settings?: HarnessSettings | null;
+  /** With no conversation open: the options the first message's conversation starts with (the sidebar's too). */
+  next?: NextOptions;
+  onNext?: (options: NextOptions) => void;
   bindings: Binding[];
   binding: string;
   busy: boolean;
@@ -633,6 +693,22 @@ export function Chips({
             Verify counting
           </button>
         )}
+        {!conversation && next && onNext && (
+          <>
+            <label className="chip" title="For the conversation your first message starts">
+              <span className="chip-label">Web</span>
+              <select aria-label="Web mode" value={next.web} onChange={(e) => onNext({ ...next, web: e.target.value as WebMode })}>
+                <option value="auto">Auto</option>
+                <option value="on">On</option>
+                <option value="off">Off</option>
+              </select>
+            </label>
+            <label className="chip check" title="For the conversation your first message starts">
+              <input type="checkbox" checked={next.memory} onChange={(e) => onNext({ ...next, memory: e.target.checked })} />
+              Remember across chats
+            </label>
+          </>
+        )}
         {conversation && (
           <>
             <label className="chip">
@@ -651,6 +727,7 @@ export function Chips({
             {grants.length > 0 && <span className="chip static">granted: {grants.map((g) => g.host).join(", ")}</span>}
           </>
         )}
+        <SettingsChips settings={settings ?? null} />
       </div>
     </div>
   );
@@ -692,8 +769,17 @@ export function Composer({
   onReset,
   chips,
   meter,
+  attachment,
+  onAttach,
+  onDetach,
+  draft,
 }: {
   busy: boolean;
+  attachment?: PendingAttachment | null; // T27: the file waiting for the next message, as the server holds it
+  onAttach?: (file: File, others?: number) => void; // `others`: how many more files were offered and left out
+  onDetach?: () => void;
+  /** Whose unsent message this box holds (drafts.ts): a conversation's id, or NEW_DRAFT. Absent: nothing is kept. */
+  draft?: string;
   onSend: (text: string) => void;
   onStop: () => void;
   onRetry: () => void;
@@ -701,12 +787,38 @@ export function Composer({
   chips?: ReactNode;
   meter?: ReactNode;
 }) {
-  const [text, setText] = useState("");
+  const [text, setText] = useState(() => (draft ? readDraft(draft) : ""));
+  const held = useRef(draft);
+  useEffect(() => {
+    const before = held.current;
+    held.current = draft;
+    if (before === draft || !draft) return;
+    const stored = readDraft(draft);
+    // What was typed before a conversation existed goes with the conversation that then opens.
+    if (before === NEW_DRAFT && !stored) {
+      setText((typed) => {
+        writeDraft(draft, typed);
+        removeDraft(NEW_DRAFT);
+        return typed;
+      });
+    } else setText(stored);
+  }, [draft]);
+  const type = (value: string) => {
+    setText(value);
+    if (draft) writeDraft(draft, value);
+  };
+  const picker = useRef<HTMLInputElement>(null);
+  // T27: a file dropped on the message box, or pasted into it, is attached as the button attaches one.
+  const [dropping, setDropping] = useState(false);
+  const carriesFiles = (data: DataTransfer | null) => Boolean(data && [...data.types].includes("Files"));
+  const take = (files: FileList | null | undefined) => {
+    if (files && files.length > 0 && onAttach && !busy) onAttach(files[0], files.length - 1);
+  };
   const submit = (event?: FormEvent) => {
     event?.preventDefault();
     if (!text.trim() || busy) return;
     onSend(text);
-    setText("");
+    type("");
   };
   const key = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.key === "Enter" && !event.shiftKey) {
@@ -716,10 +828,43 @@ export function Composer({
   };
   return (
     <form className="composer" onSubmit={submit}>
-      <div className="composer-box">
+      <div className={`composer-box${dropping ? " dropping" : ""}`}
+        onDragOver={(e) => {
+          if (!onAttach || busy || !carriesFiles(e.dataTransfer)) return;
+          e.preventDefault(); // allow the drop
+          setDropping(true);
+        }}
+        onDragLeave={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDropping(false);
+        }}
+        onDrop={(e) => {
+          if (!carriesFiles(e.dataTransfer)) return;
+          e.preventDefault(); // never let the browser open the file in place of the app
+          setDropping(false);
+          take(e.dataTransfer.files);
+        }}>
         {chips}
+        {attachment && (
+          <div className="attached" role="status">
+            <span className="attached-name">{attachment.name}</span>
+            <span className="attached-note">
+              {attachment.passages} passage{attachment.passages === 1 ? "" : "s"} · goes with your next message, to a local model only
+            </span>
+            <button type="button" className="link" onClick={onDetach} aria-label={`Remove ${attachment.name}`}>
+              Remove
+            </button>
+          </div>
+        )}
         <textarea aria-label="Message" rows={2} placeholder="Message" value={text}
-          onChange={(e) => setText(e.target.value)} onKeyDown={key} />
+          onChange={(e) => type(e.target.value)} onKeyDown={key}
+          onPaste={(e) => {
+            // Only a paste that is a file and nothing else: text copied from a document often carries a
+            // picture of itself too, and that paste is text.
+            const data = e.clipboardData;
+            if (!onAttach || busy || data.files.length === 0 || data.getData("text/plain")) return;
+            e.preventDefault();
+            take(data.files);
+          }} />
         <div className="composer-bar">
           <span className="composer-status">
             {meter}
@@ -727,6 +872,20 @@ export function Composer({
               <kbd>Enter</kbd> send · <kbd>Shift</kbd>+<kbd>Enter</kbd> new line · <kbd>{MOD}</kbd>+<kbd>K</kbd> commands
             </span>
           </span>
+          {onAttach && (
+            <>
+              <input ref={picker} type="file" hidden aria-label="File to attach" accept=".md,.txt,.html,.htm,.pdf"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) onAttach(file);
+                  e.target.value = ""; // the same file can be chosen again
+                }} />
+              <button type="button" disabled={busy} onClick={() => picker.current?.click()}
+                title="Send one file (.md, .txt, .html, .pdf) with your next message. Its text goes to a local model only.">
+                Attach file
+              </button>
+            </>
+          )}
           <button type="button" onClick={onReset} title="Erase llama-server's slot cache">
             Reset cache
           </button>

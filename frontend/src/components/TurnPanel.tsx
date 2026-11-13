@@ -123,7 +123,7 @@ export function TurnPanel({
           <span className="meta">{stored.answer_text !== null ? "answered" : "unanswered"}</span>
         </div>
         <div className="tp-user">{stored.user_text}</div>
-        <Where answer={stored.destination} web={stored.web} />
+        <Where answer={stored.destination} web={stored.web} by={stored.answered_by} />
         <Section title={`Sources (${stored.sources.length})`}>
           {problem && <div className="meta bad">{problem}</div>}
           {stored.sources.length ? (
@@ -171,7 +171,7 @@ export function TurnPanel({
         <span className="meta">{unstored!.end ? unstored!.end.kind : "streaming"}</span>
       </div>
       <div className="tp-user">{unstored!.userText}</div>
-      <Where answer={t.destination} web={t.web} />
+      <Where answer={t.destination} web={t.web} by={t.answered_by} />
       <Section title={`Sources (${t.web?.sources.length ?? 0})`}>
         {t.web?.sources.length ? (
           <SourceList turnSeq={seq!} sources={t.web.sources} passages={null} marked={marked} />

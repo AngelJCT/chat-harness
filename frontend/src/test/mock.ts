@@ -31,7 +31,8 @@ export function mockFetch(routes: Record<string, Route>): Call[] {
     vi.fn(async (url: string, init?: RequestInit) => {
       const method = init?.method ?? "GET";
       const key = `${method} ${url}`;
-      calls.push({ method, url, body: init?.body ? JSON.parse(String(init.body)) : undefined });
+      // A JSON body is parsed; any other body (a file, T27) is kept as it was sent.
+      calls.push({ method, url, body: typeof init?.body === "string" ? JSON.parse(init.body) : init?.body ?? undefined });
       const pattern = Object.keys(routes).find((p) => matches(p, key));
       if (pattern === undefined) return json({ error: { code: "not_found", message: `no fixture for ${key}` } }, 404);
       const route = routes[pattern];

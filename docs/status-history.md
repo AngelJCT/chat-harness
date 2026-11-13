@@ -4,6 +4,339 @@ Session entries, newest first. Until 2026-11-09 this was STATUS.md; that
 text follows the entries added since, unchanged. STATUS.md is now one page
 and changes only when a row in it moves (plan 2026-11-08, step 0.3).
 
+## 2026-11-12 — Codebase review for independence from frontier AI
+- Angel requested a new deep codebase analysis and a direction for an adaptive
+  local assistant if frontier AI access becomes unavailable. Analysis only:
+  [resilience review](resilience-review-2026-11-12.md). No implementation brief
+  was assigned; no application behavior, policy, default, dependency or status
+  row changed. Existing uncommitted work was reviewed as present.
+- Validation: **1066 Python tests** passed under the strict suite and
+  **168 frontend tests** passed; TypeScript checking passed. The first
+  sandboxed Python run could not bind fixture sockets; the full rerun with
+  loopback permission passed. No live binding, personal store or live search
+  provider was used. No new row ids or qualification results.
+- Scratch synthetic probes reproduced procedural questions skipping an
+  available library hit, a removed library root remaining searchable until
+  reindexing, computed arithmetic refusing an unavailable llama-server,
+  Markdown code losing layout, and lazy attachment expiry retaining text
+  until read. A relation-swapped numeric claim also passed D8, illustrating
+  its documented semantic limit. Findings distinguish defects from current
+  policy and capability limitations; no fixes or regression files were added.
+- Proposed order: qualify current behavior and fix reproduced defects, prove
+  an offline task path, exercise recovery, add bounded tools and durable task
+  state, then evaluate skill learning on held-out tasks with external checks.
+  No implementation or new model-run authorization is inferred from this
+  proposal. No Phase 0 results were produced.
+- Unverified: live performance of the recent features, the real store and
+  library, restore behavior on a clean machine, and learning gains. The page
+  was source-reviewed and fixture-tested, not reopened in a browser. No
+  guessed measurement or new `# UNVERIFIED:` code comment.
+
+## 2026-11-13 — Thread marks
+- Angel: "build the thread marks". Page only, decoration. Tests: 1068
+  Python (strict suite), 183 page. Not committed.
+- `frontend/src/components/Sigil.tsx`: a small mark drawn from a
+  conversation's id (a hash picks a base shape, its turn, an inner mark
+  and a corner dot: 1,280 marks, so two threads can share one). Inline
+  SVG in the text's colour; hidden from assistive technology; no image
+  is loaded. It stands before each conversation in the rail (the open
+  one in the pencil colour), in the collapsed rail where the title's
+  initial used to be, and before the title in the top bar.
+- Checked in the built-in browser against a fixture store with four
+  conversations: four different marks, and the open one's repeated in
+  the bar.
+
+## 2026-11-13 — Proof view, source lens, live margin
+- Angel: "Yes, build them" (support ink, live margin, source lens, from
+  a list of five). Below the brief threshold: nothing a model is sent, no
+  data policy, no stable contract, no default; one read-only addition to
+  two API views. Tests: 1068 Python (strict suite), 179 page. Not
+  committed.
+- **API**: each stored answer, and the stream's `completed` event, now
+  carry `sentences`: the answer cut by `grounding.sentences` (the check's
+  own rule), each with `support` ("cited": a citation in it names a
+  source that was sent; "label": a heading or a line ending in a colon;
+  "plain": neither) and the sources it cites (`views.sentence_views`;
+  `grounding.introduces` is the public name of the label rule). All 52
+  fixtures regenerated.
+- **Proof view** (a switch on the bar, kept in the browser; also in the
+  palette): on a turn that sent sources, cited sentences keep full ink
+  and gain a fine rule; uncited ones are lighter; labels and code are
+  left alone. The legend says it shows what is cited, not what is true.
+- **Source lens**: the citation card marks the words its sentence and
+  the passage share (`frontend/src/lens.ts`, plain word overlap, accents
+  and case folded) and says that shared words are not proof. In proof
+  view the whole cited sentence answers to the pointer.
+- **Live margin** (`frontend/src/trace.ts`): each stream event is stamped
+  by the browser's clock; the turn's margin draws one stretch per phase
+  (preparing, searching, reading, fitting, prompt, thinking, writing)
+  with a notch per citation as it arrived, the status line shows
+  characters per second, and a "watched:" line under the answer gives
+  the times. Kept in memory for turns watched since the page loaded;
+  nothing is stored and no number is estimated.
+- Checked in the built-in browser against a fixture model: the margin
+  grew through its phases, four citation notches, "watched: … 104
+  chars/s"; in proof view three uncited sentences were lighter and a
+  hovered cited sentence showed its passage with four shared words
+  marked.
+- Not checked: a real model's timings, long answers in proof view,
+  narrow windows.
+
+## 2026-11-12 — Bundled typefaces, code colour, unsent drafts
+- Angel: "a bundled typeface is ok, as long is free. code syntax
+  highlighting is ok as well. keeping an unsent draft is also ok. edit
+  and resend can be deferred". Page only; nothing a model is sent.
+  Tests: 1066 Python (strict suite), 168 page. Not committed.
+- **Typefaces** (`frontend/src/fonts/`, nine `.woff2` files, 306 kB, with
+  their licences): Literata 5.3.0 for what is read, Schibsted Grotesk
+  5.3.0 for questions and controls, IBM Plex Mono 5.3.0 for readouts.
+  All three are SIL Open Font License 1.1. The files were taken from the
+  `@fontsource` packages on the npm registry (fetched with `npm pack`
+  into a scratch folder; not a dependency of the page). Latin and, for
+  the first two, Latin Extended; other characters fall back to the
+  system's fonts. Served by this app; the page still loads nothing from
+  outside the machine. This replaces T17's "system fonts" ground rule.
+- **Code colour**: a new page dependency, `lowlight` 3.3.0 (MIT; it
+  brings highlight.js 11.11, BSD-3-Clause). A fenced block whose first
+  word names one of highlight.js's common languages is coloured; no
+  language, or an unknown one, is left plain (nothing is guessed), as is
+  a block over 20,000 characters. The answer is still rendered as text:
+  the colours are class names on spans, and citation and flag spans
+  cover the same characters. The bundle's script grew from 319 kB to
+  489 kB. `markdown.ts` code blocks carry `lang`.
+- **Unsent drafts** (`frontend/src/drafts.ts`): the message box's text
+  is kept in the browser's storage per conversation, and once for the
+  message typed before any conversation exists (it goes with the
+  conversation that then opens). Removed when sent, when the box is
+  emptied, and when the conversation is deleted from the page. A
+  conversation deleted with the CLI leaves its draft in the browser.
+- `seamless` skips the view transition when the tab is not visible.
+- **Deferred** (Angel): editing and resending an earlier message.
+- Checked in the built-in browser against a fixture model: the three
+  faces loaded from `/assets/`, a Python block was coloured and
+  labelled, and a draft came back after a reload when its conversation
+  was opened.
+
+## 2026-11-12 — Reading and waiting: follow, citation card, copy, tab title, drop and paste
+- Angel: "Yes, build them" (the first batch of five from the list of
+  design and experience additions). Below the brief threshold: page
+  only; nothing a model is sent, no data policy, no contract, no
+  default. Tests: 1066 Python (strict suite), 159 page. Not committed.
+- **The thread follows an answer** as it arrives, stops following when
+  the reader scrolls more than 80 px from the end, and shows "↓ Latest"
+  to return. A message just sent, and a conversation just opened, start
+  from the end (a conversation used to open at its top).
+- **A citation's passage beside the text**: hovering or focusing `[S1]`
+  shows the source's title, dates and passage in a card. The passage is
+  read from `GET /api/turns/{id}/sources`, once per turn. Clicking the
+  citation still opens the Turn tab.
+- **Copy**: "Copy answer" under each answer (the text as written) and a
+  Copy button on each code block (its lines, without the fence).
+- **Tab title**: when an answer ends while the tab is in the background
+  the title reads "● Answer ready · chat-harness" until the tab is
+  looked at. No notification permission is asked for.
+- **Drop or paste a file** on the message box attaches it as the button
+  does (T27). One file per message: of several dropped, the first is
+  taken and a notice says how many were left out. A paste that carries
+  text is left as text.
+- Markup: a code block is now `div.md-codeblock > pre.md-code + button`.
+- Checked in the built-in browser against a fixture model with a long
+  answer: the thread stayed at the end while streaming, the button
+  appeared on scrolling up and returned to the end, the citation card
+  showed the passage under its citation. Not checked there: the
+  clipboard, the tab title and a real drag (covered by page tests only).
+
+## 2026-11-12 — Web and memory are in the message box before a conversation exists
+- Angel: "have the web search toggle in the message box since the app
+  opens instead of on the left panel". Below the brief threshold: the
+  same options, shown in a second place. Tests: 1066 Python, 148 page.
+  Not committed.
+- `Chips` shows the Web mode and "Remember across chats" with no
+  conversation open, bound to the sidebar's "Options for the next one"
+  (one choice, two places). The first message's conversation starts with
+  them; nothing is stored before that. With a conversation open the
+  controls change that conversation, as before.
+- Checked in the built-in browser on a fresh fixture page with the rail
+  collapsed.
+
+## 2026-11-12 — The page's look and motion redone ("galley proof")
+- Angel: "let's redesign a little the ui for a more seamless experience
+  with animation and more unique design". Below the brief threshold:
+  nothing a model is sent, no data policy, no contract, no default.
+  Tests: 1066 Python (strict suite), 147 page. Not committed.
+- **Look** (`frontend/src/styles.css`, rewritten; class names kept):
+  warm ink and paper tones in both modes; answers in the system serif,
+  questions and controls in Avenir Next (system sans fallback), readouts
+  in the system monospace; one blue "pencil" colour for focus, links and
+  citations, amber and red kept for flags; the turn number stands in the
+  left margin with a rule that marks the turn in focus; sources, memory
+  items and models are ruled entries, not boxes; the message box's
+  settings are one ruled strip, not pills; Send is the only filled
+  button. A faint grain (`/assets/grain.svg`, served by this app) shows
+  behind the thread. Still system fonts only; nothing is loaded from
+  outside the machine.
+- **Motion**: the inspector's content fades in after its column opens;
+  tabs, the conversation list and source cards mark the current item
+  with a rule that draws in; dialogs, menus and the palette scale in
+  over a blurred ground; the live status line carries a moving light and
+  each new stage slides in; the busy lamp rings; the context meter
+  eases to its value; opening another conversation swaps the thread in
+  a view transition where the browser has them. Reduced motion turns
+  all of it off, as before.
+- **Markup changes** (two): `LiveStatus` wraps the stage text in a span
+  keyed by the stage's kind; `App.open` shows a newly opened
+  conversation through `document.startViewTransition` when it exists.
+  The favicon was redrawn.
+- Checked in the built-in browser against a fixture model, dark and
+  light, at 1440x900: an empty page, two searched turns (one live), the
+  Turn and Settings tabs, the palette, the rail collapsed and the panels
+  closed. Not checked: narrow windows, Safari, a long real conversation.
+
+## 2026-11-12 — T27: the coverage trigger spares a turn with an attached file
+- Angel: "Yes, exempt them". DECISIONS D34 amended; D29 is unchanged
+  for every other turn. Tests: 1066 Python (strict suite), 147 page. Not
+  committed.
+- `context.pack_context`: D9 trigger 2 does not act, in either form,
+  when the turn has an attached file. The key terms are still counted
+  and recorded. A retry is exempt as well. On a turn that has a file and
+  also searched, the pages are sent as fitted too.
+- Not verified: anything on llama-server.
+
+## 2026-11-12 — T27 built: a file attached to a message (schema v21)
+- Angel: "Yes, as recommended", to the six decisions in the T27 draft.
+  DECISIONS D34. Tests: 1064 Python (strict suite), 147 page. Not
+  committed. No row ids: nothing ran on a local model.
+- **Built** (`docs/tickets/T27.md`): chat's `/attach <path>` and the
+  page's "Attach file"; `PUT` and `DELETE
+  /api/conversations/{id}/attachment`; a file read by the library's
+  readers into passages named `attached:<file name>`; local bindings
+  only; whole when it fits the evidence allowance, selected otherwise;
+  no search unless the message asks or Web is On; the library is not
+  read and nothing is computed on such a turn.
+- **Schema v21**: `turn_attachments`, written once, name cleared on
+  Delete; the evidence rule accepts an attached file. `turn_web` could
+  not hold the record (its constraints forbid sources with Web Off).
+  New library status `attached`. New error code `attachment_refused`.
+- **Changed elsewhere**: `passages.is_file` is true for both `library:`
+  and `attached:` names; `LibraryRecord` counts library passages only.
+  The Sources list shows a file's name where a web source shows its
+  host.
+- **Limit found while building**: under the default coverage trigger
+  (D29 `no_passages`), a message naming something the file does not
+  mention has the whole file withheld. Left as D29 says; whether to
+  exempt attached files is Angel's.
+- Checked in the built-in browser against a fixture llama-server and a
+  scratch store: a synthetic `notes.md` attached through the page's file
+  input showed its chip, went with the next message whole (2 passages),
+  was not searched, and the chip cleared.
+- Not verified: llama-server, a real PDF, the v21 upgrade on Angel's
+  store, a large upload's memory use.
+- No new `# UNVERIFIED:` comments. `WHOLE_FILE_BYTES_PER_TOKEN = 16` in
+  context.py is a guard, marked as a policy value.
+
+## 2026-11-12 — T17c, T28, T29, T30, T31 built; store export; T27 drafted
+- Angel: "yes, draft it" (the file-attachment brief) "and also, add the
+  function for cache-friendly prompt order and releasing the model during
+  web fetches for speed if not done already, and all the others that are
+  not built."
+  Tests: 1044 Python (strict suite), 139 page. Not committed. No row ids:
+  nothing ran on a local model.
+- **Drafted, not built**: `docs/tickets/T27.md`, attaching a file to a
+  message. Six decisions are Angel's (hosted bindings, web search on such
+  a turn, sending a small file whole, a possible schema change, the size
+  bound).
+- **Built, each off by default, each with a brief**:
+  - **T28** `[web] release_model`: the local pool is lent during a turn's
+    search and page reads (`pool.lend`, `take_back`). Another
+    conversation's answer may run meanwhile; maintenance, Verify counting
+    and a model load are held off; the turn reads the loaded model again
+    before it is admitted. It does not make one conversation faster.
+  - **T29** `[context]`: plan 8.2's order was already in place. New:
+    `history_window = "stepped"` (history starts at a multiple of
+    `history_step`, never earlier than the turn before) and
+    `history_digest` (the opening words of the user's left-out messages,
+    written by the controller, fitted with the history).
+  - **T30** `[web] pronoun_subject`: a message Auto would skip as "only a
+    pronoun" is searched with the longest name of the previous searched
+    turn's key terms in the pronoun's place. The message sent to the
+    model is unchanged. A substituted turn's key terms are its query's,
+    and `coverage` records `subject`.
+- **Built, on**:
+  - **T17c**: `stage` stream events before `turn` on a turn with web
+    work (searching, reading, library, searching_again, waiting,
+    fitting); a refusal after the first stage is a `refused` event. Chat
+    prints one line per stage. **Changed for API clients**: a context
+    refusal after a search was HTTP 422 and is now a `refused` event with
+    status 422 in a 200 stream. A turn without web work is unchanged.
+  - **T31**: `PATCH /api/settings` and the Settings tab. Process only;
+    the config file is not written; refused during an answer; a request
+    with one bad value applies none. New error code `setting_refused`.
+  - **Store export** (plan 9.1, below the brief threshold: reads only):
+    `python -m chat_harness export --out <folder>` writes an owner-only
+    copy of the SQLite file and a JSONL dump of every ordinary table.
+- **Not built, and why**:
+  - Import of the JSONL: the store's triggers refuse replayed rows
+    (rows written once, finished attempts final, deleted text never
+    written back). An import must set them aside and could restore
+    deleted text. Angel's decision; the copied file restores as it is.
+  - A model-written history summary: a background model call whose text
+    re-enters the context. T29's digest is the controller's.
+  - T26 Stage A: Angel's "not yet" stands.
+  - Per-model profiles: wait on rows and on thinking control.
+  - Warming the prompt cache during a search: an unrequested model
+    request; needs a brief.
+- **Evaluation records are unchanged**: a run's header does not record
+  `pronoun_subject`, `release_model` or `[context]`. On the D12 set
+  (single messages) none of them can change a request.
+- Checked in the built-in browser against a fixture model and a scratch
+  store: the stages appeared in order (searching, reading 2 pages,
+  thinking), the Settings tab switched pronoun follow-ups on with the
+  "changed for this run" mark and chip, and "How many berths does it
+  have?" was then searched as "How many berths does Zorvale have?".
+- Not verified: anything on llama-server, live Tavily, or Angel's store;
+  a reader disconnecting during the web work; whether "stepped" raises
+  llama-server's cached prompt tokens.
+- No new `# UNVERIFIED:` comments. The stepped window and the digest
+  rest on the existing one at context.py:361.
+
+## 2026-11-11 — Page additions: live status (T17b), sites marker, settings chips, export
+- Angel: "not yet" to T26 Stage A; "if that doesn't prevent you from
+  the others functions and ui/ux additions, then proceed with them".
+  Tests: 1011 Python (strict suite), 128 page. Not committed.
+- **T17b** (`docs/tickets/T17b.md`): a `progress` stream event with the
+  count of reasoning characters so far, and one status line on the page
+  while a turn runs. Nothing a model is sent changes.
+- **Below the brief threshold** (no change to what a model is sent, to
+  data policy, a stable contract or a default):
+  - `GET /api/settings`, read-only, and chips for offline, the library
+    (files, index date, or "not indexed yet") and computed answers.
+  - Under an answer, "N separate sites" or "one source only: <site>",
+    from the turn's recorded origins (T22).
+  - `GET /api/conversations/{id}/export` and the palette's "Export as
+    Markdown" (plan 9.1, the conversation part). Read from the store;
+    sources are listed, their text is not copied. The whole-store export
+    and the import are not built.
+  - The Web Off text no longer says "nothing is searched or fetched":
+    a library is still read.
+  - A computed answer's "Answer generated" line says this machine, not
+    the binding's host.
+- **A rule changed**: Mark good was refused for any D8 flag, so the
+  information flags of T22 and T24 (`single_source`,
+  `unsupported_entity`) blocked it while the check line said "nothing
+  flagged". They no longer block it; a mismatch still does
+  (`grounding.INFORMATION_KINDS`, `storage/feedback.py`). Angel may
+  reverse this.
+- **Checked in a browser** (the built-in one, against a fixture model,
+  fixture search and a scratch synthetic store; nothing real was
+  contacted): the status line counted reasoning and seconds; an answer
+  showed its two flags, "2 separate sites" and the computed chip; a
+  computed answer and the export read as intended.
+- **Not built**: plan 9.2 is already how T17's Turn tab opens (Sources
+  first); settings switches on the page and attaching a file change
+  defaults or data policy and need Angel's decisions; plan 8.1 and the
+  history summary as before.
+- Not verified: anything on llama-server or on Angel's store.
+
 ## 2026-11-11 — T26 drafted: thinking on or off, measured per model
 - Angel: "Yes, draft it". `docs/tickets/T26.md` is a draft; nothing was
   built and no test count moved (1005 Python, 119 page).

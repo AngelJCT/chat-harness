@@ -297,6 +297,15 @@ class WebSettings(_Frozen):
     # that is in nothing the turn sent is flagged "unsupported_entity". The request is unchanged. Off until
     # Angel has seen its false-flag rate from `evaluation recheck --entities check`.
     entity_check: bool = False
+    # A pronoun's subject (T30, plan step 3.1): when Auto would skip a message because its only subject is a
+    # pronoun ("When was it released?"), and the previous turn was searched and its message named something,
+    # the query carries that name in the pronoun's place. The message the model is sent is unchanged. Off:
+    # such a message is not searched, as before.
+    pronoun_subject: bool = False
+    # Release the local model while a turn searches and reads (T28, plan step 8.1): another conversation's
+    # answer may run during that time, and this turn takes the model again before its context is fitted.
+    # False: a turn holds the model from its start, as before.
+    release_model: bool = False
     # A local library (T21, DECISIONS D30): folders whose files are sources for a local binding, through the
     # index `python -m chat_harness library index` builds. Empty: no library, and every request is what it was.
     local_roots: tuple[Path, ...] = ()
@@ -431,6 +440,21 @@ class ComputedSettings(_Frozen):
     kinds: tuple[Literal["arithmetic", "dates", "recall"], ...] = ()
 
 
+class ContextSettings(_Frozen):
+    """How history is fitted (T29, plan 2026-11-08 step 8.2). Both are off until a measurement on the local
+    models shows what they do; each changes what the model is sent once a conversation outgrows its context."""
+
+    # "fit": the most recent exchanges that fit, as before; once history is being left out, the first
+    # exchange sent changes on every turn, and so does everything llama-server's prompt cache could reuse.
+    # "stepped": history then starts at a multiple of `history_step` exchanges, so the text before the new
+    # message stays the same for up to that many turns. It sends up to `history_step - 1` fewer exchanges.
+    history_window: Literal["fit", "stepped"] = "fit"
+    history_step: int = Field(default=4, ge=2)  # a policy value, not a measurement
+    # True: when exchanges are left out, the request lists the opening words of the user's left-out messages,
+    # after the new message. The controller writes it from the stored messages; no model is called.
+    history_digest: bool = False
+
+
 class HarnessConfig(_Frozen):
     default_binding: str | None = None
     bindings: dict[str, Binding] = Field(min_length=1)
@@ -438,6 +462,7 @@ class HarnessConfig(_Frozen):
     maintenance: MaintenanceSettings | None = None  # absent: events are recorded, nothing runs
     local_models: LocalModelsSettings | None = None  # absent: `serve` loads no model (T13b)
     computed: ComputedSettings | None = None  # absent: the controller computes no answer (T25)
+    context: ContextSettings | None = None  # absent: history is fitted as before (T29)
 
     @model_validator(mode="before")
     @classmethod

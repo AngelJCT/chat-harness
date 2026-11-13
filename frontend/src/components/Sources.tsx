@@ -5,7 +5,7 @@ const isWeb = (url: string) => /^https?:\/\//i.test(url);
 
 function host(url: string): string {
   try {
-    return new URL(url).host;
+    return new URL(url).host || url; // a file on this machine has no host: its own name
   } catch {
     return url;
   }

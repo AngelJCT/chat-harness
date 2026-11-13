@@ -434,3 +434,42 @@ D32 — Answers computed by the controller (T25). Angel, 2026-11-11 ("you
   - A computed turn searches, fetches and reads nothing.
   - Not decided: answering with no binding reachable; recall over the
     assistant's answers.
+
+D33 — Functions built off, and switches on the page (T28–T31). Angel,
+  2026-11-12 ("add the function for cache-friendly prompt order and
+  releasing the model during web fetches for speed if not done already,
+  and all the others that are not built").
+  - Each new behaviour that changes what a model or the search provider
+    is sent is built off: `[web] pronoun_subject`, `[context]
+    history_window` and `history_digest`. `[web] release_model` changes
+    no request and is off as well, until it has run on llama-server.
+  - A pronoun's subject comes only from the previous turn's own searched
+    message, so the query carries nothing the provider was not already
+    sent. The message the model is sent is never rewritten.
+  - The history digest is written by the controller from the user's
+    stored messages. A model-written summary is not built.
+  - The page may switch the listed `[web]`, `[context]` and `[computed]`
+    values for the running process. The config file is never written by
+    the app. Bounds, hosts, key names and folders are not switchable.
+  - Not decided: attaching a file (T27, drafted); an import of the store
+    export; thinking control (T26).
+
+D34 — A file attached to a message (T27, schema v21). Angel, 2026-11-12
+  ("Yes, as recommended", to the draft's six decisions).
+  - An attached file's text goes to a local binding only, as the
+    library's does (D30). A hosted binding refuses it before anything is
+    sent.
+  - The file is a supplied source: fitted to the evidence allowance,
+    cited, stored with the turn, cleared by Delete. Sent whole when it
+    fits, selected against the message otherwise.
+  - A message with a file is searched only when it asks for a search or
+    Web is On. Web Off still reads the file.
+  - The file's folder is recorded nowhere. Its bytes are not written to
+    disk; its passages wait in memory for at most ten minutes.
+  - D29's coverage trigger does not act on a turn with an attached file
+    (Angel, 2026-11-12: "Yes, exempt them"): the user chose the file, so
+    a term of the message that the file does not mention withholds
+    nothing. The exemption is the turn's, so pages found on such a turn
+    are sent as fitted too. D29 is unchanged for every other turn.
+  - Not decided: images and other file kinds; more than one file per
+    message.

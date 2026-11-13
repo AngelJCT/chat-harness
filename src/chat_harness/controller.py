@@ -60,6 +60,16 @@ exceeds its capacity. Verify counting runs T2n's probes under the local pool
 and stores the outcome (storage/verification.py); a contradiction during use
 marks that record.
 
+Releasing the model during web work (T28, `[web] release_model`): the turn
+is prepared, routed and checked for fit while it holds the local pool, lends
+the pool for its search and page reads, and takes it back before its context
+is fitted. It then reads the loaded model again and is admitted under that
+model's limits. The conversation itself stays claimed throughout.
+
+Settings changed while the app runs (T31): `change_settings` replaces the
+switchable `[web]`, `[computed]` and `[context]` values for this process
+only, refused while an answer is in progress. The config file is not written.
+
 Load a model (T13b): with `local_models` (only `serve` passes one), a load
 holds the local pool while the server the app started is stopped and one with
 the chosen file starts, then reads the model as T13a does. A server the app
@@ -70,14 +80,26 @@ from __future__ import annotations
 
 import asyncio
 import dataclasses
+import time
 import datetime as dt
 import zoneinfo
 from typing import Callable, Mapping, Sequence
 
 from chat_harness import extraction
+from chat_harness.attachment import Attachment, AttachmentRefused, read_attachment
 from chat_harness.attempt import AttemptStream
 from chat_harness.computed import Computed, ComputedAdapter, answered_by, compute
-from chat_harness.config import Binding, ExtractionSettings, HarnessConfig, MaintenanceSettings, check_maintenance
+from pydantic import ValidationError
+
+from chat_harness.config import (
+    Binding,
+    ComputedSettings,
+    ContextSettings,
+    ExtractionSettings,
+    HarnessConfig,
+    MaintenanceSettings,
+    check_maintenance,
+)
 from chat_harness.context import Pack, pack_context, require_fit
 from chat_harness.domain import (
     AttemptCeilingReached,
@@ -99,8 +121,9 @@ from chat_harness.pool import Busy, LocalPool
 from chat_harness.providers import make_adapter
 from chat_harness.providers.base import ChatAdapter
 from chat_harness.providers.llama_server import LlamaServerAdapter, LlamaServerError, VerificationIncomplete
-from chat_harness.search.pipeline import LibraryLookup, WebSearch, WebTurn
-from chat_harness.search.routing import Route, WebMode, route, skipped, supplied_urls
+from chat_harness.search.pipeline import LibraryLookup, Stage, WebSearch, WebTurn
+from chat_harness.search.passages import Attached
+from chat_harness.search.routing import Route, WebMode, asks_for_search, route, skipped, supplied_urls
 from chat_harness.storage.extraction import Candidate
 from chat_harness.storage.feedback import Feedback, FeedbackStore
 from chat_harness.storage.memory import UNCHANGED, Forgotten, MemoryStore
@@ -119,6 +142,12 @@ from chat_harness.turn import Turn
 
 AdapterFactory = Callable[[Binding], ChatAdapter]
 
+# T31: the `[web]` values the page may change while the app runs. Bounds, hosts, keys and folders are not here.
+WEB_SWITCHES = ("enabled", "coverage_trigger", "corroboration", "query_form", "selection", "min_passage_words",
+                "entity_check", "pronoun_subject", "release_model")
+CONTEXT_SWITCHES = ("history_window", "history_step", "history_digest")
+ATTACHMENT_TTL_S = 600  # T27: how long a file read for a conversation waits for its message; a policy value
+
 
 class RetryRefused(HarnessError):
     pass
@@ -126,6 +155,10 @@ class RetryRefused(HarnessError):
 
 class UnknownConversation(HarnessError):
     pass
+
+
+class SettingRefused(HarnessError):
+    """A change `change_settings` does not make (T31): not a switch, or not a value the setting takes."""
 
 
 @dataclasses.dataclass(frozen=True)
@@ -180,6 +213,7 @@ class Controller:
         local_models: LocalModels | None = None,
         source_guards: bool = False,
         computed: Sequence[str] = (),
+        context: ContextSettings | None = None,
     ) -> None:
         """`extraction` without `maintenance`: a process that runs no maintenance (the CLI chat) but queues
         messages for extraction and handles candidates; `serve` or `maintain` runs the jobs. `source_guards`
@@ -189,6 +223,10 @@ class Controller:
         self.source_guards = source_guards
         # T25: the kinds of answer the controller computes itself (computed.KINDS). Empty: none, as before.
         self.computed = tuple(computed)
+        self.context = context or ContextSettings()  # T29: how history is fitted; the default is as before
+        # T31: what the process started with, so the page can say which values were changed since.
+        self._started = {"web": None if web is None else web.settings, "computed": self.computed,
+                         "context": self.context}
         self.memory = MemoryStore(store)
         self.feedback = FeedbackStore(store)
         self.verifications = VerificationStore(store)
@@ -202,6 +240,9 @@ class Controller:
         self._notices: dict[str, list[str]] = {}  # for the binding's next answer, e.g. a change of loaded model
         self._claimed: set[str] = set()  # conversations with an answer in progress here
         self.pool = LocalPool()  # the one local generation pool, shared with maintenance
+        # T27: the file read for a conversation's next message, with when it stops waiting (loop time).
+        self._attachments: dict[str, tuple[Attachment, float]] = {}
+        self._clock: Callable[[], float] = time.monotonic
         self._running: dict[str, Running] = {}
         if maintenance is not None:
             try:
@@ -233,7 +274,7 @@ class Controller:
             web = WebSearch(config.web)
         return cls(store, config.bindings, default_binding=config.default_binding, make=make, web=web,
                    maintenance=config.maintenance, local_models=local_models, source_guards=source_guards,
-                   computed=() if config.computed is None else config.computed.kinds)
+                   computed=() if config.computed is None else config.computed.kinds, context=config.context)
 
     # --- bindings ----------------------------------------------------------------
 
@@ -380,20 +421,81 @@ class Controller:
 
     # --- turns ---------------------------------------------------------------------------
 
-    async def new_turn(self, conversation_id: str, text: str, binding_name: str | None = None) -> Turn:
-        """A claimed, admitted turn ready to dispatch. Release it with `release` (or run it with `start`)."""
+    # --- a file attached to the next message (T27) -------------------------------------------
+
+    def attach(self, conversation_id: str, name: str, data: bytes) -> Attachment:
+        """Read a file for the conversation's next message. It replaces one already waiting. The text is
+        kept in memory only, for ATTACHMENT_TTL_S; the bytes are not kept at all."""
+        return self.hold(conversation_id, self.read_file(name, data))
+
+    def read_file(self, name: str, data: bytes) -> Attachment:
+        """The file as an attachment. Touches no store, so the API reads a large file in a worker thread."""
+        if self.web is None:
+            raise AttachmentRefused("attaching a file needs a [web] section: its passage size and file size bound "
+                                    "are set there")
+        return read_attachment(name, data, passage_words=self.web.settings.passage_words,
+                               max_bytes=self.web.settings.local_max_file_bytes)
+
+    def hold(self, conversation_id: str, attachment: Attachment) -> Attachment:
+        self._require_conversation(conversation_id)
+        self._attachments[conversation_id] = (attachment, self._clock() + ATTACHMENT_TTL_S)
+        return attachment
+
+    def attachment(self, conversation_id: str) -> Attachment | None:
+        """The file waiting for the conversation's next message, if it has not waited too long."""
+        held = self._attachments.get(conversation_id)
+        if held is not None and self._clock() >= held[1]:
+            del self._attachments[conversation_id]
+            return None
+        return None if held is None else held[0]
+
+    def detach(self, conversation_id: str) -> bool:
+        return self._attachments.pop(conversation_id, None) is not None
+
+    def _require_attachable(self, binding: Binding, policy: ContextPolicy | None = None) -> None:
+        """An attached file's text goes to a local binding only (T27, as the library's, D30), and needs the
+        evidence allowance its passages are fitted to. Refused before anything is sent or stored."""
+        destination = destination_of(binding)
+        if not destination.local:
+            raise AttachmentRefused(
+                f"{binding.name} sends to {destination.host}, and an attached file's text stays on this machine. "
+                "Nothing was sent. Choose a local model, or remove the file")
+        if self.web is None:
+            raise AttachmentRefused("attaching a file needs a [web] section")
+        if policy is not None and policy.evidence_limit_tokens is None:
+            raise AttachmentRefused(f"{binding.name} has no evidence allowance (execution.evidence_limit_tokens), "
+                                    "which an attached file's passages are fitted to. Nothing was sent")
+
+    async def new_turn(self, conversation_id: str, text: str, binding_name: str | None = None, *,
+                       on_stage: Stage | None = None, attachment: Attachment | None = None) -> Turn:
+        """A claimed, admitted turn ready to dispatch. Release it with `release` (or run it with `start`).
+        `on_stage` (T17c) is told what a turn with web work is doing before the model is called: "library",
+        "searching", "reading", "searching_again", "waiting" (for the model, T28) and "fitting". A turn
+        without web work reports no stage. `attachment` (T27): the file sent with this message; a hosted
+        binding refuses it before anything else happens."""
         binding = self.binding(binding_name)
         binding.check_limits()
         self._require_conversation(conversation_id)
+        if attachment is not None:
+            self._require_attachable(binding)
         await self._claim(conversation_id, binding)
         try:
             self.require_destination(conversation_id, binding)
             await self.prepare(binding.name)
             binding = self.adapter(binding.name).binding  # a detecting binding, fitted to the loaded model
             policy = binding.context_policy()  # new turns are admitted under these limits
-            computed = self._computed(conversation_id, text)
+            if attachment is not None:
+                self._require_attachable(binding, policy)
+            # T27: a message with a file is about the file; the controller computes nothing for it.
+            computed = None if attachment is not None else self._computed(conversation_id, text)
             if computed is None:
-                web = await self._web_for(binding, conversation_id, text, policy)
+                web, lent = await self._web_for(binding, conversation_id, text, policy, on_stage, attachment)
+                if lent:  # T28: another answer may have run meanwhile; admit under the model loaded now
+                    await self.prepare(binding.name)
+                    binding = self.adapter(binding.name).binding
+                    policy = binding.context_policy()
+                if web.runs and on_stage is not None:
+                    on_stage("fitting", {})
             else:  # T25: the controller answers; nothing is searched, fetched or read from the library
                 mode = self.store.get_conversation(conversation_id).web_mode
                 web = WebTurn(skipped(mode, f"the controller computed the answer ({computed.kind}); nothing was "
@@ -412,6 +514,9 @@ class Controller:
                                            evidence=pack, extraction_cue=cue, identity=self.identity(binding.name))
             if cue is not None:
                 self.maintenance.wake()
+            held = self._attachments.get(conversation_id)
+            if attachment is not None and held is not None and held[0] is attachment:
+                del self._attachments[conversation_id]  # it went with this turn; the next message has none
             return self._turn(binding, record, pack, prior_attempts=0, computed=computed)
         except BaseException:
             self._release(conversation_id)
@@ -487,15 +592,52 @@ class Controller:
         # A retry repacks under the same rule (its earlier turns are the same).
         note = (self.source_guards and not (web is not None and web.runs)
                 and self.store.cites_stored_source(conversation_id, before_seq=before_seq))
+        stepped = self.context.history_window == "stepped"
         return await pack_context(
             adapter.count_input, policy, system=conversation.system_prompt, history=history, current=text,
             memory=memory, memory_excluded=excluded, exemplars=exemplars, exemplars_excluded=exemplars_excluded,
             web=web, no_lookup_note=note,
             coverage_trigger="off" if self.web is None else self.web.settings.coverage_trigger,  # D29 (T19)
             corroboration="off" if self.web is None else self.web.settings.corroboration,  # D31 (T22)
+            history_window=self.context.history_window, history_step=self.context.history_step,  # T29
+            history_floor=self._history_floor(conversation_id, before_seq) if stepped else 0,
+            history_digest=self.context.history_digest,
         )
 
-    def _route(self, conversation: ConversationRecord, binding: Binding, text: str, policy: ContextPolicy) -> Route:
+    def _history_floor(self, conversation_id: str, before_seq: int | None) -> int:
+        """How many exchanges the turn before this one left out, from its last attempt's record (T29)."""
+        turns = [t for t in self.store.turns(conversation_id) if before_seq is None or t.seq < before_seq]
+        if not turns:
+            return 0
+        return next((a.context_left_out for a in reversed(self.store.attempts(turns[-1].id))
+                     if a.context_left_out is not None), 0)
+
+    def _subject(self, conversation_id: str) -> str | None:
+        """The name a pronoun in the next message stands for (T30): the longest name among the previous
+        turn's recorded key terms, when that turn's query went to the search provider. None otherwise."""
+        last = self.store.last_turn(conversation_id)
+        if last is None or last.web is None or not last.web.searched or not last.web.coverage:
+            return None
+        names = [t["text"] for t in last.web.coverage.get("terms", ()) if t.get("kind") == "name"]
+        return max(names, key=len) if names else None
+
+    def _route(self, conversation: ConversationRecord, binding: Binding, text: str, policy: ContextPolicy,
+               attachment: Attachment | None = None) -> Route:
+        routed = self._route_web(conversation, binding, text, policy)
+        if attachment is None or not routed.search:
+            return routed
+        # T27: the question is about the file. Its message is searched only when it asks for a search or
+        # Web is On; a URL in it is still fetched.
+        if routed.mode is WebMode.ON or asks_for_search(text):
+            return routed
+        urls = "; the supplied URL is fetched" if len(routed.urls) == 1 else (
+            "; the supplied URLs are fetched" if routed.urls else "")
+        return dataclasses.replace(
+            routed, search=False, query=None, subject=None,
+            reason="a file is attached: the message is not searched unless it asks for a search or Web is On" + urls)
+
+    def _route_web(self, conversation: ConversationRecord, binding: Binding, text: str,
+                   policy: ContextPolicy) -> Route:
         mode = conversation.web_mode
         if mode is WebMode.OFF:
             return skipped(mode, "off for this conversation")
@@ -505,8 +647,9 @@ class Controller:
             return skipped(mode, "offline: local documents only ([web] enabled = false)")
         if policy.evidence_limit_tokens is None:
             return skipped(mode, f"{binding.name} has no evidence allowance (execution.evidence_limit_tokens)")
+        subject = self._subject(conversation.id) if self.web.settings.pronoun_subject else None
         routed = route(text, mode, max_query_chars=self.web.settings.max_query_chars,
-                       query_form=self.web.settings.query_form)
+                       query_form=self.web.settings.query_form, subject=subject)
         missing = self.web.client.missing_key()
         if routed.search and missing:  # configuration, not a failed search: nothing is sent, D9 does not apply
             routed = dataclasses.replace(routed, search=False, query=None,
@@ -514,7 +657,7 @@ class Controller:
         return routed
 
     def _library_for(self, conversation: ConversationRecord, binding: Binding, text: str,
-                     policy: ContextPolicy) -> str | None:
+                     policy: ContextPolicy, routed: Route | None = None) -> str | None:
         """Whether this turn reads the local library (T21, DECISIONS D30): a key of `LIBRARY_STATUS`, or None
         when no library is configured. Library text goes to a local binding only; the rule is here, not in
         a prompt. Web mode Off still reads it: Off means no query leaves the machine, and the library is on
@@ -528,27 +671,45 @@ class Controller:
         if self.web.library.built_at() is None:
             return "no_index"
         mode = WebMode.AUTO if conversation.web_mode is WebMode.OFF else conversation.web_mode
+        if routed is not None and routed.subject:  # T30: the web query names the pronoun's subject; so does this
+            return "searched"
         cue = route(text, mode, max_query_chars=self.web.settings.max_query_chars).search
         return "searched" if cue else "no_cue"
 
-    async def _web_for(self, binding: Binding, conversation_id: str, text: str, policy: ContextPolicy) -> WebTurn:
-        """Route the message, and run its web work and its library lookup when it has some."""
+    async def _web_for(self, binding: Binding, conversation_id: str, text: str, policy: ContextPolicy,
+                       on_stage: Stage | None = None, attachment: Attachment | None = None
+                       ) -> tuple[WebTurn, bool]:
+        """Route the message, and run its web work and its library lookup when it has some. The second value
+        is whether the local pool was lent meanwhile (T28)."""
         conversation = self.store.get_conversation(conversation_id)
         as_of = dt.datetime.now(dt.timezone.utc)  # the turn's one instant for its temporal envelope
-        routed = self._route(conversation, binding, text, policy)
-        library = self._library_for(conversation, binding, text, policy)
+        routed = self._route(conversation, binding, text, policy, attachment)
+        library = self._library_for(conversation, binding, text, policy, routed)
+        if attachment is not None and library is not None:
+            library = "attached"  # T27: the question is about the file; the library is not read
         looked = None if library is None else LibraryLookup(library)
-        if not routed.runs and library != "searched":
-            return WebTurn(routed, as_of, None if self.web is None else self.web.settings.timezone, library=looked)
+        info = None if attachment is None else attachment.info
+        if not routed.runs and library != "searched" and attachment is None:
+            return WebTurn(routed, as_of, None if self.web is None else self.web.settings.timezone,
+                           library=looked), False
         # Nothing goes to the search provider or a page for a message that could not be admitted. The required
         # set after web work is the message plus the web block, so the check carries the longest no-passage
         # block (T14); a real block, with or without passages, is admitted by the same allowance.
         head = (Message(Role.SYSTEM, conversation.system_prompt),) if conversation.system_prompt else ()
         probe = text + "\n\n" + WebTurn(routed, as_of, self.web.settings.timezone,
-                                        library=looked).longest_none_block()
+                                        library=looked, attachment=info).longest_none_block()
         await require_fit(self.adapter(binding.name).count_input, policy, head + (Message(Role.USER, probe),))
-        turn = await self.web.run(routed, text, as_of=as_of, library=library == "searched")
-        return turn if library in (None, "searched") else dataclasses.replace(turn, library=looked)
+        # T28: the checks above ran under the pool; only the search and the page reads run without it.
+        lend = self.web.settings.release_model and routed.runs and self.pool.answer == conversation_id
+        if lend:
+            self.pool.lend(conversation_id)
+        turn = await self.web.run(routed, text, as_of=as_of, library=library == "searched", on_stage=on_stage,
+                                  attached=None if attachment is None else attachment.source, attachment=info)
+        if lend:
+            await self.pool.take_back(
+                conversation_id, None if on_stage is None else lambda: on_stage("waiting", {}))
+        turn = turn if library in (None, "searched") else dataclasses.replace(turn, library=looked)
+        return turn, lend
 
     def _retried_web(self, record: TurnRecord) -> WebTurn | None:
         """The web work a retry sends again: the passages stored at admission, never a new search."""
@@ -558,7 +719,9 @@ class Controller:
         as_of = dt.datetime.fromisoformat(stored.as_of_utc)
         kept = record.library  # T21: the library lookup as admitted; a retry reads no index
         library = None if kept is None else LibraryLookup(kept.status, kept.hits, kept.files, kept.index_built_at)
-        if not (stored.searched or stored.urls_supplied or (kept is not None and kept.searched)):
+        had = record.attachment  # T27: the file as admitted; a retry resends its stored passages, in their order
+        attachment = None if had is None else Attached(had.name or "(deleted)", had.bytes, had.sha256, had.passages)
+        if not (stored.searched or stored.urls_supplied or (kept is not None and kept.searched) or had is not None):
             return WebTurn(skipped(stored.mode, stored.reason), as_of, stored.timezone, library=library)
         sent = self.store.turn_sources(record.id)
         if stored.passages_sent and len(sent) != stored.passages_sent:
@@ -567,11 +730,12 @@ class Controller:
                 "send the message again to search again"
             )
         urls = supplied_urls(record.user_text) if stored.urls_supplied else ()
-        route = Route(stored.mode, stored.searched, stored.reason, stored.query, urls)
+        route = Route(stored.mode, stored.searched, stored.reason, stored.query, urls,
+                      subject=(stored.coverage or {}).get("subject"))  # T30: the terms stay the query's
         return WebTurn(
             route, as_of, stored.timezone, provider_host=stored.provider_host, search_status=stored.search_status,
             search_error=stored.search_error, results=stored.results, candidates=tuple(s.passage for s in sent),
-            restored=True, none_reason=stored.no_source_reason, library=library,
+            restored=True, none_reason=stored.no_source_reason, library=library, attachment=attachment,
         )
 
     def _memory_for(
@@ -630,6 +794,52 @@ class Controller:
             answered_by=None if computed is None else answered_by(computed),
         )
 
+    # --- settings changed while the app runs (T31) ---------------------------------------
+
+    def settings(self) -> dict[str, dict]:
+        """The switchable values now, and those the process started with."""
+        def values(web, computed, context) -> dict:
+            return {"web": None if web is None else {name: getattr(web, name) for name in WEB_SWITCHES},
+                    "computed": list(computed),
+                    "context": {name: getattr(context, name) for name in CONTEXT_SWITCHES}}
+
+        return {"now": values(None if self.web is None else self.web.settings, self.computed, self.context),
+                "started": values(self._started["web"], self._started["computed"], self._started["context"])}
+
+    def change_settings(self, *, web: Mapping[str, object] | None = None, computed: Sequence[str] | None = None,
+                        context: Mapping[str, object] | None = None) -> None:
+        """Replace switchable values for this process; the config file is not written. All of a call's
+        changes are checked before any is applied. Refused while an answer is in progress, so one turn
+        never runs under two sets of values."""
+        if self._claimed or self._running:
+            raise Busy("an answer is in progress; change settings when it has ended")
+        try:
+            new_web = None
+            if web:
+                unknown = sorted(set(web) - set(WEB_SWITCHES))
+                if unknown:
+                    raise SettingRefused(f"not a setting the page can change: web.{', web.'.join(unknown)}")
+                if self.web is None:
+                    raise SettingRefused("web search is not configured (no [web] section); there is nothing to "
+                                         "change")
+                current = self.web.settings
+                new_web = type(current).model_validate({**current.model_dump(), **web})
+            new_context = None
+            if context:
+                unknown = sorted(set(context) - set(CONTEXT_SWITCHES))
+                if unknown:
+                    raise SettingRefused(f"not a setting the page can change: context.{', context.'.join(unknown)}")
+                new_context = ContextSettings.model_validate({**self.context.model_dump(), **context})
+            new_computed = None if computed is None else ComputedSettings.model_validate({"kinds": list(computed)}).kinds
+        except ValidationError as exc:
+            raise SettingRefused(f"invalid setting:\n{exc}") from None
+        if new_web is not None:
+            self.web.apply(new_web)
+        if new_context is not None:
+            self.context = new_context
+        if new_computed is not None:
+            self.computed = tuple(dict.fromkeys(new_computed))
+
     def _require_conversation(self, conversation_id: str) -> ConversationRecord:
         record = self.store.get_conversation(conversation_id)
         if record is None:
@@ -671,6 +881,7 @@ class Controller:
             raise Busy(f"not deleted: {'; '.join(refusals)}. Delete it when that ends")
         items = self.memory.from_conversation(conversation_id)
         deletion = self.store.delete_conversation(conversation_id)
+        self._attachments.pop(conversation_id, None)  # T27: a file still waiting for a message goes with it
         lines = [f"deleted: the text of {deletion.messages} messages in {deletion.turns} turns is gone from the store"]
         if deletion.snapshots_cleared or deletion.snapshots_kept:
             lines.append(f"web snapshots: {deletion.snapshots_cleared} cleared"

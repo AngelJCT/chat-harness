@@ -1,6 +1,6 @@
 // The turn stream: parsing, Stop, a partial answer that was not kept, and a host that was not granted.
 
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { parseEvents, stream as readStream } from "../api";
 import { App } from "../App";
@@ -58,10 +58,13 @@ describe("parsing the stream", () => {
   });
 });
 
+/** The stream up to and including its `turn` event: a turn with web work sends its stages first (T17c). */
+const throughTurn = (sse: string) => sse.slice(0, sse.indexOf("\n\n", sse.indexOf("event: turn")));
+
 describe("a turn in the app", () => {
   it.each(["completed", "failed"])("reconciles a dropped stream with its stored %s attempt", async (status) => {
     const incoming = controlledStream();
-    const first = parseEvents(completed.sse).events[0];
+    const first = parseEvents(completed.sse).events.find((e) => e.event === "turn")!;
     if (first.event !== "turn") throw new Error("fixture must start with turn");
     const savedTurn = { ...garden.turns[0], id: first.data.turn_id, last_attempt_status: status,
       answer_text: status === "completed" ? "The complete saved answer." : null };
@@ -76,7 +79,7 @@ describe("a turn in the app", () => {
     fireEvent.change(screen.getByLabelText("Message"), { target: { value: "Synthetic request" } });
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
     await waitFor(() => expect(calls.some((c) => c.url.endsWith("/messages"))).toBe(true));
-    await act(async () => incoming.push(completed.sse.split("\n\n")[0] +
+    await act(async () => incoming.push(throughTurn(completed.sse) +
       '\n\nevent: text_delta\ndata: {"text":"Unconfirmed partial"}\n\n'));
     await act(async () => incoming.close());
     await waitFor(() => expect((screen.getByRole("button", { name: "Send" }) as HTMLButtonElement).disabled).toBe(false));
@@ -91,11 +94,11 @@ describe("a turn in the app", () => {
   });
 
   it("shows a completion with no text as unanswered, not as an empty answer", async () => {
-    const first = parseEvents(completed.sse).events[0];
+    const first = parseEvents(completed.sse).events.find((e) => e.event === "turn")!;
     if (first.event !== "turn") throw new Error("fixture must start with turn");
     const end = { status: "completed", summary: "completed · no answer text · finish: length · usage: unknown · attempt 1/2",
       warnings: [], finish_reason: "length", interrupted: false, answer: false, error: null };
-    const sse = completed.sse.split("\n\n")[0] + `\n\nevent: completed\ndata: ${JSON.stringify(end)}\n\n`;
+    const sse = throughTurn(completed.sse) + `\n\nevent: completed\ndata: ${JSON.stringify(end)}\n\n`;
     const savedTurn = { ...garden.turns[0], id: first.data.turn_id, last_attempt_status: "completed", answer_text: null,
       answer_message_id: null, check: null, citations: [] };
     mockFetch({ ...reads,
@@ -130,12 +133,85 @@ describe("a turn in the app", () => {
     fireEvent.change(screen.getByLabelText("Message"), { target: { value: "Synthetic request" } });
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
     await waitFor(() => expect(calls.some((c) => c.url.endsWith("/messages"))).toBe(true));
-    const turn = completed.sse.split("\n\n")[0];
+    const turn = throughTurn(completed.sse);
     await act(async () => incoming.push(turn + '\n\nevent: text_delta\ndata: {"text":"Unconfirmed answer"}\n\n'));
     await act(async () => failure === "eof" ? incoming.close() : incoming.fail());
     expect(await screen.findByText("[partial: completion not confirmed]")).toBeTruthy();
     expect(screen.queryByText(/not sent:/)).toBeNull();
     await waitFor(() => expect(calls.some((c) => c.method === "GET" && c.url === `/api/conversations/${memoryOff.id}`)).toBe(true));
+    await waitFor(() => expect((screen.getByRole("button", { name: "Send" }) as HTMLButtonElement).disabled).toBe(false));
+  });
+
+  it("offers Web and memory in the message box before any conversation, and starts the first one with them", async () => {
+    const calls = mockFetch({ ...reads,
+      "POST /api/conversations": () => json({ ...memoryOff, web_mode: "off" }, 201),
+      "POST /api/conversations/*/messages": () => events(completed.sse),
+      "GET /api/conversations/*": { ...memoryOff, web_mode: "off" },
+      "GET /api/turns/*/diagnostics": diagnostics,
+    });
+    render(<App />);
+    await screen.findByRole("option", { name: /hosted/ });
+    const web = screen.getByLabelText("Web mode") as HTMLSelectElement; // in the message box, with nothing open
+    expect(web.closest(".composer")).toBeTruthy();
+    expect(web.value).toBe("auto");
+    fireEvent.change(web, { target: { value: "off" } });
+    // The sidebar's options are the same choice, not a second one.
+    expect((screen.getByLabelText("Web for the new conversation") as HTMLSelectElement).value).toBe("off");
+    const remember = within(web.closest(".composer") as HTMLElement).getByLabelText("Remember across chats") as HTMLInputElement;
+    expect(remember.checked).toBe(true);
+    fireEvent.click(remember);
+    expect(calls.some((c) => c.method === "PATCH")).toBe(false); // nothing is stored until a conversation exists
+    fireEvent.change(screen.getByLabelText("Message"), { target: { value: "Synthetic request" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    await waitFor(() => expect(calls.some((c) => c.url.endsWith("/messages"))).toBe(true));
+    expect(calls.find((c) => c.method === "POST" && c.url === "/api/conversations")?.body)
+      .toMatchObject({ web_mode: "off", memory_enabled: false });
+    await waitFor(() => expect((screen.getByLabelText("Web mode") as HTMLSelectElement).value).toBe("off"));
+  });
+
+  it("says in the tab's title that an answer finished while the tab was in the background", async () => {
+    mockFetch({ ...reads,
+      "POST /api/conversations": () => json(memoryOff, 201),
+      "POST /api/conversations/*/messages": () => events(completed.sse),
+      "GET /api/conversations/*": memoryOff,
+      "GET /api/turns/*/diagnostics": diagnostics,
+    });
+    let hidden = true;
+    Object.defineProperty(document, "hidden", { configurable: true, get: () => hidden });
+    try {
+      render(<App />);
+      await screen.findByRole("option", { name: /hosted/ });
+      fireEvent.change(screen.getByLabelText("Message"), { target: { value: "Synthetic request" } });
+      fireEvent.click(screen.getByRole("button", { name: "Send" }));
+      await waitFor(() => expect(document.title).toBe("● Answer ready · chat-harness"));
+      hidden = false;
+      act(() => void document.dispatchEvent(new Event("visibilitychange")));
+      expect(document.title).toBe("chat-harness");
+    } finally {
+      delete (document as unknown as { hidden?: boolean }).hidden;
+      document.title = "chat-harness";
+    }
+  });
+
+  it("shows each stage before the model is called, then the turn, and a refusal after a stage as not sent", async () => {
+    const incoming = controlledStream();
+    const calls = mockFetch({ ...reads,
+      "POST /api/conversations": () => json(memoryOff, 201),
+      "POST /api/conversations/*/messages": () => incoming.response,
+      "GET /api/conversations/*": memoryOff,
+    });
+    render(<App />);
+    await screen.findByRole("option", { name: /hosted/ });
+    fireEvent.change(screen.getByLabelText("Message"), { target: { value: "Synthetic request" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    await waitFor(() => expect(calls.some((c) => c.url.endsWith("/messages"))).toBe(true));
+    await act(async () => incoming.push('event: stage\ndata: {"stage":"searching","host":"search.example"}\n\n'));
+    expect(screen.getByRole("status").textContent).toContain("searching on search.example");
+    await act(async () => incoming.push('event: stage\ndata: {"stage":"reading","pages":3}\n\n'));
+    expect(screen.getByRole("status").textContent).toContain("reading 3 pages");
+    const refused = { status: 422, error: { code: "context_refused", message: "fixture refusal after the search" } };
+    await act(async () => incoming.push(`event: refused\ndata: ${JSON.stringify(refused)}\n\n`));
+    expect(await screen.findByText(/fixture refusal after the search/)).toBeTruthy();
     await waitFor(() => expect((screen.getByRole("button", { name: "Send" }) as HTMLButtonElement).disabled).toBe(false));
   });
 

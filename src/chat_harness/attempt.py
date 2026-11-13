@@ -27,6 +27,7 @@ from chat_harness.domain import (
     Completed,
     ErrorKind,
     Failed,
+    Progress,
     ProviderDiagnostics,
     Started,
     TextDelta,
@@ -152,6 +153,8 @@ class AttemptStream:
                 return item
             if isinstance(item, UsageReported):
                 self._usage = item.usage
+                return item
+            if isinstance(item, Progress):
                 return item
             if isinstance(item, Completed):
                 return await self._finish(item, AttemptStatus.COMPLETED, None, False, True, item.finish_reason)

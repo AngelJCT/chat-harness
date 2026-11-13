@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from chat_harness.grounding import Check
+from chat_harness.grounding import Check, introduces, sentences
 from chat_harness.labels import grouped
 from chat_harness.search.passages import Passage
 from chat_harness.search.pipeline import source_dates
@@ -38,4 +38,20 @@ def citation_views(text: str, seq: int, known: Aliases) -> list[dict[str, Any]]:
         p = None if c.source is None else c.source.passage
         out.append({"start": c.ref.start, "end": c.ref.end, "turn": c.seq, "alias": c.ref.alias, "status": c.status,
                     "url": None if p is None else p.url, "title": None if p is None else p.title})
+    return out
+
+
+def sentence_views(text: str, seq: int, known: Aliases) -> list[dict[str, Any]]:
+    """An answer's sentences as D8 cuts them, each with what it cites, for the page's proof view.
+    `support` is "cited" when a citation in the sentence names a source that was sent (this turn's or an
+    earlier one's), "label" for a heading or a line that ends in a colon, and "plain" otherwise. It says what
+    a sentence cites, never that the sentence is true: a cited sentence can still misstate its source."""
+    cites = citations(text, seq, known)
+    out = []
+    for start, end in sentences(text):
+        named = list(dict.fromkeys((c.seq, c.ref.alias) for c in cites
+                                   if start <= c.ref.start < end and c.status != "unknown"))
+        support = "cited" if named else "label" if introduces(text, start, end) else "plain"
+        out.append({"start": start, "end": end, "support": support,
+                    "cites": [{"turn": turn, "alias": alias} for turn, alias in named]})
     return out

@@ -1,9 +1,9 @@
 {
-  "id": "conv_e11cd1fab39249a284e4ccbd8cecb6bb",
+  "id": "conv_c4caf5505ef14704afae438ae3df25b7",
   "title": "Which model answers?",
   "system_prompt": null,
-  "created_at": "2026-11-11T18:05:38.980+00:00",
-  "updated_at": "2026-11-11T18:05:38.986+00:00",
+  "created_at": "2026-11-13T16:54:18.601+00:00",
+  "updated_at": "2026-11-13T16:54:18.607+00:00",
   "project": null,
   "memory_enabled": false,
   "web_mode": "off",
@@ -12,7 +12,7 @@
   "grants": [],
   "turns": [
     {
-      "id": "turn_ac2983c04530449bb138bdfb55d23bfb",
+      "id": "turn_ea2ca017d1ee447087a9c08d2b073ac4",
       "seq": 1,
       "binding": "detected",
       "model_id": "Garden-7B-Q4_K_M.gguf",
@@ -20,7 +20,7 @@
       "destination": "local",
       "user_text": "Which model answers?",
       "answer_text": "fixture reply 1",
-      "answer_message_id": "msg_1ad68d8247834fa8bae9204db549bb4b",
+      "answer_message_id": "msg_0b9ed233df8943e3b302784413fe2e25",
       "attempts_used": 1,
       "max_attempts": 2,
       "last_attempt_status": "completed",
@@ -45,17 +45,26 @@
         "passages_sent": 0,
         "from_sources": null,
         "no_source_reason": null,
-        "as_of_utc": "2026-11-11T18:05:38+00:00",
+        "as_of_utc": "2026-11-13T16:54:18+00:00",
         "timezone": "Etc/UTC",
         "coverage": null,
-        "library": null
+        "library": null,
+        "attachment": null
       },
       "sources": [],
       "check": null,
-      "citations": []
+      "citations": [],
+      "sentences": [
+        {
+          "start": 0,
+          "end": 15,
+          "support": "plain",
+          "cites": []
+        }
+      ]
     },
     {
-      "id": "turn_c590a6bb35c0406c80abb8e774005ba1",
+      "id": "turn_8442f0430f6a4ed18397beb3c6f2d6cc",
       "seq": 2,
       "binding": "detected",
       "model_id": "Orchard-3B-Q8_0.gguf",
@@ -65,7 +74,7 @@
       "destination": "local",
       "user_text": "And now?",
       "answer_text": "fixture reply 2",
-      "answer_message_id": "msg_e02cd1ce859547c3a0107737a9be0b65",
+      "answer_message_id": "msg_78f543fc810544068b481918e066ae49",
       "attempts_used": 1,
       "max_attempts": 2,
       "last_attempt_status": "completed",
@@ -90,14 +99,24 @@
         "passages_sent": 0,
         "from_sources": null,
         "no_source_reason": null,
-        "as_of_utc": "2026-11-11T18:05:38+00:00",
+        "as_of_utc": "2026-11-13T16:54:18+00:00",
         "timezone": "Etc/UTC",
         "coverage": null,
-        "library": null
+        "library": null,
+        "attachment": null
       },
       "sources": [],
       "check": null,
-      "citations": []
+      "citations": [],
+      "sentences": [
+        {
+          "start": 0,
+          "end": 15,
+          "support": "plain",
+          "cites": []
+        }
+      ]
     }
-  ]
+  ],
+  "attachment": null
 }

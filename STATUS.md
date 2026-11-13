@@ -27,6 +27,22 @@ holds this file's text up to 2026-11-09).
 - **Evidence quality** (T23, all off): `[web] query_form`, `selection`
   and `min_passage_words` change the search query, which passages are
   sent and how many.
+- **The page while a turn runs** (T17b, T17c): what the turn is doing
+  (searching, reading N pages, fitting, thinking with a character count,
+  answering) and the seconds since it was sent. Under an answer: how many
+  separate sites its passages came from. Chips for offline, the library
+  and computed answers. The palette exports a conversation as Markdown.
+- **Settings tab** (T31): switches the `[web]`, `[context]` and
+  `[computed]` choices for the running process only; the config file is
+  not written.
+- **Off until switched on** (2026-11-12): `[web] release_model` (T28:
+  another conversation can be answered while one searches),
+  `[web] pronoun_subject` (T30: "When was it released?" is searched with
+  the previous turn's name), `[context] history_window = "stepped"` and
+  `history_digest` (T29: history that keeps the start of the request
+  unchanged; a list of left-out messages).
+- **Whole-store export**: `python -m chat_harness export --out <folder>`
+  writes a copy of the SQLite file and a JSONL dump. No import.
 - **Computed answers** (T25, D32, off): with `[computed] kinds`, the
   harness answers plain arithmetic, date math and "what did I say about
   X" itself; no model is called and Retry asks the model.
@@ -41,7 +57,13 @@ holds this file's text up to 2026-11-09).
   and `library index` has run. Then a local binding's turns can cite
   files (.md, .txt, .html, .pdf); a hosted binding never receives them.
   `[web] enabled = false` is offline: no search, no page fetch.
-- **Store**: SQLite outside the repository, schema v20. An older store is
+- **A file with a message** (T27, D34): chat's `/attach <path>` or the
+  page's "Attach file" sends one `.md`, `.txt`, `.html` or `.pdf` file
+  with the next message, to a local binding only. A small file goes
+  whole; a larger one is selected against the message. The turn is not
+  searched unless the message asks or Web is On, and the coverage
+  trigger does not act on it.
+- **Store**: SQLite outside the repository, schema v21. An older store is
   copied next to itself before it is upgraded. Delete clears a
   conversation's text from the store; it does not reach copies.
 - **Evaluation** (D12 runner): harness arms take chat's path, T18 guards
@@ -70,7 +92,7 @@ trigger off, one run each (2026-11-11 history entry). No full row yet.
   the note and the unsent-link flag change invented sources.
 - **T20** (fragment URLs, table rows kept whole): fixtures only. The first
   row will include it, so its own effect is not measured.
-- **Your store**: v15 and v18 (table rebuilds), v16, v17, v19 and v20 have not run on it. The
+- **Your store**: v15 and v18 (table rebuilds), v16, v17, v19, v20 and v21 have not run on it. The
   next `chat` or `serve` copies the store first and prints where.
 - **On your machine**: the T17 layout with real conversations; T16 Archive
   and Delete, and the slot erase on the real llama-server.
@@ -80,9 +102,17 @@ trigger off, one run each (2026-11-11 history entry). No full row yet.
 - **D8**: whether it catches a real misquote. All 35 hosted flags were false
   (2026-10-29); the rules have changed since.
 - **Phase 0A on the Mac** (yours): blocks blueprint v0.3, not development.
-- **Drafted, no brief**: T17b (live generation status).
+- **Page additions of 2026-11-11** (T17b live status, the sites marker,
+  settings chips, Markdown export): checked in a browser against a
+  fixture model only, not on llama-server or your store.
 - **Drafted, waits on your decision**: T26 (thinking on or off, measured
   per model; `docs/tickets/T26.md`). Nothing built.
+- **T27** (a file with a message): fixtures and synthetic files only; no
+  real PDF, nothing on llama-server.
+- **Built 2026-11-12, fixtures only** (T17c, T28, T29, T30, T31, the
+  store export): nothing ran on llama-server, live Tavily or your store.
+  No row can measure T28, T29 or T30: the D12 questions are single
+  messages. The page was checked in a browser against a fixture model.
 - **T22** (independent sources): `check`, `instruct` and `search` exist,
   fixtures only; no row has run with any, and the second search has not
   been sent to the live provider. The next `row` reruns the Web Auto
@@ -99,7 +129,9 @@ trigger off, one run each (2026-11-11 history entry). No full row yet.
   message, so no row measures it.
 - **Not built**: per-model profiles (plan step 5) wait on rows and on
   thinking control, which changes token counting and needs a live check;
-  the plan's pronoun query (3.1) and a history summary need your yes.
+  a model-written history summary (T29 sends a list of your own earlier
+  messages instead); an import of the JSONL export (the store's
+  write-once and delete rules refuse replayed rows).
 - **T21** (local library): fixtures only. Nothing is in `library/` yet,
   no real file has been indexed, and no `library` arm has run.
 
@@ -112,8 +144,9 @@ From `rg -n "UNVERIFIED" src/ config.example.toml`; the comment in the code is
 the full statement.
 - config.example.toml:99: llama-server serving one model accepts any model name.
 - config.py:35: `max_tokens` against `max_completion_tokens`, per provider.
-- context.py:311: a prompt's token count never decreases as messages are added.
-- search/passages.py:170: which second-level labels make a site's name
+- context.py:393: a prompt's token count never decreases as messages are
+  added (the stepped window and the digest rest on it too).
+- search/passages.py:193: which second-level labels make a site's name
   three labels long (bbc.co.uk); not the public-suffix list.
 - counting.py:14: the UTF-8 byte estimate is never below the token count.
 - extraction.py:31: recall of the suggested-note cue phrases.
@@ -121,8 +154,8 @@ the full statement.
 - local_models.py:57, :60: gguf-split part names; "mmproj" in projector names.
 - local_models.py:196: `ps -ww -o command=` output (macOS 15 only).
 - local_models.py:395: `/props` naming the file means the model is loaded.
-- providers/openai_chat.py:49: reasoning field names.
-- providers/openai_chat.py:295, providers/llama_server.py:13, :196, :224,
+- providers/openai_chat.py:50: reasoning field names.
+- providers/openai_chat.py:297, providers/llama_server.py:13, :196, :224,
   :368: llama-server fields and counts, seen on b11669 only.
 - search/fetch.py:101: httpx's private pool attribute (httpx 0.28.1).
 - search/tavily.py:26: Tavily's `published_date`.
@@ -130,5 +163,5 @@ the full statement.
   yet sent to the live provider.
 - storage/evidence.py:192: the old stub line invited invented sources.
 - storage/migrations.py:223: FTS5 secure-delete needs SQLite 3.42 or later.
-- storage/migrations.py:2099: the legacy rename in table rebuilds (SQLite
+- storage/migrations.py:2158: the legacy rename in table rebuilds (SQLite
   3.50.4 only).

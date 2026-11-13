@@ -39,7 +39,18 @@ from chat_harness.config import WebSettings
 from chat_harness.search.extract import extract
 from chat_harness.search.fetch import Fetched, Fetcher, cache_key
 from chat_harness.search.library import Hits, Library
-from chat_harness.search.passages import SCHEME, Passage, Source, chunk, is_file, origins, select, site_of
+from chat_harness.search.passages import (
+    Attached,
+    Passage,
+    Source,
+    chunk,
+    file_name,
+    is_attached,
+    is_file,
+    origins,
+    select,
+    site_of,
+)
 from chat_harness.search.routing import Route, query_of
 from chat_harness.search.tavily import SearchFailed, SearchResult, TavilyClient
 
@@ -66,6 +77,7 @@ LIBRARY_STATUS = {  # why a turn's library lookup ran or did not (T21); the labe
     "no_index": "no index (run `python -m chat_harness library index`)",
     "no_cue": "not searched: no factual cue (D10 rules)",
     "no_allowance": "not searched: the binding has no evidence allowance",
+    "attached": "not read: a file is attached to the message",  # T27
 }
 
 
@@ -133,16 +145,21 @@ class WebTurn:
     library: LibraryLookup | None = None  # T21: the local library's part; None when no library is configured
     restored: bool = False  # rebuilt from the store for a retry: the passages sent at admission, no new search
     none_reason: str | None = None  # a restored turn's recorded reason for having no source
+    attachment: Attached | None = None  # T27: the file attached to the message; None when none was
+    attached: tuple[Passage, ...] = ()  # every passage of that file, in file order; empty on a restored turn
 
     @property
     def runs(self) -> bool:
-        """Whether the turn looked anything up: web work, or a library lookup (T21). Such a turn carries a
-        block, with passages or with the D9 instruction."""
-        return self.route.runs or (self.library is not None and self.library.searched)
+        """Whether the turn looked anything up: web work, a library lookup (T21), or an attached file (T27).
+        Such a turn carries a block, with passages or with the D9 instruction."""
+        return (self.route.runs or (self.library is not None and self.library.searched)
+                or self.attachment is not None)
 
     def lookup_name(self) -> str:
-        """What the no-passage block calls this turn's lookup. A turn without a library lookup keeps the
-        words it had before T21."""
+        """What the no-passage block calls this turn's lookup. A turn without a library lookup or an attached
+        file keeps the words it had before T21."""
+        if self.attachment is not None:
+            return "Web and file lookup" if self.route.runs else "File lookup"
         if self.library is None or not self.library.searched:
             return "Web lookup"
         return "Web and library lookup" if self.route.runs else "Library lookup"
@@ -218,7 +235,8 @@ class WebTurn:
             instruction,
         ]
         for number, passage in enumerate(passages, 1):
-            where = f"File: {passage.url[len(SCHEME):]}" if is_file(passage.url) else f"URL: {passage.url}"
+            where = (f"File: {file_name(passage.url)}{' (attached to the message)' if is_attached(passage.url) else ''}"
+                     if is_file(passage.url) else f"URL: {passage.url}")
             lines += ["", f"[S{number}] {passage.title or '(untitled)'}", where, source_dates(passage), passage.text]
         lines.append("[End of sources]" if local else "[End of web sources]")
         return "\n".join(lines)
@@ -275,6 +293,8 @@ def time_line(as_of: dt.datetime, timezone: str | None) -> str:
 
 def source_dates(passage: Passage) -> str:
     """What is known about a passage's dates and provenance, for people and for the model."""
+    if is_attached(passage.url):  # T27: `fetched_at` is when the attached file was read
+        return f"Attached {_utc_minute(passage.fetched_at)}" + ("; cut at the size limit" if passage.truncated else "")
     if is_file(passage.url):  # T21: `fetched_at` is when the file was indexed, `stale` that it changed since
         parts = [f"Indexed {_utc_minute(passage.fetched_at)}"]
         if passage.modified:
@@ -302,6 +322,9 @@ def _utc_minute(stamp: str) -> str:
     return f"{stamp[:10]} {stamp[11:16]} UTC"
 
 
+Stage = Callable[[str, dict], None]  # T17c: a stage's name and what is known of it, e.g. ("reading", {"pages": 3})
+
+
 class WebSearch:
     def __init__(
         self,
@@ -325,6 +348,14 @@ class WebSearch:
             max_entries=settings.search_cache_max_entries, max_bytes=settings.search_cache_max_bytes,
         )
 
+    def apply(self, settings: WebSettings) -> None:
+        """Run under other settings from the next turn on (T31, the page's switches). The search client and
+        the fetcher read the same object, so offline is still refused where a request would be made. The
+        caches and the library keep the bounds they were built with."""
+        self.settings = settings
+        self.client.settings = settings
+        self.fetcher.settings = settings
+
     def skipped(self, route: Route, as_of: dt.datetime) -> WebTurn:
         return WebTurn(route, as_of, self.settings.timezone)
 
@@ -333,17 +364,28 @@ class WebSearch:
         hits = self.library.lookup(text, self.settings.max_passages * LIBRARY_POOL)
         return LibraryLookup("searched", hits.passages, len(hits.sources), hits.built_at), hits
 
-    async def run(self, route: Route, text: str, *, as_of: dt.datetime, library: bool = False) -> WebTurn:
+    async def run(self, route: Route, text: str, *, as_of: dt.datetime, library: bool = False,
+                  on_stage: Stage | None = None, attached: Source | None = None,
+                  attachment: Attached | None = None) -> WebTurn:
         """The turn's web work and, with `library`, its library lookup (T21): the file sources join the
-        pages and snippets in one selection."""
+        pages and snippets in one selection. `on_stage` (T17c) is told what starts, before it starts: for
+        people watching, never recorded. A route with a `subject` (T30) is looked up, ranked and selected by
+        its query, which names what the message's pronoun stands for."""
+        stage = on_stage or (lambda name, detail: None)
+        text = route.query if route.subject and route.query else text
         turn = WebTurn(route, as_of, self.settings.timezone)
         local: tuple[Source, ...] = ()
+        if attached is not None:  # T27: the file joins the turn's one selection as a supplied source
+            turn = replace(turn, attachment=attachment, attached=attached.passages)
+            local = (attached,)
         if library and self.library is not None:
+            stage("library", {})
             note, hits = await asyncio.to_thread(self.library_lookup, text)
-            turn, local = replace(turn, library=note), hits.sources
+            turn, local = replace(turn, library=note), (*local, *hits.sources)
         results: list[SearchResult] = []
         if route.search:
             cached = False
+            stage("searching", {"host": self.client.host})
             try:
                 results, cached = await self._search(route)
                 turn = replace(turn, provider_host=self.client.host, search_status="ok", results=len(results),
@@ -352,11 +394,14 @@ class WebSearch:
                 turn = replace(turn, provider_host=self.client.host, search_status="failed", search_error=str(exc))
         urls = list(dict.fromkeys(page_key(u) for u in [*route.urls, *(r.url for r in results)]))
         urls = urls[: self.settings.max_pages]
+        if urls:
+            stage("reading", {"pages": len(urls)})
         fetched = await self.fetcher.fetch_all(urls) if urls else []
         sources, candidates = await asyncio.to_thread(self._prepare, route, text, fetched, results, local)
         if self.settings.corroboration == "search" and turn.search_status == "ok":
             excluded = one_origin_domains(candidates)
             if excluded:  # T22: every usable passage has one origin, so ask once for results from elsewhere
+                stage("searching_again", {"host": self.client.host})
                 try:
                     more, cached = await self._search(route, exclude=excluded)
                 except SearchFailed as exc:
@@ -369,6 +414,7 @@ class WebSearch:
                     room = self.settings.max_pages - len(urls)  # the turn's page bound is not raised
                     extra = [u for u in dict.fromkeys(page_key(r.url) for r in new) if u not in urls][:max(room, 0)]
                     if extra:
+                        stage("reading", {"pages": len(extra)})
                         fetched = [*fetched, *await self.fetcher.fetch_all(extra)]
                     if new:
                         sources, candidates = await asyncio.to_thread(self._prepare, route, text, fetched, results,

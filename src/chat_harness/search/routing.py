@@ -29,9 +29,16 @@ repeated until nothing more applies:
   no name, number or quoted phrase), when what follows has one;
 - a leading request phrase ("can you tell me", "dime").
 What is left always keeps a content word, or nothing is removed. The message
-the model is sent is unchanged; only the query is. Resolving a pronoun from
-the previous turn (the plan's other 3.1 item) is not built: it would put an
-earlier message's words into the query, which is Angel's decision.
+the model is sent is unchanged; only the query is.
+
+T30 (the plan's other 3.1 item), under `[web] pronoun_subject`: rule 2's
+message is searched when the caller passes a `subject` — the controller's:
+the longest name in the previous turn's recorded key terms, when that turn
+was searched. The query is the message with its first pronoun replaced by
+that name ("When was it released?" → "When was Zelda Echoes released?"), and
+the reason says so. The name was already in a query to the same provider, so
+nothing it had not been sent goes out. The message the model is sent is
+unchanged. Without a subject, rule 2 stands.
 """
 
 from __future__ import annotations
@@ -72,6 +79,7 @@ class Route:
     query: str | None = None
     urls: tuple[str, ...] = ()  # supplied URLs to fetch
     fresh: bool = False  # a recency word: search results are not reused from the cache
+    subject: str | None = None  # T30: the name the query carries in a pronoun's place; None: none was put in
 
     @property
     def runs(self) -> bool:
@@ -246,6 +254,25 @@ def query_of(text: str, limit: int, *, strip: bool = False) -> str:
     return cut if cut else query[:limit]
 
 
+_POSSESSIVE_PRONOUNS = frozenset({"its", "their", "his"})
+_QUERY_WORD = re.compile(r"[^\W\d_]+")
+
+
+def with_subject(query: str, subject: str) -> str | None:
+    """The query with its first pronoun replaced by `subject` (T30); None when it has no pronoun."""
+    for match in _QUERY_WORD.finditer(query):
+        word = _fold(match.group(0))
+        if _PRONOUN.fullmatch(word):
+            name = f"{subject}'s" if word in _POSSESSIVE_PRONOUNS else subject
+            return query[: match.start()] + name + query[match.end():]
+    return None
+
+
+def asks_for_search(text: str) -> bool:
+    """Whether the message explicitly asks for a web search (rule 3's cue)."""
+    return bool(_EXPLICIT.search(_fold(_URL.sub(" ", text))))
+
+
 def _entity(text: str) -> str | None:
     """A word that looks like a name: capitalized after a sentence's first word, an acronym, or mixed case."""
     for sentence in _SENTENCE.split(text):
@@ -285,7 +312,9 @@ def _supplies_text(text: str, folded: str, urls: tuple[str, ...]) -> bool:
     return bool(colon) and len(after.split()) >= 5
 
 
-def route(text: str, mode: WebMode, *, max_query_chars: int, query_form: str = "message") -> Route:
+def route(text: str, mode: WebMode, *, max_query_chars: int, query_form: str = "message",
+          subject: str | None = None) -> Route:
+    """`subject` (T30): a name from the previous searched turn, for a message whose only subject is a pronoun."""
     urls = supplied_urls(text)
     if mode is WebMode.OFF:
         return skipped(mode, "off for this conversation")
@@ -321,6 +350,12 @@ def route(text: str, mode: WebMode, *, max_query_chars: int, query_form: str = "
     anchored = entity or re.search(r"\d", folded) or _QUOTED.search(text)
     pronoun = _PRONOUN.search(folded)
     if pronoun and not anchored and not _subject_before(folded, pronoun):
+        named = None if subject is None else with_subject(query, subject)
+        if named is not None and not explicit:
+            cut = query_of(named, max_query_chars)
+            if subject in cut:  # the name survived the query's length bound
+                return Route(mode, True, f"its subject is a pronoun ({pronoun.group(0)!r}); the query names "
+                                         f"{subject!r}, from the previous message", cut, urls, fresh, subject)
         return no_search(
             f"its subject is only a pronoun ({pronoun.group(0)!r}); Auto does not guess what it refers to "
             "(no planner yet). Name the subject, or set Web to On to search the message as written"

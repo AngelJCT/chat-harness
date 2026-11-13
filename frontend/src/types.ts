@@ -102,6 +102,33 @@ export interface VerifyResult {
   binding: Binding;
 }
 
+/** What the serving process runs under (`GET /api/settings`): read-only; the settings are in the config file. */
+export interface HarnessSettings {
+  web: {
+    online: boolean; // false: offline, no search and no page fetch leave the machine (T21)
+    library: { roots: string[]; indexed: boolean; built_at: string | null; files: number; passages: number } | null;
+    coverage_trigger: string;
+    corroboration: string;
+    query_form: string;
+    selection: string;
+    min_passage_words: number;
+    entity_check: boolean;
+    pronoun_subject: boolean; // T30
+    release_model: boolean; // T28
+  } | null; // null: no [web] section
+  computed: string[]; // the kinds the harness answers itself (T25)
+  context: { history_window: string; history_step: number; history_digest: boolean }; // T29
+  changed: string[]; // T31: the values changed since the process started, e.g. "web.corroboration", "computed"
+  started?: unknown; // what the process started with; shown nowhere yet
+}
+
+/** What a turn with web work is doing before the model is called (T17c): `stage` events, before `turn`. */
+export interface StageEvent {
+  stage: "library" | "searching" | "searching_again" | "reading" | "waiting" | "fitting" | string;
+  host?: string;
+  pages?: number;
+}
+
 export interface Bindings {
   default: string | null;
   bindings: Binding[];
@@ -183,6 +210,16 @@ export interface Citation {
   title: string | null;
 }
 
+/** One sentence of an answer, as the check cuts it, and what it cites (the proof view). Offsets are code points.
+ * "cited": it names a source that was sent. "label": a heading or a line ending in a colon. "plain": neither.
+ * It says what a sentence cites, never that the sentence is true. */
+export interface Sentence {
+  start: number;
+  end: number;
+  support: "cited" | "plain" | "label";
+  cites: { turn: number; alias: string }[];
+}
+
 /** Which of the message's key terms the sent passages contain (T19); null: not recorded. */
 export interface Coverage {
   passages: number;
@@ -211,6 +248,27 @@ export interface WebRecord {
   coverage?: Coverage | null; // turns stored before v17 have none
   /** The local library's part of the turn (T21); null or absent when no library is configured. */
   library?: LibraryRecord | null;
+  attachment?: AttachmentRecord | null; // T27
+}
+
+/** The file a turn's message was sent with (T27). `name` is null once its conversation is deleted. */
+export interface AttachmentRecord {
+  name: string | null;
+  bytes: number;
+  sha256: string;
+  passages: number; // passages the file was cut into
+  passages_sent: number;
+  whole: boolean; // every passage was sent, in file order
+  from_sources: boolean;
+}
+
+/** A file read and waiting for the conversation's next message (T27). Its text is not here. */
+export interface PendingAttachment {
+  name: string;
+  bytes: number;
+  sha256: string;
+  passages: number;
+  waits_s: number; // how long the server keeps it waiting
 }
 
 /** A turn's local-library lookup (T21): a status code and counts. */
@@ -245,6 +303,7 @@ export interface Turn {
   sources: SourceView[];
   check: Check | null;
   citations: Citation[];
+  sentences?: Sentence[]; // absent in views recorded before the proof view
 }
 
 export interface Conversation {
@@ -259,6 +318,7 @@ export interface Conversation {
   grants: Grant[];
   turns: Turn[];
   archived_at?: string | null; // T16
+  attachment?: PendingAttachment | null; // T27: the file waiting for the next message
   deleted_at?: string | null; // T16: a deleted conversation answers 410, so this is null on every one shown
   lines?: string[];
 }
@@ -580,6 +640,7 @@ export interface WebPack {
   no_source_reason: string | null;
   coverage?: Coverage | null;
   library?: LibraryRecord | null; // T21
+  attachment?: AttachmentRecord | null; // T27
   label: string;
   lines: string[];
   note: string | null;
@@ -620,12 +681,16 @@ export interface EndEvent {
   error: { kind: string; message: string } | null;
   check?: Check | null;
   citations?: Citation[];
+  sentences?: Sentence[];
 }
 
 export type StreamEvent =
   | { event: "turn"; data: TurnEvent }
+  | { event: "stage"; data: StageEvent } // T17c: before `turn`, only on a turn with web work
+  | { event: "refused"; data: { status: number; error: ApiError } } // T17c: refused after its first stage
   | { event: "started"; data: { attempt_id: string } }
   | { event: "text_delta"; data: { text: string } }
   | { event: "usage"; data: UsageEvent }
+  | { event: "progress"; data: { reasoning_chars: number } } // T17b: the model is thinking; a count, never the text
   | { event: "completed" | "failed" | "cancelled"; data: EndEvent }
   | { event: "error"; data: { message: string } };

@@ -37,6 +37,7 @@ from chat_harness.domain import (
     FinishReason,
     Message,
     Support,
+    Progress,
     TextDelta,
     TokenCount,
     Usage,
@@ -51,6 +52,7 @@ _USAGE_METHOD = "provider_reported"
 # OpenRouter sends. A server that leaves reasoning inline in `content` (for
 # example inside <think> tags) is not detected here.
 _REASONING_FIELDS = ("reasoning_content", "reasoning")
+PROGRESS_STEP = 200  # reasoning characters between two progress events (a design choice, not a measurement)
 _FINISH_REASONS = {
     "stop": FinishReason.STOP,
     "length": FinishReason.LENGTH,
@@ -310,9 +312,15 @@ class OpenAIChatAdapter:
                 content = delta.get("content")
                 if isinstance(content, str) and content:
                     events.append(TextDelta(aid, content))
+                before = diag.reasoning_chars
                 for key in _REASONING_FIELDS:
                     if isinstance(delta.get(key), str):
                         diag.reasoning_chars += len(delta[key])
+                # T17b: say that the model is thinking, and how much, at its first reasoning text and then
+                # each time another PROGRESS_STEP characters have arrived. The text itself goes nowhere.
+                if diag.reasoning_chars > before and (
+                        before == 0 or diag.reasoning_chars // PROGRESS_STEP > before // PROGRESS_STEP):
+                    events.append(Progress(aid, diag.reasoning_chars))
                 if delta.get("tool_calls"):
                     diag.warnings.append("ignored tool call deltas (native tools were not requested)")
             if choice.get("finish_reason") is not None:

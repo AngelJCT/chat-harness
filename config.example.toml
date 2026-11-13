@@ -176,13 +176,23 @@ min_passage_words = 0
 # says the words are absent from what was sent, not that the statement is false. Off until you have seen how
 # often it flags a sound answer: `python -m chat_harness.evaluation recheck <run file> --entities check`.
 entity_check = false
+# Pronoun follow-ups (T30, plan step 3.1). true: when Auto would skip a message because its only subject
+# is a pronoun ("When was it released?"), and the previous turn was searched and its message named
+# something, the search query carries that name in the pronoun's place. The model is still sent your own
+# words. The name was already in the previous query, so nothing new leaves the machine. Not measured.
+pronoun_subject = false
+# Free the model while a turn searches (T28, plan step 8.1). true: another conversation can be answered
+# while this one searches and reads pages; this turn then takes the model back, waiting if it must. It
+# does not make a single conversation faster. Not run on llama-server yet.
+release_model = false
 # A local library (T21, DECISIONS D30): folders of reference files (.md, .txt, .html, .pdf) that a LOCAL
 # binding may cite; a hosted binding never receives their text. A relative folder is relative to where the
 # harness is started. Build the index after adding or changing files:
 #   python -m chat_harness library index
 # Empty (the default): no library, and every request is what it was.
 # local_roots = ["library"]
-# local_max_file_bytes = 268435456   # a larger file is not read (a policy bound, not a measurement)
+# local_max_file_bytes = 268435456   # a larger file is not read (a policy bound, not a measurement);
+#                                    # it also bounds a file attached to a message (T27)
 # enabled = false   # offline: no search and no page fetch leave the machine; the library is still read
 
 # --- answers the harness computes itself (T25) ---------------------------------
@@ -198,6 +208,20 @@ entity_check = false
 # Uncomment to use; absent or empty, every message goes to the model.
 # [computed]
 # kinds = ["arithmetic", "dates", "recall"]
+
+# --- long conversations (T29) ---------------------------------------------------
+# Both change what the model is sent only once a conversation no longer fits its context. Not measured.
+#   history_window = "stepped": history then starts at a multiple of history_step exchanges and never
+#     earlier than the turn before, so the start of the request stays the same for several turns and
+#     llama-server's prompt cache can reuse it. Sends up to history_step - 1 fewer exchanges. "fit" (the
+#     default): as many recent exchanges as fit, starting one later on most turns.
+#   history_digest = true: when exchanges are left out, the request ends with the opening words of your
+#     left-out messages (at most 12, 160 characters each). Written by the harness; no model is called.
+# Absent, history is fitted as before.
+# [context]
+# history_window = "stepped"
+# history_step = 4
+# history_digest = true
 
 # --- maintenance (T10a) --------------------------------------------------------
 # Canonical English text and aliases for saved notes, filled in the background

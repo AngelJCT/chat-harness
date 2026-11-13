@@ -16,7 +16,9 @@ export const path = {
     return query ? `/api/conversations?${query}` : "/api/conversations";
   },
   deletion: (id: string) => `/api/conversations/${enc(id)}/deletion`,
+  export: (id: string) => `/api/conversations/${enc(id)}/export`,
   messages: (id: string) => `/api/conversations/${enc(id)}/messages`,
+  attachment: (id: string) => `/api/conversations/${enc(id)}/attachment`,
   retry: (id: string) => `/api/conversations/${enc(id)}/retry`,
   suggest: (id: string) => `/api/conversations/${enc(id)}/suggest`,
   grants: (id: string) => `/api/conversations/${enc(id)}/grants`,
@@ -60,6 +62,22 @@ export async function request<T>(method: string, url: string, body?: unknown): P
   }
 }
 
+/** Sends a file's bytes as the request body (T27). Its name travels in a header, percent-encoded, not in the URL. */
+export async function upload<T>(url: string, file: File): Promise<Result<T>> {
+  let response: Response;
+  try {
+    response = await fetch(url, { method: "PUT", headers: { "X-Attachment-Name": enc(file.name) }, body: file });
+  } catch (e) {
+    return { ok: false, status: 0, error: { code: "connection", message: `connection: ${String(e)}` } };
+  }
+  if (!response.ok) return { ok: false, status: response.status, error: await errorOf(response) };
+  try {
+    return { ok: true, data: (await response.json()) as T };
+  } catch {
+    return { ok: false, status: response.status, error: { code: "invalid_response", message: "Could not read the server's response." } };
+  }
+}
+
 export const get = <T>(url: string) => request<T>("GET", url);
 export const post = <T>(url: string, body?: unknown) => request<T>("POST", url, body ?? {});
 
@@ -78,7 +96,8 @@ export function parseEvents(buffer: string): { events: StreamEvent[]; rest: stri
   return { events, rest };
 }
 
-/** Starts a turn (or a retry) and hands each streamed event to `onEvent`. A refusal returns before any event. */
+/** Starts a turn (or a retry) and hands each streamed event to `onEvent`. A refusal returns as an error: before
+ * any event, or after the `stage` events of a turn whose web work had begun. */
 export async function stream(url: string, body: unknown, onEvent: (e: StreamEvent) => void): Promise<Result<null>> {
   const interrupted: Result<null> = { ok: false, status: 0, error: {
     code: "stream_interrupted", message: "Connection lost before completion was confirmed. Checking the saved answer.",
@@ -106,6 +125,8 @@ export async function stream(url: string, body: unknown, onEvent: (e: StreamEven
       const parsed = parseEvents(buffer);
       buffer = parsed.rest;
       for (const event of parsed.events) {
+        // T17c: a turn refused after its web work began says so in the stream, with the body an HTTP refusal has.
+        if (event.event === "refused") return { ok: false, status: event.data.status, error: event.data.error };
         onEvent(event);
         if (["completed", "failed", "cancelled"].includes(event.event)) return { ok: true, data: null };
       }

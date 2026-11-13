@@ -1,7 +1,10 @@
 // The interface's state: what is open and what is streaming. Everything shown comes from the API.
 
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { get, path, post, request, stream } from "./api";
+import { flushSync } from "react-dom";
+import { NEW_DRAFT, removeDraft } from "./drafts";
+import { marked } from "./trace";
+import { get, path, post, request, stream, upload } from "./api";
 import { Bar, Chips, Composer, ContextMeter, NEXT_DEFAULTS, Sidebar, bindingLabel, newConversationForm, verificationLines,
   webText, type NewConversationForm, type NextOptions, type SidebarHandle } from "./components/Chrome";
 import { IS_MAC, Log, type Ended, type Live } from "./components/Log";
@@ -10,12 +13,14 @@ import { MemoryPanel, StatusLine, type Status } from "./components/MemoryPanel";
 import { Minimap, tickState, type Tick } from "./components/Minimap";
 import { ModelsPanel } from "./components/ModelsPanel";
 import { Palette, type Command } from "./components/Palette";
+import { SettingsPanel } from "./components/SettingsPanel";
 import { SuggestionsPanel } from "./components/SuggestionsPanel";
 import { TurnPanel, type CiteTarget } from "./components/TurnPanel";
-import type { Bindings, Conversation, ConversationPage, Diagnostics, Maintenance, StreamEvent, VerifyResult, WebMode } from "./types";
+import type { Bindings, Conversation, ConversationPage, Diagnostics, HarnessSettings, Maintenance, PendingAttachment, StreamEvent, VerifyResult, WebMode } from "./types";
 
 export const POLL_MS = 5000;
 const PANELS_KEY = "chat-harness.panels";
+const PROOF_KEY = "chat-harness.proof";
 const TAB_KEY = "chat-harness.tab";
 const RAIL_KEY = "chat-harness.rail";
 const EMPTY_PAGE: ConversationPage = { conversations: [], next_cursor: null };
@@ -28,6 +33,7 @@ export const TABS = [
   ["suggestions", "Suggestions"],
   ["models", "Models"],
   ["maintenance", "Maintenance"],
+  ["settings", "Settings"],
 ] as const;
 export type Tab = (typeof TABS)[number][0];
 
@@ -68,14 +74,36 @@ function panelsAtStart(): boolean {
   return typeof window.matchMedia !== "function" || window.matchMedia("(min-width: 1100px)").matches;
 }
 
-function advance(live: Live, e: StreamEvent): Live {
+const TITLE = "chat-harness";
+
+/** Show another conversation inside a view transition, where the browser has them and motion is welcome:
+ * the thread is swapped under the reader's eye instead of replaced at once. Elsewhere the update just happens. */
+function seamless(update: () => void): void {
+  const start = (document as Document & { startViewTransition?: (callback: () => void) => unknown }).startViewTransition;
+  // A tab in the background draws nothing, so there the update must not wait on a transition.
+  if (typeof start !== "function" || document.visibilityState !== "visible"
+      || window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) {
+    update();
+    return;
+  }
+  start.call(document, () => flushSync(update));
+}
+
+function advance(before: Live, e: StreamEvent): Live {
+  // The live margin: stamp what this event begins, by this browser's clock.
+  const after = e.event === "text_delta" ? before.text + e.data.text : before.text;
+  const live = before.marks ? { ...before, marks: marked(before.marks, e, Date.now(), before.text, after) } : before;
   switch (e.event) {
+    case "stage":
+      return { ...live, stage: e.data };
     case "turn":
-      return { ...live, turn: e.data, text: "", usage: null, end: null };
+      return { ...live, turn: e.data, text: "", usage: null, end: null, reasoningChars: null, stage: null };
     case "text_delta":
       return { ...live, text: live.text + e.data.text };
     case "usage":
       return { ...live, usage: e.data };
+    case "progress":
+      return { ...live, reasoningChars: e.data.reasoning_chars };
     case "completed":
     case "failed":
     case "cancelled":
@@ -89,6 +117,7 @@ function advance(live: Live, e: StreamEvent): Live {
 
 export function App() {
   const [bindings, setBindings] = useState<Bindings | null>(null);
+  const [settings, setSettings] = useState<HarnessSettings | null>(null);
   const [binding, setBinding] = useState("");
   const [{ conversations, next_cursor: nextCursor }, setConversationPage] = useState(EMPTY_PAGE);
   const [archivedList, setArchivedList] = useState(false);
@@ -106,6 +135,11 @@ export function App() {
   const [panelsOpen, setPanelsOpen] = useState(panelsAtStart);
   const [railCollapsed, setRailCollapsed] = useState(railAtStart);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [proof, setProof] = useState(() => saved(PROOF_KEY) === "on");
+  const showProof = (on: boolean) => {
+    setProof(on);
+    save(PROOF_KEY, on ? "on" : "off");
+  };
   const [hover, setHover] = useState<{ seq: number; alias: string } | null>(null);
   const [target, setTarget] = useState<CiteTarget | null>(null);
   const [meter, setMeter] = useState<{ turn: string; diagnostics: Diagnostics | null; problem: boolean } | null>(null);
@@ -170,6 +204,7 @@ export function App() {
 
   /** The bindings as the server sees them now; a detecting binding's loaded model is read again (T13a). */
   const loadBindings = useCallback(async (pick?: string) => {
+    get<HarnessSettings>("/api/settings").then((got) => got.ok && setSettings(got.data));
     const r = await get<Bindings>("/api/bindings");
     if (!r.ok) return;
     setBindings(r.data);
@@ -243,8 +278,11 @@ export function App() {
       return null;
     }
     if (version === conversationRequest.current && selected.current === id) {
-      setConversation(r.data);
-      if (!refresh) setFocused(r.data.turns.at(-1)?.id ?? null); // a conversation opens on its last turn
+      if (refresh) setConversation(r.data);
+      else seamless(() => {
+        setConversation(r.data);
+        setFocused(r.data.turns.at(-1)?.id ?? null); // a conversation opens on its last turn
+      });
     } else if (!refresh) return null;
     return r.data;
   };
@@ -279,7 +317,9 @@ export function App() {
 
   const run = async (url: string, body: unknown, userText: string, conversationId: string): Promise<void> => {
     setBusy(true);
-    let current: Live = { conversationId, userText, turn: null, text: "", usage: null, end: null, errors: [] };
+    const sentAt = Date.now();
+    let current: Live = { conversationId, userText, turn: null, text: "", usage: null, end: null, errors: [],
+      sentAt, marks: [{ kind: "preparing", at: sentAt }] };
     setLive(current);
     let retryWithGrant: string | null = null;
     try {
@@ -319,6 +359,10 @@ export function App() {
         return await run(url, body, userText, conversationId);
       }
       const end = current.end;
+      // The answer ended while this tab was in the background: say so in its title until the tab is looked at.
+      if (end && document.hidden) {
+        document.title = `${end.kind === "completed" ? "● Answer ready" : `● Answer ${end.kind}`} · ${TITLE}`;
+      }
       if (end && current.turn) {
         const id = current.turn.turn_id;
         setEnded((m) => new Map(m).set(id, { kind: end.kind, summary: end.data.summary, warnings: end.data.warnings }));
@@ -371,6 +415,35 @@ export function App() {
     const target = starting.current ? await starting.current : (conversation ?? (await startNew()));
     if (!target) return;
     await run(path.messages(target.id), { text, binding }, text, target.id);
+  };
+
+  useEffect(() => {
+    const seen = () => {
+      if (!document.hidden) document.title = TITLE;
+    };
+    document.addEventListener("visibilitychange", seen);
+    return () => document.removeEventListener("visibilitychange", seen);
+  }, []);
+
+  /** T27: read a file for the next message. A conversation is started first when none is open. */
+  const attach = async (file: File, others = 0) => {
+    if (others > 0) notify(`one file goes with a message: ${file.name} was taken, ${others} other${others === 1 ? " was" : "s were"} left out`, "warn");
+    const target = starting.current ? await starting.current : (conversation ?? (await startNew()));
+    if (!target) return;
+    const r = await upload<{ attachment: PendingAttachment }>(path.attachment(target.id), file);
+    if (!r.ok) {
+      notify(`not attached: ${r.error.message}`, "bad");
+      return;
+    }
+    setConversation((c) => (c && c.id === target.id ? { ...c, attachment: r.data.attachment } : c));
+  };
+
+  const detach = async () => {
+    if (!conversation) return;
+    const id = conversation.id;
+    const r = await request<{ attachment: null }>("DELETE", path.attachment(id));
+    if (!r.ok) notify(r.error.message, "bad");
+    else setConversation((c) => (c && c.id === id ? { ...c, attachment: null } : c));
   };
 
   const retry = async () => {
@@ -437,6 +510,7 @@ export function App() {
 
   /** Deleting the open conversation returns to the empty view (T16). */
   const deleted = (ids: string[]) => {
+    ids.forEach(removeDraft); // an unsent message for a deleted conversation is its text too
     if (selected.current !== null && ids.includes(selected.current)) {
       selected.current = null;
       conversationRequest.current++;
@@ -503,6 +577,8 @@ export function App() {
   const commands = (): Command[] => {
     const out: Command[] = [
       { id: "new", group: "Conversation", label: "New conversation", run: () => void startNew() },
+      { id: "settings", group: "App", label: "Settings for this run", run: () => showTab("settings") },
+      { id: "proof", group: "App", label: proof ? "Proof view: turn off" : "Proof view: turn on", run: () => showProof(!proof) },
       { id: "list", group: "Conversation list", label: archivedList ? "Show active conversations" : "Show archived conversations",
         stayOpen: true, run: () => sidebar.current?.showList(!archivedList) },
     ];
@@ -519,6 +595,8 @@ export function App() {
         run: () => void setMemory(!conversation.memory_enabled) });
       out.push({ id: "archive", group: "This conversation", label: isArchived ? "Unarchive" : "Archive",
         run: () => sidebar.current?.archive([here], !isArchived) });
+      out.push({ id: "export", group: "This conversation", label: "Export as Markdown",
+        run: () => window.location.assign(path.export(conversation.id)) });
       out.push({ id: "delete", group: "This conversation", label: "Delete…", run: () => sidebar.current?.askDelete([here]) });
     }
     if (!busy) {
@@ -589,16 +667,20 @@ export function App() {
         onSearch={() => setPaletteOpen(true)} />
       <main>
         <Bar bindings={list} binding={binding} busy={busy} conversation={conversation} panelsOpen={panelsOpen}
-          onPanels={() => showPanels(!panelsOpen)} onPalette={() => setPaletteOpen(true)} notices={noticeList} />
+          onPanels={() => showPanels(!panelsOpen)} onPalette={() => setPaletteOpen(true)} notices={noticeList}
+          proof={proof} onProof={() => showProof(!proof)} />
         <div className="thread">
           <Log conversation={conversation} live={visibleLive} ended={ended} streaming={busy} focused={focused}
             onFocusTurn={setFocused} onOpenTurn={openTurn} onStep={step} onCite={cite} onCiteHover={setHover}
-            onFeedback={feedbackSaved} />
+            onFeedback={feedbackSaved} proof={proof} />
           <Minimap ticks={ticks} focused={focused} onJump={jump} />
         </div>
         <Composer busy={busy} onSend={send} onStop={stop} onRetry={retry} onReset={reset}
+          attachment={conversation?.attachment ?? null} onAttach={attach} onDetach={detach}
+          draft={conversation?.id ?? NEW_DRAFT}
           chips={<Chips bindings={list} binding={binding} busy={busy} conversation={conversation} onBinding={setBinding}
-            onMemory={setMemory} onWeb={setWeb} onVerify={verify} onLoadModel={openModels} />}
+            onMemory={setMemory} onWeb={setWeb} onVerify={verify} onLoadModel={openModels} settings={settings}
+            next={next} onNext={setNext} />}
           meter={lastTurn && meter?.turn === lastTurn
             ? <ContextMeter diagnostics={meter.diagnostics} problem={meter.problem} />
             : null} />
@@ -639,6 +721,9 @@ export function App() {
           </div>
           <div role="tabpanel" id="tabpanel-maintenance" aria-labelledby="tab-maintenance" hidden={tab !== "maintenance"}>
             <MaintenancePanel status={maintenance} onChanged={loadMaintenance} />
+          </div>
+          <div role="tabpanel" id="tabpanel-settings" aria-labelledby="tab-settings" hidden={tab !== "settings"}>
+            <SettingsPanel settings={settings} busy={busy} onChanged={setSettings} />
           </div>
         </div>
       </aside>

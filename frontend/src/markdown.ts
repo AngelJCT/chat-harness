@@ -13,7 +13,7 @@ export type Block =
   | { kind: "p" | "quote"; gap: boolean; span: Span }
   | { kind: "h"; gap: boolean; level: number; span: Span }
   | { kind: "li"; gap: boolean; depth: number; marker: string; span: Span }
-  | { kind: "code"; gap: boolean; lines: Span[] }
+  | { kind: "code"; gap: boolean; lines: Span[]; lang?: string } // `lang`: the fence's first word, when it has one
   | { kind: "hr"; gap: boolean }
   | { kind: "table"; gap: boolean; rows: Span[][] };
 
@@ -77,7 +77,8 @@ export function parse(text: string): { blocks: Block[]; marks: Marks } {
       const body: Span[] = [];
       for (i++; i < lines.length && !close.test(at(i)); i++) body.push(lines[i]);
       i++; // the closing fence, if there is one
-      blocks.push({ kind: "code", gap, lines: body });
+      const lang = /^[\w#+.-]+/.exec(line.slice(fence[0].length).trim())?.[0].toLowerCase();
+      blocks.push(lang ? { kind: "code", gap, lines: body, lang } : { kind: "code", gap, lines: body });
     } else if (ROW.test(line) && i + 1 < lines.length && DIVIDER.test(at(i + 1))) {
       const rows: Span[][] = [cells(lines[i])]; // the header; the divider line under it is not shown
       for (i += 2; i < lines.length && ROW.test(at(i)); i++) rows.push(cells(lines[i]));

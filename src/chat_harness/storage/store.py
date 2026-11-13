@@ -79,7 +79,7 @@ from chat_harness.computed import KINDS as COMPUTED_KINDS
 from chat_harness.entities import entity_flags, with_entities
 from chat_harness.grounding import Check, check, unsent_links, with_links
 from chat_harness.grounding import links as answer_links
-from chat_harness.search.passages import Passage, is_file, origins as passage_origins
+from chat_harness.search.passages import Passage, is_attached, is_file, origins as passage_origins
 from chat_harness.search.pipeline import local_time, time_line
 from chat_harness.storage.evidence import (
     Aliases,
@@ -276,12 +276,33 @@ class LibraryRecord:
         found = None if pack is None or pack.web is None else pack.web.library
         if found is None:
             return None
-        return cls(found.status, found.hits, found.files, sum(1 for p in pack.evidence if is_file(p.url)),
+        return cls(found.status, found.hits, found.files, sum(1 for p in pack.evidence if is_file(p.url) and not is_attached(p.url)),
                    pack.from_sources if found.searched else None, found.built_at)
 
     @property
     def searched(self) -> bool:
         return self.status == "searched"
+
+
+@dataclass(frozen=True)
+class AttachmentRecord:
+    """The file attached to a turn's message (T27, v21), written once when the turn is admitted."""
+
+    name: str | None  # None once its conversation is deleted
+    bytes: int
+    sha256: str
+    passages: int  # passages the file was cut into
+    passages_sent: int
+    whole: bool  # every passage was sent, in file order
+    from_sources: bool  # the turn's D9 mark
+
+    @classmethod
+    def of(cls, pack: Pack | None) -> AttachmentRecord | None:
+        found = None if pack is None or pack.web is None else pack.web.attachment
+        if found is None:
+            return None
+        return cls(found.name, found.bytes, found.sha256, found.passages, pack.attached_sent, pack.whole_file,
+                   bool(pack.from_sources))
 
 
 @dataclass(frozen=True)
@@ -299,6 +320,7 @@ class TurnRecord:
     attempts: int  # every recorded dispatch, finished or not
     web: WebRecord | None = None  # None for a turn stored before v6 or admitted without routing
     library: LibraryRecord | None = None  # None before v19, or when no library is configured (T21)
+    attachment: AttachmentRecord | None = None  # T27: the file attached to the message, when one was
     answer_attempt_id: str | None = None  # the attempt whose text is the answer
     answer_message_id: str | None = None  # the answer's message, which feedback names (T12a)
     model: ModelOnRecord | None = None  # what a detecting binding served at admission (T13a)
@@ -529,6 +551,8 @@ class ConversationStore:
             tx.execute(f"UPDATE turn_notices SET text = NULL WHERE text IS NOT NULL AND turn_id IN ({turns})", params)
             tx.execute(f"""UPDATE turn_web SET reason = NULL, query = NULL, search_error = NULL, no_source_reason = NULL,
                            coverage = NULL WHERE reason IS NOT NULL AND turn_id IN ({turns})""", params)
+            tx.execute(f"UPDATE turn_attachments SET name = NULL WHERE name IS NOT NULL AND turn_id IN ({turns})",
+                       params)  # T27: a file's name is the user's text
             tx.execute(f"""UPDATE answer_flags SET detail = NULL WHERE detail IS NOT NULL
                            AND attempt_id IN (SELECT id FROM attempts WHERE turn_id IN ({turns}))""", params)
             tx.execute("""UPDATE extraction_attempts SET error_message = NULL WHERE error_message IS NOT NULL
@@ -801,6 +825,14 @@ class ConversationStore:
                     (turn_id, library.status, library.hits, library.files, library.passages_sent,
                      None if library.from_sources is None else int(library.from_sources), library.index_built_at),
                 )
+            attachment = AttachmentRecord.of(evidence)
+            if attachment is not None:
+                tx.execute(
+                    """INSERT INTO turn_attachments (turn_id, name, bytes, sha256, passages, passages_sent, whole,
+                                                     from_sources) VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+                    (turn_id, attachment.name, attachment.bytes, attachment.sha256, attachment.passages,
+                     attachment.passages_sent, int(attachment.whole), int(attachment.from_sources)),
+                )
             if evidence is not None and evidence.web is not None and evidence.web.runs:
                 write_turn_evidence(tx, turn_id, evidence.web, evidence.evidence, now)
             message_id = new_id("msg")
@@ -851,6 +883,8 @@ class ConversationStore:
         web = self._conn.execute("SELECT * FROM turn_web WHERE turn_id = ?", (turn_id,)).fetchone()
         library = (self._conn.execute("SELECT * FROM turn_library WHERE turn_id = ?", (turn_id,)).fetchone()
                    if self._has_library else None)
+        attached = (self._conn.execute("SELECT * FROM turn_attachments WHERE turn_id = ?", (turn_id,)).fetchone()
+                    if self._has_attachments else None)
         notices = self._conn.execute("SELECT text FROM turn_notices WHERE turn_id = ? ORDER BY attempt, seq",
                                      (turn_id,)).fetchall()
         return TurnRecord(
@@ -870,6 +904,9 @@ class ConversationStore:
                 library["status"], library["hits"], library["files"], library["passages_sent"],
                 None if library["from_sources"] is None else bool(library["from_sources"]),
                 library["index_built_at"]),
+            attachment=None if attached is None else AttachmentRecord(
+                attached["name"], attached["bytes"], attached["sha256"], attached["passages"],
+                attached["passages_sent"], bool(attached["whole"]), bool(attached["from_sources"])),
             answer_attempt_id=row["answer_attempt_id"],
             answer_message_id=row["answer_id"],
             model=ModelOnRecord.read(row),
@@ -882,6 +919,12 @@ class ConversationStore:
         test that holds one at an older version sees False."""
         return self._conn.execute(
             "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'turn_library'").fetchone() is not None
+
+    @functools.cached_property
+    def _has_attachments(self) -> bool:
+        """Whether this database has `turn_attachments` (v21); False only in a test that holds an older one."""
+        return self._conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'turn_attachments'").fetchone() is not None
 
     def record_notices(self, turn_id: str, attempt: int, notices: Sequence[str]) -> None:
         """Keep the notices shown before a turn's attempt (T13a)."""

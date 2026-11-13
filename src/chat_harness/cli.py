@@ -50,7 +50,8 @@ from pathlib import Path
 from typing import Callable, Sequence
 
 from chat_harness.attempt import AttemptStream
-from chat_harness.config import ExtractionSettings, load_config
+from chat_harness.attachment import AttachmentRefused
+from chat_harness.config import ContextSettings, ExtractionSettings, load_config
 from chat_harness.controller import Busy, Controller, RetryRefused
 from chat_harness.domain import (
     AttemptCeilingReached,
@@ -110,6 +111,8 @@ HELP = (
     "applies to requests containing every word of its phrase (the request, unless given), and "
     "/applies <id> <phrase> changes it.\n"
     "Web: /web shows the web mode, /web off|auto|on sets it.\n"
+    "File: /attach <path> sends a file (.md .txt .html .pdf) with your next message, to a local model only; "
+    "/attach shows the one waiting, /attach off removes it.\n"
 )
 SYNTHETIC_HELP = "mark a new database as synthetic (fixtures only): its memory may go to hosted bindings"
 REPLAY_TURNS = 3
@@ -164,10 +167,16 @@ def main(argv: list[str] | None = None) -> int:
     index = library_commands.add_parser("index", help="read the folders in [web] local_roots into the index")
     index.add_argument("--config", default="config.local.toml", help=config_help)
 
+    export = commands.add_parser("export", help="copy the whole store into a folder: the SQLite file and a JSONL dump")
+    export.add_argument("--db", type=Path, default=None, help=db_help)
+    export.add_argument("--out", type=Path, required=True, help="folder for the two files (created if missing)")
+
     args = parser.parse_args(argv)
     try:
         if args.command == "conversations":
             return _list(args)
+        if args.command == "export":
+            return _export(args)
         if args.command == "library":
             return _library_index(args)
         if args.command == "verify-counting":
@@ -210,6 +219,19 @@ def open_store(path: str | Path, *, synthetic: bool = False) -> ConversationStor
     return store
 
 
+def _export(args: argparse.Namespace) -> int:
+    """The whole store as two files (plan step 9.1). The store is read, never upgraded or changed."""
+    from chat_harness.export import export_store
+
+    copy, dump, counts = export_store(Path(args.db or default_db_path()), args.out)
+    rows = sum(counts.values())
+    print(f"copied the store to {copy}")
+    print(f"wrote {rows} row{'s' if rows != 1 else ''} from {len(counts)} tables to {dump}")
+    print("both files hold every conversation's text and every note; they are readable by you only. Keep them "
+          "out of the repository. To restore, open the copy: --db " + str(copy))
+    return 0
+
+
 def _chat(args: argparse.Namespace) -> int:
     config = load_config(args.config)
     adapter = make_adapter(config.binding(args.binding))
@@ -218,7 +240,8 @@ def _chat(args: argparse.Namespace) -> int:
         conversation_id = _conversation(store, args)
         extraction = None if config.maintenance is None else config.maintenance.extraction
         return run_chat(adapter, store, conversation_id, read_line=_read_line, write=_write, web=web,
-                        extraction=extraction, computed=() if config.computed is None else config.computed.kinds)
+                        extraction=extraction, computed=() if config.computed is None else config.computed.kinds,
+                        context=config.context)
 
 
 def _conversation(store: ConversationStore, args: argparse.Namespace) -> str:
@@ -351,10 +374,11 @@ def run_chat(
     web: WebSearch | None = None,
     extraction: ExtractionSettings | None = None,
     computed: Sequence[str] = (),
+    context: ContextSettings | None = None,
 ) -> int:
     binding = adapter.binding
     controller = Controller(store, {binding.name: binding}, make=lambda _: adapter, web=web, extraction=extraction,
-                            source_guards=True, computed=computed)
+                            source_guards=True, computed=computed, context=context)
     controller._require_conversation(conversation_id)  # unknown or deleted (T16): refused before anything is read
     binding.check_limits()  # refuses a binding without limits before anything else
     notes = asyncio.run(controller.prepare(binding.name))  # may refuse: unreachable server, too small a slot context
@@ -387,10 +411,14 @@ def run_chat(
             continue
         if _web_command(controller, conversation_id, line.strip(), write):
             continue
+        if _attach_command(controller, conversation_id, line.strip(), write):
+            continue
         if line.strip() == "/retry":
             turn = _prepared(write, controller.retry_turn(conversation_id, binding.name))
         else:
-            turn = _prepared(write, controller.new_turn(conversation_id, line, binding.name))
+            turn = _prepared(write, controller.new_turn(
+                conversation_id, line, binding.name, on_stage=lambda name, detail: write(stage_line(name, detail)),
+                attachment=controller.attachment(conversation_id)))
         if turn is not None:
             for notice in turn.notices:
                 write(f"[{notice}]\n")
@@ -620,6 +648,54 @@ def _web_command(controller: Controller, conversation_id: str, line: str, write:
     return True
 
 
+def _attach_command(controller: Controller, conversation_id: str, line: str, write: Write) -> bool:
+    """Attach a file to the next message, show the one waiting, or remove it (T27). Returns False when the
+    line is not this command."""
+    command, _, rest = line.partition(" ")
+    if command != "/attach":
+        return False
+    rest = rest.strip()
+    if rest == "off":
+        write("[the attached file was removed]\n" if controller.detach(conversation_id) else "[no file is attached]\n")
+        return True
+    if rest:
+        path = Path(rest).expanduser()
+        try:
+            limit = None if controller.web is None else controller.web.settings.local_max_file_bytes
+            if limit is not None and path.stat().st_size > limit:
+                raise AttachmentRefused(f"{path.name} is {path.stat().st_size} bytes, over local_max_file_bytes "
+                                        f"({limit}); nothing was attached")
+            controller.attach(conversation_id, path.name, path.read_bytes())
+        except OSError as exc:
+            write(f"[not attached: {path.name} cannot be read: {exc.strerror or exc}]\n")
+            return True
+        except AttachmentRefused as exc:
+            write(f"[not attached: {exc}]\n")
+            return True
+    waiting = controller.attachment(conversation_id)
+    if waiting is None:
+        write("[no file is attached]\n")
+    else:
+        info = waiting.info
+        write(f"[attached {info.name}: {info.passages} passage{'s' if info.passages != 1 else ''}, {info.bytes} "
+              "bytes. It goes with your next message, to a local model only; /attach off removes it]\n")
+    return True
+
+
+def stage_line(name: str, detail: dict) -> str:
+    """What a turn with web work is doing before the model is called (T17c), as chat prints it."""
+    pages = detail.get("pages")
+    text = {
+        "library": "reading the local library",
+        "searching": f"searching on {detail.get('host')}",
+        "searching_again": f"searching once more on {detail.get('host')}, without the one site found",
+        "reading": f"reading {pages} page{'s' if pages != 1 else ''}",
+        "waiting": "waiting for the model: another answer is running",
+        "fitting": "fitting the sources to the context",
+    }.get(name, name)
+    return f"[{text}…]\n"
+
+
 def _prepared(write: Write, preparing) -> Turn | None:
     try:
         return asyncio.run(preparing)
@@ -629,6 +705,8 @@ def _prepared(write: Write, preparing) -> Turn | None:
         write(f"[{exc}; send a new message to start a new turn]\n")
     except (RetryRefused, Busy, DestinationNotGranted) as exc:
         write(f"[{exc}]\n")
+    except AttachmentRefused as exc:  # T27: the file stays attached; nothing was sent or stored
+        write(f"[not sent: {exc}]\n")
     except (LlamaServerError, ConfigError) as exc:
         # A detecting binding's /props read before the turn (T13a): the server did not answer, or the model it
         # serves now cannot take this binding's turns. Nothing was stored; the next message reads it again.

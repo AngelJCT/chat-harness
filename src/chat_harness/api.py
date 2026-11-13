@@ -64,25 +64,31 @@ status and the last lines of its log.
 
 from __future__ import annotations
 
+import asyncio
 import datetime as dt
 import json
 from contextlib import asynccontextmanager
 from importlib.resources import files
+from urllib.parse import unquote
 from typing import Any, AsyncIterator
 
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel, Field, field_validator
 
+from chat_harness.attachment import AttachmentRefused
 from chat_harness.controller import (
+    ATTACHMENT_TTL_S,
     Busy,
     ConversationDeleted,
     Controller,
     DeletionResult,
     RetryRefused,
     Running,
+    SettingRefused,
     UnknownConversation,
 )
+from chat_harness.export import conversation_markdown
 from chat_harness.domain import (
     AttemptCeilingReached,
     AttemptEvent,
@@ -93,11 +99,13 @@ from chat_harness.domain import (
     Failed,
     HarnessError,
     ModelIdentity,
+    Progress,
     TextDelta,
     TokenCount,
     UsageReported,
 )
 from chat_harness.context import Pack
+from chat_harness.turn import Turn
 from chat_harness.labels import attempt_summary, sent, source_lines, sources_note
 from chat_harness.local_models import LoadRefused, StartFailed
 from chat_harness.maintenance import MaintenanceRefused
@@ -123,7 +131,7 @@ from chat_harness.storage.memory import UNCHANGED
 from chat_harness.storage.migrations import StoreError
 from chat_harness.storage.store import ModelOnRecord, TurnRecord
 from chat_harness.storage.verification import VerificationRecord
-from chat_harness.views import check_view, citation_views, source_views
+from chat_harness.views import check_view, citation_views, sentence_views, source_views
 
 class UnknownTurn(HarnessError):
     pass
@@ -147,6 +155,8 @@ _ERRORS: tuple[tuple[type[HarnessError], int, str], ...] = (
     (InvalidWebMode, 400, "invalid_web_mode"),
     (DestinationNotGranted, 403, "destination_not_granted"),
     (Busy, 409, "busy"),
+    (SettingRefused, 400, "setting_refused"),
+    (AttachmentRefused, 422, "attachment_refused"),
     (AttemptCeilingReached, 409, "attempt_ceiling_reached"),
     (RetryRefused, 409, "retry_refused"),
     (ContextRefused, 422, "context_refused"),
@@ -250,6 +260,14 @@ class NewMessage(BaseModel):
         return text
 
 
+class SettingsChange(BaseModel):
+    """Switchable values for this process (T31). A part left out is not changed."""
+
+    web: dict[str, Any] | None = None
+    computed: list[str] | None = None
+    context: dict[str, Any] | None = None
+
+
 class NewGrant(BaseModel):
     host: str = Field(min_length=1)
 
@@ -272,12 +290,7 @@ def create_app(controller: Controller, *, port: int) -> FastAPI:
 
     @app.exception_handler(HarnessError)
     async def _refused(_: Request, exc: HarnessError) -> JSONResponse:
-        status, code = next(((s, c) for kind, s, c in _ERRORS if isinstance(exc, kind)), (400, "refused"))
-        body: dict[str, Any] = {"code": code, "message": str(exc)}
-        if isinstance(exc, DestinationNotGranted):
-            body["host"] = exc.host
-        if isinstance(exc, StartFailed):
-            body.update(exit_status=exc.exit_status, log=exc.log)
+        status, body = _error(exc)
         return JSONResponse({"error": body}, status_code=status)
 
     web = files("chat_harness") / "web"
@@ -304,6 +317,19 @@ def create_app(controller: Controller, *, port: int) -> FastAPI:
     @app.get("/thin", response_class=HTMLResponse)
     async def thin_page() -> str:
         return (web / "index.html").read_text(encoding="utf-8")
+
+    @app.get("/api/settings")
+    async def settings() -> dict[str, Any]:
+        """What this process runs under that the page cannot see otherwise: offline, the library, the optional
+        checks. Read-only; the settings themselves are in the config file."""
+        return await asyncio.to_thread(_settings, controller)
+
+    @app.patch("/api/settings")
+    async def change_settings(body: SettingsChange) -> dict[str, Any]:
+        """Change switchable values for this process only (T31); the config file is not written. Refused
+        while an answer is in progress."""
+        controller.change_settings(web=body.web, computed=body.computed, context=body.context)
+        return await asyncio.to_thread(_settings, controller)
 
     @app.get("/api/bindings")
     async def bindings() -> dict[str, Any]:
@@ -365,6 +391,16 @@ def create_app(controller: Controller, *, port: int) -> FastAPI:
     async def conversation(conversation_id: str) -> dict[str, Any]:
         return _conversation(controller, conversation_id)
 
+    @app.get("/api/conversations/{conversation_id}/export")
+    async def export(conversation_id: str) -> Response:
+        """The conversation as a Markdown download (plan step 9.1). Read from the store; sent only to the page."""
+        controller._require_conversation(conversation_id)
+        now = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+        text = conversation_markdown(store, conversation_id, exported_at=now)
+        return Response(text, media_type="text/markdown; charset=utf-8", headers={
+            "Content-Disposition": f'attachment; filename="conversation-{conversation_id}.md"',
+            "Cache-Control": "no-store"})
+
     @app.patch("/api/conversations/{conversation_id}")
     async def change_conversation(conversation_id: str, body: ConversationChange) -> dict[str, Any]:
         _require(controller, conversation_id)
@@ -392,10 +428,47 @@ def create_app(controller: Controller, *, port: int) -> FastAPI:
         queued = controller.suggest(conversation_id)
         return {"queued": queued, "maintenance": controller.maintenance.status()}
 
+    @app.put("/api/conversations/{conversation_id}/attachment")
+    async def attach(conversation_id: str, request: Request) -> dict[str, Any]:
+        """Read a file for the conversation's next message (T27). The body is the file's bytes; its name is
+        the percent-encoded `X-Attachment-Name` header, so it is in no URL. The bytes are read into memory,
+        up to `[web] local_max_file_bytes`, and not written anywhere; the passages wait in memory."""
+        _require(controller, conversation_id)
+        name = unquote(request.headers.get("x-attachment-name", ""))
+        limit = None if controller.web is None else controller.web.settings.local_max_file_bytes
+        data = bytearray()
+        async for part in request.stream():
+            data += part
+            if limit is not None and len(data) > limit:
+                raise AttachmentRefused(f"the file is over local_max_file_bytes ({limit}); nothing was attached")
+        attachment = await asyncio.to_thread(controller.read_file, name, bytes(data))
+        return {"attachment": _attachment(controller.hold(conversation_id, attachment))}
+
+    @app.delete("/api/conversations/{conversation_id}/attachment")
+    async def detach(conversation_id: str) -> dict[str, Any]:
+        _require(controller, conversation_id)
+        return {"removed": controller.detach(conversation_id), "attachment": None}
+
     @app.post("/api/conversations/{conversation_id}/messages")
     async def message(conversation_id: str, body: NewMessage) -> StreamingResponse:
-        turn = await controller.new_turn(conversation_id, body.text, body.binding)
-        return _stream(controller, controller.start(turn))
+        """A turn without web work answers as before: a refusal is an HTTP error, and the stream opens with
+        `turn`. A turn with web work (T17c) opens the stream at its first stage, sends a `stage` event for
+        each, then `turn`; a refusal after that point is a `refused` event carrying the same error body."""
+        stages: asyncio.Queue[tuple[str, dict]] = asyncio.Queue()
+        preparing = asyncio.create_task(controller.new_turn(
+            conversation_id, body.text, body.binding, on_stage=lambda name, detail: stages.put_nowait((name, detail)),
+            attachment=None if store.get_conversation(conversation_id) is None else controller.attachment(conversation_id)))
+        first = asyncio.create_task(stages.get())
+        try:
+            await asyncio.wait({preparing, first}, return_when=asyncio.FIRST_COMPLETED)
+        except BaseException:
+            preparing.cancel()
+            first.cancel()
+            raise
+        if preparing.done():
+            first.cancel()
+            return _stream(controller, controller.start(preparing.result()))
+        return _staged(controller, preparing, first.result(), stages)
 
     @app.post("/api/conversations/{conversation_id}/retry")
     async def retry(conversation_id: str) -> StreamingResponse:
@@ -634,6 +707,44 @@ def _binding(controller: Controller, name: str, problem: str | None = None) -> d
     return info
 
 
+def _attachment(attachment) -> dict[str, Any] | None:
+    """A file waiting for a conversation's next message (T27): what names it, never its text."""
+    if attachment is None:
+        return None
+    info = attachment.info
+    return {"name": info.name, "bytes": info.bytes, "sha256": info.sha256, "passages": info.passages,
+            "waits_s": ATTACHMENT_TTL_S}
+
+
+def _settings(controller: Controller) -> dict[str, Any]:
+    web = controller.web
+    library = None
+    if web is not None and web.library is not None:
+        built = web.library.built_at()
+        files, passages = web.library.counts()
+        library = {"roots": [root.name for root in web.library.roots], "indexed": built is not None,
+                   "built_at": built, "files": files, "passages": passages}
+    switches = controller.settings()
+    now, started = switches["now"], switches["started"]
+    changed = [f"{part}.{name}" for part in ("web", "context") if now[part] is not None
+               for name in now[part] if started[part] is None or now[part][name] != started[part][name]]
+    if now["computed"] != started["computed"]:
+        changed.append("computed")
+    return {
+        "web": None if web is None else {
+            "online": web.settings.enabled, "library": library,
+            "coverage_trigger": web.settings.coverage_trigger, "corroboration": web.settings.corroboration,
+            "query_form": web.settings.query_form, "selection": web.settings.selection,
+            "min_passage_words": web.settings.min_passage_words, "entity_check": web.settings.entity_check,
+            "pronoun_subject": web.settings.pronoun_subject, "release_model": web.settings.release_model,
+        },
+        "computed": list(controller.computed),
+        "context": now["context"],
+        # T31: what the process started with (the config file's values) and which were changed since.
+        "started": started, "changed": changed,
+    }
+
+
 def _counting_basis(binding, adapter) -> str | None:
     """Why the binding's counts carry their label."""
     if isinstance(adapter, LlamaServerAdapter):
@@ -688,8 +799,12 @@ def _conversation(controller: Controller, conversation_id: str) -> dict[str, Any
             "sources": source_views([(s.alias, s.passage) for s in store.turn_sources(t.id)]),
             "check": check_view(store.answer_check(t.answer_attempt_id)),
             "citations": [] if t.answer_text is None else citation_views(t.answer_text, t.seq, known),
+            # The answer's sentences and what each cites, for the page's proof view. What is cited, not what is true.
+            "sentences": [] if t.answer_text is None else sentence_views(t.answer_text, t.seq, known),
         })
-    return {**vars(record), "grants": [vars(g) for g in store.grants(conversation_id)], "turns": turns}
+    return {**vars(record), "grants": [vars(g) for g in store.grants(conversation_id)], "turns": turns,
+            # T27: the file waiting for the next message, so a reloaded page still shows it.
+            "attachment": _attachment(controller.attachment(conversation_id))}
 
 
 def _stored_turn(controller: Controller, turn_id: str) -> TurnRecord:
@@ -763,7 +878,11 @@ def _stored_web(turn: TurnRecord) -> dict[str, Any] | None:
     library = turn.library
     if library is not None and library.searched and view["from_sources"] is None:
         view = {**view, "from_sources": library.from_sources}
-    return {**view, "library": None if library is None else vars(library)}
+    attached = turn.attachment  # T27: a turn that only had a file has no web work either; its mark is the file's
+    if attached is not None and view["from_sources"] is None:
+        view = {**view, "from_sources": attached.from_sources}
+    return {**view, "library": None if library is None else vars(library),
+            "attachment": None if attached is None else vars(attached)}
 
 
 def _web(pack: Pack | None) -> dict[str, Any] | None:
@@ -779,6 +898,9 @@ def _web(pack: Pack | None) -> dict[str, Any] | None:
         "from_sources": pack.from_sources, "no_source_reason": pack.none_reason,
         "coverage": None if pack.coverage is None else pack.coverage.to_dict(),
         "library": None if web.library is None else {**vars(web.library), "label": web.library.label()},  # T21
+        "attachment": None if web.attachment is None else {  # T27
+            **vars(web.attachment), "passages_sent": pack.attached_sent, "whole": pack.whole_file,
+            "from_sources": bool(pack.from_sources)},
         "label": pack.web_label(), "lines": source_lines(sent(pack)), "note": sources_note(pack),
     }
 
@@ -825,6 +947,17 @@ def _count(count: TokenCount | None) -> dict[str, Any] | None:
     return {"value": count.value, "method": count.method, "exactness": str(count.exactness), "label": count.label()}
 
 
+def _error(exc: HarnessError) -> tuple[int, dict[str, Any]]:
+    """A refusal's HTTP status and body, for the error handler and for a `refused` stream event (T17c)."""
+    status, code = next(((s, c) for kind, s, c in _ERRORS if isinstance(exc, kind)), (400, "refused"))
+    body: dict[str, Any] = {"code": code, "message": str(exc)}
+    if isinstance(exc, DestinationNotGranted):
+        body["host"] = exc.host
+    if isinstance(exc, StartFailed):
+        body.update(exit_status=exc.exit_status, log=exc.log)
+    return status, body
+
+
 def _sse(kind: str, data: dict[str, Any]) -> str:
     return f"event: {kind}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
 
@@ -834,6 +967,8 @@ def _payload(event: AttemptEvent, running: Running, controller: Controller) -> d
         return {"text": event.text}
     if isinstance(event, UsageReported):
         return {"input": _count(event.usage.input_tokens), "output": _count(event.usage.output_tokens)}
+    if isinstance(event, Progress):  # T17b: the model is thinking; a count, never the text
+        return {"reasoning_chars": event.reasoning_chars}
     if isinstance(event, (Completed, Failed, Cancelled)):
         result = running.stream.result
         error = result.error
@@ -854,38 +989,81 @@ def _checked(controller: Controller, running: Running) -> dict[str, Any]:
     """The completed attempt's D8 check and citations, as recorded with its answer."""
     store, result = controller.store, running.stream.result
     seq = store.get_turn(running.turn.turn_id).seq
+    known = store.aliases(running.turn.conversation_id)
     return {"check": check_view(store.answer_check(result.attempt_id)),
-            "citations": citation_views(result.text, seq, store.aliases(running.turn.conversation_id))}
+            "citations": citation_views(result.text, seq, known),
+            "sentences": sentence_views(result.text, seq, known)}
+
+
+def _staged(controller: Controller, preparing: asyncio.Task[Turn], first: tuple[str, dict],
+            stages: asyncio.Queue[tuple[str, dict]]) -> StreamingResponse:
+    """The stream of a turn that reported a stage before it was admitted (T17c): its stages, then the
+    attempt's events as `_stream` sends them, or `refused` when the turn was not admitted after all."""
+
+    async def events() -> AsyncIterator[str]:
+        running = None
+        try:
+            yield _sse("stage", {"stage": first[0], **first[1]})
+            while not preparing.done():
+                waiting = asyncio.create_task(stages.get())
+                try:
+                    await asyncio.wait({preparing, waiting}, return_when=asyncio.FIRST_COMPLETED)
+                finally:
+                    if not waiting.done():
+                        waiting.cancel()
+                if waiting.done() and not waiting.cancelled():
+                    name, detail = waiting.result()
+                    yield _sse("stage", {"stage": name, **detail})
+            while not stages.empty():
+                name, detail = stages.get_nowait()
+                yield _sse("stage", {"stage": name, **detail})
+            try:
+                turn = preparing.result()
+            except HarnessError as exc:
+                status, body = _error(exc)
+                yield _sse("refused", {"status": status, "error": body})
+                return
+            running = controller.start(turn)
+            async for chunk in _events(controller, running):
+                yield chunk
+        finally:
+            if not preparing.done():
+                preparing.cancel()  # the reader went away during the web work: the turn is released, not admitted
+            elif running is None and not preparing.cancelled() and preparing.exception() is None:
+                controller.release(preparing.result())  # admitted, never started: free the conversation
+
+    return StreamingResponse(events(), media_type="text/event-stream", headers={"Cache-Control": "no-store"})
 
 
 def _stream(controller: Controller, running: Running) -> StreamingResponse:
+    return StreamingResponse(_events(controller, running), media_type="text/event-stream",
+                             headers={"Cache-Control": "no-store"})
+
+
+async def _events(controller: Controller, running: Running) -> AsyncIterator[str]:
     turn = running.turn
-
-    async def events() -> AsyncIterator[str]:
-        try:
-            yield _sse("turn", {
-                "conversation_id": turn.conversation_id, "turn_id": turn.turn_id, "attempt_id": running.attempt_id,
-                "attempt": turn.attempts_used, "max_attempts": turn.budget.max_attempts,
-                "binding": turn.binding.name, "model_id": turn.binding.model.model_id,
-                "model": _model_on_record(ModelOnRecord.of(turn.model_identity)), "notices": turn.notices,
-                "destination": destination_of(turn.binding).label,
-                "answered_by": turn.answered_by,  # T25: the controller computes this attempt; no model is called
-                "context": None if turn.context is None else turn.context.label(),
-                "input": None if turn.context is None else _count(turn.context.input_count),
-                "memory": None if turn.context is None else {
-                    "used": [_ref(r, controller) for r in turn.context.memory], "label": turn.context.memory_label(),
-                    "exemplars": [_ref(r, controller) for r in turn.context.exemplars],
-                    "exemplar_label": turn.context.exemplar_label(),
-                },
-                "web": _web(turn.context),
-                "notes": controller.notes(turn.binding.name),
-            })
-            while (event := await running.events.get()) is not None:
-                yield _sse(event.kind, _payload(event, running, controller))
-            if running.error is not None:
-                yield _sse("error", {"message": f"the attempt's outcome was not recorded: {running.error}"})
-        finally:
-            if not running.stream.finished:
-                running.cancel()  # the reader went away: stop the attempt
-
-    return StreamingResponse(events(), media_type="text/event-stream", headers={"Cache-Control": "no-store"})
+    try:
+        yield _sse("turn", {
+            "conversation_id": turn.conversation_id, "turn_id": turn.turn_id, "attempt_id": running.attempt_id,
+            "attempt": turn.attempts_used, "max_attempts": turn.budget.max_attempts,
+            "binding": turn.binding.name, "model_id": turn.binding.model.model_id,
+            "model": _model_on_record(ModelOnRecord.of(turn.model_identity)), "notices": turn.notices,
+            "destination": destination_of(turn.binding).label,
+            "answered_by": turn.answered_by,  # T25: the controller computes this attempt; no model is called
+            "context": None if turn.context is None else turn.context.label(),
+            "input": None if turn.context is None else _count(turn.context.input_count),
+            "memory": None if turn.context is None else {
+                "used": [_ref(r, controller) for r in turn.context.memory], "label": turn.context.memory_label(),
+                "exemplars": [_ref(r, controller) for r in turn.context.exemplars],
+                "exemplar_label": turn.context.exemplar_label(),
+            },
+            "web": _web(turn.context),
+            "notes": controller.notes(turn.binding.name),
+        })
+        while (event := await running.events.get()) is not None:
+            yield _sse(event.kind, _payload(event, running, controller))
+        if running.error is not None:
+            yield _sse("error", {"message": f"the attempt's outcome was not recorded: {running.error}"})
+    finally:
+        if not running.stream.finished:
+            running.cancel()  # the reader went away: stop the attempt

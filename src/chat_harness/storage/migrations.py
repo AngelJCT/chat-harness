@@ -2053,8 +2053,67 @@ BEGIN
 END;
 """
 
+# T27 (DECISIONS D34; Angel, 2026-11-12: "Yes, as recommended", the brief's item 5): the file attached to a
+# turn's message. `turn_web` cannot hold it, for the reason it cannot hold a library lookup (v19): its
+# constraints tie sources to a search or a supplied URL, and to the web mode. The file's name is the user's
+# text and is cleared when the conversation is deleted; its size and hash stay, as `evidence` keeps them.
+V21 = f"""
+CREATE TABLE turn_attachments (
+    turn_id TEXT PRIMARY KEY REFERENCES turns(id),
+    name TEXT,  -- the file's name, without its folder; NULL only once its conversation is deleted
+    bytes INTEGER NOT NULL CHECK (bytes >= 0),
+    sha256 TEXT NOT NULL CHECK (sha256 != ''),
+    passages INTEGER NOT NULL CHECK (passages >= 1),  -- passages the file was cut into
+    passages_sent INTEGER NOT NULL CHECK (passages_sent >= 0),  -- of them, among the turn's aliases
+    whole INTEGER NOT NULL CHECK (whole IN (0, 1)),  -- every passage was sent, in file order
+    from_sources INTEGER NOT NULL CHECK (from_sources IN (0, 1)),  -- the turn's D9 mark
+    CHECK (passages_sent <= passages),
+    CHECK (whole = 0 OR passages_sent = passages)
+);
+
+CREATE TRIGGER turn_attachments_written_with_name BEFORE INSERT ON turn_attachments
+WHEN NEW.name IS NULL OR NEW.name = ''
+BEGIN
+    SELECT RAISE(ABORT, 'a turn''s attachment is written with its name');
+END;
+
+CREATE TRIGGER turn_attachments_written_once
+BEFORE UPDATE OF turn_id, bytes, sha256, passages, passages_sent, whole, from_sources ON turn_attachments
+BEGIN
+    SELECT RAISE(ABORT, 'a turn''s attachment is written once, when the turn is admitted');
+END;
+
+CREATE TRIGGER turn_attachments_cleared_on_delete BEFORE UPDATE OF name ON turn_attachments
+WHEN NOT (NEW.name IS NULL AND {_DELETED_TURN.format("OLD.turn_id")})
+BEGIN
+    SELECT RAISE(ABORT, 'an attachment''s name is only cleared, when its conversation is deleted');
+END;
+
+CREATE TRIGGER turn_attachments_kept BEFORE DELETE ON turn_attachments
+BEGIN
+    SELECT RAISE(ABORT, 'a turn''s attachment record is kept');
+END;
+
+CREATE TRIGGER turn_attachments_not_in_deleted BEFORE INSERT ON turn_attachments
+WHEN {_DELETED_TURN.format("NEW.turn_id")}
+BEGIN
+    SELECT RAISE(ABORT, 'a deleted conversation takes no attachment');
+END;
+
+-- A turn's sent evidence needs something behind it: web work, a library lookup, or an attached file.
+DROP TRIGGER turn_evidence_needs_web_work;
+CREATE TRIGGER turn_evidence_needs_web_work
+BEFORE INSERT ON turn_evidence
+WHEN NOT EXISTS (SELECT 1 FROM turn_web WHERE turn_id = NEW.turn_id AND (searched = 1 OR urls_supplied > 0))
+ AND NOT EXISTS (SELECT 1 FROM turn_library WHERE turn_id = NEW.turn_id AND status = 'searched')
+ AND NOT EXISTS (SELECT 1 FROM turn_attachments WHERE turn_id = NEW.turn_id)
+BEGIN
+    SELECT RAISE(ABORT, 'evidence belongs to a turn that searched, fetched, read the library, or had a file attached');
+END;
+"""
+
 MIGRATIONS: tuple[str, ...] = (V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, V15, V16, V17, V18,
-                               V19, V20)
+                               V19, V20, V21)
 LATEST = len(MIGRATIONS)
 _REBUILDS = frozenset({10, 14, 15, 18})  # versions that rebuild a table
 

@@ -698,9 +698,34 @@ and the inspector on the right.
   closes it) and the inspector covers the screen.
 
 The page remembers, in this browser only, whether the inspector is open,
-its tab, whether the rail is collapsed, and which project groups are
-folded. Light or dark follows the system setting. The page uses system
-fonts and loads nothing from outside the machine.
+its tab, whether the rail is collapsed, which project groups are folded,
+and each conversation's unsent message. A draft is removed when it is
+sent, when its box is emptied, and when its conversation is deleted from
+the page; a conversation deleted with the CLI leaves its draft in the
+browser until you clear it. Light or dark follows the system setting.
+
+Proof view (a switch on the top bar, and in the command palette): on a
+turn that sent sources, a sentence that cites one is printed in full ink
+with a fine rule under it, and a sentence that cites none is printed
+lighter. It shows what is cited, not what is true. Pointing at a cited
+sentence (or, with the view off, at a citation) shows the passage with
+the words the two share marked; shared words are not proof either. The
+sentences are cut by the same rule the answer check uses, and come with
+each stored answer as `sentences`.
+
+The margin of a turn you watched is its time, drawn by this browser's
+clock: dotted while it prepared and searched, dashed while the model
+thought, solid while it wrote, with a notch where each citation arrived;
+the line under the answer gives the same in seconds, and the characters
+per second. It is not stored: a turn opened later has a plain margin.
+
+The page loads nothing from outside the machine. Its typefaces are files
+of this app, under the SIL Open Font License (`frontend/src/fonts/`, with
+each licence): Literata for answers, Schibsted Grotesk for controls, IBM
+Plex Mono for readouts; the system's fonts stand behind them. A code
+block whose fence names a language is coloured (`lowlight`, MIT, over
+highlight.js's common languages); a block with no language, or one the
+set does not have, is shown plain.
 
 Every count reads like `6273 (utf8_bytes, estimate)`: the method, then
 whether it is exact. A value that was not stored shows as "not recorded".
@@ -708,6 +733,50 @@ whether it is exact. A value that was not stored shows as "not recorded".
 `/thin` is the earlier single-file page, kept frozen as a no-build
 fallback. Read-only routes for the interface:
 `GET /api/turns/{id}/diagnostics` and `GET /api/turns/{id}/sources`.
+`GET /api/settings` says what the process runs under that the page shows as
+chips: offline, the library and its index, computed answers.
+`GET /api/conversations/{id}/export` downloads the conversation as Markdown
+(messages, answers, who answered, checks, and the sources' titles and
+addresses, not their text); the command palette has "Export as Markdown".
+While a turn runs, the stream sends `progress` events with the count of
+reasoning characters so far (T17b), and the page shows what the turn is
+doing and the seconds since it was sent, by the browser's clock.
+A turn with web work also sends a `stage` event as each step starts,
+before `turn` (T17c): searching, reading N pages, reading the library,
+waiting for the model, fitting the sources. A refusal after the first
+stage arrives as a `refused` event with the status and error body an HTTP
+refusal has. Chat prints the same stages, one line each.
+
+A file with a message (T27): "Attach file" beside the message box, or in
+chat `/attach <path>`, sends one `.md`, `.txt`, `.html` or `.pdf` file
+with your next message. Its text goes to a local model only; a hosted
+binding refuses it. A file that fits the evidence allowance is sent
+whole, a larger one is selected against the message, and the turn is not
+searched unless the message asks or Web is On. Routes:
+`PUT /api/conversations/{id}/attachment` (the file's bytes as the body,
+its name percent-encoded in `X-Attachment-Name`) and `DELETE` on the same
+path. The bytes are not written to disk; the passages wait in memory for
+at most ten minutes and are stored with the turn that sends them.
+
+The Settings tab (T31) switches, for the running process only, the
+`[web]` choices (online, the coverage trigger, corroboration, the query
+form, pronoun follow-ups, selection, the shortest passage, the name
+check, freeing the model while searching), the `[context]` history
+choices and the `[computed]` kinds: `PATCH /api/settings`. The config file
+is not written; a restart returns to its values. Refused while an answer
+is in progress.
+
+The whole store as two files in a folder you name, the SQLite file and a
+JSONL dump (plan step 9.1):
+
+```sh
+uv run python -m chat_harness export --out ~/chat-harness-export
+```
+
+Both hold every conversation's text and every note, are readable by you
+only, and should stay out of the repository. The store is read, not
+changed or upgraded. To restore, open the copy with `--db`. There is no
+import of the JSONL.
 Archive and delete (T16): `PATCH /api/conversations/{id}` with
 `{"archived": true|false}`, `GET /api/conversations?archived=true`,
 `GET /api/conversations/{id}/deletion` (the counts the confirmation shows),

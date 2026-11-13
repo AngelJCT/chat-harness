@@ -250,9 +250,9 @@ async def test_a_refusal_after_a_search_says_the_query_was_already_sent(tmp_path
             raise ContextRefused("fixture refusal")
 
         h.controller._pack = refuse
-        response = await h.send(conversation, QUESTION, "hosted")
-        assert response.status_code == 422
-        message = response.json()["error"]["message"]
+        refused = events(await h.send(conversation, QUESTION, "hosted"))[-1]  # T17c: after its stages, an event
+        assert refused[0] == "refused" and refused[1]["status"] == 422
+        message = refused[1]["error"]["message"]
         assert message.startswith("fixture refusal") and "already been sent to search.fixture.invalid" in message
         assert len(h.searches.requests) == 1 and h.store.last_turn(conversation) is None
 
@@ -416,6 +416,9 @@ def test_the_cli_sets_the_web_mode_and_lists_the_sources_it_sent(tmp_path):
     assert text.count(f"— {PAGE_A} ·") == 1  # one line per source, however many of its passages were sent
     assert "[number check: 0 cited sentences checked, 0 unsupported, 1 uncited" in text  # "fixture reply 2"
     assert len(searches.requests) == 1
+    # T17c: what the turn did before the model was called, in order, before its answer.
+    stages = ["[searching on search.fixture.invalid…]", "[reading 3 pages…]", "[fitting the sources to the context…]"]
+    assert [line.strip() for line in out if line.strip() in stages] == stages
 
 
 # --- key-term coverage (T19) ---------------------------------------------------------------

@@ -79,9 +79,32 @@ class Passage:
 SCHEME = "library:"  # a local library file's name: library:<root folder name>/<path under the root> (T21)
 
 
+ATTACHED = "attached:"  # a file attached to one message (T27): attached:<file name>, never its folder
+
+
 def is_file(url: str) -> bool:
-    """Whether a source is a local library file (T21), not a web page or a search snippet."""
-    return url.startswith(SCHEME)
+    """Whether a source is a file on this machine: a library file (T21) or an attached one (T27), not a web
+    page or a search snippet."""
+    return url.startswith((SCHEME, ATTACHED))
+
+
+def is_attached(url: str) -> bool:
+    return url.startswith(ATTACHED)
+
+
+def file_name(url: str) -> str:
+    """A file source's name without its scheme: `<root>/<path>` or the attached file's name."""
+    return url[len(ATTACHED):] if url.startswith(ATTACHED) else url[len(SCHEME):]
+
+
+@dataclass(frozen=True)
+class Attached:
+    """The file a turn was sent with (T27): its name and what identifies its content. No path."""
+
+    name: str
+    bytes: int
+    sha256: str
+    passages: int  # passages the file was cut into
 
 
 @dataclass(frozen=True)

@@ -170,11 +170,13 @@ def _markdown_page(url: str, text: str, fallback: str) -> Page:
     return Page(url, title, tuple(blocks), None, None, False)
 
 
-def _pdf_page(url: str, path: Path, fallback: str) -> Page:
-    import pypdf  # imported here: only the index command reads PDFs
+def _pdf_page(url: str, path: Path | bytes, fallback: str) -> Page:
+    import io
+
+    import pypdf  # imported here: only the index command and an attached PDF need it
 
     blocks: list[Block] = []
-    with path.open("rb") as stream:
+    with (io.BytesIO(path) if isinstance(path, bytes) else path.open("rb")) as stream:
         reader = pypdf.PdfReader(stream)
         title = None
         if reader.metadata is not None and reader.metadata.title:
@@ -202,12 +204,32 @@ def read(path: Path, url: str, *, max_bytes: int) -> Page | str:
         return f"cannot be read: {exc.strerror or exc}"
     except Exception as exc:  # pypdf raises its own errors for a damaged or encrypted file
         return f"cannot be read as a PDF: {type(exc).__name__}: {exc}"
+    return _page(url, suffix, data, fallback)
+
+
+def _page(url: str, suffix: str, data: bytes, fallback: str) -> Page:
     if suffix in (".html", ".htm"):
         now = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
         page = extract(Body(url, "text/html", None, data, False, now, now, None, None))
         return page if page.title else Page(url, fallback, page.blocks, page.published, page.modified, False)
     text = data.decode("utf-8", errors="replace")
     return _markdown_page(url, text, fallback) if suffix == ".md" else _text_page(url, text, fallback)
+
+
+def read_data(name: str, data: bytes, url: str, *, max_bytes: int) -> Page | str:
+    """A file's bytes as a page, by the suffix of its name, or why they cannot be read (T27). The same
+    readers and the same bound as `read`."""
+    suffix, fallback = Path(name).suffix.lower(), Path(name).stem
+    if suffix not in SUFFIXES:
+        return f"files ending in {suffix or '(nothing)'} are not read (only {', '.join(sorted(SUFFIXES))})"
+    if len(data) > max_bytes:
+        return f"is {len(data)} bytes, over local_max_file_bytes ({max_bytes})"
+    if suffix == ".pdf":
+        try:
+            return _pdf_page(url, data, fallback)
+        except Exception as exc:  # pypdf raises its own errors for a damaged or encrypted file
+            return f"cannot be read as a PDF: {type(exc).__name__}: {exc}"
+    return _page(url, suffix, data, fallback)
 
 
 class Library:

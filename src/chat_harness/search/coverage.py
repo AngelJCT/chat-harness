@@ -100,6 +100,9 @@ class Coverage:
     sites: tuple[str, ...] | None = None
     # T22's second search, as `pipeline.SecondSearch.to_dict` records it; None when none was sent.
     second_search: dict | None = None
+    # T30: the name the turn's query carried in a pronoun's place. The terms above are then the query's, not
+    # the message's, so the name is an anchor. None: the terms are the message's.
+    subject: str | None = None
 
     @property
     def anchors(self) -> int:
@@ -119,6 +122,8 @@ class Coverage:
             record["sites"] = list(self.sites)
         if self.second_search is not None:
             record["second_search"] = self.second_search
+        if self.subject is not None:
+            record["subject"] = self.subject
         return record
 
     @classmethod
@@ -128,7 +133,7 @@ class Coverage:
             Term(t["text"], t["kind"], t["hits"], tuple(t["in"])) for t in record["terms"]),
             None if fired is None else Trigger(fired["rule"], fired["form"], fired["reason"]),
             None if record.get("sites") is None else tuple(record["sites"]),  # absent before T22
-            record.get("second_search"))
+            record.get("second_search"), record.get("subject"))
 
     def lines(self) -> list[str]:
         """One line per anchor, fewest hits first (message order settles ties)."""

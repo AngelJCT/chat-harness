@@ -105,6 +105,8 @@ async def test_the_setting_flags_an_invented_name_and_changes_no_request(tmp_pat
     assert names == [("Captain Dorrin Halvek", "'Captain Dorrin Halvek' is in no source sent")]
     assert done["check"]["unsupported_entities"] == 1 and done["check"]["label"].endswith("· 1 name in no source")
     assert stored["check"] == done["check"]  # the store reads back what the stream reported
+    # An information flag is no bar to marking the answer good; a mismatch still is (test_ui_fixtures).
+    assert stored["feedback"]["mark_good_refused"] is None
 
     # Off: the rule did not run; a recheck of that stored turn can run it, and finds the same name.
     assert off_done["check"]["unsupported_entities"] == 0

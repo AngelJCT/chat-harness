@@ -28,6 +28,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from chat_harness.domain import HarnessError, new_id
+from chat_harness.grounding import INFORMATION_KINDS
 from chat_harness.memory import (
     APPROVAL,
     EXEMPLAR,
@@ -222,8 +223,11 @@ def _check(answer: Answer, feedback_type: str) -> Answer:
         raise FeedbackRefused("this message is no longer its turn's answer (the turn was answered again); "
                               "give feedback on the current answer")
     if feedback_type == "approval":
-        if answer.flags:
-            found = ", ".join(f"{n} {kind.replace('_', ' ')}" for kind, n in answer.flags.items())
+        # A mismatch refuses; an information flag (one source only, a name in no source) does not: the page
+        # shows it and the person marking the answer good has seen it.
+        mismatches = {kind: n for kind, n in answer.flags.items() if kind not in INFORMATION_KINDS}
+        if mismatches:
+            found = ", ".join(f"{n} {kind.replace('_', ' ')}" for kind, n in mismatches.items())
             raise FeedbackRefused(f"this answer carries D8 flags ({found}); marking it good is refused; "
                                   "correct it instead")
         if answer.approved_by is not None:

@@ -131,6 +131,11 @@ FLAG_KINDS = frozenset({"unsupported", "uncited", "unknown_citation", "unsent_li
                         "unsupported_entity"})
 
 
+# Kinds that are information about where the words are, not a mismatch (T22, T24): not counted in
+# `Check.flagged()`, and no bar to marking an answer good.
+INFORMATION_KINDS = frozenset({"single_source", "unsupported_entity"})
+
+
 @dataclass(frozen=True)
 class Flag:
     start: int  # a span of the answer text
@@ -221,6 +226,12 @@ def sentences(text: str) -> list[tuple[int, int]]:
             lead = len(piece) - len(piece.lstrip())
             trimmed.append((start + lead, start + len(piece.rstrip())))
     return trimmed
+
+
+def introduces(text: str, start: int, end: int) -> bool:
+    """Whether a sentence only introduces what follows (a heading line, or a line ending in a colon): the
+    check does not ask such a sentence for a citation, and the page does not mark it as lacking one."""
+    return _heading_or_label(text, start, end)
 
 
 def _heading_or_label(text: str, start: int, end: int) -> bool:
