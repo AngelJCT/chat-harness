@@ -8,6 +8,7 @@ without Node.
 
 from __future__ import annotations
 
+import base64
 import contextlib
 import hashlib
 import json
@@ -96,7 +97,23 @@ async def test_the_interface_is_served_from_the_package_under_its_policy(tmp_pat
     types = {r.rsplit(".", 1)[-1]: a.headers["content-type"] for r, a in zip(referenced, assets)}
     assert types["js"].startswith("text/javascript") and types["css"].startswith("text/css")
     assert (missing.status_code, climbing.status_code) == (404, 404)
-    assert thin.status_code == 200 and "content-security-policy" not in thin.headers
+    assert thin.status_code == 200
+
+
+async def test_the_thin_client_runs_under_a_policy_that_allows_only_its_own_script_and_style(tmp_path):
+    async with serving(tmp_path, hosted=fake_chat_server()) as (client, _):
+        thin = await client.get("/thin")
+
+    def hashed(tag: str) -> str:  # as a browser hashes an inline block: the element's text, base64 SHA-256
+        (block,) = re.findall(rf"<{tag}>(.*?)</{tag}>", thin.text, re.DOTALL)
+        return "'sha256-" + base64.b64encode(hashlib.sha256(block.encode()).digest()).decode() + "'"
+
+    policy = dict(part.split(" ", 1) for part in thin.headers["content-security-policy"].split("; "))
+    assert policy["default-src"] == "'none'" and policy["connect-src"] == "'self'"
+    assert policy["script-src"] == hashed("script") and policy["style-src"] == hashed("style")
+    assert thin.headers["x-content-type-options"] == "nosniff" and thin.headers["referrer-policy"] == "no-referrer"
+    # What a hash cannot allow, the page must not use: style attributes and handler attributes.
+    assert not re.search(r"""<[^>]*\s(style|on\w+)\s*=""", thin.text.split("<script>")[0])
 
 
 def test_the_interface_needs_no_node_to_serve(tmp_path):

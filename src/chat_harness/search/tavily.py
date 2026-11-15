@@ -23,7 +23,10 @@ from chat_harness.domain import HarnessError
 _DETAIL_LIMIT = 300
 # Seen live on 2026-10-25: POST /search with a Bearer key returns
 # results[{url, title, content, score, raw_content, id}], and a refused key is HTTP 401.
-# UNVERIFIED: published_date, absent from every general-topic result seen; read when present.
+# UNVERIFIED: published_date, absent from every general-topic result seen; read when present. Tavily's API
+# reference as read on 2026-11-14: it is returned only when the request sets `include_published_date`
+# (boolean, default false), and is null when no date is detected. T37 sets it under
+# `[web] result_dates = "snippets"`. UNVERIFIED: the date's format, and that parameter on the live provider.
 # `exclude_domains` (T22's second search) is in Tavily's API reference as read on 2026-11-10: an array of up
 # to 150 domains. UNVERIFIED: that a domain also excludes its subdomains (the reference does not say), so the
 # caller sends the site and each host it saw; and the parameter has not been sent to the live provider.
@@ -40,7 +43,6 @@ class SearchResult:
     title: str | None
     snippet: str | None  # the provider's extract, shown as a snippet when the page is not fetched
     published: str | None  # as the provider states it
-    score: float | None
 
 
 class TavilyClient:
@@ -61,7 +63,10 @@ class TavilyClient:
         return urlsplit(self.settings.base_url).hostname or self.settings.base_url
 
     def parameters(self) -> dict[str, Any]:
-        """The effective search parameters besides the query; the search cache keys on them."""
+        """The effective search parameters besides the query; the search cache keys on them. With
+        `[web] result_dates = "snippets"` (T37) the provider is asked for each result's date; without it the
+        request is what it was."""
+        dates = {"include_published_date": True} if self.settings.result_dates == "snippets" else {}
         return {
             "max_results": self.settings.max_results,
             "search_depth": "basic",
@@ -69,6 +74,7 @@ class TavilyClient:
             "include_answer": False,
             "include_raw_content": False,
             "include_images": False,
+            **dates,
         }
 
     def missing_key(self) -> str | None:
@@ -139,14 +145,12 @@ def _results(body: Any) -> list[SearchResult]:
         except (ValueError, httpx.InvalidURL):
             continue
         seen.add(url)
-        score = entry.get("score")
         results.append(
             SearchResult(
                 url=url,
                 title=_text(entry.get("title")),
                 snippet=_text(entry.get("content")),
                 published=_text(entry.get("published_date")),
-                score=float(score) if isinstance(score, (int, float)) and not isinstance(score, bool) else None,
             )
         )
     return results

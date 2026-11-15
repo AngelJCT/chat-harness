@@ -323,6 +323,10 @@ class LocalModels:
     async def load(self, model: LocalModel) -> list[str]:
         """Stop the server the app started, then start one with `model` and wait until it reports it. The caller
         holds the local pool."""
+        if model.parts is not None and (model.parts_found or 0) < model.parts:
+            # Refused before the running server is stopped: a load that cannot work must not cost the model in use.
+            raise LoadRefused(f"{model.name} is a split model with {model.parts_found or 0} of its {model.parts} "
+                              "parts in the folder; nothing was stopped or started")
         argv = self._argv(model)
         lines: list[str] = []
         if self.running():

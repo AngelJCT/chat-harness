@@ -43,9 +43,11 @@ from support import (
     chunk,
     fake_llama_server,
     make_binding,
+    occurrences,
     respond,
     sse,
     transport,
+    until,
 )
 
 pytestmark = pytest.mark.anyio
@@ -147,17 +149,6 @@ def harness(store: ConversationStore, name: str, handler=None, **overrides) -> H
 def store(tmp_path):
     with ConversationStore.open(tmp_path / "chat.db", synthetic=True) as s:
         yield s
-
-
-def occurrences(path: Path, needle: bytes) -> int:
-    files = [path, path.with_name(path.name + "-wal"), path.with_name(path.name + "-shm")]
-    return sum(f.read_bytes().count(needle) for f in files if f.exists())
-
-
-async def until(condition, timeout: float = 5.0) -> None:
-    async with asyncio.timeout(timeout):
-        while not condition():
-            await asyncio.sleep(0.005)
 
 
 # --- the reply ------------------------------------------------------------------------------------

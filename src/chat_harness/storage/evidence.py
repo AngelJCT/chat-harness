@@ -25,7 +25,7 @@ from dataclasses import dataclass
 from typing import Mapping, Sequence
 
 from chat_harness.domain import new_id
-from chat_harness.grounding import FLAG_KINDS, MARKER, Check, Flag, Ref, refs
+from chat_harness.grounding import FLAG_KINDS, MARKER, Check, Flag, Ref, code_spans, refs
 from chat_harness.search.passages import Passage, Source, is_file
 from chat_harness.search.pipeline import WebTurn, source_dates
 from chat_harness.storage.migrations import StoreError
@@ -171,10 +171,19 @@ def citations(text: str, seq: int, known: Aliases) -> list[Citation]:
 
 
 def as_history(answer: str, seq: int, known: Aliases) -> str:
-    """A prior answer as it goes out in history: turn-scoped citations, then a stub per cited source."""
+    """A prior answer as it goes out in history: turn-scoped citations, then a stub per cited source.
+    Code is sent as it was written (Angel, 2026-11-14): `arr[S1]` in a code block or a code span is not a
+    citation, so it is neither rewritten to `arr[t2:S1]` nor listed under the answer."""
     if not refs(answer):
         return answer
-    text = MARKER.sub(lambda m: _BARE.sub(lambda r: f"t{seq}:S{r.group(1)}", m.group(0)), answer)
+    code = code_spans(answer)
+
+    def scoped(marker: re.Match[str]) -> str:
+        if any(start <= marker.start() < end for start, end in code):
+            return marker.group(0)
+        return _BARE.sub(lambda r: f"t{seq}:S{r.group(1)}", marker.group(0))
+
+    text = MARKER.sub(scoped, answer)
     lines, seen = [], set()
     for citation in citations(answer, seq, known):
         key = (citation.seq, citation.ref.alias)

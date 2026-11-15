@@ -9,6 +9,7 @@ import datetime as dt
 import errno
 import sys
 from pathlib import Path
+from typing import Any
 
 from chat_harness.cli import open_store
 from chat_harness.config import load_config
@@ -18,10 +19,13 @@ from chat_harness.evaluation.flags import (
     LABELS_SUFFIX, REVIEW_SUFFIX, carried_labels, labels_skeleton, load_labels, review,
 )
 from chat_harness.evaluation.probe import PROBE_SIZES
-from chat_harness.evaluation.questions import load_question_set
+from chat_harness.evaluation.questions import Question, gold_oldest, load_question_set
 from chat_harness.evaluation.records import JsonlWriter, read_jsonl
 from chat_harness.evaluation.report import EVIDENCE_DEFAULTS, render, render_comparison, render_probe
-from chat_harness.evaluation.row import RowOptions, RowStopped, find_model, row_records, run_row
+from chat_harness.evaluation.row import (
+    RowOptions, RowStopped, _stem, also_context, also_web, find_model, row_records, run_row,
+)
+from chat_harness.evaluation.sent import answer_text_sent
 from chat_harness.evaluation.run import ARM_BARE, ARM_LIBRARY, ARMS
 from chat_harness.evaluation.steps import bare_step, harness_step, item_progress, judge_step, probe_step
 from chat_harness.grounding import RULES
@@ -46,6 +50,8 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("--arm", choices=ARMS, default=ARM_BARE)
     run.add_argument("--config", default="config.local.toml")
     run.add_argument("--out-dir", type=Path, default=Path("evals/runs"))
+    run.add_argument("--max-gold-age-days", type=int, metavar="DAYS",
+                     help="refuse to start when the oldest dated gold answer was checked longer ago (T38)")
     run.add_argument("--dry-run", action="store_true",
                      help="say what the run would do (model from /props, trigger setting, output path) and stop")
 
@@ -103,6 +109,18 @@ def main(argv: list[str] | None = None) -> int:
     row.add_argument("--no-judge", action="store_true", help="write the runs and reports; judge later")
     row.add_argument("--also-boundary", action="store_true", help="also Web Auto with coverage_trigger = boundary")
     row.add_argument("--also-web-on", action="store_true", help="also a Web On arm (trigger off)")
+    row.add_argument("--also-web", action="append", default=[], metavar="KEY=VALUE",
+                     help="also a Web Auto arm (trigger off) with this one [web] setting changed, e.g. "
+                          "unread_page=next_result; may be given more than once (T38)")
+    row.add_argument("--also-context", action="append", default=[], metavar="KEY=VALUE",
+                     help="also a Web Auto arm (trigger off) with this one [context] setting changed from its "
+                          "default, e.g. evidence_fit=pass_over (T39)")
+    row.add_argument("--max-gold-age-days", type=int, metavar="DAYS",
+                     help="refuse to start when the oldest dated gold answer was checked longer ago (T38)")
+    row.add_argument("--repeat", type=int, default=1, metavar="N",
+                     help="run the baseline arm (Web Auto, trigger off) until it has N runs under the same "
+                          "settings, and report how far they differ; complete baseline runs already in the "
+                          "output folder count (default 1: the row as it was)")
     row.add_argument("--replace", action="store_true",
                      help="stop a llama-server an earlier chat-harness run started, if one serves another model")
 
@@ -135,11 +153,45 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
 
-def _run(args: argparse.Namespace) -> int:
+def _questions(args: argparse.Namespace) -> tuple[list[Question], str, dict[str, Any]]:
+    """The questions to run today, the set's sha256, and what the run header records about dates (T38): the
+    oldest date a gold answer was checked, and the confirmed questions past their `valid_until`. Says both;
+    `--max-gold-age-days` refuses a set whose oldest dated gold is older."""
     question_set, sha256 = load_question_set(args.set)
-    questions = question_set.confirmed()
+    today = dt.date.today()
+    questions, expired = question_set.runnable(today)
+    for q in expired:
+        print(f"not run: {q.id} is past its valid_until ({q.valid_until})")
     if not questions:
         raise ConfigError(f"no confirmed questions in {args.set}; Angel confirms gold answers first (D12)")
+    dated: dict[str, Any] = {}
+    oldest = gold_oldest(questions)
+    if oldest is not None:
+        age = (today - oldest).days
+        print(f"gold: the oldest dated answer was checked {oldest} ({age} days ago)")
+        limit = args.max_gold_age_days
+        if limit is not None and age > limit:
+            raise ConfigError(f"the oldest dated gold answer was checked {oldest}, {age} days ago, and "
+                              f"--max-gold-age-days is {limit}; check those answers again and set gold_as_of")
+        dated["gold_oldest_as_of"] = oldest.isoformat()
+    if expired:
+        dated["expired"] = [{"id": q.id, "valid_until": q.valid_until.isoformat()} for q in expired]
+    return questions, sha256, dated
+
+
+def _sent(run: dict[str, Any], items: list[dict], near: Path) -> dict[str, bool] | None:
+    """T38: which items' answer text was in what their turn sent, from the run's database (looked for where the
+    header says, then beside `near`). None for the bare arm or when the database is not there."""
+    if run.get("arm") == ARM_BARE or not run.get("database"):
+        return None
+    database = Path(run["database"])
+    if not database.exists():
+        database = near.with_name(database.name)
+    return answer_text_sent(items, database)
+
+
+def _run(args: argparse.Namespace) -> int:
+    questions, sha256, dated = _questions(args)
     config = load_config(args.config)
     binding = config.binding(args.binding)
     # T15 (D26): a detecting binding runs on whatever llama-server serves; the header and every item record
@@ -150,7 +202,7 @@ def _run(args: argparse.Namespace) -> int:
     if args.dry_run:
         return _dry_run(args, config, binding, len(questions), sha256, path)
     header = dict(run_id=run_id, set_path=args.set, set_sha256=sha256, questions=len(questions),
-                  repo_root=REPO_ROOT, arm=args.arm)
+                  repo_root=REPO_ROOT, arm=args.arm, **dated)
     stopped: list[dict] = []
     progress = item_progress(len(questions), stopped, print, _warn)
 
@@ -223,11 +275,12 @@ def _dry_run(args: argparse.Namespace, config, binding, questions: int, sha256: 
 
 def _row(args: argparse.Namespace) -> int:
     """Plan 2026-11-08 step 2: each model's row in one command. Angel runs it; it is the overnight command."""
-    question_set, sha256 = load_question_set(args.set)
-    questions = question_set.confirmed()
-    if not questions:
-        raise ConfigError(f"no confirmed questions in {args.set}; Angel confirms gold answers first (D12)")
+    questions, sha256, dated = _questions(args)
     config = load_config(args.config)
+    extra = also_web(config.web, args.also_web)  # T38: checked before a model is loaded
+    extra_context = also_context(args.also_context)  # T39
+    if args.repeat < 1:
+        raise ConfigError("--repeat counts the baseline's runs in all, so it is 1 or more")
     if config.local_models is None:
         raise ConfigError("row starts llama-server with each model file, so the config needs [local_models]")
     binding = config.binding(config.local_models.binding)
@@ -237,6 +290,7 @@ def _row(args: argparse.Namespace) -> int:
                          measurements_dir=args.measurements_dir, repo_root=REPO_ROOT,
                          judge_binding=None if args.no_judge else args.judge_binding,
                          also_boundary=args.also_boundary, also_web_on=args.also_web_on, replace=args.replace,
+                         also_web=extra, also_context=extra_context, dated=dated, repeat=args.repeat,
                          corroboration="off" if config.web is None else config.web.corroboration,
                          evidence=dict(EVIDENCE_DEFAULTS) if config.web is None else {
                              name: getattr(config.web, name) for name in EVIDENCE_DEFAULTS})
@@ -346,6 +400,8 @@ def _judge(args: argparse.Namespace) -> int:
     records = list(read_jsonl(args.run_file))
     if not records or records[0].get("record") != "run":
         raise ConfigError(f"{args.run_file} is not a run file (no run header)")
+    if any(r.get("record") == "judge" for r in records[:2]):  # a judged file opens with the run's header too
+        raise ConfigError(f"{args.run_file} is already a judged file; judge the run file it was made from")
     header, items = records[0], [r for r in records[1:] if r.get("record") == "item"]
     judge = load_config(args.config).binding(args.judge_binding)
     if judge.detects:
@@ -373,17 +429,13 @@ def _judged(path: Path) -> tuple[dict, dict, list[dict]]:
     return records[0], records[1], [r for r in records[2:] if r.get("record") == "item"]
 
 
-def _stem(path: Path) -> str:
-    return path.name.removesuffix(".judged.jsonl").removesuffix(".jsonl")
-
-
 def _report(args: argparse.Namespace) -> int:
     run, judge, items = _judged(args.judged_file)
     labels = args.judged_file.with_name(_stem(args.judged_file) + LABELS_SUFFIX)
     verdicts = load_labels(labels, run, items) if labels.exists() else None
     path = args.judged_file.with_name(_stem(args.judged_file) + ".report.md")
     with path.open("x", encoding="utf-8") as f:
-        f.write(render(run, judge, items, verdicts))
+        f.write(render(run, judge, items, verdicts, _sent(run, items, args.judged_file)))
     print(f"wrote {path}" + (f" (verdicts from {labels})" if verdicts is not None else ""))
     return 0
 
@@ -493,7 +545,7 @@ def _compare(args: argparse.Namespace) -> int:
     if len(args.judged_files) < 2:
         raise ConfigError("compare needs at least two judged runs")
     runs = [_judged(path) for path in args.judged_files]
-    text = render_comparison(runs)
+    text = render_comparison(runs, [_sent(run, items, path) for (run, _, items), path in zip(runs, args.judged_files)])
     first = args.judged_files[0]
     ids = "-".join(run["run_id"][-8:] for run, _, _ in runs)
     path = args.out or first.with_name(f"{dt.date.today().isoformat()}-{runs[0][0]['binding']}-compare-{ids}.md")

@@ -244,18 +244,7 @@ class MemoryStore:
 
     def resolve(self, given: str) -> str:
         """A memory id from its full form or a unique prefix (as shown by the CLI)."""
-        rows = self._conn.execute(
-            "SELECT id FROM memory_items WHERE id = ? OR substr(id, 1, length(?)) = ? LIMIT 3", (given, given, given)
-        ).fetchall()
-        if any(r["id"] == given for r in rows):
-            return given
-        if len(given) < SHORT_ID:
-            raise UnknownMemory(f"no memory {given!r}; give at least {SHORT_ID} characters of its id")
-        if len(rows) == 1:
-            return rows[0]["id"]
-        if rows:
-            raise UnknownMemory(f"{given!r} matches more than one memory; give more of its id")
-        raise UnknownMemory(f"no memory {given!r}")
+        return resolve_id(self._conn, "memory_items", "memory", UnknownMemory, given)
 
     def items(self, *, include_forgotten: bool = False, kind: str | None = None) -> list[MemoryItem]:
         """Every memory (of one kind, when given), most recently changed first."""
@@ -328,6 +317,23 @@ class MemoryStore:
             "SELECT memory_id, revision FROM attempt_memory WHERE attempt_id = ? ORDER BY rowid", (attempt_id,)
         ).fetchall()
         return [MemoryRef(r["memory_id"], r["revision"]) for r in rows]
+
+
+def resolve_id(conn: sqlite3.Connection, table: str, noun: str, unknown: type[Exception], given: str) -> str:
+    """A row's id from its full form or a unique prefix (as shown by the CLI). `table` is a name from this
+    package, never input."""
+    rows = conn.execute(
+        f"SELECT id FROM {table} WHERE id = ? OR substr(id, 1, length(?)) = ? LIMIT 3", (given, given, given)
+    ).fetchall()
+    if any(r["id"] == given for r in rows):
+        return given
+    if len(given) < SHORT_ID:
+        raise unknown(f"no {noun} {given!r}; give at least {SHORT_ID} characters of its id")
+    if len(rows) == 1:
+        return rows[0]["id"]
+    if rows:
+        raise unknown(f"{given!r} matches more than one {noun}; give more of its id")
+    raise unknown(f"no {noun} {given!r}")
 
 
 def apply_derived(

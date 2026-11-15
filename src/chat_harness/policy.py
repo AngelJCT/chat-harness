@@ -13,11 +13,10 @@ can be revoked, and the store enforces them inside the admission transaction.
 
 from __future__ import annotations
 
-import ipaddress
 from dataclasses import dataclass
 from urllib.parse import urlsplit
 
-from chat_harness.config import Binding
+from chat_harness.config import Binding, _loopback
 from chat_harness.domain import ConfigError, HarnessError
 
 LOCAL = "local"
@@ -47,15 +46,6 @@ class Destination:
         return LOCAL if self.host is None else self.host
 
 
-def _is_loopback(host: str) -> bool:
-    if host == "localhost":
-        return True
-    try:
-        return ipaddress.ip_address(host).is_loopback
-    except ValueError:
-        return False
-
-
 def destination_of(binding: Binding) -> Destination:
     urls = [binding.connection.base_url]
     if binding.llama_server is not None:
@@ -66,7 +56,7 @@ def destination_of(binding: Binding) -> Destination:
         if not host:
             raise ConfigError(f"binding {binding.name!r} has a URL without a host: {url}")
         hosts.append(host.lower())
-    if all(_is_loopback(h) for h in hosts):
+    if all(_loopback(h) for h in hosts):
         return Destination(None)
     if len(set(hosts)) > 1:
         raise ConfigError(

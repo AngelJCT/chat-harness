@@ -52,7 +52,7 @@ export function segments(text: string, check: Check | null | undefined, citation
 
 export const cardId = (turnSeq: number, alias: string) => `source-t${turnSeq}-${alias}`;
 
-function CiteNode({ cite, children }: { cite: Citation; children: ReactNode }) {
+function CiteNode({ cite, lit, children }: { cite: Citation; lit?: boolean; children: ReactNode }) {
   if (cite.status === "unknown") {
     return (
       <span className="cite unknown" title="not a source that was sent">
@@ -62,7 +62,7 @@ function CiteNode({ cite, children }: { cite: Citation; children: ReactNode }) {
   }
   const title = (cite.title ?? cite.url ?? "") + (cite.status === "earlier" ? ` (turn ${cite.turn}'s source)` : "");
   return (
-    <a className="cite" href={`#${cardId(cite.turn, cite.alias)}`} title={title}>
+    <a className={`cite${lit ? " cite-lit" : ""}`} href={`#${cardId(cite.turn, cite.alias)}`} title={title}>
       {children}
     </a>
   );
@@ -90,6 +90,8 @@ export const Answer = memo(function Answer({
   children,
   sentences,
   sourced = false,
+  litCite = null,
+  activeSentence = null,
 }: {
   text: string;
   check?: Check | null;
@@ -98,6 +100,10 @@ export const Answer = memo(function Answer({
   sentences?: Sentence[];
   /** The turn sent sources: only then does a sentence without a citation stand out from one with. */
   sourced?: boolean;
+  /** Bidirectional source highlight: when a source card is hovered in the Turn tab, matching sentences illuminate. */
+  litCite?: { seq: number; alias: string } | null;
+  /** Keyboard sentence navigation (`[` / `]`): the sentence currently stepped to. */
+  activeSentence?: number | null;
   className?: string;
   children?: ReactNode;
 }) {
@@ -170,7 +176,8 @@ export const Answer = memo(function Answer({
     if (marks.bold[r.start]) node = <strong>{node}</strong>;
     const cite = segs[r.seg].cite;
     const link = marks.link[r.start];
-    if (cite) node = <CiteNode cite={cite}>{node}</CiteNode>;
+    const citeMatches = Boolean(cite && litCite && cite.turn === litCite.seq && cite.alias === litCite.alias);
+    if (cite) node = <CiteNode cite={cite} lit={citeMatches}>{node}</CiteNode>;
     else if (link) {
       node = (
         <a href={link} target="_blank" rel="noopener noreferrer" title={link}>
@@ -180,7 +187,11 @@ export const Answer = memo(function Answer({
     }
     const k = sentenceAt[r.start];
     if (k < 0) return <span key={`run-${r.start}`}>{node}</span>;
-    return <span key={`run-${r.start}`} data-s={k} className={`s-${sentences![k].support}`}>{node}</span>;
+    const sentence = sentences![k];
+    const lit = Boolean(litCite && sentence.cites.some((c) => c.turn === litCite.seq && c.alias === litCite.alias));
+    const stepped = activeSentence === k;
+    const cls = `s-${sentence.support}${lit ? " s-lit" : ""}${stepped ? " s-focus" : ""}`;
+    return <span key={`run-${r.start}`} data-s={k} className={cls}>{node}</span>;
   };
 
   /** One range's runs; consecutive runs under one flag share one mark, and a flag inside another (an unsent

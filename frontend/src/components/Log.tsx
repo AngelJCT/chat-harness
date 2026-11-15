@@ -2,12 +2,24 @@ import { useEffect, useLayoutEffect, useRef, useState, type FocusEvent, type Key
 import { createPortal } from "react-dom";
 import { get, path } from "../api";
 import { shared } from "../lens";
-import { seconds, speed, stretches, summary, watched, type Mark } from "../trace";
-import type { Check, Conversation, EndEvent, Ref, SourceView, SourceWithPassages, Turn, TurnEvent, UsageEvent, WebPack, WebRecord, StageEvent, AttachmentRecord } from "../types";
+import { seconds, speed, stretches, summary, watched, type Mark, type Phase } from "../trace";
+import type { AttachmentRecord, Binding, Check, Conversation, EndEvent, HarnessSettings, Ref, SourceView, SourceWithPassages,
+  StageEvent, Turn, TurnEvent, UsageEvent, WebPack, WebRecord } from "../types";
 import { Answer } from "./Answer";
+import { Frontispiece, type NextOptions } from "./Chrome";
 import { CopyButton } from "./Copy";
 import { FeedbackActions } from "./Feedback";
+import { IconArrowDown } from "./Icons";
 import { flaggedCount } from "./Minimap";
+import { sizeText } from "./ModelsPanel";
+
+/** What a hovered citation or cited sentence tells the Turn tab: all cited aliases in that sentence, plus its text. */
+export interface CiteHover {
+  seq: number;
+  alias: string;
+  aliases?: string[];
+  sentence?: string;
+}
 
 /** A turn being streamed, or the last one streamed, until a later send replaces it. */
 export interface Live {
@@ -51,6 +63,45 @@ export function liveStage(live: Live): string {
   return "waiting for the model's first text";
 }
 
+const LEDGER_LABELS: Record<Phase, string> = {
+  preparing: "Routing",
+  library: "Local library",
+  searching: "Searching web",
+  searching_again: "Second search",
+  reading: "Reading pages",
+  fitting: "Fitting context",
+  waiting: "Waiting for model",
+  model: "Reading prompt",
+  thinking: "Thinking",
+  writing: "Writing answer",
+};
+
+/** Collapsible Live Research Ledger: shows each real observed stage and its elapsed time while streaming. */
+export function ResearchLedger({ marks, live = false }: { marks: Mark[]; live?: boolean }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!live) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 500);
+    return () => window.clearInterval(timer);
+  }, [live]);
+  const { parts } = stretches(marks, live ? now : marks[marks.length - 1]?.at ?? now);
+  if (parts.length < 2) return null;
+  return (
+    <ol className="research-ledger" aria-label="Turn stages">
+      {parts.map((p, i) => {
+        const active = live && i === parts.length - 1;
+        return (
+          <li key={`${p.kind}-${i}`} className={`rl-step${active ? " active" : " done"}`}>
+            <span className="rl-dot" aria-hidden="true" />
+            <span className="rl-name">{LEDGER_LABELS[p.kind] ?? p.kind}</span>
+            {p.ms >= 50 && <span className="rl-time">{seconds(p.ms)}</span>}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
 /** The stage and the seconds since the message was sent, by this browser's clock (labelled so). */
 export function LiveStatus({ live }: { live: Live }) {
   const [now, setNow] = useState(() => Date.now());
@@ -58,7 +109,7 @@ export function LiveStatus({ live }: { live: Live }) {
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(timer);
   }, []);
-  const seconds = live.sentAt == null ? null : Math.max(0, Math.round((now - live.sentAt) / 1000));
+  const secs = live.sentAt == null ? null : Math.max(0, Math.round((now - live.sentAt) / 1000));
   const stage = liveStage(live);
   const rate = live.marks ? speed(live.marks, live.text.length, now) : null;
   return (
@@ -66,7 +117,7 @@ export function LiveStatus({ live }: { live: Live }) {
       {/* Keyed by the stage's kind, so a new stage slides in while a growing count does not. */}
       <span className="stage" key={stage.split(/[:\d]/)[0]}>{stage}</span>
       {rate != null && <span title="Characters of answer per second since its first text, by this browser's clock"> · {rate} chars/s</span>}
-      {seconds != null && <span title="Seconds since you sent the message, by this browser's clock"> · {seconds} s (this browser's clock)</span>}
+      {secs != null && <span title="Seconds since you sent the message, by this browser's clock"> · {secs} s (this browser's clock)</span>}
     </div>
   );
 }
@@ -164,7 +215,7 @@ function WebState({ web, note }: { web: WebRecord | WebPack | null; note?: strin
 /** The file a turn's message was sent with (T27), and how much of it was sent. */
 export function attachedText(a: AttachmentRecord): string {
   const name = a.name ?? "(name cleared)";
-  const size = `${a.bytes.toLocaleString("en-US")} bytes`;
+  const size = sizeText(a.bytes);
   if (a.whole) return `file attached: ${name} (${size}) · sent whole, ${a.passages_sent} passage${a.passages_sent === 1 ? "" : "s"}`;
   return `file attached: ${name} (${size}) · ${a.passages_sent} of its ${a.passages} passages sent`;
 }
@@ -206,18 +257,32 @@ function StoredTurn({
   ended,
   conversation,
   focused = false,
+  isLast = false,
+  streaming = false,
+  litCite = null,
+  activeSentence = null,
   onFocus,
   onOpen,
   onFeedback,
+  onRetry,
 }: TurnActions & {
   turn: Turn;
   ended?: Ended;
   conversation: Conversation;
+  isLast?: boolean;
+  streaming?: boolean;
+  litCite?: { seq: number; alias: string } | null;
+  activeSentence?: number | null;
   onFeedback: () => void;
+  onRetry?: () => void;
 }) {
   const last = turn.last_attempt_status === "completed" ? "completed with no answer text" : turn.last_attempt_status ?? "none";
   const state = turn.answer_text !== null ? "answered" : `unanswered (last attempt ${last})`;
   const trace = watched.get(turn.id); // only a turn this page watched has one
+  const offerTurnRetry = Boolean(
+    onRetry && isLast && !streaming && turn.attempts_used < turn.max_attempts &&
+    (turn.answer_text === null || Boolean(turn.answered_by)),
+  );
   return (
     <section className={`turn${focused ? " focused" : ""}${trace ? " traced" : ""}`} aria-label={`turn ${turn.seq}`} aria-current={focused || undefined}
       data-turn-id={turn.id} id={turn.answer_message_id ? `answer-${turn.answer_message_id}` : undefined} onClick={onFocus}>
@@ -230,7 +295,7 @@ function StoredTurn({
       ))}
       {turn.answer_text !== null ? (
         <Answer text={turn.answer_text} check={turn.check} citations={turn.citations} sentences={turn.sentences}
-          sourced={turn.sources.length > 0} />
+          sourced={turn.sources.length > 0} litCite={litCite} activeSentence={activeSentence} />
       ) : (
         <div className="meta warn">{state}</div>
       )}
@@ -258,6 +323,12 @@ function StoredTurn({
           <button type="button" className="link" onClick={onOpen}>
             Details
           </button>
+          {offerTurnRetry && (
+            <button type="button" className="link retry-inline" onClick={(e) => { e.stopPropagation(); onRetry!(); }}
+              title={turn.answered_by ? "Ask the model instead of the harness computation" : "Run another attempt for this turn"}>
+              {turn.answered_by ? "Ask model" : "Retry turn"}
+            </button>
+          )}
           {turn.answer_text !== null && (
             <CopyButton text={turn.answer_text} label="Copy answer" title="Copy the answer as it was written (Markdown)" />
           )}
@@ -278,6 +349,10 @@ function citeOf(event: { target: EventTarget }): { seq: number; alias: string; l
 
 /** A turn's sent passages, read once per turn: what a turn sent never changes after it is admitted. */
 const passageCache = new Map<string, Promise<SourceWithPassages[] | null>>();
+
+/** Drop every passage this page has read: called when a conversation is deleted, so its text does not stay in
+ * the page's memory until the tab is reloaded. */
+export const forgetPassages = () => passageCache.clear();
 function passagesOf(turnId: string): Promise<SourceWithPassages[] | null> {
   let found = passageCache.get(turnId);
   if (!found) {
@@ -289,6 +364,7 @@ function passagesOf(turnId: string): Promise<SourceWithPassages[] | null> {
 }
 
 interface Preview {
+  key: string; // which sentence of which turn, and which source: the card stays put while this does not change
   alias: string;
   seq: number;
   turnId: string | null; // null: the turn is not stored yet, so only what the stream said of the source is shown
@@ -358,9 +434,16 @@ export function LiveTurn({
   live,
   streaming = false,
   focused = false,
+  litCite = null,
   onFocus,
   onOpen,
-}: TurnActions & { live: Live; streaming?: boolean }) {
+  onRetry,
+}: TurnActions & {
+  live: Live;
+  streaming?: boolean;
+  litCite?: { seq: number; alias: string } | null;
+  onRetry?: () => void;
+}) {
   const t = live.turn;
   const end = live.end;
   const partial = (end !== null && end.kind !== "completed" && end.data.interrupted) ||
@@ -369,11 +452,16 @@ export function LiveTurn({
   const noAnswer = end?.kind === "completed" && end.data.answer === false; // finished, wrote nothing (T14)
   const open = streaming && end === null && !live.interrupted; // the answer is still arriving: a cursor marks where
   const marks = live.marks?.length ? live.marks : null;
+  const canRetryLive = Boolean(
+    onRetry && !open && t && t.attempt < t.max_attempts &&
+    (noAnswer || end?.kind === "failed" || end?.kind === "cancelled" || Boolean(t.answered_by)),
+  );
   return (
     <section className={`turn live${focused ? " focused" : ""}${marks ? " traced" : ""}`} aria-label="current turn" aria-current={focused || undefined}
       data-turn-id={t?.turn_id} onClick={onFocus}>
       {marks && <Trace marks={marks} chars={live.text.length} live={open} />}
       <div className="msg user">{live.userText}</div>
+      {open && marks && <ResearchLedger marks={marks} live />}
       {t?.notices?.map((n) => (
         <div key={n} className="meta warn">
           {n}
@@ -388,7 +476,7 @@ export function LiveTurn({
       {!noAnswer && (live.text || partial || uncertain) &&
         (end?.kind === "completed" ? (
           <Answer text={live.text} check={end.data.check} citations={end.data.citations} sentences={end.data.sentences}
-            sourced={(t?.web?.sources.length ?? 0) > 0} />
+            sourced={(t?.web?.sources.length ?? 0) > 0} litCite={litCite} />
         ) : (
           <Answer text={live.text} className={open ? "msg assistant streaming" : "msg assistant"}>
             {partial && <p className="partial gap">[partial: not kept as the answer]</p>}
@@ -429,6 +517,11 @@ export function LiveTurn({
             <button type="button" className="link" onClick={onOpen}>
               Details
             </button>
+            {canRetryLive && (
+              <button type="button" className="link retry-inline" onClick={(e) => { e.stopPropagation(); onRetry!(); }}>
+                {t.answered_by ? "Ask model" : "Retry turn"}
+              </button>
+            )}
             {end?.kind === "completed" && !noAnswer && live.text && (
               <CopyButton text={live.text} label="Copy answer" title="Copy the answer as it was written (Markdown)" />
             )}
@@ -445,6 +538,15 @@ export function Log({
   ended,
   streaming = false,
   focused = null,
+  litCite = null,
+  activeSentence = null,
+  activeBinding,
+  settings,
+  projects = [],
+  next,
+  onNext,
+  onOpenRuntime,
+  onRetry,
   onFocusTurn = () => {},
   onOpenTurn = () => {},
   onStep = () => {},
@@ -460,11 +562,20 @@ export function Log({
   ended: Map<string, Ended>;
   streaming?: boolean;
   focused?: string | null; // the turn in focus (T17)
+  litCite?: { seq: number; alias: string } | null; // hovered source card in TurnPanel
+  activeSentence?: { turnId: string; index: number } | null; // stepped sentence (`[` / `]`)
+  activeBinding?: Binding;
+  settings?: HarnessSettings | null;
+  projects?: string[];
+  next?: NextOptions;
+  onNext?: (next: NextOptions) => void;
+  onOpenRuntime?: () => void;
+  onRetry?: () => void;
   onFocusTurn?: (id: string) => void;
   onOpenTurn?: (id: string) => void; // Sources (n) and Details: the Turn tab
   onStep?: (delta: 1 | -1) => void; // ↑/↓ while the thread has focus
   onCite?: (cite: { seq: number; alias: string }) => void;
-  onCiteHover?: (cite: { seq: number; alias: string } | null) => void;
+  onCiteHover?: (cite: CiteHover | null) => void;
   onFeedback?: () => void;
 }) {
   const turns = conversation?.turns ?? [];
@@ -501,23 +612,33 @@ export function Log({
   }, [live?.turn, live?.marks, live?.text]);
 
   const [preview, setPreview] = useState<Preview | null>(null);
+  const sentenceDetails = (link: HTMLAnchorElement) => {
+    const run = link.closest<HTMLElement>("[data-s]");
+    const runs = run ? [...(run.closest(".msg")?.querySelectorAll<HTMLElement>(`[data-s="${run.dataset.s}"]`) ?? [])] : [];
+    const citesInSentence = runs.flatMap((r) => [...r.querySelectorAll<HTMLAnchorElement>("a.cite")])
+      .map((a) => citeOf({ target: a })).filter((c): c is NonNullable<typeof c> => c !== null);
+    const aliases = [...new Set(citesInSentence.filter((c) => c.seq === (citesInSentence[0]?.seq ?? 0)).map((c) => c.alias))];
+    const hrefs = new Set(citesInSentence.map((c) => `${c.seq}:${c.alias}`));
+    return { run, sentence: runs.map((r) => r.textContent ?? "").join(""), aliases, more: Math.max(0, hrefs.size - 1) };
+  };
+
   const showPreview = (cite: { seq: number; alias: string; link: HTMLAnchorElement }, anchor: HTMLElement = cite.link) => {
     const stored = turns.find((t) => t.seq === cite.seq);
     const sources: SourceView[] = stored?.sources ?? (live?.turn?.web?.sources ?? []);
     const rect = anchor.getBoundingClientRect();
     const low = rect.bottom > window.innerHeight - 280;
-    // The sentence the citation stands in: every shown run of the answer that carries the same sentence.
-    const run = cite.link.closest<HTMLElement>("[data-s]");
-    const runs = run ? [...(run.closest(".msg")?.querySelectorAll<HTMLElement>(`[data-s="${run.dataset.s}"]`) ?? [])] : [];
-    const others = new Set(runs.flatMap((r) => [...r.querySelectorAll("a.cite")].map((a) => a.getAttribute("href"))));
-    setPreview({
-      alias: cite.alias, seq: cite.seq, turnId: stored?.id ?? null,
-      sentence: runs.map((r) => r.textContent ?? "").join(""), more: Math.max(0, others.size - 1),
+    const { run, sentence, aliases, more } = sentenceDetails(cite.link);
+    const key = `${cite.link.closest<HTMLElement>(".turn")?.dataset.turnId ?? ""}:${run?.dataset.s ?? ""}:${cite.seq}:${cite.alias}`;
+    setPreview((shown) => shown?.key === key ? shown : {
+      key, alias: cite.alias, seq: cite.seq, turnId: stored?.id ?? null,
+      sentence, more,
       source: sources.find((s) => s.aliases.includes(cite.alias)) ?? null,
       left: Math.max(12, Math.min(rect.left, window.innerWidth - 392)),
       top: low ? null : rect.bottom + 8, bottom: low ? window.innerHeight - rect.top + 8 : null,
     });
+    return { sentence, aliases };
   };
+
   const liveActions = (id: string | undefined): TurnActions =>
     id ? { focused: focused === id, onFocus: () => onFocusTurn(id), onOpen: () => onOpenTurn(id) } : {};
 
@@ -535,6 +656,8 @@ export function Log({
     onStep(event.key === "ArrowDown" ? 1 : -1);
   };
 
+  const latestLabel = `↓ Latest${streaming ? " · the answer is still arriving" : ""}`;
+
   return (
     <div className="log" ref={box} aria-live="polite" aria-label="Thread" tabIndex={0} onClickCapture={click} onKeyDown={key}
       onScroll={() => {
@@ -545,27 +668,43 @@ export function Log({
       onMouseOver={(e) => {
         const cite = citeOf(e);
         if (cite) {
-          onCiteHover({ seq: cite.seq, alias: cite.alias });
-          showPreview(cite);
+          const { sentence } = showPreview(cite);
+          onCiteHover({ seq: cite.seq, alias: cite.alias, aliases: [cite.alias], sentence });
           return;
         }
         if (!proof) return;
-        // The lens: in proof view the whole cited sentence answers to the pointer, not only its small marker.
+        // The lens: in proof view the whole cited sentence answers to the pointer, and highlights all its cited cards.
         const run = (e.target as HTMLElement).closest<HTMLElement>(".s-cited");
         const first = run?.closest(".msg")?.querySelector<HTMLAnchorElement>(`[data-s="${run.dataset.s}"] a.cite`);
         const found = first ? citeOf({ target: first }) : null;
-        if (run && found) showPreview(found, run);
+        if (run && found) {
+          const { sentence, aliases } = showPreview(found, run);
+          onCiteHover({ seq: found.seq, alias: found.alias, aliases, sentence });
+        }
       }}
       onMouseOut={(e) => {
-        if (citeOf(e)) onCiteHover(null);
-        if (citeOf(e) || (proof && (e.target as HTMLElement).closest(".s-cited"))) setPreview(null);
+        if (proof) { // still inside the same sentence: the card and panel highlight stay
+          const from = (e.target as HTMLElement).closest<HTMLElement>("[data-s]");
+          const into = (e.relatedTarget as HTMLElement | null)?.closest?.<HTMLElement>("[data-s]");
+          if (from && into && from.dataset.s === into.dataset.s && from.closest(".msg") === into.closest(".msg")) return;
+        }
+        if (citeOf(e) || (proof && (e.target as HTMLElement).closest(".s-cited"))) {
+          onCiteHover(null);
+          setPreview(null);
+        }
       }}
       onFocus={(e: FocusEvent<HTMLDivElement>) => {
         const cite = citeOf(e);
-        if (cite) showPreview(cite);
+        if (cite) {
+          const { sentence } = showPreview(cite);
+          onCiteHover({ seq: cite.seq, alias: cite.alias, aliases: [cite.alias], sentence });
+        }
       }}
       onBlur={(e: FocusEvent<HTMLDivElement>) => {
-        if (citeOf(e)) setPreview(null);
+        if (citeOf(e)) {
+          onCiteHover(null);
+          setPreview(null);
+        }
       }}>
       {proof && (
         <div className="proof-legend" role="note">
@@ -575,32 +714,29 @@ export function Log({
         </div>
       )}
       {conversation?.system_prompt && <div className="meta">system: {conversation.system_prompt}</div>}
-      {turns.map((t) =>
+      {turns.map((t, idx) =>
         live && t.id === liveId && (t.answer_text === null || live.interrupted) ? (
-          <LiveTurn key={t.id} live={live} streaming={streaming} {...liveActions(t.id)} />
+          <LiveTurn key={t.id} live={live} streaming={streaming} litCite={litCite} onRetry={onRetry} {...liveActions(t.id)} />
         ) : (
           <StoredTurn key={t.id} turn={t} ended={ended.get(t.id)} conversation={conversation!} focused={focused === t.id}
-            onFocus={() => onFocusTurn(t.id)} onOpen={() => onOpenTurn(t.id)} onFeedback={onFeedback} />
+            isLast={idx === turns.length - 1 && !live} streaming={streaming} litCite={litCite}
+            activeSentence={activeSentence?.turnId === t.id ? activeSentence.index : null}
+            onFocus={() => onFocusTurn(t.id)} onOpen={() => onOpenTurn(t.id)} onFeedback={onFeedback} onRetry={onRetry} />
         ),
       )}
-      {live && !liveIsStored && <LiveTurn live={live} streaming={streaming} {...liveActions(liveId)} />}
+      {live && !liveIsStored && <LiveTurn live={live} streaming={streaming} litCite={litCite} onRetry={onRetry} {...liveActions(liveId)} />}
       {!conversation && !live && (
-        <div className="empty">
-          <div className="empty-mark" aria-hidden="true" />
-          <div>Open a conversation, or send a message to start one.</div>
-          <div className="meta">
-            Pick a model under the message box. Panels hold the turn in focus, Memory, Suggestions, Models, and
-            Maintenance. <kbd>{MOD}</kbd>+<kbd>K</kbd> opens the command palette.
-          </div>
-        </div>
+        <Frontispiece binding={activeBinding} settings={settings} projects={projects} next={next} onNext={onNext}
+          onOpenRuntime={onOpenRuntime} />
       )}
       {away && (conversation || live) && (
-        <button type="button" className="to-latest" onClick={() => {
+        <button type="button" className="to-latest" aria-label={latestLabel} onClick={() => {
           following.current = true;
           setAway(false);
           toEnd();
         }}>
-          ↓ Latest{streaming ? " · the answer is still arriving" : ""}
+          <IconArrowDown />
+          <span>Latest{streaming ? " · the answer is still arriving" : ""}</span>
         </button>
       )}
       {/* On the body: the thread is its own containing block (its entrance and its view transition), and

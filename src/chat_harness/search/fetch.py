@@ -11,7 +11,12 @@ ignored, since a proxy would make the address check meaningless.
 The page cache is keyed by URL without its fragment. A fresh entry is reused;
 an expired one with validators is revalidated, and a 304 keeps the body with
 a new check time. A failed recheck may return the old copy, marked stale. A
-cache read never changes when the page was fetched.
+cache read never changes when the page was fetched. With `recheck` (T37) a
+fresh entry is rechecked the same way instead of being reused.
+
+Every outcome that is not a clean read carries a reason class from `REASONS`
+(T36): a fixed list, so a run's unread pages can be counted by cause. The
+text detail beside it is unchanged.
 """
 
 from __future__ import annotations
@@ -38,6 +43,9 @@ _HEADERS = {
     "Accept": "text/html,application/xhtml+xml,text/plain;q=0.9",
 }
 _REFUSED = "refused: "
+# T36: why a page was not read, as one of a fixed list. `http_<code>` stands for every status that is not 200.
+# "no_text" is set by the pipeline, for a page that was fetched and held no passage.
+REASONS = ("http_<code>", "content_type", "timeout", "connect", "redirects", "refused", "no_text", "other")
 
 Resolver = Callable[[str, int], Awaitable[list[str]]]
 
@@ -123,6 +131,7 @@ class Fetched:
     status: str  # fetched | cached | revalidated | stale | failed | refused
     detail: str | None = None
     body: Body | None = None
+    reason: str | None = None  # T36: a class from REASONS for failed, refused and stale; None for a clean read
 
     @property
     def ok(self) -> bool:
@@ -130,7 +139,9 @@ class Fetched:
 
 
 class FetchFailed(Exception):
-    pass
+    def __init__(self, message: str, reason: str = "other") -> None:
+        super().__init__(message)
+        self.reason = reason
 
 
 def cache_key(url: str) -> str:
@@ -162,11 +173,12 @@ class Fetcher:
             max_entries=settings.page_cache_max_entries, max_bytes=settings.page_cache_max_bytes,
         )
 
-    async def fetch_all(self, urls: Iterable[str]) -> list[Fetched]:
+    async def fetch_all(self, urls: Iterable[str], *, recheck: bool = False) -> list[Fetched]:
         """Fetch pages concurrently within the configured bound, keeping the given order. Offline
-        (`[web] enabled = false`, T21) nothing is requested: every URL is refused here, whoever asked."""
+        (`[web] enabled = false`, T21) nothing is requested: every URL is refused here, whoever asked.
+        `recheck` (T37): a copy within its lifetime is rechecked as an expired one is, not reused."""
         if not self.settings.enabled:
-            return [Fetched(url, "refused", "offline ([web] enabled = false)") for url in urls]
+            return [Fetched(url, "refused", "offline ([web] enabled = false)", reason="refused") for url in urls]
         limit = asyncio.Semaphore(self.settings.concurrent_fetches)
         transport = self._transport or PublicOnlyTransport()
         async with httpx.AsyncClient(
@@ -176,31 +188,32 @@ class Fetcher:
 
             async def one(url: str) -> Fetched:
                 async with limit:
-                    return await self.fetch(client, url)
+                    return await self.fetch(client, url, recheck=recheck)
 
             return list(await asyncio.gather(*(one(u) for u in urls)))
 
-    async def fetch(self, client: httpx.AsyncClient, url: str) -> Fetched:
+    async def fetch(self, client: httpx.AsyncClient, url: str, *, recheck: bool = False) -> Fetched:
         key, old = url, None
         try:
             key = cache_key(url)
             if urlsplit(key).scheme not in ("http", "https") or not urlsplit(key).hostname:
-                return Fetched(key, "refused", "only http and https URLs are fetched")
+                return Fetched(key, "refused", "only http and https URLs are fetched", reason="refused")
             cached = self._cache.get(key)
-            if cached is not None and self._clock() < cached[0]:
+            if cached is not None and not recheck and self._clock() < cached[0]:
                 return Fetched(key, "cached", None, cached[1])
             old = None if cached is None else cached[1]
             async with asyncio.timeout(self.settings.fetch_timeout_s):
                 body, rechecked = await self._get(client, key, old)
         except (ValueError, httpx.InvalidURL):
-            return Fetched(key, "refused", "invalid HTTP URL")
+            return Fetched(key, "refused", "invalid HTTP URL", reason="refused")
         except (FetchFailed, TimeoutError, httpx.HTTPError) as exc:
             detail = _failure(exc, self.settings.fetch_timeout_s)
             status = "refused" if detail.startswith(_REFUSED) else "failed"
+            reason = "refused" if status == "refused" else _reason(exc)
             detail = detail.removeprefix(_REFUSED)
             if old is not None and status == "failed":
-                return Fetched(key, "stale", f"recheck failed: {detail}", old)
-            return Fetched(key, status, detail)
+                return Fetched(key, "stale", f"recheck failed: {detail}", old, reason)
+            return Fetched(key, status, detail, reason=reason)
         size = len(body.data) + text_bytes(key, body.url, body.content_type, body.charset,
                                          body.fetched_at, body.checked_at, body.etag, body.last_modified)
         self._cache.put(key, (self._clock() + self.settings.page_cache_ttl_s, body), size=size)
@@ -225,10 +238,10 @@ class Fetcher:
                 if response.status_code == 304 and old is not None and headers:
                     return replace(old, checked_at=_utc(self._now())), True
                 if response.status_code != 200:
-                    raise FetchFailed(f"HTTP {response.status_code}")
+                    raise FetchFailed(f"HTTP {response.status_code}", f"http_{response.status_code}")
                 content_type = response.headers.get("content-type", "").split(";", 1)[0].strip().lower()
                 if content_type not in _TYPES:
-                    raise FetchFailed(f"content type {content_type or 'unknown'} is not fetched")
+                    raise FetchFailed(f"content type {content_type or 'unknown'} is not fetched", "content_type")
                 data, truncated = bytearray(), False
                 async for chunk in response.aiter_bytes():
                     room = self.settings.max_page_bytes - len(data)
@@ -242,7 +255,7 @@ class Fetcher:
                     truncated=truncated, fetched_at=stamp, checked_at=stamp,
                     etag=response.headers.get("etag"), last_modified=response.headers.get("last-modified"),
                 ), False
-        raise FetchFailed(f"more than {self.settings.max_redirects} redirects")
+        raise FetchFailed(f"more than {self.settings.max_redirects} redirects", "redirects")
 
 
 def _failure(exc: BaseException, deadline: float) -> str:
@@ -251,3 +264,16 @@ def _failure(exc: BaseException, deadline: float) -> str:
     if isinstance(exc, FetchFailed):
         return str(exc)
     return str(exc) if str(exc).startswith(_REFUSED) else f"{type(exc).__name__}: {exc}"
+
+
+def _reason(exc: BaseException) -> str:
+    """The class of a failure that is not a refusal (T36)."""
+    # UNVERIFIED: which httpx exception a real failure raises (DNS, TLS, a reset) was seen on fixture
+    # transports only; a class here is the exception's type, not a diagnosis.
+    if isinstance(exc, FetchFailed):
+        return exc.reason
+    if isinstance(exc, (TimeoutError, httpx.TimeoutException)):
+        return "timeout"
+    if isinstance(exc, httpx.ConnectError):
+        return "connect"
+    return "other"

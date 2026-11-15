@@ -2,6 +2,12 @@
 
 Only Angel confirms a question. A confirmed answerable question needs gold, and
 a confirmed time-sensitive one needs the date its gold was checked.
+
+T38 (DECISIONS D40) adds three optional fields, for a set about current facts
+and news: `kind` (what the question is for, beside its category),
+`must_contain` (the strings a passage must hold for the answer to have been
+sent) and `valid_until` (the last day the question is run). A set without
+them reads as before.
 """
 
 from __future__ import annotations
@@ -11,7 +17,7 @@ import enum
 import hashlib
 import tomllib
 from pathlib import Path
-from typing import Literal
+from typing import Literal, Sequence
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
@@ -55,6 +61,9 @@ class Question(BaseModel):
     gold: list[str] = []
     gold_as_of: dt.date | None = None
     notes: str | None = None
+    kind: str | None = Field(default=None, min_length=1)
+    must_contain: list[str] = []
+    valid_until: dt.date | None = None
     status: Status
 
     @property
@@ -90,6 +99,17 @@ class QuestionSet(BaseModel):
     def confirmed(self) -> list[Question]:
         return [q for q in self.questions if q.status is Status.CONFIRMED]
 
+    def runnable(self, today: dt.date) -> tuple[list[Question], list[Question]]:
+        """The confirmed questions to run today, and the confirmed ones past their `valid_until` (T38)."""
+        confirmed = self.confirmed()
+        expired = [q for q in confirmed if q.valid_until is not None and today > q.valid_until]
+        return [q for q in confirmed if q not in expired], expired
+
+
+def gold_oldest(questions: Sequence[Question]) -> dt.date | None:
+    """The earliest date any of these questions' gold was checked (T38); None when none carries a date."""
+    return min((q.gold_as_of for q in questions if q.gold_as_of is not None), default=None)
+
 
 def parse_question_set(text: str) -> QuestionSet:
     try:
@@ -97,7 +117,22 @@ def parse_question_set(text: str) -> QuestionSet:
     except tomllib.TOMLDecodeError as exc:
         raise ConfigError(f"question set is not valid TOML: {exc}") from None
     except ValidationError as exc:
-        raise ConfigError(f"invalid question set:\n{exc}") from None
+        raise ConfigError("invalid question set:\n" + _problems(exc)) from None
+
+
+def _problems(exc: ValidationError) -> str:
+    """One line per problem, in the set's own words, and what to do about the commonest one (T38: a confirmed
+    time-sensitive entry without the date its gold was checked)."""
+    lines = []
+    for error in exc.errors():
+        message = error["msg"].removeprefix("Value error, ")
+        where = ".".join(str(part) for part in error["loc"])
+        lines.append(f"- {message}" if error["type"] == "value_error" else f"- {where}: {message}")
+    undated = sum("needs gold_as_of" in line for line in lines)
+    if undated:
+        lines.append(f"Add `gold_as_of = YYYY-MM-DD` to {'that entry' if undated == 1 else f'each of those {undated} entries'}"
+                     ": the date you checked its gold answer.")
+    return "\n".join(lines)
 
 
 def load_question_set(path: str | Path) -> tuple[QuestionSet, str]:

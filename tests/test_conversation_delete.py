@@ -18,7 +18,7 @@ from chat_harness.controller import Busy, ConversationDeleted
 from chat_harness.storage import migrations
 from chat_harness.storage.migrations import StoreError
 from chat_harness.storage.store import ConversationStore
-from support import adapter_for, fake_chat_server, fake_llama_server, make_binding, transport
+from support import adapter_for, fake_chat_server, fake_llama_server, make_binding, occurrences, transport
 from test_extraction import by_message, extract_server, harness
 from test_web_api import LOCAL, events, serving
 from web_support import fake_tavily, result
@@ -33,11 +33,6 @@ HTML = f"""<!doctype html><html><head><title>The {PAGE_MARK} notes</title></head
 <p>It shipped on a Tuesday after two weeks of {PAGE_MARK} testing.</p></main></body></html>"""
 SEARCH = fake_tavily([result(PAGE, f"The {PAGE_MARK} notes", f"The {PAGE_MARK} release added 12 widgets.")])
 PAGES = {PAGE: HTML}
-
-
-def occurrences(path, needle: bytes) -> int:
-    files = [path, path.with_name(path.name + "-wal"), path.with_name(path.name + "-shm")]
-    return sum(f.read_bytes().count(needle) for f in files if f.exists())
 
 
 def hosted_reply(body: dict) -> str:

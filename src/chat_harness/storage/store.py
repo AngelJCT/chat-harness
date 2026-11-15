@@ -748,6 +748,7 @@ class ConversationStore:
                WHERE t.conversation_id = ? AND (? IS NULL OR t.seq < ?) AND a.content IS NOT NULL ORDER BY t.seq""",
             (conversation_id, before_seq, before_seq),
         ).fetchall()
+        # A marker inside code is not a citation here either: the note speaks of sources the history lists.
         return any(c.source is not None for r in rows for c in citations(r["content"], r["seq"], known))
 
     # --- turns and attempts -------------------------------------------------
@@ -1117,7 +1118,8 @@ class ConversationStore:
         echoes, today = [record.user_text], set()
         web = record.web
         looked_up = record.library is not None and record.library.searched  # T21: that block has the line too
-        if web is not None and (web.searched or web.urls_supplied or looked_up):  # the block showed a time line
+        attached = record.attachment is not None  # T27: so has the block of a turn that only had a file
+        if web is not None and (web.searched or web.urls_supplied or looked_up or attached):  # it showed a time line
             as_of = dt.datetime.fromisoformat(web.as_of_utc)
             echoes.append(time_line(as_of, web.timezone))
             today = {local_time(as_of, web.timezone).date(), as_of.astimezone(dt.timezone.utc).date()}

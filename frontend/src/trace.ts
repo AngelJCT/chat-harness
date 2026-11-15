@@ -12,7 +12,12 @@ export interface Mark {
   at: number; // ms, this browser's clock
 }
 
-const CITE = /\[(?:[^\]\n]*?\b)?(?:t\d+:)?S\d+[^\]\n]*\]/g;
+// A citation marker as the answer check reads one (grounding.MARKER): `[S1]`, `[S1, S3]`, `[S2-S4]`, `[t2:S1]`,
+// `[any of S1, S2]`. Bracketed prose that merely contains "S3" (`[AWS S3 bucket]`) is not one.
+const REF = String.raw`(?:t\d+:)?S\d+`;
+const ELEMENT = String.raw`${REF}(?:\s*[-–—]\s*${REF})?`;
+const CITE = new RegExp(
+  String.raw`\[\s*(?:(?:any of|cualquiera de|alguno de|algunos de)\s+)?${ELEMENT}\s*(?:[,;]\s*${ELEMENT}\s*)*\]`, "g");
 const count = (text: string) => text.match(CITE)?.length ?? 0;
 const has = (marks: Mark[], kind: Mark["kind"]) => marks.some((m) => m.kind === kind);
 

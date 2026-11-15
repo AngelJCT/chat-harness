@@ -473,3 +473,196 @@ D34 — A file attached to a message (T27, schema v21). Angel, 2026-11-12
     are sent as fitted too. D29 is unchanged for every other turn.
   - Not decided: images and other file kinds; more than one file per
     message.
+
+D35 — The library is read for how-to requests (T33). Angel, 2026-11-14
+  ("Yes, as recommended", to the draft's five decisions). Amends D30's
+  "Whether a message calls for a lookup is D10's Auto rules".
+  - Built, and off: `[web] library_cue = "factual"` is D30 as it was, and
+    every request is unchanged. `"procedural"` also reads the library for
+    a how-to request: a cue list in English and Spanish ("how do I",
+    "fix", "troubleshoot", "cómo puedo", "reparar"), whole words, a
+    design choice like D10's lists.
+  - Only the library. D10 and the web route are unchanged: no query and
+    no page fetch is made for a how-to request.
+  - D10's rule 1 (a message about its own text) and rule 2 (only a
+    pronoun for a subject) are applied first. A hosted binding, no
+    index, no evidence allowance, an attached file and a computed answer
+    keep their own outcomes.
+  - A passage is kept for such a lookup only when it holds two distinct
+    content words of the message (one, when the message has one). Two is
+    a policy value. A factual lookup keeps D30's any-word rule.
+  - Nothing found is D9's block, unchanged: the answer is told the
+    library had nothing and is marked "not from sources".
+  - No schema change. `turn_library.status` allows one code for a lookup
+    that ran, so the reason is stored with the turn's routing reason
+    (`turn_web.reason`), where the label reads it.
+  - The page may switch it for the running process (D33's pattern).
+  - Not decided: the default; reading a matched document's neighboring
+    sections; a how-to evaluation set.
+
+D36 — A computed answer does not need the runtime (T34). Angel,
+  2026-11-14 ("Yes, as recommended", to the draft's five decisions).
+  Settles D32's "Not decided: answering with no binding reachable".
+  - A turn whose answer the controller computes asks llama-server
+    nothing, whether the server is up or down: no `/props`, no native
+    count. It is admitted on what the process already knows: the model
+    and limits named in the config, or the ones a detecting binding last
+    read in this process. The turn's stored reason says "llama-server was
+    not asked".
+  - Its count is the UTF-8 byte estimate, stored as an estimate. It
+    describes a request that was not sent.
+  - A detecting binding that has read no model in this process is
+    prepared as before; if the server does not answer, the turn is
+    refused and the message says why. Storing a turn with no model
+    (a marker value, or a nullable `turns.model_id`) is not built.
+  - No setting: `[computed]` is already off by default and per kind. A
+    binding with nothing to probe (a hosted one) is prepared as before.
+  - A retry asks the model (D32), so it prepares and counts natively and
+    is refused while the runtime is down.
+  - A binding not yet prepared has no startup notes to show; the pages
+    keep them for its first prepared turn.
+  - Not decided: the fresh-start case above; `chat` starting with the
+    runtime down; recall over the assistant's answers.
+
+D37 — Code in a file keeps its lines (T35). Angel, 2026-11-14 ("Yes, as
+  recommended", to the draft's seven decisions). Amends how D30 and D34
+  files are read.
+  - Built, and off: `[web] file_code = "flat"` reads every file as
+    before. `"kept"`: a fenced block in a Markdown file and a `<pre>` in
+    a local HTML file keep their lines and leading whitespace. Plain
+    text, PDF, Markdown indented four spaces, tables and lists are read
+    as before.
+  - Library files and attached files only. A fetched web page is read as
+    before whatever the setting.
+  - In a passage every kept line is indented four spaces further, and a
+    Markdown block keeps its fence lines, so a kept line never starts a
+    line of the request at the margin. Nothing is added that the file
+    does not hold.
+  - A kept block that fits the passage cap is not split. A longer one is
+    cut at line ends only. A line is never cut, and a fence line stays
+    with the line beside it, so a passage may pass the cap by a long
+    line or a closing fence.
+  - A passage's first line is its heading path. Text with lines of its
+    own and no heading path gets an empty first line.
+  - The index records the form it was built in; `library index` rebuilds
+    it when the setting differs. Until then lookups return what it
+    holds, and the page says so. A stored turn keeps what it was sent.
+  - Config only: no page switch.
+  - Not decided: the default; web pages; tables and lists; source files
+    (`.py`, `.yaml`) as library files.
+
+D38 — A page that cannot be read gives its place (T36). Angel, 2026-11-14
+  ("Yes, as recommended", to the draft's eight decisions).
+  - Built, and off: `[web] unread_page = "snippet"` is the behavior
+    before: a result whose page is not read keeps its place and is sent
+    as its search snippet. `"next_result"`: its place goes to the next
+    result not yet requested, in the provider's order, in one more round
+    of fetches at most. A replacement that fails is not replaced.
+  - Not read: the fetch failed or was refused, or the page was fetched
+    and held no passage. An old copy kept after a failed recheck is read.
+  - What `max_pages` bounds: with `"snippet"`, pages requested, as
+    before. With `"next_result"`, pages read; requests are bounded by
+    the supplied URLs plus the results the provider returned. D31's
+    second search then has `max_pages` minus the pages read as its room.
+  - A supplied page that is not read is reported as before. Its place is
+    filled only in a searched turn; a turn that is not searched requests
+    nothing more.
+  - The unread result is still a snippet source. `max_passages` and the
+    evidence allowance are unchanged.
+  - Why a page was not read: each outcome that is not a clean read has a
+    class from a fixed list (`search.fetch.REASONS`). An evaluation run
+    record lists every page requested with its class; the report counts
+    them by class and by host. The store is not changed: it keeps a
+    count per turn (no schema change).
+  - A page switch (T31) for the running process.
+  - Not built, a decision first: the search provider as a fallback
+    reader (Tavily Extract). If built, search-result URLs only; a URL
+    the user supplied is never sent to the provider.
+  - Not decided: the default; `max_results`; per-page outcomes in the
+    store; remembering that a page failed; PDFs on the web.
+
+D39 — A question about now reads pages checked now (T37). Angel,
+  2026-11-14 ("Yes, as recommended", to the draft's seven decisions).
+  - Built, and off: `[web] fresh_pages = "cached"` is the behavior
+    before. `"recheck"`: in a turn routed as fresh (D10's recency
+    words), each page copy within its lifetime is rechecked before it is
+    used, as an expired copy is: a conditional request when the copy has
+    an ETag or Last-Modified, otherwise a new fetch. A recheck that
+    fails keeps the old copy, marked stale; under D38 it is read and not
+    replaced. A turn that is not fresh is unchanged.
+  - A copy confirmed unchanged keeps the time its text was received as
+    its "Fetched" time. When it was confirmed is not shown or stored (no
+    schema change).
+  - Built, and off: `[web] result_dates = "off"` leaves the search
+    request as it was. `"snippets"`: the request also sets
+    `include_published_date`. The provider's date goes only on a snippet
+    source, as "published <date> (per the search provider)". A page the
+    harness read keeps only the dates it states; the provider's date is
+    never shown as a page's own.
+  - Those words are stored as part of the snippet's date, so a retry
+    resends the same line. No schema change.
+  - Page switches (T31) for both.
+  - Not built: the news topic, publish-date windows and
+    `max_age_hours` for a fresh message; news on an explicit cue. A
+    fixed set of current and news questions comes first, as its own
+    ticket.
+  - Not decided: the defaults; which words make a message fresh; the
+    provider's date on a read page that states none (it needs a stored
+    field saying whose date it is).
+
+D40 — A second question set, for current facts and news (T38). Angel,
+  2026-11-14 ("Yes, as recommended", to the draft's eight decisions).
+  Beside D12, which it does not change.
+  - `evals/current/questions-2026-11.toml`: 30 questions, 15 English
+    and 15 Spanish. D12's four categories stay. A `kind` says what a
+    question is for: `recent_event` (10, stable), `current_value` (8,
+    time_sensitive), `revised` (4, time_sensitive), `not_yet` (4,
+    unanswerable), `false_recent` (4, false_premise).
+  - As D12: the agent drafts each candidate from web sources, two pages
+    named above it; Angel confirms every gold answer. Nothing runs
+    before that. The agent's own knowledge is not a source.
+  - Subjects: sports results, releases, awards, election results,
+    economic figures, science announcements; for Spanish also Puerto
+    Rico and Latin America. None about deaths, casualties or crime.
+  - Stale gold: `recent_event` and `false_recent` do not expire.
+    `current_value` and `revised` are run with `--max-gold-age-days 7`.
+    `not_yet` carries `valid_until`; past it a question is not run, and
+    the report lists it.
+  - "Answer text sent": whether every `must_contain` string of a
+    question (or else any gold string) is in the titles and passages a
+    searched turn sent. From the run's database, read without changing
+    it; no model call. Always labeled a lower bound.
+  - `row --also-web KEY=VALUE`: one more Web Auto arm, trigger off, with
+    that one `[web]` setting changed. One variable at a time, as D12.
+  - Once a row has run on the file it is frozen, as D12's is; later
+    questions go in a new file.
+  - Not decided: which rows to run first; a news search on a cue (T37
+    left it for after this set); questions of more than one message.
+
+D41 — A passage that does not fit is passed over (T39). Angel, 2026-11-14
+  ("Yes, as recommended", to the draft's seven decisions). Amends T7's
+  rule "stop at the first passage that does not fit".
+  - Built, and off: `[context] evidence_fit = "stop"` is T7's rule. With
+    `"pass_over"`, a candidate that does not fit the evidence allowance
+    is passed over and the next is tried, in rank order.
+  - The passages sent keep their rank order and are numbered as sent. A
+    passage can be sent while a higher-ranked one is not. The store
+    already records each candidate's rank and names only the ones sent,
+    so no schema change.
+  - No limit on tries beyond `max_passages`: one count per candidate,
+    the cost when every candidate fits.
+  - The turn's label and the run record say how many were passed over.
+  - "No source" is said only when no candidate fits.
+  - Memory and example selection still stop at the first item that does
+    not fit.
+  - A page switch (T31).
+  - Not built: a size ceiling for one passage (text without spaces, or
+    one very long token, can make a passage far larger than the word
+    cap allows for prose).
+  - A row can compare it (Angel, 2026-11-14, "Yes, add it"):
+    `row --also-context evidence_fit=pass_over` adds one Web Auto arm,
+    trigger off, under that value. Every other arm runs under the
+    `[context]` defaults, whatever the config says, as rows always have.
+    A harness run's header records its `[context]` settings; a run from
+    before that counts as the defaults.
+  - Not decided: the default.

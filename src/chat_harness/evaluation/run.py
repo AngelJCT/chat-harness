@@ -25,7 +25,7 @@ from __future__ import annotations
 import datetime as dt
 import time
 from pathlib import Path
-from typing import Any, AsyncIterator, Callable, Sequence
+from typing import Any, AsyncIterator, Callable, Mapping, Sequence
 from unittest.mock import patch
 
 from dataclasses import asdict
@@ -74,11 +74,20 @@ STOPPED_MODEL_CHANGED = "model changed"
 def run_header(
     adapter: ChatAdapter, *, run_id: str, set_path: Path, set_sha256: str, questions: int, repo_root: Path,
     arm: str = ARM_BARE, identity: ModelIdentity | None = None,
+    gold_oldest_as_of: str | None = None, expired: Sequence[Mapping[str, str]] = (),
 ) -> dict[str, Any]:
+    """`gold_oldest_as_of` and `expired` (T38): the earliest date a question's gold was checked, and the
+    confirmed questions left out because their `valid_until` has passed. Each is in the header only when the
+    set has such a question."""
     binding = adapter.binding
     model = identity_fields(identity)
     if model is not None:  # plan step 1.2: two rows with different launches are never mistaken for one
         model["launch"] = launch_fields(getattr(adapter, "last_props", None))
+    dated: dict[str, Any] = {}
+    if gold_oldest_as_of is not None:
+        dated["gold_oldest_as_of"] = gold_oldest_as_of
+    if expired:
+        dated["expired"] = [dict(e) for e in expired]
     return {
         "record": "run",
         "kind": "factual",
@@ -99,6 +108,7 @@ def run_header(
         "started_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
         "note": WALL_TIME_NOTE if arm == ARM_BARE else HARNESS_TIME_NOTE,
         "timing_note": TIMING_NOTE,
+        **dated,
     }
 
 
@@ -108,8 +118,11 @@ def library_header(library: Library | None) -> dict[str, Any] | None:
     if library is None:
         return None
     files, passages = library.counts()
-    return {"roots": [root.name for root in library.roots], "files": files, "passages": passages,
-            "built_at": library.built_at()}
+    header = {"roots": [root.name for root in library.roots], "files": files, "passages": passages,
+              "built_at": library.built_at()}
+    if library.form() == "kept":  # T35: an index read the other way is another library; flat is as before
+        header["file_code"] = "kept"
+    return header
 
 
 def harness_header(binding: Binding, web: WebSettings, database: Path,
@@ -249,7 +262,12 @@ def harness_fields(store: ConversationStore, turn: Turn, result: AttemptResult) 
         "context": {"label": pack.label(), "input": count_to_dict(pack.input_count),
                     "input_allowance": pack.policy.hard_input_allowance},
         "web": web,
+        # T36: every page requested for the turn, with why one was not read. The store keeps only a count.
+        "fetches": None if pack.web is None else [
+            {"url": f.url, "status": f.status, "reason": f.reason, "detail": f.detail, "replacement": f.replacement}
+            for f in pack.web.fetches],
         "sources": source_views(sent(pack)),
+        "evidence_passed_over": pack.passed_over,  # T39: candidates tried that did not fit; 0 under "stop"
         "check": check_view(store.answer_check(result.attempt_id)) if answered else None,
         "citations": citation_views(result.text, record.seq, store.aliases(turn.conversation_id)) if answered else [],
     }

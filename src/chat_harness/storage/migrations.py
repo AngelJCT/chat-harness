@@ -2112,8 +2112,26 @@ BEGIN
 END;
 """
 
+# Angel, 2026-11-13 ("Yes, with v22"): Mark good is refused for a mismatch, not for an information flag. The v10
+# trigger refused any answer with a row in `answer_flags`, so once T22 and T24 added flags that only inform
+# (`single_source`, `unsupported_entity`) and `feedback.py` stopped refusing them, the store still did, and the
+# refusal surfaced as a store error. The rule now reads the check's own mismatch counts, which those two kinds
+# never enter, so a later information kind needs no new trigger.
+V22 = """
+DROP TRIGGER memory_approval_unflagged;
+CREATE TRIGGER memory_approval_unflagged BEFORE INSERT ON memory_items
+WHEN NEW.outcome = 'approved' AND EXISTS (
+    SELECT 1 FROM messages a JOIN answer_checks k ON k.attempt_id = a.attempt_id
+    WHERE a.id = NEW.source_message_id
+      AND k.unsupported + k.uncited + k.unknown_citations + COALESCE(k.unsent_links, 0) > 0
+)
+BEGIN
+    SELECT RAISE(ABORT, 'an answer carrying D8 mismatch flags cannot be marked good');
+END;
+"""
+
 MIGRATIONS: tuple[str, ...] = (V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, V15, V16, V17, V18,
-                               V19, V20, V21)
+                               V19, V20, V21, V22)
 LATEST = len(MIGRATIONS)
 _REBUILDS = frozenset({10, 14, 15, 18})  # versions that rebuild a table
 

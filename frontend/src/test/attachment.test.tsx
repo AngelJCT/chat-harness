@@ -24,7 +24,7 @@ const file = () => new File(["# Harbor notes\n\nThe ferry has 42 berths.\n"], "r
 describe("the composer", () => {
   it("offers a file picker for the kinds the harness reads and hands the chosen file on", () => {
     const onAttach = vi.fn();
-    render(<Composer busy={false} onSend={noop} onStop={noop} onRetry={noop} onReset={noop} onAttach={onAttach} onDetach={noop} />);
+    render(<Composer busy={false} onSend={noop} onStop={noop} onRetry={noop} onAttach={onAttach} onDetach={noop} />);
     const picker = screen.getByLabelText("File to attach") as HTMLInputElement;
     expect(picker.accept).toBe(".md,.txt,.html,.htm,.pdf");
     const chosen = file();
@@ -35,7 +35,7 @@ describe("the composer", () => {
 
   it("shows the waiting file, where its text may go, and removes it", () => {
     const onDetach = vi.fn();
-    render(<Composer busy={false} onSend={noop} onStop={noop} onRetry={noop} onReset={noop} attachment={waiting}
+    render(<Composer busy={false} onSend={noop} onStop={noop} onRetry={noop} attachment={waiting}
       onAttach={noop} onDetach={onDetach} />);
     expect(screen.getByRole("status").textContent).toContain("notes.md");
     expect(screen.getByRole("status").textContent).toContain("2 passages · goes with your next message, to a local model only");
@@ -44,7 +44,7 @@ describe("the composer", () => {
   });
 
   it("does not offer a file while an answer is in progress", () => {
-    render(<Composer busy onSend={noop} onStop={noop} onRetry={noop} onReset={noop} onAttach={noop} onDetach={noop} />);
+    render(<Composer busy onSend={noop} onStop={noop} onRetry={noop} onAttach={noop} onDetach={noop} />);
     expect((screen.getByRole("button", { name: "Attach file" }) as HTMLButtonElement).disabled).toBe(true);
   });
 });

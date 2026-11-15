@@ -76,12 +76,16 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import Callable, Collection, Mapping, Sequence
 
-RULES = 7  # the D8 rules version: 1 is T8's, 2 adds T8b's (DECISIONS D14), 3 skips uncited headings and labels (D16),
+RULES = 9  # the D8 rules version: 1 is T8's, 2 adds T8b's (DECISIONS D14), 3 skips uncited headings and labels (D16),
 # 5 reads citation ranges (T19). Rules 4 was rules 3 plus `unsent_links` (D28); the link rule is separate from the
 # number rules a recheck applies (a recheck does not know the request), so a check with a link count ran it too.
 # 6 adds the single-source rule (T22, D31), which runs only where the caller passes `origins`: with
 # `[web] corroboration = "off"` a rules 6 check is a rules 5 check. 7 adds the name rule (T24), which lives in
-# `chat_harness.entities` and runs only where the caller asks for it (`[web] entity_check`).
+# `chat_harness.entities` and runs only where the caller asks for it (`[web] entity_check`). 8 reads a Markdown
+# link whose URL holds balanced brackets whole (2026-11-13): under 7 `[x](https://…/Python_(language))` lost its
+# closing bracket and was flagged as a link that was not sent. 9 leaves code alone (T32): a fenced block is not
+# read for sentences, numbers, citations, links or names, and an inline code span is not read for citations or
+# links (its numbers stay part of its sentence).
 RANGE_LIMIT = 50  # aliases a range may name; wider ranges are read as their two ends (design choice, not a measurement)
 
 _REF = r"(?:t\d+:)?S\d+"
@@ -182,10 +186,51 @@ class Check:
         return self.unsupported + self.uncited + self.unknown + (self.unsent or 0)
 
 
+_FENCE = re.compile(r" {0,3}(`{3,}|~{3,})")  # a fence opens a line, up to three spaces in (as markdown.ts reads one)
+_INLINE_CODE = re.compile(r"(`+)([^`\n]+?)\1")  # as markdown.ts reads a code span
+
+
+def code_blocks(text: str) -> list[tuple[int, int]]:
+    """The fenced code blocks of an answer, fences included, as the page finds them: from a line that opens
+    with three or more backticks or tildes to a line of at least as many of the same, or to the end."""
+    spans: list[tuple[int, int]] = []
+    opened: tuple[str, int, int] | None = None  # the fence's character, its length, where its line starts
+    offset = 0
+    for line in text.splitlines(keepends=True):
+        bare = line.rstrip("\r\n")
+        if opened is None:
+            fence = _FENCE.match(bare)
+            if fence:
+                opened = (fence.group(1)[0], len(fence.group(1)), offset)
+        elif re.fullmatch(rf" {{0,3}}{re.escape(opened[0])}{{{opened[1]},}}[ \t]*", bare):
+            spans.append((opened[2], offset + len(line)))
+            opened = None
+        offset += len(line)
+    if opened is not None:
+        spans.append((opened[2], len(text)))
+    return spans
+
+
+def code_spans(text: str) -> list[tuple[int, int]]:
+    """Every stretch of an answer that is code: its fenced blocks, and the inline code spans outside them."""
+    blocks = code_blocks(text)
+    inline = [(m.start(), m.end()) for m in _INLINE_CODE.finditer(text) if not _inside(blocks, m.start())]
+    return sorted(blocks + inline)
+
+
+def _inside(spans: Sequence[tuple[int, int]], at: int) -> bool:
+    return any(start <= at < end for start, end in spans)
+
+
 def refs(text: str) -> list[Ref]:
-    """Every reference in the text's citation markers, in order."""
+    """Every reference in the text's citation markers, in order. A marker inside code is not a citation
+    (`arr[S1]`, rules 9), here and wherever citations decide what a model is sent (`evidence.as_history`,
+    `store.cites_stored_source`)."""
     found = []
+    skip = code_spans(text)
     for marker in MARKER.finditer(text):
+        if _inside(skip, marker.start()):
+            continue
         at = marker.start()
         for element in _ELEMENT_IN.finditer(marker.group(0)):
             turn = None if element.group(1) is None else int(element.group(1))
@@ -206,10 +251,15 @@ def refs(text: str) -> list[Ref]:
 
 
 def sentences(text: str) -> list[tuple[int, int]]:
-    """Sentence spans, trimmed of surrounding whitespace."""
+    """Sentence spans, trimmed of surrounding whitespace. The lines of a fenced code block are not sentences
+    (rules 9): nothing in them is a claim the check can hold to a source."""
     spans = []
     offset = 0
+    blocks = code_blocks(text)
     for line in text.splitlines(keepends=True):
+        if _inside(blocks, offset):
+            offset += len(line)
+            continue
         start = 0
         listed = _LIST_NUMBER.match(line)  # "1. " opens a list item; it does not end a sentence
         for end in _SENTENCE_END.finditer(line, listed.end() if listed else 0):
@@ -395,7 +445,8 @@ def check(
 
 
 UNSENT_LINK = "this link was not in anything sent to the model"
-_MARKDOWN_LINK = re.compile(r"\[([^\]\n]+)\]\((https?://[^\s)]+)\)")  # as the page reads one (markdown.ts)
+# As the page reads one (markdown.ts): the URL may hold brackets that pair up, one level deep.
+_MARKDOWN_LINK = re.compile(r"\[([^\]\n]+)\]\((https?://(?:[^\s()]|\([^\s()]*\))+)\)")
 _URL = re.compile(r"https?://[^\s<>\"'`|\[\]]+", re.IGNORECASE)
 _TRAILING = ".,;:!?*_~'\"»”’。，、；：！？"
 _SCHEME_HOST = re.compile(r"(https?)://([^/?#]*)(.*)", re.IGNORECASE | re.DOTALL)
@@ -417,15 +468,19 @@ def _normal(url: str) -> str:
     return url if m is None else f"{m.group(1).lower()}://{m.group(2).lower()}{m.group(3)}"
 
 
-def links(text: str) -> list[tuple[int, int, str]]:
+def links(text: str, *, code: bool = False) -> list[tuple[int, int, str]]:
     """Each link in the text: its span and its URL. A Markdown link's span is the whole `[text](url)`; a bare
-    URL's is the URL, trimmed."""
+    URL's is the URL, trimmed. A URL inside code is an example, not a link the answer gives (rules 9);
+    `code=True` reads those too, for the texts a turn sent: whatever they held was sent."""
     found, taken = [], []
+    skip = [] if code else code_spans(text)
     for m in _MARKDOWN_LINK.finditer(text):
+        if _inside(skip, m.start()):
+            continue
         found.append((m.start(), m.end(), m.group(2)))
         taken.append((m.start(), m.end()))
     for m in _URL.finditer(text):
-        if any(a <= m.start() < b for a, b in taken):
+        if any(a <= m.start() < b for a, b in taken) or _inside(skip, m.start()):
             continue
         url = _trimmed(m.group(0))
         if _SCHEME_HOST.fullmatch(url) and url.split("://", 1)[1]:
@@ -435,7 +490,7 @@ def links(text: str) -> list[tuple[int, int, str]]:
 
 def unsent_links(text: str, sent: Sequence[str]) -> tuple[Flag, ...]:
     """D8 rules 4 (D28): a flag for each link in the answer that is in none of the texts the attempt sent."""
-    known = {_normal(url) for t in sent for *_, url in links(t)}
+    known = {_normal(url) for t in sent for *_, url in links(t, code=True)}
     return tuple(Flag(start, end, "unsent_link", UNSENT_LINK)
                  for start, end, url in links(text) if _normal(url) not in known)
 

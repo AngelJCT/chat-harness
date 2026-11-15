@@ -260,6 +260,28 @@ async def drain(stream: AttemptStream) -> list[AttemptEvent]:
     return [event async for event in stream]
 
 
+def events(response: httpx.Response) -> list[tuple[str, dict]]:
+    """A streamed turn's server-sent events, as (event, data) pairs."""
+    assert response.status_code == 200, response.text
+    out = []
+    for block in response.text.strip().split("\n\n"):
+        fields = dict(line.split(": ", 1) for line in block.splitlines())
+        out.append((fields["event"], json.loads(fields["data"])))
+    return out
+
+
+def occurrences(path: Path, needle: bytes) -> int:
+    """How often the bytes are in a database file and its write-ahead files."""
+    files = [path, path.with_name(path.name + "-wal"), path.with_name(path.name + "-shm")]
+    return sum(f.read_bytes().count(needle) for f in files if f.exists())
+
+
+async def until(condition, timeout: float = 5.0) -> None:
+    async with asyncio.timeout(timeout):
+        while not condition():
+            await asyncio.sleep(0.005)
+
+
 async def run_once(binding: Binding, t: CountingTransport, text: str = "hi") -> tuple[list[AttemptEvent], AttemptResult]:
     stream = user_turn(adapter_for(binding, t), text).dispatch()
     events = await drain(stream)

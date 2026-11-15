@@ -28,7 +28,7 @@ from chat_harness.domain import HarnessError, ModelIdentity, TokenCount, new_id
 from chat_harness.extraction import Proposal, normalize
 from chat_harness.memory import SHORT_ID, MemoryItem, MemoryOff, scope_key
 from chat_harness.storage.maintenance import JobRecord, JobTables, ScopeBacklog
-from chat_harness.storage.memory import UNCHANGED, insert_note, new_note
+from chat_harness.storage.memory import UNCHANGED, insert_note, new_note, resolve_id
 from chat_harness.storage.migrations import StoreError
 from chat_harness.storage.store import _now, model_columns
 
@@ -327,18 +327,7 @@ class ExtractionStore(JobTables):
 
     def resolve(self, given: str) -> str:
         """A candidate id from its full form or a unique prefix (as shown by the CLI)."""
-        rows = self._conn.execute(
-            "SELECT id FROM candidates WHERE id = ? OR substr(id, 1, length(?)) = ? LIMIT 3", (given, given, given)
-        ).fetchall()
-        if any(r["id"] == given for r in rows):
-            return given
-        if len(given) < SHORT_ID:
-            raise UnknownCandidate(f"no candidate {given!r}; give at least {SHORT_ID} characters of its id")
-        if len(rows) == 1:
-            return rows[0]["id"]
-        if rows:
-            raise UnknownCandidate(f"{given!r} matches more than one candidate; give more of its id")
-        raise UnknownCandidate(f"no candidate {given!r}")
+        return resolve_id(self._conn, "candidates", "candidate", UnknownCandidate, given)
 
     def pending_count(self) -> int:
         return self._conn.execute("SELECT COUNT(*) FROM candidates WHERE status = 'pending'").fetchone()[0]

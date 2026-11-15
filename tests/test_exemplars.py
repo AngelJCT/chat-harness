@@ -9,7 +9,6 @@ T12's held-out evaluation.
 from __future__ import annotations
 
 import contextlib
-import json
 import sqlite3
 from contextlib import closing
 from dataclasses import dataclass
@@ -30,7 +29,7 @@ from chat_harness.storage.memory import MemoryStore
 from chat_harness.storage.migrations import StoreError
 from chat_harness.storage.store import ConversationStore
 from chat_harness.turn import Turn
-from support import CountingTransport, adapter_for, fake_chat_server, fake_llama_server, make_binding, transport
+from support import CountingTransport, adapter_for, events, fake_chat_server, fake_llama_server, make_binding, transport
 
 pytestmark = pytest.mark.anyio
 
@@ -101,15 +100,6 @@ async def serving(tmp_path, *, synthetic: bool = True, execution: dict | None = 
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url=ORIGIN) as client:
             yield Harness(client, store, controller, transports)
         await controller.shutdown()
-
-
-def events(response: httpx.Response) -> list[tuple[str, dict]]:
-    assert response.status_code == 200, response.text
-    out = []
-    for block in response.text.strip().split("\n\n"):
-        fields = dict(line.split(": ", 1) for line in block.splitlines())
-        out.append((fields["event"], json.loads(fields["data"])))
-    return out
 
 
 def turn_event(evs: list[tuple[str, dict]]) -> dict:

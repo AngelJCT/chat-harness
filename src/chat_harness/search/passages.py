@@ -14,13 +14,6 @@ after its scored ones. Near-identical passages (repeated or syndicated text)
 are dropped. BM25's constants and the near-duplicate threshold are design
 choices, not measurements.
 
-E12's opt-in `context_fields` candidate scores bodies separately from titles
-and heading paths. Within each source, body score comes first, then context
-score; sources use the same ordering before the existing round-robin pass.
-Context-only matches remain eligible, without being treated as answers.
-Different titles prevent near-duplicate removal in this mode. Production
-uses the original selection until the candidate is qualified.
-
 T23 (plan 2026-11-08 step 3, both off unless `[web]` sets them):
 - `min_words` (3.3): a passage whose body, after its heading path, has fewer
   distinct content words is not a candidate, unless it is its source's only
@@ -147,28 +140,85 @@ def _sentences(text: str, limit: int) -> list[str]:
     return pieces
 
 
+KEPT_INDENT = "    "  # T35: what a kept line is indented by in a passage, so that it never starts at the margin
+
+
+def _is_fence(line: str) -> bool:
+    return line.lstrip().startswith(("```", "~~~"))
+
+
+def _kept_pieces(text: str, limit: int) -> list[str]:
+    """A kept block (T35) as passage text: every line indented, cut at line ends into pieces of at most `limit`
+    words. A line is never cut, so a line longer than the cap makes its piece longer than the cap. A Markdown
+    block's fence lines stay with the line next to them, so no piece is a fence alone; a piece may then pass
+    the cap by its closing fence."""
+    lines = text.split("\n")
+    opened = _is_fence(lines[0])
+    closed = len(lines) > 1 and _is_fence(lines[-1])
+    pieces: list[list[str]] = []
+    current: list[str] = []
+    words = 0
+    for at, line in enumerate(lines):
+        count = len(line.split())
+        beside_a_fence = (opened and at == 1) or (closed and at == len(lines) - 1)
+        if current and words + count > limit and not beside_a_fence:
+            pieces.append(current)
+            current, words = [], 0
+        if current or line:  # a piece does not open with a blank line
+            current.append(line)
+            words += count
+    pieces.append(current)
+    out = []
+    for piece in pieces:
+        while piece and not piece[-1]:
+            piece.pop()
+        if piece:
+            out.append("\n".join(KEPT_INDENT + line if line else "" for line in piece))
+    return out
+
+
 def chunk(page: Page, limit: int, *, fetched_at: str, stale: bool = False, supplied: bool = False) -> Source:
     path: list[tuple[int, str]] = []
     texts: list[tuple[str, str]] = []  # (heading path, text)
-    buffer: list[str] = []
+    buffer: list[tuple[str, bool]] = []  # (piece, whether its lines are kept)
 
     def flush() -> None:
-        if buffer:
-            texts.append((" > ".join(h for _, h in path), " ".join(buffer)))
-            buffer.clear()
+        if not buffer:
+            return
+        lines: list[str] = []
+        flat: list[str] = []
+        for piece, kept in buffer:  # text runs on, joined by spaces; a kept piece stands on its own lines
+            if kept:
+                if flat:
+                    lines.append(" ".join(flat))
+                    flat = []
+                lines.append(piece)
+            else:
+                flat.append(piece)
+        if flat:
+            lines.append(" ".join(flat))
+        texts.append((" > ".join(h for _, h in path), "\n".join(lines)))
+        buffer.clear()
 
     for block in page.blocks:
         if block.heading:
             flush()
             path = [h for h in path if h[0] < block.heading] + [(block.heading, block.text)]
             continue
-        for piece in _sentences(block.text, limit):
-            if buffer and len(" ".join(buffer).split()) + len(piece.split()) > limit:
+        pieces = _kept_pieces(block.text, limit) if block.kept else _sentences(block.text, limit)
+        for piece in pieces:
+            if buffer and sum(len(held.split()) for held, _ in buffer) + len(piece.split()) > limit:
                 flush()
-            buffer.append(piece)
+            buffer.append((piece, block.kept))
     flush()
+
+    def written(heading: str, text: str) -> str:
+        # A passage's first line is its heading path (`_fields`). Text with lines of its own and no heading
+        # path gets an empty one, so its first line is not read as a heading (T35).
+        return f"{heading}\n{text}" if heading or "\n" in text else text
+
     passages = tuple(
-        Passage(page.url, page.title, f"{heading}\n{text}" if heading else text, False, fetched_at,
+        Passage(page.url, page.title, written(heading, text), False, fetched_at,
                 page.published, page.modified, stale, supplied, page.truncated)
         for heading, text in texts
     )
@@ -248,9 +298,8 @@ def origins(passages: Sequence[Passage]) -> list[str]:
     return [" = ".join(members[root(i)]) for i in range(len(passages))]
 
 
-def _bm25(terms: Sequence[str], everything: Sequence[Passage],
-          field: Callable[[Passage], str]) -> Callable[[Passage], float]:
-    documents = {id(p): Counter(_tokens(field(p))) for p in everything}
+def _bm25(terms: Sequence[str], everything: Sequence[Passage]) -> Callable[[Passage], float]:
+    documents = {id(p): Counter(_tokens(p.text)) for p in everything}
     average = sum(sum(d.values()) for d in documents.values()) / len(everything) or 1
     frequency = {t: sum(1 for d in documents.values() if t in d) for t in terms}
 
@@ -278,7 +327,7 @@ def _fields(passage: Passage) -> tuple[str, str]:
     return body, "\n".join(x for x in (passage.title, heading) if x)
 
 
-def select(query: str, sources: Sequence[Source], limit: int, *, context_fields: bool = False,
+def select(query: str, sources: Sequence[Source], limit: int, *,
            min_words: int = 0, anchored: Callable[[Passage], frozenset[str]] | None = None) -> list[Passage]:
     terms = list(dict.fromkeys(plain(t) for t in content_words(query)))
     if min_words:  # T23 (3.3): a source's only passage stays, whatever its length
@@ -288,13 +337,7 @@ def select(query: str, sources: Sequence[Source], limit: int, *, context_fields:
     everything = [p for s in sources for p in s.passages]
     if not everything:
         return []
-    if context_fields:
-        fields = {id(p): _fields(p) for p in everything}
-        body_score = _bm25(terms, everything, lambda p: fields[id(p)][0])
-        context_score = _bm25(terms, everything, lambda p: fields[id(p)][1])
-    else:
-        body_score = _bm25(terms, everything, lambda p: p.text)
-        context_score = lambda p: 0.0
+    score = _bm25(terms, everything)
     held = {id(p): anchored(p) for p in everything} if anchored is not None else {}
     by_anchor = any(held.values())  # T23 (3.2): some passage holds an anchor of the message
 
@@ -303,24 +346,24 @@ def select(query: str, sources: Sequence[Source], limit: int, *, context_fields:
 
     ranked: list[tuple[tuple, list[Passage]]] = []
     for source in sources:
-        scored = [((body_score(p), context_score(p)), i, p) for i, p in enumerate(source.passages)]
-        usable = sorted(((s, i, p) for s, i, p in scored if (anchors(p) if by_anchor else s > (0.0, 0.0))),
-                        key=lambda x: (-anchors(x[2]), -x[0][0], -x[0][1], x[1]))
+        scored = [(score(p), i, p) for i, p in enumerate(source.passages)]
+        usable = sorted(((s, i, p) for s, i, p in scored if (anchors(p) if by_anchor else s > 0.0)),
+                        key=lambda x: (-anchors(x[2]), -x[0], x[1]))
         order = [p for _, _, p in usable]
         if source.supplied:
-            order += [p for s, _, p in scored if not (anchors(p) if by_anchor else s > (0.0, 0.0))]
+            order += [p for s, _, p in scored if not (anchors(p) if by_anchor else s > 0.0)]
         if order:
-            best = usable[0][0] if usable else (0.0, 0.0)
+            best = usable[0][0] if usable else 0.0
             top = anchors(usable[0][2]) if usable else 0
             # Supplied pages first; then anchors held; then, of equals, a page read before a snippet (3.4).
-            ranked.append(((not source.supplied, -top, by_anchor and order[0].snippet, -best[0], -best[1]), order))
+            ranked.append(((not source.supplied, -top, by_anchor and order[0].snippet, -best), order))
     ranked.sort(key=lambda r: r[0])
 
     ceiling = by_anchor and not any(s.supplied for s in sources)
     wanted = frozenset().union(*held.values()) if ceiling else frozenset()
     covered: set[str] = set()
     chosen: list[Passage] = []
-    seen: list[tuple[str, frozenset]] = []
+    seen: list[frozenset] = []
     for depth in range(max((len(order) for _, order in ranked), default=0)):
         if ceiling and depth and covered >= wanted:
             break  # every anchor any candidate holds is in a chosen passage, and every source gave one
@@ -331,10 +374,9 @@ def select(query: str, sources: Sequence[Source], limit: int, *, context_fields:
             if ceiling and depth and held[id(passage)] <= covered:
                 continue  # it would add no anchor the chosen passages lack
             shingles = _shingles(passage.text)
-            title = (passage.title or "") if context_fields else ""
-            if any(title == other_title and _similar(shingles, other) for other_title, other in seen):
+            if any(_similar(shingles, other) for other in seen):
                 continue
-            seen.append((title, shingles))
+            seen.append(shingles)
             chosen.append(passage)
             covered |= held.get(id(passage), frozenset())
     return chosen

@@ -60,7 +60,9 @@ async def test_the_page_can_read_what_the_process_runs_under(tmp_path):
         assert got["computed"] == ["arithmetic"]
         assert got["web"] == {"online": True, "library": None, "coverage_trigger": "off", "corroboration": "check",
                               "query_form": "message", "selection": "anchors", "min_passage_words": 0,
-                              "entity_check": False, "pronoun_subject": False, "release_model": False}
+                              "entity_check": False, "pronoun_subject": False, "release_model": False,
+                              "library_cue": "factual", "unread_page": "snippet", "fresh_pages": "cached",
+                              "result_dates": "off"}
     async with serving(tmp_path / "offline", web_settings={"enabled": False}) as h:
         assert (await h.client.get("/api/settings")).json()["web"]["online"] is False
     async with serving(tmp_path / "none", configured=False) as h:
@@ -79,10 +81,12 @@ async def test_the_settings_say_whether_the_library_is_indexed(tmp_path):
         library = Library([root], tmp_path / "index.db", passage_words=60, max_file_bytes=1_000_000)
         h.controller.web.library = library
         before = (await h.client.get("/api/settings")).json()["web"]["library"]
-        assert before == {"roots": ["library"], "indexed": False, "built_at": None, "files": 0, "passages": 0}
+        assert before == {"roots": ["library"], "indexed": False, "built_at": None, "files": 0, "passages": 0,
+                          "file_code": None, "file_code_wanted": "flat"}
         library.index()
         after = (await h.client.get("/api/settings")).json()["web"]["library"]
         assert (after["indexed"], after["files"], after["passages"]) == (True, 1, 1) and after["built_at"]
+        assert (after["file_code"], after["file_code_wanted"]) == ("flat", "flat")  # T35: the index's form
 
 
 def scripted(body: dict) -> str:

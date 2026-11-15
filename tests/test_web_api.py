@@ -26,7 +26,9 @@ from chat_harness.search.pipeline import WebTurn
 from chat_harness.search.routing import Route, WebMode
 from chat_harness.storage.migrations import StoreError
 from chat_harness.storage.store import ConversationStore
-from support import adapter_for, fake_chat_server, fake_llama_server, make_binding, make_v1_database, respond, transport
+from support import (
+    adapter_for, events, fake_chat_server, fake_llama_server, make_binding, make_v1_database, respond, transport,
+)
 from web_support import PAGE_A, PAGE_B, PAGE_MISSING, Recording, fake_pages, fake_tavily, result, web
 
 pytestmark = pytest.mark.anyio
@@ -78,15 +80,6 @@ async def serving(tmp_path, *, search=None, pages=None, execution=ALLOWANCES, sy
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url=ORIGIN) as client:
             yield Harness(client, store, controller, transports, searches, fetches)
         await controller.shutdown()
-
-
-def events(response: httpx.Response) -> list[tuple[str, dict]]:
-    assert response.status_code == 200, response.text
-    out = []
-    for block in response.text.strip().split("\n\n"):
-        fields = dict(line.split(": ", 1) for line in block.splitlines())
-        out.append((fields["event"], json.loads(fields["data"])))
-    return out
 
 
 @pytest.mark.parametrize("url", ["http://[broken", "http://example.invalid:bad"])

@@ -310,6 +310,31 @@ class WebSettings(_Frozen):
     # index `python -m chat_harness library index` builds. Empty: no library, and every request is what it was.
     local_roots: tuple[Path, ...] = ()
     local_max_file_bytes: int = Field(default=256 * 1024 * 1024, ge=1024)  # a policy bound, not a measurement
+    # How a code block in a library file or an attached file is read (T35, DECISIONS D37). "flat": joined
+    # onto one line with the text around it, as before. "kept": a fenced block in Markdown and a <pre> in a
+    # local HTML file keep their lines and indentation. Web pages are read as before either way. The library
+    # index records the form it was built in; `library index` rebuilds it after a change. Not run on
+    # llama-server yet.
+    file_code: Literal["flat", "kept"] = "flat"
+    # When the library is read (T33, DECISIONS D35). "factual": for the messages Auto's rules would search
+    # (D10), as before. "procedural": also for a how-to request ("how do I", "fix", "cómo puedo"), which those
+    # rules do not search; nothing leaves the machine for it. Off ("factual") until it has run on llama-server.
+    library_cue: Literal["factual", "procedural"] = "factual"
+    # A page that was not read (T36, DECISIONS D38). "snippet": it keeps its place and goes as its search
+    # snippet, as before. "next_result": its place goes to the next result not yet requested, in one more
+    # round of fetches at most; `max_pages` then bounds the pages read, and the requests are bounded by the
+    # supplied URLs and the results returned. Off ("snippet") until it has run on the live provider.
+    unread_page: Literal["snippet", "next_result"] = "snippet"
+    # A page copy in a turn about now (T37, DECISIONS D39). "cached": a copy within `page_cache_ttl_s` is
+    # used without asking the site, as before. "recheck": in a turn whose message has a recency word (the
+    # ones whose search is already repeated), each copy is rechecked first, as an expired copy is. A recheck
+    # that fails keeps the old copy, marked stale. Off ("cached") until it has run on the live web.
+    fresh_pages: Literal["cached", "recheck"] = "cached"
+    # The search provider's dates (T37, DECISIONS D39). "off": the search request is what it was.
+    # "snippets": the request also sets `include_published_date`, and a result whose page was not read
+    # carries the provider's date, said to be the provider's. A page that was read keeps only the dates it
+    # states itself. Off until the parameter has been sent to the live provider.
+    result_dates: Literal["off", "snippets"] = "off"
     # False: offline. No search and no page fetch leave the machine; the library is still read.
     enabled: bool = True
 
@@ -441,8 +466,8 @@ class ComputedSettings(_Frozen):
 
 
 class ContextSettings(_Frozen):
-    """How history is fitted (T29, plan 2026-11-08 step 8.2). Both are off until a measurement on the local
-    models shows what they do; each changes what the model is sent once a conversation outgrows its context."""
+    """How a request is fitted: history (T29, plan 2026-11-08 step 8.2) and evidence (T39). Each is off until a
+    measurement on the local models shows what it does."""
 
     # "fit": the most recent exchanges that fit, as before; once history is being left out, the first
     # exchange sent changes on every turn, and so does everything llama-server's prompt cache could reuse.
@@ -453,6 +478,10 @@ class ContextSettings(_Frozen):
     # True: when exchanges are left out, the request lists the opening words of the user's left-out messages,
     # after the new message. The controller writes it from the stored messages; no model is called.
     history_digest: bool = False
+    # A passage that does not fit the evidence allowance (T39, DECISIONS D41). "stop": it ends the selection,
+    # as before; nothing ranked after it is tried. "pass_over": it is passed over and the next candidate is
+    # tried, so a passage can be sent while a higher-ranked one is not. At most one count per candidate.
+    evidence_fit: Literal["stop", "pass_over"] = "stop"
 
 
 class HarnessConfig(_Frozen):
@@ -485,14 +514,19 @@ class HarnessConfig(_Frozen):
         return self
 
     def binding(self, name: str | None = None) -> Binding:
-        chosen = name or self.default_binding
-        if chosen is None:
-            if len(self.bindings) == 1:
-                return next(iter(self.bindings.values()))
-            raise ConfigError("no binding given and no default_binding configured")
-        if chosen not in self.bindings:
-            raise ConfigError(f"unknown binding {chosen!r}; configured: {', '.join(sorted(self.bindings))}")
-        return self.bindings[chosen]
+        return choose_binding(self.bindings, self.default_binding, name)
+
+
+def choose_binding(bindings: dict[str, Binding], default: str | None, name: str | None) -> Binding:
+    """The named binding, else the default, else the only one configured."""
+    chosen = name or default
+    if chosen is None:
+        if len(bindings) == 1:
+            return next(iter(bindings.values()))
+        raise ConfigError("no binding given and no default_binding configured")
+    if chosen not in bindings:
+        raise ConfigError(f"unknown binding {chosen!r}; configured: {', '.join(sorted(bindings))}")
+    return bindings[chosen]
 
 
 def check_maintenance(settings: MaintenanceSettings, bindings: dict[str, Binding]) -> Binding:

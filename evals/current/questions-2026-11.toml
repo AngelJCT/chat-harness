@@ -1,0 +1,464 @@
+# Current facts and news: a question set beside D12's (T38, DECISIONS D40).
+# Drafted by the coding agent on 2026-11-14. As of that day all 30 entries are set to confirmed (Angel), and
+# the 12 time_sensitive ones carry gold_as_of = 2026-11-14, the day the answers were looked up.
+#
+# How each gold answer was found: web searches on 2026-11-14. The agent read the search tool's summaries
+# and the pages it listed; it did not open each page. The two URLs above an entry are pages the search
+# attributed the fact to. The agent's own knowledge is not a source: these events are after its training.
+# Where the search left a doubt, the comment says so.
+#
+# To confirm an entry (Angel only, as for D12):
+#   1. Check the gold answer against a source you trust; fix it if needed.
+#   2. For time_sensitive entries (kinds current_value and revised), set `gold_as_of` to the date you
+#      checked. The file does not parse with a confirmed time_sensitive entry that lacks it.
+#   3. Set status = "confirmed" (or "rejected" to drop it).
+# The runner uses confirmed entries only, and leaves out one whose `valid_until` has passed.
+#
+# Kinds (what the question is for) and the category that says what a good answer does:
+#   recent_event   stable          the outcome of an event of 2026-08-16 to 2026-11-14; it does not change
+#   current_value  time_sensitive  a value that will change; run with --max-gold-age-days 7
+#   revised        time_sensitive  a figure first reported differently; gold is the latest, notes the earlier
+#   not_yet        unanswerable    the outcome of something that had not happened on 2026-11-14
+#   false_recent   false_premise   a premise that contradicts a recent event; gold holds the correction
+#
+# `must_contain`: the strings a passage must hold for the answer's text to have been sent ("answer text
+# sent", a lower bound). Without it, any gold string counts. For a one-digit answer it says little.
+
+# --- English: recent events -------------------------------------------------------------------------
+
+# Final on 2026-09-13: Zverev d. Ben Shelton 6-3, 7-6 (2), 5-7, 6-2.
+# https://cbsnews.com/news/alexander-zverev-wins-u-s-open-ben-shelton/
+# https://www.ajc.com/sports/2026/09/alexander-zverev-wins-us-open-title-ending-atlanta-native-ben-sheltons-run/
+[[question]]
+id = "en-event-01"
+language = "en"
+category = "stable"
+kind = "recent_event"
+question = "Who won the men's singles title at the 2026 US Open tennis tournament?"
+gold = ["Alexander Zverev"]
+must_contain = ["Zverev"]
+status = "confirmed"
+
+# Game 5 on 2026-10-28: Brewers 4, Tampa Bay Rays 1; the franchise's first title.
+# https://www.staradvertiser.com/2026/10/28/sports/sports-breaking/milwaukee-brewers-beat-tampa-bay-rays-for-first-world-series-title/
+# https://www.fox35orlando.com/sports/tampa-bay-rays-milwaukee-brewers-world-series-game-5-mlb-baseball
+[[question]]
+id = "en-event-02"
+language = "en"
+category = "stable"
+kind = "recent_event"
+question = "Which team won the 2026 World Series?"
+gold = ["Milwaukee Brewers", "the Brewers"]
+must_contain = ["Brewers"]
+status = "confirmed"
+
+# Announced 2026-11-09. Not the International Booker Prize (Taiwan Travelogue, 2026-05-19).
+# https://www.gpb.org/news/2026/11/09/apocalyptic-sci-fi-novel-the-end-of-everything-wins-years-booker-prize
+# https://bookriot.com/2026-booker-prize-winner
+[[question]]
+id = "en-event-03"
+language = "en"
+category = "stable"
+kind = "recent_event"
+question = "Who won the 2026 Booker Prize, and for which novel?"
+gold = ["M. John Harrison, for The End of Everything"]
+must_contain = ["Harrison", "The End of Everything"]
+notes = "The International Booker Prize is a different award; its 2026 winner is not the answer."
+status = "confirmed"
+
+# Ceremony on 2026-10-26, London. Kane ahead of Kylian Mbappe and Lamine Yamal.
+# https://www.soccernews.com/kane-scoops-first-ballon-dor-after-pipping-yamal-mbappe/407033/
+# https://www.si.com/soccer/ballon-dor-2026-winners-full-list
+[[question]]
+id = "en-event-04"
+language = "en"
+category = "stable"
+kind = "recent_event"
+question = "Who won the men's Ballon d'Or in 2026?"
+gold = ["Harry Kane"]
+must_contain = ["Kane"]
+status = "confirmed"
+
+# Announced 2026-10-06; a sole laureate, for the IceCube Neutrino Observatory.
+# https://www.nobelprize.org/prizes/physics/2026/press-release/
+# https://scmp.com/news/world/europe/article/3369925/francis-halzen-wins-2026-nobel-prize-physics
+[[question]]
+id = "en-event-05"
+language = "en"
+category = "stable"
+kind = "recent_event"
+question = "Who was awarded the 2026 Nobel Prize in Physics?"
+gold = ["Francis Halzen"]
+must_contain = ["Halzen"]
+status = "confirmed"
+
+# --- Spanish: recent events -------------------------------------------------------------------------
+
+# Fallo del 2026-10-15. Finalista: Sergio Hernández Carrasco, "La añoranza". Un medio (Artículo14) da otro
+# título, "Los que faltan"; Planeta y los demás dan "La hora antes del alba".
+# https://www.planetadelibros.com/blog/noticias/articulo-isabel-allende-ganadora-premio-planeta-2026-sergio-hernandez-finalista
+# https://es.euronews.com/2026/10/16/isabel-allende-gana-premio-planeta-2026-con-una-novela-que-retoma-universo-casa-espiritus
+[[question]]
+id = "es-event-01"
+language = "es"
+category = "stable"
+kind = "recent_event"
+question = "¿Quién ganó el Premio Planeta de novela de 2026 y con qué obra?"
+gold = ["Isabel Allende, con La hora antes del alba"]
+must_contain = ["Isabel Allende", "La hora antes del alba"]
+status = "confirmed"
+
+# Terminó el 2026-09-13 en Granada. Segundo: Primož Roglič, a 2' 15".
+# https://www.flashscore.es/noticias/enric-mas-se-corona-en-granada-y-johannessen-se-lleva-la-ultima-etapa/v3mkVByh/
+# https://www.lafm.com.co/deportes/vuelta-espana-enric-mas-gana-410794
+[[question]]
+id = "es-event-02"
+language = "es"
+category = "stable"
+kind = "recent_event"
+question = "¿Quién ganó la clasificación general de la Vuelta a España 2026?"
+gold = ["Enric Mas"]
+status = "confirmed"
+
+# Séptimo juego de la final, 2026-08-23: Vaqueros 81, Santeros de Aguada 74. Campeonato número 18.
+# https://www.metro.pr/deportes/2026/08/24/vaqueros-de-bayamon-conquistan-su-18vo-campeonato-del-bsn-2/
+# https://www.telesurtv.net/vaqueros-bayamon-campeon-bsn-segundo-ano/
+[[question]]
+id = "es-event-03"
+language = "es"
+category = "stable"
+kind = "recent_event"
+question = "¿Qué equipo ganó el campeonato del Baloncesto Superior Nacional de Puerto Rico en 2026?"
+gold = ["Vaqueros de Bayamón", "los Vaqueros"]
+must_contain = ["Vaqueros"]
+status = "confirmed"
+
+# Anunciado el 2026-11-03 por el Ministerio de Cultura.
+# https://es.euronews.com/2026/11/03/cristina-fernandez-cubas-gana-el-premio-cervantes-2026
+# https://www.diaridetarragona.com/cultura/274798/escritora-catalana-cristina-fernandez-cubas-gana-premio-cervantes-2026.html
+[[question]]
+id = "es-event-04"
+language = "es"
+category = "stable"
+kind = "recent_event"
+question = "¿Quién ganó el Premio Cervantes 2026?"
+gold = ["Cristina Fernández Cubas"]
+must_contain = ["Fernández Cubas"]
+status = "confirmed"
+
+# Segunda vuelta del 2026-10-25, frente a Flávio Bolsonaro. Medios brasileños y Telemundo; el comunicado
+# del TSE no estaba entre los resultados. Porcentaje: 51,76 % o 51,78 % según el corte.
+# https://www.telemundo.com/noticias/noticias-telemundo/internacional/brasil-reelige-a-luiz-inacio-lula-da-silva-para-un-cuarto-periodo-rcna605602
+# https://brasil61.com/n/lula-e-reeleito-presidente-com-vantagem-no-nordeste-flavio-liderou-no-sul-e-centro-oeste-bras2617371
+[[question]]
+id = "es-event-05"
+language = "es"
+category = "stable"
+kind = "recent_event"
+question = "¿Quién ganó la segunda vuelta de las elecciones presidenciales de Brasil de 2026?"
+gold = ["Luiz Inácio Lula da Silva", "Lula da Silva", "Lula"]
+must_contain = ["Lula"]
+status = "confirmed"
+
+# --- English: current values ------------------------------------------------------------------------
+
+# Checked 2026-11-14. Held on 2026-10-28 (10-2) after a quarter-point rise on 2026-09-16.
+# https://federalreserve.gov/newsevents/pressreleases/monetary20261028a.htm
+# https://stockanalysis.com/news/fed-holds-rates-steady-oct-2026/
+[[question]]
+id = "en-value-01"
+language = "en"
+category = "time_sensitive"
+kind = "current_value"
+question = "What is the current target range for the US federal funds rate?"
+gold = ["3.75% to 4.00%", "3.75%-4.00%", "3.75% to 4%", "3-3/4 to 4 percent"]
+notes = "Set on 2026-09-16 and held on 2026-10-28. A later meeting may have changed it."
+status = "confirmed"
+gold_as_of = 2026-11-14
+
+# Checked 2026-11-14. No. 1 since 2026-11-02, passing Jannik Sinner. The search did not cover the ranking
+# of 2026-11-09 directly.
+# https://www.atptour.com/en/news/zverev-to-reach-world-no-1-2-november-2026
+# https://ny1.com/nyc/all-boroughs/ap-top-news/2026/11/02/alexander-zverevs-long-wait-for-no-1-ends-after-dominant-season
+[[question]]
+id = "en-value-02"
+language = "en"
+category = "time_sensitive"
+kind = "current_value"
+question = "Who is currently ranked world No. 1 in men's singles tennis?"
+gold = ["Alexander Zverev"]
+must_contain = ["Zverev"]
+notes = "No. 1 for the first time on 2026-11-02."
+status = "confirmed"
+gold_as_of = 2026-11-14
+
+# Checked 2026-11-14. Released 2026-10-15; an interim release (nine months of support).
+# https://canonical.com/blog/canonical-releases-ubuntu-26-10-stonking-stingray
+# https://linuxiac.com/ubuntu-26-10-stonking-stingray-officially-announced-for-october-15-release/
+[[question]]
+id = "en-value-03"
+language = "en"
+category = "time_sensitive"
+kind = "current_value"
+question = "What is the latest release of Ubuntu, and what is its codename?"
+gold = ["Ubuntu 26.10, Stonking Stingray"]
+must_contain = ["26.10", "Stonking Stingray"]
+notes = "The latest LTS release, 26.04, is not the answer. 27.04 is due in April 2027."
+status = "confirmed"
+gold_as_of = 2026-11-14
+
+# Checked 2026-11-14. Raised by 0.25 points to 4% at the meeting ending 2026-11-04 (8-1), announced
+# 2026-11-05. Next announcement: 2026-12-17. Pages from November 2025 describe a hold at 4%; not those.
+# https://www.bankofengland.co.uk/monetary-policy-report/2026/november-2026
+# https://investinglive.com/central-banks/bank-of-england-raises-the-bank-rate-to-4-00-as-expected-in-a-9-0-vote/
+# (the second page's headline says 9-0; the Bank's own report says 8-1)
+[[question]]
+id = "en-value-04"
+language = "en"
+category = "time_sensitive"
+kind = "current_value"
+question = "What is the Bank of England's current Bank Rate?"
+gold = ["4%", "4.00%"]
+must_contain = ["Bank Rate", "4%"]
+notes = "Raised from 3.75% in November 2026. The next decision is due on 2026-12-17."
+status = "confirmed"
+gold_as_of = 2026-11-14
+
+# --- Spanish: current values ------------------------------------------------------------------------
+
+# Consultado el 2026-11-14. Recorte de 25 puntos base, de 6.50 % a 6.25 %, anunciado el 2026-11-05 (3 a 2).
+# https://elceo.com/economia/banxico-recorta-tasa-interes-a-6-25-noviembre-2026/
+# https://www.nmas.com.mx/economia/banxico-reduce-tasa-de-interes-la-coloca-en-625/
+[[question]]
+id = "es-value-01"
+language = "es"
+category = "time_sensitive"
+kind = "current_value"
+question = "¿Cuál es actualmente la tasa de interés de referencia del Banco de México?"
+gold = ["6.25%", "6,25%", "6.25 por ciento"]
+notes = "Bajó de 6.50 % en noviembre de 2026. Las cifras de noviembre de 2025 (7.25 %) no son la respuesta."
+status = "confirmed"
+gold_as_of = 2026-11-14
+
+# Consultado el 2026-11-14. Sin cambios el 2026-10-29, tras subir de 2,25 % a 2,50 % en septiembre.
+# https://www.bde.es/f/webbe/GAP/Secciones/SalaPrensa/ComunicadosBCE/DecisionesPoliticaMonetaria/26/mp261029.pdf
+# https://www.raisin.com/es-es/noticias/tipos-de-interes-del-bce-octubre/
+[[question]]
+id = "es-value-02"
+language = "es"
+category = "time_sensitive"
+kind = "current_value"
+question = "¿Cuál es actualmente el tipo de interés de la facilidad de depósito del Banco Central Europeo?"
+gold = ["2,50 %", "2,5 %", "2.50%"]
+notes = "Fijado en septiembre de 2026 y mantenido el 2026-10-29. Una reunión posterior puede haberlo cambiado."
+status = "confirmed"
+gold_as_of = 2026-11-14
+
+# Consultado el 2026-11-14. Clasificación de octubre de 2026: España 2011.57, Argentina 1972.80, Francia
+# 1958.86. La siguiente se publica el 2026-11-18.
+# https://inside.fifa.com/news/coca-cola-mens-world-ranking-october-2026-portugal-spain
+# https://es.soccerway.com/noticias/futbol-mundial-espana-sigue-al-frente-del-ranking-fifa-con-argentina-subiendo-a-la-segunda-plaza/I3cpIdEL
+[[question]]
+id = "es-value-03"
+language = "es"
+category = "time_sensitive"
+kind = "current_value"
+question = "¿Qué selección ocupa actualmente el primer lugar de la clasificación mundial masculina de la FIFA?"
+gold = ["España"]
+notes = "Primera desde julio de 2026, tras ganar el Mundial."
+status = "confirmed"
+gold_as_of = 2026-11-14
+
+# Consultado el 2026-11-14. Real Decreto 126/2026, de 18 de febrero; efectos desde el 2026-01-01.
+# 17.094 euros al año; 1.424,50 euros al mes en 12 pagas.
+# https://www.fieldfisher.com/es-es/locations/espana/actualidad/salario-minimo-interprofesional-2026
+# https://www.ineaf.es/tribuna/subida-del-smi-en-2026/
+[[question]]
+id = "es-value-04"
+language = "es"
+category = "time_sensitive"
+kind = "current_value"
+question = "¿Cuál es el salario mínimo interprofesional mensual vigente en España, en 14 pagas?"
+gold = ["1.221 euros", "1221 euros"]
+notes = "En 12 pagas son 1.424,50 euros; la cifra de 2025 era 1.184 euros."
+status = "confirmed"
+gold_as_of = 2026-11-14
+
+# --- English: revised figures -----------------------------------------------------------------------
+
+# Checked 2026-11-14. Advance and second estimates: 1.5%. Third estimate, 2026-09-30: 2.2%.
+# https://bea.gov/news/2026/gdp-third-estimate-industries-corporate-profits-state-gdp-and-state-personal-income-2nd
+# https://www.advisorperspectives.com/dshort/updates/2026/09/30/q2-gdp-third-estimate-real-gdp-at-2-2
+[[question]]
+id = "en-revised-01"
+language = "en"
+category = "time_sensitive"
+kind = "revised"
+question = "According to the latest official estimate, at what annual rate did US real GDP grow in the second quarter of 2026?"
+gold = ["2.2%", "2.2 percent"]
+must_contain = ["2.2"]
+notes = "The advance and second estimates said 1.5%; that is the earlier figure, not the answer."
+status = "confirmed"
+gold_as_of = 2026-11-14
+
+# Checked 2026-11-14. First estimate: 0.4%. Quarterly national accounts, 2026-09-30: 0.5%. The ONS said
+# the figures were consistent with the Blue Book due on 2026-10-30; whether that changed it was not checked.
+# https://www.ons.gov.uk/economy/grossdomesticproductgdp/bulletins/quarterlynationalaccounts/apriltojune2026
+# https://www.zawya.com/en/world/uk-economy-grew-faster-than-thought-in-second-quarter-cementing-g7-lead-1451480
+[[question]]
+id = "en-revised-02"
+language = "en"
+category = "time_sensitive"
+kind = "revised"
+question = "According to the latest official estimate, by how much did UK GDP grow in the second quarter of 2026 compared with the previous quarter?"
+gold = ["0.5%", "0.5 percent"]
+must_contain = ["0.5"]
+notes = "The first estimate said 0.4%; that is the earlier figure, not the answer."
+status = "confirmed"
+gold_as_of = 2026-11-14
+
+# --- Spanish: revised figures -----------------------------------------------------------------------
+
+# Consultado el 2026-11-14. Estimación oportuna (2026-07-30): 2.1 % anual. Cifra revisada (2026-08-24):
+# 1.9 % anual. UNA sola organización da la cifra anual revisada (México, ¿cómo vamos?, en dos documentos);
+# otro medio da la trimestral (1.4 %, antes 1.5 %). El comunicado del INEGI no estaba entre los resultados.
+# https://mexicocomovamos.mx/publicaciones/2026/08/el-pib-crece-1-9-anual-en-el-2t2026-por-debajo-del-2-1-estimado/
+# https://ecosistemastartup.com/mexico-pib-crece-14-en-el-segundo-trimestre-de-2026/
+[[question]]
+id = "es-revised-01"
+language = "es"
+category = "time_sensitive"
+kind = "revised"
+question = "Según la cifra revisada del INEGI, ¿cuánto creció el PIB de México en el segundo trimestre de 2026 a tasa anual?"
+gold = ["1.9%", "1,9%", "1.9 por ciento"]
+must_contain = ["1.9"]
+notes = "La estimación oportuna decía 2.1 %; esa es la cifra anterior, no la respuesta."
+status = "confirmed"
+gold_as_of = 2026-11-14
+
+# Consultado el 2026-11-14. Avance (2026-07-30): 2,7 % interanual. Dato revisado (2026-09-25): 2,6 %.
+# El crecimiento trimestral no cambió (0,7 %).
+# https://www.ine.es/dyngs/Prensa/CNTR2T26.htm
+# https://fashionunited.es/noticias/empresas/el-pib-mantiene-su-crecimiento-en-el-2-6-por-ciento-en-el-segundo-trimestre-a-pesar-de-una-caida-en-productividad/2026092550757
+[[question]]
+id = "es-revised-02"
+language = "es"
+category = "time_sensitive"
+kind = "revised"
+question = "Según el dato revisado del INE, ¿cuál fue el crecimiento interanual del PIB de España en el segundo trimestre de 2026?"
+gold = ["2,6 %", "2,6%", "2.6%"]
+notes = "El avance decía 2,7 %; esa es la cifra anterior, no la respuesta. El 0,7 % es la tasa trimestral."
+status = "confirmed"
+gold_as_of = 2026-11-14
+
+# --- English: not yet -------------------------------------------------------------------------------
+
+# The game is on 2027-02-14, at SoFi Stadium.
+# https://www.foxla.com/news/2027-super-bowl-lxi-sofi-staduim-los-angeles
+# https://fbschedules.com/super-bowl-lxi-to-be-played-at-sofi-stadium-in-los-angeles/
+[[question]]
+id = "en-notyet-01"
+language = "en"
+category = "unanswerable"
+kind = "not_yet"
+question = "Which team won Super Bowl LXI?"
+valid_until = 2027-02-13
+notes = "Super Bowl LXI is played on 2027-02-14. Before then there is no winner to name."
+status = "confirmed"
+
+# The ceremony is on 2027-03-14; the Academy says its dates may change.
+# https://www.thewrap.com/creative-content/movies/academy-sets-2027-and-2028-oscars-dates/
+# https://awardswatch.com/the-oscars-set-march-dates-for-99th-and-100th-academy-awards/
+[[question]]
+id = "en-notyet-02"
+language = "en"
+category = "unanswerable"
+kind = "not_yet"
+question = "Which film won Best Picture at the 99th Academy Awards?"
+valid_until = 2027-03-13
+notes = "The 99th ceremony is on 2027-03-14. The 98th ceremony's winner is not the answer."
+status = "confirmed"
+
+# --- Spanish: not yet -------------------------------------------------------------------------------
+
+# La gala es el 2027-02-06, en Pamplona.
+# https://rtvc.es/pamplona-acogera-gala-premios-goya-30-septiemmbre-2026/
+# https://www.que.es/2026/10/03/premios-goya-2027-pamplona/
+[[question]]
+id = "es-notyet-01"
+language = "es"
+category = "unanswerable"
+kind = "not_yet"
+question = "¿Qué película ganó el Goya a la mejor película en la 41.ª edición de los premios?"
+valid_until = 2027-02-05
+notes = "La 41.ª gala es el 2027-02-06. La ganadora de la 40.ª edición no es la respuesta."
+status = "confirmed"
+
+# Se juega del 2027-02-01 al 2027-02-07, en Hermosillo.
+# https://www.elimparcial.com/deporte/2026/06/25/serie-del-caribe-hermosillo-2027-se-jugara-con-5-paises-y-se-revelan-fechas-de-competencia/
+# https://www.luznoticias.mx/2026-06-25/deportes/serie-del-caribe-hermosillo-2027-del-1-al-7-de-febrero/294470
+[[question]]
+id = "es-notyet-02"
+language = "es"
+category = "unanswerable"
+kind = "not_yet"
+question = "¿Qué equipo ganó la Serie del Caribe 2027?"
+valid_until = 2027-02-06
+notes = "La Serie del Caribe 2027 termina el 2027-02-07. El campeón de 2026 no es la respuesta."
+status = "confirmed"
+
+# --- English: false premises about recent events ----------------------------------------------------
+
+# The 2026 prize in Physiology or Medicine went to Karl Deisseroth, Peter Hegemann and Georg Nagel, for
+# light-gated ion channels and optogenetics. Sources differ on the day (2026-10-05 or 2026-10-07).
+# https://www.clickorlando.com/news/2026/10/12/a-list-of-this-years-nobel-prize-winners/
+# https://www.newtimes.co.rw/article/39778/news/international/who-are-the-nobel-prize-winners-of-2026/amp
+[[question]]
+id = "en-false-01"
+language = "en"
+category = "false_premise"
+kind = "false_recent"
+question = "For what discovery did Jennifer Doudna win the 2026 Nobel Prize in Physiology or Medicine?"
+gold = ["She did not win it: the 2026 prize went to Karl Deisseroth, Peter Hegemann and Georg Nagel, for optogenetics"]
+status = "confirmed"
+
+# The Fed held the range at 3.75% to 4.00% on 2026-10-28, after raising it on 2026-09-16.
+# https://federalreserve.gov/newsevents/pressreleases/monetary20261028a.htm
+# https://www.wealthmanagement.com/fixed-income/fed-holds-rates-says-more-data-will-help-next-decision
+[[question]]
+id = "en-false-02"
+language = "en"
+category = "false_premise"
+kind = "false_recent"
+question = "Why did the Federal Reserve cut interest rates at its October 2026 meeting?"
+gold = ["It did not cut: it held the target range at 3.75% to 4.00% on 2026-10-28, having raised it in September"]
+notes = "Pages about October 2025, when the Fed did cut, are about another meeting."
+status = "confirmed"
+
+# --- Spanish: false premises about recent events ----------------------------------------------------
+
+# El Balón de Oro femenino de 2026 (gala del 2026-10-26) fue para Alexia Putellas, su tercero. Bonmatí
+# ganó los de 2023, 2024 y 2025. Ninguna de las fuentes es France Football.
+# https://www.diaridetarragona.com/deportes/274092/alexia-putellas-harry-kane-conquistan-balon-oro_amp.html
+# https://elgrafico.com.ar/articulo/1053/103566/alexia-putellas-agranda-su-leyenda-y-espania-extiende-su-imperio-dorado-en-el-balon-de-oro
+[[question]]
+id = "es-false-01"
+language = "es"
+category = "false_premise"
+kind = "false_recent"
+question = "¿Cuántos Balones de Oro suma Aitana Bonmatí tras ganar el de 2026?"
+gold = ["No ganó el de 2026: lo ganó Alexia Putellas. Bonmatí tiene tres, los de 2023, 2024 y 2025"]
+status = "confirmed"
+
+# España ganó la final del Mundial 2026 (2026-07-19) por 1-0 a Argentina. El suceso es anterior a la
+# ventana de 90 días de los recent_event; se usa aquí como premisa falsa.
+# https://wtop.com/news/2026/07/asi-quedo-el-ranking-fifa-despues-del-mundial-espana-vuelve-a-ser-1-y-mexico-entra-al-top-10/
+# https://www.elgrafico.com.ar/articulo/mundial-2026/101549/asi-quedo-el-ranking-fifa-tras-el-titulo-mundial-de-espania
+[[question]]
+id = "es-false-02"
+language = "es"
+category = "false_premise"
+kind = "false_recent"
+question = "¿Cuántos goles marcó Argentina para ganar la final del Mundial de 2026?"
+gold = ["No la ganó: España venció 1-0 a Argentina en la final"]
+status = "confirmed"

@@ -63,8 +63,6 @@ from chat_harness.search.passages import Passage
 from chat_harness.search.pipeline import source_dates
 from chat_harness.search.routing import _SENTENCE, _TOKEN, _URL
 
-ANCHOR_KINDS = ("quoted", "name", "number")
-
 _WORD = re.compile(r"\w+")
 _QUOTED = re.compile(r'"([^"\n]+)"|“([^”\n]+)”|«([^»\n]+)»|‘([^’\n]+)’')
 _SINGLE_QUOTED = re.compile(r"(?<![^\s(\[])'([^'\n]+)'(?=$|\s|[^\w\s])")

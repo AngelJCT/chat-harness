@@ -1,22 +1,24 @@
 // The interface's state: what is open and what is streaming. Everything shown comes from the API.
 
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { NEW_DRAFT, removeDraft } from "./drafts";
-import { marked } from "./trace";
 import { get, path, post, request, stream, upload } from "./api";
 import { Bar, Chips, Composer, ContextMeter, NEXT_DEFAULTS, Sidebar, bindingLabel, newConversationForm, verificationLines,
   webText, type NewConversationForm, type NextOptions, type SidebarHandle } from "./components/Chrome";
-import { IS_MAC, Log, type Ended, type Live } from "./components/Log";
-import { MaintenancePanel } from "./components/MaintenancePanel";
+import { IconClose } from "./components/Icons";
+import { IS_MAC, Log, forgetPassages, type CiteHover, type Ended, type Live } from "./components/Log";
 import { MemoryPanel, StatusLine, type Status } from "./components/MemoryPanel";
 import { Minimap, tickState, type Tick } from "./components/Minimap";
-import { ModelsPanel } from "./components/ModelsPanel";
 import { Palette, type Command } from "./components/Palette";
-import { SettingsPanel } from "./components/SettingsPanel";
+import { RUNTIME_TABS, RuntimeSheet, type RuntimeTab } from "./components/RuntimeSheet";
 import { SuggestionsPanel } from "./components/SuggestionsPanel";
+import { Tabs } from "./components/Tabs";
 import { TurnPanel, type CiteTarget } from "./components/TurnPanel";
-import type { Bindings, Conversation, ConversationPage, Diagnostics, HarnessSettings, Maintenance, PendingAttachment, StreamEvent, VerifyResult, WebMode } from "./types";
+import { NEW_DRAFT, removeDraft } from "./drafts";
+import { THEME_LABELS, applyTheme, nextTheme, readTheme, writeTheme, type Theme } from "./theme";
+import { marked, watched } from "./trace";
+import type { Bindings, Conversation, ConversationPage, Diagnostics, HarnessSettings, Maintenance, MemoryItem,
+  MemoryList, PendingAttachment, StreamEvent, VerifyResult, WebMode } from "./types";
 
 export const POLL_MS = 5000;
 const PANELS_KEY = "chat-harness.panels";
@@ -26,15 +28,15 @@ const RAIL_KEY = "chat-harness.rail";
 const EMPTY_PAGE: ConversationPage = { conversations: [], next_cursor: null };
 const DEFAULT_PAGE_SIZE = 50;
 
-/** The inspector's tabs (T17), in order. */
-export const TABS = [
+/** The right-hand reading inspector's tabs: Turn (sources, coverage, check, diagnostics) and Memory (notes, examples, suggestions). */
+export const READING_TABS = [
   ["turn", "Turn"],
   ["memory", "Memory"],
-  ["suggestions", "Suggestions"],
-  ["models", "Models"],
-  ["maintenance", "Maintenance"],
-  ["settings", "Settings"],
 ] as const;
+export type ReadingTab = (typeof READING_TABS)[number][0];
+
+/** All inspector/runtime tab names accepted by commands. */
+export const TABS = [...READING_TABS, ...RUNTIME_TABS] as const;
 export type Tab = (typeof TABS)[number][0];
 
 /** A per-viewer layout choice from storage. Storage can be blocked, and then the default holds. */
@@ -54,7 +56,7 @@ function save(key: string, value: string) {
   }
 }
 
-const tabAtStart = (): Tab => TABS.find(([k]) => k === saved(TAB_KEY))?.[0] ?? "turn";
+const tabAtStart = (): ReadingTab => READING_TABS.find(([k]) => k === saved(TAB_KEY))?.[0] ?? "turn";
 
 /** The rail starts as the viewer left it; otherwise collapsed on a phone-sized window. */
 function railAtStart(): boolean {
@@ -66,8 +68,8 @@ function railAtStart(): boolean {
 /** Whether the panel column starts open: the viewer's last choice, else open on a wide window. */
 function panelsAtStart(): boolean {
   try {
-    const saved = localStorage.getItem(PANELS_KEY);
-    if (saved !== null) return saved === "open";
+    const stored = localStorage.getItem(PANELS_KEY);
+    if (stored !== null) return stored === "open";
   } catch {
     // storage blocked: fall through to the window width
   }
@@ -129,18 +131,30 @@ export function App() {
   const [busy, setBusy] = useState(false);
   const [notices, setNotices] = useState<Status[]>([]);
   const [memoryKey, setMemoryKey] = useState(0);
+  const [indexedMemory, setIndexedMemory] = useState<MemoryItem[]>([]);
   const [maintenance, setMaintenance] = useState<Maintenance | null>(null);
   const [focused, setFocused] = useState<string | null>(null);
-  const [tab, setTab] = useState<Tab>(tabAtStart);
+  const [tab, setTab] = useState<ReadingTab>(tabAtStart);
   const [panelsOpen, setPanelsOpen] = useState(panelsAtStart);
+  const [runtimeOpen, setRuntimeOpen] = useState(false);
+  const [runtimeTab, setRuntimeTab] = useState<RuntimeTab>("models");
   const [railCollapsed, setRailCollapsed] = useState(railAtStart);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [theme, setThemeState] = useState<Theme>(readTheme);
   const [proof, setProof] = useState(() => saved(PROOF_KEY) === "on");
   const showProof = (on: boolean) => {
     setProof(on);
     save(PROOF_KEY, on ? "on" : "off");
   };
-  const [hover, setHover] = useState<{ seq: number; alias: string } | null>(null);
+  const setTheme = (next: Theme) => {
+    setThemeState(next);
+    writeTheme(next);
+  };
+  useEffect(() => applyTheme(theme), [theme]);
+
+  const [hover, setHover] = useState<CiteHover | null>(null);
+  const [sourceHover, setSourceHover] = useState<{ seq: number; alias: string } | null>(null);
+  const [activeSentence, setActiveSentence] = useState<{ turnId: string; index: number } | null>(null);
   const [target, setTarget] = useState<CiteTarget | null>(null);
   const [meter, setMeter] = useState<{ turn: string; diagnostics: Diagnostics | null; problem: boolean } | null>(null);
   const [next, setNext] = useState<NextOptions>(NEXT_DEFAULTS);
@@ -216,20 +230,37 @@ export function App() {
     });
   }, []);
 
+  // Keep active memory notes indexed for instant search inside the command palette when opened.
+  useEffect(() => {
+    if (!paletteOpen) return;
+    let active = true;
+    get<MemoryList>("/api/memory").then((r) => {
+      if (active && r.ok) setIndexedMemory(r.data.memory.filter((m) => m.status === "active"));
+    });
+    return () => {
+      active = false;
+    };
+  }, [paletteOpen, memoryKey]);
+
   const showPanels = (open: boolean) => {
     setPanelsOpen(open);
     save(PANELS_KEY, open ? "open" : "closed");
   };
 
-  const chooseTab = (next: Tab) => {
-    setTab(next);
-    save(TAB_KEY, next);
+  const chooseReadingTab = (nextTab: ReadingTab) => {
+    setTab(nextTab);
+    save(TAB_KEY, nextTab);
   };
 
-  /** Opens the inspector on a tab. */
-  const showTab = (next: Tab) => {
-    chooseTab(next);
-    showPanels(true);
+  /** Opens either a reading tab in the right-hand inspector or a runtime tab in the Runtime sheet. */
+  const showTab = (nextTab: Tab) => {
+    if (nextTab === "turn" || nextTab === "memory") {
+      chooseReadingTab(nextTab);
+      showPanels(true);
+    } else {
+      setRuntimeTab(nextTab);
+      setRuntimeOpen(true);
+    }
   };
 
   const collapseRail = (collapsed: boolean) => {
@@ -242,7 +273,7 @@ export function App() {
     if (typeof window.matchMedia === "function" && window.matchMedia("(max-width: 720px)").matches) setRailCollapsed(true);
   };
 
-  /** "Load a model": the inspector opens on the Models tab. */
+  /** "Load a model": opens the Runtime sheet on the Models tab. */
   const openModels = () => showTab("models");
 
   useEffect(() => {
@@ -253,23 +284,12 @@ export function App() {
     return () => clearInterval(timer);
   }, [loadBindings, loadConversations, loadMaintenance]);
 
-  // The command palette: ⌘K on macOS, Ctrl+K elsewhere.
-  useEffect(() => {
-    const key = (e: globalThis.KeyboardEvent) => {
-      if ((IS_MAC ? e.metaKey : e.ctrlKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        setPaletteOpen((o) => !o);
-      }
-    };
-    window.addEventListener("keydown", key);
-    return () => window.removeEventListener("keydown", key);
-  }, []);
-
   /** Only the latest request for the selected chat can change the visible conversation. */
   const open = async (id: string, refresh = false): Promise<Conversation | null> => {
     if (!refresh) {
       selected.current = id;
       setLive((l) => l?.end || l?.interrupted ? null : l);
+      setActiveSentence(null);
     }
     const version = selected.current === id ? ++conversationRequest.current : null;
     const r = await get<Conversation>(path.conversation(id));
@@ -303,6 +323,7 @@ export function App() {
         setLive((l) => l?.end || l?.interrupted ? null : l);
         setConversation(r.data);
         setFocused(null);
+        setActiveSentence(null);
       }
       return r.data;
     })();
@@ -325,9 +346,15 @@ export function App() {
     try {
       const result = await stream(url, body, (e) => {
         if (e.event === "turn") {
+          // A first attempt took the file that was waiting with it: the box must not go on offering it (T27).
+          if (e.data.attempt === 1) {
+            setConversation((c) => (c && c.id === conversationId && c.attachment ? { ...c, attachment: null } : c));
+          }
           attempt.current = e.data.attempt_id;
           if (selected.current === conversationId) setFocused(e.data.turn_id);
-          if (!notesShown.current.has(e.data.binding)) {
+          // null: the binding has not been prepared yet (T34: a computed turn asks the runtime nothing), so
+          // its notes are still to come, with its first model turn.
+          if (e.data.notes !== null && !notesShown.current.has(e.data.binding)) {
             notesShown.current.add(e.data.binding); // a binding's startup notes, once per page
             for (const note of e.data.notes ?? []) notify(note, note.startsWith("warning") ? "warn" : "ok");
           }
@@ -375,8 +402,8 @@ export function App() {
         }
         setLive(current);
       }
-      const saved = await open(conversationId, true);
-      if (current.storedStatus === "completed" && saved?.turns.some((t) =>
+      const savedConv = await open(conversationId, true);
+      if (current.storedStatus === "completed" && savedConv?.turns.some((t) =>
         t.id === current.turn?.turn_id && t.answer_text !== null)) setLive(null);
       await Promise.all([loadConversations(), loadBindings()]);
       memoryChanged();
@@ -411,10 +438,14 @@ export function App() {
   };
 
   const send = async (text: string) => {
+    // A file still being read goes with this message, not the next: wait for it (T27).
+    if (attaching.current) await attaching.current;
     // A message typed while a start is in flight belongs to the new conversation, not the one still on screen.
-    const target = starting.current ? await starting.current : (conversation ?? (await startNew()));
-    if (!target) return;
-    await run(path.messages(target.id), { text, binding }, text, target.id);
+    // After a wait, what is open is read from `selected`: this closure's `conversation` may be a render behind.
+    const started = starting.current ? await starting.current : null;
+    const id = started?.id ?? selected.current ?? (await startNew())?.id;
+    if (!id) return;
+    await run(path.messages(id), { text, binding }, text, id);
   };
 
   useEffect(() => {
@@ -426,16 +457,34 @@ export function App() {
   }, []);
 
   /** T27: read a file for the next message. A conversation is started first when none is open. */
-  const attach = async (file: File, others = 0) => {
+  const attaching = useRef<Promise<void> | null>(null);
+  const [attachingName, setAttachingName] = useState<string | null>(null);
+  const attach = (file: File, others = 0): Promise<void> => {
     if (others > 0) notify(`one file goes with a message: ${file.name} was taken, ${others} other${others === 1 ? " was" : "s were"} left out`, "warn");
-    const target = starting.current ? await starting.current : (conversation ?? (await startNew()));
-    if (!target) return;
-    const r = await upload<{ attachment: PendingAttachment }>(path.attachment(target.id), file);
-    if (!r.ok) {
-      notify(`not attached: ${r.error.message}`, "bad");
-      return;
+    // The server decides what it can read; this only spares starting a conversation for a kind it never reads.
+    if (!/\.(md|txt|html?|pdf)$/i.test(file.name)) {
+      notify(`not attached: ${file.name}: only .md, .txt, .html and .pdf files are read`, "bad");
+      return Promise.resolve();
     }
-    setConversation((c) => (c && c.id === target.id ? { ...c, attachment: r.data.attachment } : c));
+    const work = (async () => {
+      const started = starting.current ? await starting.current : null;
+      const id = started?.id ?? selected.current ?? (await startNew())?.id;
+      if (!id) return;
+      const r = await upload<{ attachment: PendingAttachment }>(path.attachment(id), file);
+      if (!r.ok) {
+        notify(`not attached: ${r.error.message}`, "bad");
+        return;
+      }
+      setConversation((c) => (c && c.id === id ? { ...c, attachment: r.data.attachment } : c));
+    })();
+    attaching.current = work; // `send` waits for this, so a quick Enter cannot leave the file behind
+    setAttachingName(file.name);
+    void work.finally(() => {
+      if (attaching.current !== work) return;
+      attaching.current = null;
+      setAttachingName(null);
+    });
+    return work;
   };
 
   const detach = async () => {
@@ -511,6 +560,10 @@ export function App() {
   /** Deleting the open conversation returns to the empty view (T16). */
   const deleted = (ids: string[]) => {
     ids.forEach(removeDraft); // an unsent message for a deleted conversation is its text too
+    forgetPassages(); // and so are the passages, timings and summaries this page kept of its turns
+    watched.clear();
+    setEnded(new Map());
+    setActiveSentence(null);
     if (selected.current !== null && ids.includes(selected.current)) {
       selected.current = null;
       conversationRequest.current++;
@@ -537,16 +590,72 @@ export function App() {
     showTab("turn");
   };
 
-  const step = (delta: 1 | -1) => {
+  const step = useCallback((delta: 1 | -1) => {
     if (!turnIds.length) return;
     const at = focused ? turnIds.indexOf(focused) : -1;
     const to = turnIds[at < 0 ? turnIds.length - 1 : Math.max(0, Math.min(turnIds.length - 1, at + delta))];
     setFocused(to);
+    setActiveSentence(null);
     scrollToTurn(to);
-  };
+  }, [focused, turnIds]);
+
+  /** Step through cited or flagged sentences inside the focused turn (`[` and `]`). */
+  const stepSentence = useCallback((delta: 1 | -1) => {
+    const turn = conversation?.turns.find((t) => t.id === focused) ?? conversation?.turns.at(-1);
+    if (!turn || !turn.sentences?.length) return;
+    const flags = turn.check?.flags ?? [];
+    const notable = turn.sentences
+      .map((s, idx) => ({ s, idx }))
+      .filter(({ s }) => s.support === "cited" || flags.some((f) => f.start < s.end && f.end > s.start))
+      .map(({ idx }) => idx);
+    if (!notable.length) return;
+    const cur = activeSentence?.turnId === turn.id ? notable.indexOf(activeSentence.index) : -1;
+    const nextIdx = cur < 0
+      ? (delta > 0 ? notable[0] : notable[notable.length - 1])
+      : notable[(cur + delta + notable.length) % notable.length];
+    setFocused(turn.id);
+    setActiveSentence({ turnId: turn.id, index: nextIdx });
+    requestAnimationFrame(() =>
+      document.querySelector(`[data-turn-id="${turn.id}"] [data-s="${nextIdx}"]`)?.scrollIntoView?.({ block: "nearest" }),
+    );
+  }, [activeSentence, conversation, focused]);
+
+  // Global keyboard shortcuts: ⌘K/Ctrl+K for palette, plus reading keys (j/k, p, i, [/]) outside inputs and dialogs.
+  useEffect(() => {
+    const key = (e: globalThis.KeyboardEvent) => {
+      if ((IS_MAC ? e.metaKey : e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPaletteOpen((o) => !o);
+        return;
+      }
+      if (e.metaKey || e.ctrlKey || e.altKey || paletteOpen || runtimeOpen) return;
+      if (document.querySelector(".dialog-scrim")) return;
+      const el = e.target as HTMLElement | null;
+      if (el?.closest?.("input, textarea, select, button, summary, a, [contenteditable='true'], [role='dialog'], [role='menu']")) return;
+      if (e.key === "j") {
+        e.preventDefault();
+        step(1);
+      } else if (e.key === "k") {
+        e.preventDefault();
+        step(-1);
+      } else if (e.key === "p") {
+        e.preventDefault();
+        showProof(!proof);
+      } else if (e.key === "i") {
+        e.preventDefault();
+        showPanels(!panelsOpen);
+      } else if (e.key === "]" || e.key === "[") {
+        e.preventDefault();
+        stepSentence(e.key === "]" ? 1 : -1);
+      }
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [paletteOpen, panelsOpen, proof, runtimeOpen, step, stepSentence]);
 
   const jump = (id: string) => {
     setFocused(id);
+    setActiveSentence(null);
     scrollToTurn(id, "start");
   };
 
@@ -573,17 +682,43 @@ export function App() {
     };
   }, [lastTurn, memoryKey]);
 
-  /** The palette's commands: each runs the same function as its button. */
+  const list = bindings?.bindings ?? [];
+  const activeBinding = list.find((b) => b.name === binding);
+
+  /** The palette's commands: actions, conversations (with Sigil marks), and active saved notes/examples. */
   const commands = (): Command[] => {
     const out: Command[] = [
       { id: "new", group: "Conversation", label: "New conversation", run: () => void startNew() },
+      { id: "runtime", group: "App", label: "Runtime, models, and settings", run: () => setRuntimeOpen(true) },
       { id: "settings", group: "App", label: "Settings for this run", run: () => showTab("settings") },
-      { id: "proof", group: "App", label: proof ? "Proof view: turn off" : "Proof view: turn on", run: () => showProof(!proof) },
+      { id: "proof", group: "App", label: proof ? "Proof view: turn off" : "Proof view: turn on", shortcut: "P",
+        run: () => showProof(!proof) },
+      { id: "theme", group: "App", label: `Theme: switch to ${THEME_LABELS[nextTheme(theme)]}`,
+        keywords: "paper night light dark system appearance", run: () => setTheme(nextTheme(theme)) },
       { id: "list", group: "Conversation list", label: archivedList ? "Show active conversations" : "Show archived conversations",
         stayOpen: true, run: () => sidebar.current?.showList(!archivedList) },
     ];
+    if (activeBinding?.destination === "local" && !busy) {
+      out.push({ id: "reset-cache", group: "Runtime", label: `Reset llama-server slot cache (${activeBinding.name})`,
+        run: () => void reset() });
+    }
     for (const c of conversations) {
-      out.push({ id: `open ${c.id}`, group: "Open", label: c.title ?? "(untitled)", run: () => void open(c.id) });
+      out.push({
+        id: `open ${c.id}`, group: "Open", label: c.title ?? "(untitled)", sigilId: c.id,
+        keywords: c.project ?? undefined, run: () => void open(c.id),
+      });
+    }
+    for (const m of indexedMemory) {
+      const snippet = (m.kind === "exemplar" ? `${m.applicability ?? ""} — ${m.original_text ?? ""}` : m.original_text ?? "")
+        .replace(/\s+/g, " ").trim();
+      if (!snippet) continue;
+      const clipped = snippet.length > 88 ? `${snippet.slice(0, 87)}…` : snippet;
+      out.push({
+        id: `note ${m.id}`, group: m.kind === "exemplar" ? "Saved example" : "Saved note",
+        label: `${m.short_id} · ${clipped}`,
+        keywords: [m.scope, m.canonical_text_en ?? "", ...m.aliases].join(" "),
+        run: () => showTab("memory"),
+      });
     }
     if (conversation) {
       const here = { id: conversation.id, title: conversation.title ?? "(untitled)" };
@@ -600,25 +735,22 @@ export function App() {
       out.push({ id: "delete", group: "This conversation", label: "Delete…", run: () => sidebar.current?.askDelete([here]) });
     }
     if (!busy) {
-      for (const x of bindings?.bindings ?? []) {
+      for (const x of list) {
         if (x.ready && x.name !== binding) {
           out.push({ id: `model ${x.name}`, group: "Model", label: bindingLabel(x), run: () => setBinding(x.name) });
         }
       }
     }
-    for (const [k, name] of TABS) out.push({ id: `tab ${k}`, group: "Show", label: name, run: () => showTab(k) });
+    for (const [k, name] of TABS) {
+      out.push({
+        id: `tab ${k}`, group: "Show", label: name,
+        shortcut: k === "turn" ? "I" : undefined,
+        run: () => showTab(k),
+      });
+    }
     out.push({ id: "rail", group: "Layout", label: railCollapsed ? "Expand conversation list" : "Collapse conversation list",
       run: () => collapseRail(!railCollapsed) });
     return out;
-  };
-
-  const tabKeys = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
-    e.preventDefault();
-    const at = TABS.findIndex(([k]) => k === tab);
-    const to = TABS[(at + (e.key === "ArrowRight" ? 1 : TABS.length - 1)) % TABS.length][0];
-    chooseTab(to);
-    document.getElementById(`tab-${to}`)?.focus();
   };
 
   // Notices wait, folded, in the bar; the summary takes the colour of the worst one.
@@ -644,7 +776,10 @@ export function App() {
       ? [{ id: unlisted.turn_id, seq: (conversation?.turns.length ?? 0) + 1, state: busy ? ("streaming" as const) : ("unanswered" as const) }]
       : []),
   ];
-  const list = bindings?.bindings ?? [];
+  const pendingCandidates = maintenance?.extraction.pending_candidates ?? 0;
+  const showSuggestionsInMemory = Boolean(maintenance?.extraction.configured || pendingCandidates > 0);
+  const projects = conversations.map((c) => c.project).filter((p): p is string => p !== null);
+  const canRetry = Boolean((conversation?.turns.length ?? 0) > 0);
 
   return (
     <div className="app" data-panels={panelsOpen ? "open" : "closed"} data-rail={railCollapsed ? "collapsed" : "expanded"}>
@@ -668,15 +803,19 @@ export function App() {
       <main>
         <Bar bindings={list} binding={binding} busy={busy} conversation={conversation} panelsOpen={panelsOpen}
           onPanels={() => showPanels(!panelsOpen)} onPalette={() => setPaletteOpen(true)} notices={noticeList}
-          proof={proof} onProof={() => showProof(!proof)} />
+          proof={proof} onProof={() => showProof(!proof)} runtimeOpen={runtimeOpen}
+          onRuntime={() => setRuntimeOpen((o) => !o)} theme={theme} onTheme={() => setTheme(nextTheme(theme))}
+          pendingCandidates={pendingCandidates} />
         <div className="thread">
           <Log conversation={conversation} live={visibleLive} ended={ended} streaming={busy} focused={focused}
+            litCite={sourceHover} activeSentence={activeSentence} activeBinding={activeBinding} settings={settings}
+            projects={projects} next={next} onNext={setNext} onOpenRuntime={() => setRuntimeOpen(true)} onRetry={retry}
             onFocusTurn={setFocused} onOpenTurn={openTurn} onStep={step} onCite={cite} onCiteHover={setHover}
             onFeedback={feedbackSaved} proof={proof} />
           <Minimap ticks={ticks} focused={focused} onJump={jump} />
         </div>
-        <Composer busy={busy} onSend={send} onStop={stop} onRetry={retry} onReset={reset}
-          attachment={conversation?.attachment ?? null} onAttach={attach} onDetach={detach}
+        <Composer busy={busy} onSend={send} onStop={stop} onRetry={retry} canRetry={canRetry}
+          attachment={conversation?.attachment ?? null} onAttach={attach} onDetach={detach} attaching={attachingName}
           draft={conversation?.id ?? NEW_DRAFT}
           chips={<Chips bindings={list} binding={binding} busy={busy} conversation={conversation} onBinding={setBinding}
             onMemory={setMemory} onWeb={setWeb} onVerify={verify} onLoadModel={openModels} settings={settings}
@@ -688,45 +827,42 @@ export function App() {
       <div className="scrim" aria-hidden="true" onClick={() => showPanels(false)} />
       <aside className="inspector" aria-label="Panels" onKeyDown={(e) => e.key === "Escape" && showPanels(false)}>
         <header>
-          <div className="tabs" role="tablist" aria-label="Panel tabs" onKeyDown={tabKeys}>
-            {TABS.map(([k, name]) => (
-              <button key={k} type="button" role="tab" id={`tab-${k}`} aria-selected={tab === k} aria-controls={`tabpanel-${k}`}
-                tabIndex={tab === k ? 0 : -1} onClick={() => chooseTab(k)}>
-                {name}
-              </button>
-            ))}
-          </div>
+          <Tabs tabs={READING_TABS} value={tab} onChange={chooseReadingTab} idPrefix="tab-" label="Panel tabs" className="tabs"
+            badge={(k) => (k === "memory" ? pendingCandidates : 0)} />
           <button type="button" className="icon" aria-label="Close panels" onClick={() => showPanels(false)}>
-            ×
+            <IconClose />
           </button>
         </header>
         <div className="panels">
           <div role="tabpanel" id="tabpanel-turn" aria-labelledby="tab-turn" hidden={tab !== "turn"}>
             {panelsOpen && tab === "turn" && ( // read only while it is shown
               <TurnPanel conversation={conversation} focused={focused} live={visibleLive} ended={ended} bindings={list}
-                reloadKey={memoryKey} hover={hover} target={target} />
+                reloadKey={memoryKey} hover={hover} target={target} onSourceHover={setSourceHover} />
             )}
           </div>
           <div role="tabpanel" id="tabpanel-memory" aria-labelledby="tab-memory" hidden={tab !== "memory"}>
+            {showSuggestionsInMemory && (
+              <details className="memory-suggestions" open={pendingCandidates > 0}>
+                <summary className="ms-summary">
+                  <span>Suggested notes</span>
+                  <span className={`meta${pendingCandidates > 0 ? " warn" : ""}`}>
+                    {pendingCandidates > 0 ? `${pendingCandidates} to review` : "none pending"}
+                  </span>
+                </summary>
+                <SuggestionsPanel conversationId={conversation?.id ?? null}
+                  extractionConfigured={maintenance?.extraction.configured ?? false} reloadKey={memoryKey}
+                  onChanged={() => { memoryChanged(); loadMaintenance(); }} />
+              </details>
+            )}
             <MemoryPanel project={conversation?.project ?? null} conversationId={conversation?.id ?? null}
               reloadKey={memoryKey} onChanged={memoryChanged} onOpenAnswer={openAnswer} />
           </div>
-          <div role="tabpanel" id="tabpanel-suggestions" aria-labelledby="tab-suggestions" hidden={tab !== "suggestions"}>
-            <SuggestionsPanel conversationId={conversation?.id ?? null}
-              extractionConfigured={maintenance?.extraction.configured ?? false} reloadKey={memoryKey}
-              onChanged={() => { memoryChanged(); loadMaintenance(); }} />
-          </div>
-          <div role="tabpanel" id="tabpanel-models" aria-labelledby="tab-models" hidden={tab !== "models"}>
-            <ModelsPanel busy={busy} reloadKey={memoryKey} onBusy={setBusy} onLoaded={loadBindings} notify={notify} />
-          </div>
-          <div role="tabpanel" id="tabpanel-maintenance" aria-labelledby="tab-maintenance" hidden={tab !== "maintenance"}>
-            <MaintenancePanel status={maintenance} onChanged={loadMaintenance} />
-          </div>
-          <div role="tabpanel" id="tabpanel-settings" aria-labelledby="tab-settings" hidden={tab !== "settings"}>
-            <SettingsPanel settings={settings} busy={busy} onChanged={setSettings} />
-          </div>
         </div>
       </aside>
+      <RuntimeSheet open={runtimeOpen} tab={runtimeTab} onTab={setRuntimeTab} onClose={() => setRuntimeOpen(false)}
+        bindings={list} binding={binding} busy={busy} reloadKey={memoryKey} onBusy={setBusy} onLoaded={loadBindings}
+        onReset={reset} onVerify={verify} maintenance={maintenance} onMaintenanceChanged={loadMaintenance}
+        settings={settings} onSettingsChanged={setSettings} notify={notify} />
       {paletteOpen && <Palette commands={commands()} onClose={() => setPaletteOpen(false)} problem={listProblem}
         loadOlder={loadOlder && { id: "older", group: "Conversation list",
           label: listLoading ? "Loading conversations…" : "Load older conversations",

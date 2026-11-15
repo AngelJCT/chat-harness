@@ -38,16 +38,14 @@ from __future__ import annotations
 import re
 from typing import Mapping, Sequence
 
-from chat_harness.grounding import MARKER, Check, Flag, refs, sentences
+from chat_harness.grounding import _MONTHS, MARKER, Check, Flag, refs, sentences
 from chat_harness.memory import plain
 from chat_harness.search.coverage import entity_spans, phrase_pattern
 
 KIND = "unsupported_entity"
 _MARKDOWN = re.compile(r"[*`#]+")
-_DATE_WORDS = frozenset(
-    "january february march april may june july august september october november december "
+_DATE_WORDS = frozenset(name for names in _MONTHS.values() for name in names) | frozenset(
     "monday tuesday wednesday thursday friday saturday sunday "
-    "enero febrero marzo abril mayo junio julio agosto septiembre setiembre octubre noviembre diciembre "
     "lunes martes miercoles jueves viernes sabado domingo".split()
 )
 

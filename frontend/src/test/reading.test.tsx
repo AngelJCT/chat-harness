@@ -132,7 +132,7 @@ describe("copying", () => {
 describe("a file dropped or pasted on the message box", () => {
   const file = (name: string) => new File(["synthetic"], name, { type: "text/plain" });
   const composer = (onAttach: (f: File, others?: number) => void, busy = false) =>
-    render(<Composer busy={busy} onSend={noop} onStop={noop} onRetry={noop} onReset={noop} onAttach={onAttach} onDetach={noop} />);
+    render(<Composer busy={busy} onSend={noop} onStop={noop} onRetry={noop} onAttach={onAttach} onDetach={noop} />);
 
   it("attaches the first dropped file and says how many were left out", () => {
     const onAttach = vi.fn();

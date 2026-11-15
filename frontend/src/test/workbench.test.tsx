@@ -249,7 +249,8 @@ describe("the composer's chips", () => {
     const reply = deferred<Response>();
     const calls = mockFetch({ ...reads, "PATCH /api/conversations/*": () => reply.promise });
     await openGarden();
-    fireEvent.change(screen.getByLabelText("Web mode"), { target: { value: "off" } });
+    const webGroup = screen.getByRole("group", { name: "Web mode" });
+    fireEvent.click(within(webGroup).getByRole("button", { name: "Off" }));
     await waitFor(() => expect(calls.filter((c) => c.method === "PATCH")).toHaveLength(1));
     expect(calls.find((c) => c.method === "PATCH")).toEqual({
       method: "PATCH", url: `/api/conversations/${garden.id}`, body: { web_mode: "off" },
@@ -257,7 +258,7 @@ describe("the composer's chips", () => {
     expect(screen.queryByText(webText("off"))).toBeNull();
     await act(async () => reply.resolve(json({ ...garden, web_mode: "off" })));
     expect(await screen.findByText(webText("off"))).toBeTruthy();
-    expect((screen.getByLabelText("Web mode") as HTMLSelectElement).value).toBe("off");
+    expect(within(screen.getByRole("group", { name: "Web mode" })).getByRole("button", { name: "Off" }).getAttribute("aria-pressed")).toBe("true");
   });
 });
 

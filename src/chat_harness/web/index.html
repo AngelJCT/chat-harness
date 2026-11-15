@@ -55,6 +55,8 @@
   .flag-label { font-size: 11px; color: var(--warn); margin: 0 2px; font-family: ui-monospace, Menlo, monospace; }
   a.cite { color: var(--accent); }
   .cite.unknown { color: var(--bad); text-decoration: line-through; }
+  .new-field { width: 100%; margin-top: 6px; }
+  .new-option { display: block; margin-top: 6px; }
   @media (max-width: 700px) { body { grid-template-columns: 1fr; grid-template-rows: auto 1fr; } aside { max-height: 35vh; } }
 </style>
 </head>
@@ -63,10 +65,10 @@
   <header>
     <details>
       <summary>New conversation</summary>
-      <textarea id="system" rows="3" placeholder="System prompt (optional)" style="width:100%;margin-top:6px"></textarea>
-      <input id="project" type="text" placeholder="Project (optional; General otherwise)" style="width:100%;margin-top:6px">
-      <label style="display:block;margin-top:6px"><input id="new-memory" type="checkbox" checked> Remember across chats</label>
-      <label style="display:block;margin-top:6px">Web
+      <textarea id="system" rows="3" placeholder="System prompt (optional)" class="new-field"></textarea>
+      <input id="project" type="text" placeholder="Project (optional; General otherwise)" class="new-field">
+      <label class="new-option"><input id="new-memory" type="checkbox" checked> Remember across chats</label>
+      <label class="new-option">Web
         <select id="new-web"><option value="auto" selected>Auto</option><option value="on">On</option><option value="off">Off</option></select>
       </label>
     </details>
@@ -265,15 +267,19 @@ async function streamFrom(response, bubble) {
       buffer = buffer.slice(cut + 2);
       const kind = /^event: (.*)$/m.exec(chunk)?.[1];
       const data = JSON.parse(/^data: (.*)$/m.exec(chunk)?.[1] ?? "{}");
+      // T17c: a turn refused after its web work began says so in the stream, with the body an HTTP refusal has.
+      if (kind === "refused") return data.error;
       handle(kind, data, bubble);
     }
   }
+  return null;
 }
 
 function handle(kind, data, bubble) {
   if (kind === "turn") {
     state.attempt = data.attempt_id;
-    if (!state.notesShown.has(data.binding)) {  // a binding's startup notes, once per page
+    // null notes: the binding is not prepared yet (a computed turn asks the runtime nothing); they come later.
+    if (data.notes !== null && !state.notesShown.has(data.binding)) {  // a binding's startup notes, once per page
       state.notesShown.add(data.binding);
       for (const note of data.notes ?? []) line(note.startsWith("warning") ? "meta warn" : "meta", note);
     }
@@ -341,51 +347,57 @@ function citeNode(c, shown) {
 }
 
 function renderAnswer(el, text, check, citations) {
-  const flags = (check?.flags ?? []).filter((f) => f.kind !== "unknown_citation");
-  const cites = citations ?? [];
+  // The API's spans count Unicode code points; slice counts UTF-16 units.
+  const offsets = [0];
+  for (const point of text) offsets.push(offsets[offsets.length - 1] + point.length);
+  const utf16 = (x) => ({ ...x, start: offsets[x.start] ?? -1, end: offsets[x.end] ?? -1 });
+  const flags = (check?.flags ?? []).filter((f) => f.kind !== "unknown_citation").map(utf16)
+    .sort((x, y) => x.start - y.start || y.end - x.end);  // outer before inner
+  const cites = (citations ?? []).map(utf16);
   const cuts = new Set([0, text.length]);
   for (const x of [...flags, ...cites]) { cuts.add(x.start); cuts.add(x.end); }
-  const points = [...cuts].sort((a, b) => a - b);
+  const points = [...cuts].filter((p) => p >= 0 && p <= text.length).sort((a, b) => a - b);
   el.replaceChildren();
-  let open = null, holder = el;
-  const close = () => {
-    if (!open) return;
-    const label = document.createElement("span");
-    label.className = "flag-label";
-    label.textContent = `[${open.kind}]`;
-    el.append(label);
+  // The flags covering the piece being written, outermost first, each with its mark: a flag inside another
+  // (an unsent link in a flagged sentence) is a mark inside its mark.
+  const open = [];
+  const holder = () => (open.length ? open[open.length - 1].mark : el);
+  const closeTo = (depth) => {
+    while (open.length > depth) {
+      const label = document.createElement("span");
+      label.className = "flag-label";
+      label.textContent = `[${open.pop().flag.kind}]`;
+      holder().append(label);
+    }
   };
   for (let i = 0; i + 1 < points.length; i++) {
     const a = points[i], b = points[i + 1];
-    const flag = flags.find((f) => f.start <= a && b <= f.end) ?? null;
-    if (flag !== open) {
-      close();
-      open = flag;
-      holder = el;
-      if (flag) {
-        holder = document.createElement("mark");
-        holder.className = `flag ${flag.kind}`;
-        holder.title = `${flag.kind}: ${flag.detail}`;
-        el.append(holder);
-      }
+    const covering = flags.filter((f) => f.start <= a && b <= f.end);
+    let same = 0;
+    while (same < open.length && open[same].flag === covering[same]) same++;
+    closeTo(same);
+    for (const flag of covering.slice(same)) {
+      const mark = document.createElement("mark");
+      mark.className = `flag ${flag.kind}`;
+      mark.title = `${flag.kind}: ${flag.detail}`;
+      holder().append(mark);
+      open.push({ flag, mark });
     }
     const cite = cites.find((c) => c.start <= a && b <= c.end);
-    holder.append(cite ? citeNode(cite, text.slice(a, b)) : document.createTextNode(text.slice(a, b)));
+    holder().append(cite ? citeNode(cite, text.slice(a, b)) : document.createTextNode(text.slice(a, b)));
   }
-  close();
+  closeTo(0);
 }
 
 async function run(path, body, onRefusedGrant) {
   setBusy(true);
   try {
     const response = await api("POST", path, body);
-    if (!response.ok) {
-      const error = await errorOf(response);
+    const error = response.ok ? await streamFrom(response, {}) : await errorOf(response);
+    if (error) {  // refused before the stream, or in it
       if (error.code === "destination_not_granted" && onRefusedGrant) return onRefusedGrant(error.host);
       line("meta bad", `not sent: ${error.message}`);
-      return;
     }
-    await streamFrom(response, {});
   } catch (e) {
     line("meta bad", `connection: ${e}`);
   } finally {
@@ -600,7 +612,8 @@ function candidateItem(c) {
   meta.textContent = `${c.short_id} · ${c.scope} · ${c.label}`;
   const source = document.createElement("div");
   source.className = "source";
-  source.textContent = c.source_text.length > 300 ? c.source_text.slice(0, 299) + "…" : c.source_text;
+  const from = c.source_text ?? "";  // null once the message it came from is gone
+  source.textContent = from.length > 300 ? from.slice(0, 299) + "…" : from;
   const area = document.createElement("textarea");
   area.rows = 2; area.value = c.text;
   area.setAttribute("aria-label", "Suggested note (edit before accepting)");

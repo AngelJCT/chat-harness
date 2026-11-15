@@ -1,6 +1,6 @@
 {
-  "turn_id": "turn_83539b7b6971493798ccc4cc0e0bc33c",
-  "conversation_id": "conv_e48099e1657e46379917c97a70c00002",
+  "turn_id": "turn_9c05be42e3cc4980adb95d69e17385b3",
+  "conversation_id": "conv_20fb939be607470bad22e169a43270dc",
   "seq": 2,
   "binding": "hosted",
   "model_id": "fixture-model",
@@ -25,7 +25,7 @@
   "wall_time": "wall seconds between the attempt's stored start and finish, by this machine's clock",
   "attempts": [
     {
-      "id": "att_8ab7257363684d4d907934a0fd8d2338",
+      "id": "att_4127ab54d981465ab352d013280687b2",
       "seq": 1,
       "status": "failed",
       "finish_reason": null,
@@ -35,8 +35,8 @@
       "http_status": 503,
       "reported_model": null,
       "delivered_chars": 0,
-      "started_at": "2026-11-13T16:54:18.451+00:00",
-      "finished_at": "2026-11-13T16:54:18.452+00:00",
+      "started_at": "2026-11-15T03:39:49.921+00:00",
+      "finished_at": "2026-11-15T03:39:49.922+00:00",
       "wall_s": 0.001,
       "admitted_input": {
         "value": 854,
@@ -55,7 +55,7 @@
       "answered_by": null
     },
     {
-      "id": "att_1768f86b3c094dbd8c05ec6e7723e94f",
+      "id": "att_6be9476bcec648d2a09e4d80b5704304",
       "seq": 2,
       "status": "completed",
       "finish_reason": "stop",
@@ -65,8 +65,8 @@
       "http_status": null,
       "reported_model": "fixture-model",
       "delivered_chars": 17,
-      "started_at": "2026-11-13T16:54:18.453+00:00",
-      "finished_at": "2026-11-13T16:54:18.453+00:00",
+      "started_at": "2026-11-15T03:39:49.923+00:00",
+      "finished_at": "2026-11-15T03:39:49.923+00:00",
       "wall_s": 0.0,
       "admitted_input": {
         "value": 854,

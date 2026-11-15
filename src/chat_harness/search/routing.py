@@ -39,6 +39,10 @@ that name ("When was it released?" → "When was Zelda Echoes released?"), and
 the reason says so. The name was already in a query to the same provider, so
 nothing it had not been sent goes out. The message the model is sent is
 unchanged. Without a subject, rule 2 stands.
+
+T33 (DECISIONS D35), under `[web] library_cue = "procedural"`: `how_to` names the how-to cue of a message
+("how do I", "fix", "cómo puedo") that rules 1 and 2 do not exclude. The controller reads the local library
+for it. `route` does not use it: no query and no fetch is made for a how-to request.
 """
 
 from __future__ import annotations
@@ -138,6 +142,17 @@ _OPERATOR = re.compile(r"[+\-*/×÷^%=x]")
 _PRONOUN = _words(
     r"it", r"its", r"that", r"this", r"they", r"them", r"their", r"he", r"him", r"his", r"she", r"her", r"those",
     r"these", r"ella", r"ellos", r"ellas", r"eso", r"esto", r"aquello",  # not "él": without accents it is "el"
+)
+# T33 (D35): what makes a message a how-to request, for the library only. Design choices, like the lists
+# above; whole words, so "fixing" and "my tap is leaking" are not cues.
+_HOW_TO = _words(
+    r"how do (?:i|you)", r"how can i", r"how should i", r"how to", r"steps to",
+    r"fix", r"repair", r"troubleshoot", r"diagnose", r"install", r"replace", r"set up", r"configure",
+    r"assemble", r"calibrate", r"maintain",
+    r"como (?:hago|puedo|se|debo|arreglo|reparo|soluciono|diagnostico|instalo|reemplazo|configuro|monto|"
+    r"calibro|mantengo)",
+    r"pasos para", r"arreglar", r"reparar", r"solucionar", r"diagnosticar", r"instalar", r"reemplazar",
+    r"configurar", r"montar", r"calibrar", r"mantener",
 )
 _QUESTION = _words(
     r"who", r"whom", r"whose", r"when", r"where", r"how many", r"how much", r"what year", r"which year",
@@ -312,6 +327,39 @@ def _supplies_text(text: str, folded: str, urls: tuple[str, ...]) -> bool:
     return bool(colon) and len(after.split()) >= 5
 
 
+def _not_looked_up(text: str, folded: str, urls: tuple[str, ...]) -> str | None:
+    """Rule 1: why a message without an explicit search request is about its own text, or None."""
+    if _REWRITE.search(folded) and _supplies_text(text, folded, urls):
+        return "rewriting, translating, or summarizing supplied text is not searched"
+    if _CREATIVE.search(folded):
+        return "creative writing is not searched"
+    if _arithmetic(folded):
+        return "arithmetic on supplied numbers is not searched"
+    if _CONVERSATION.search(folded):
+        return "a question about this conversation is not searched"
+    return None
+
+
+def _lone_pronoun(text: str, folded: str) -> re.Match[str] | None:
+    """Rule 2: the pronoun that is the message's only subject, or None."""
+    anchored = _entity(_URL.sub(" ", text)) or re.search(r"\d", folded) or _QUOTED.search(text)
+    pronoun = _PRONOUN.search(folded)
+    return pronoun if pronoun and not anchored and not _subject_before(folded, pronoun) else None
+
+
+def how_to(text: str) -> str | None:
+    """T33 (D35): the how-to cue of a message, as written, or None. For the library only: no query is made
+    from it. Rules 1 and 2 are applied first, as `route` applies them: a message about its own text, or one
+    whose only subject is a pronoun, is not a how-to request."""
+    folded = _fold(_URL.sub(" ", text))
+    if not _EXPLICIT.search(folded) and _not_looked_up(text, folded, supplied_urls(text)):
+        return None
+    if _lone_pronoun(text, folded):
+        return None
+    cue = _HOW_TO.search(folded)
+    return cue.group(0) if cue else None
+
+
 def route(text: str, mode: WebMode, *, max_query_chars: int, query_form: str = "message",
           subject: str | None = None) -> Route:
     """`subject` (T30): a name from the previous searched turn, for a message whose only subject is a pronoun."""
@@ -338,18 +386,12 @@ def route(text: str, mode: WebMode, *, max_query_chars: int, query_form: str = "
 
     explicit = _EXPLICIT.search(folded)
     if not explicit:
-        if _REWRITE.search(folded) and _supplies_text(text, folded, urls):
-            return no_search("rewriting, translating, or summarizing supplied text is not searched")
-        if _CREATIVE.search(folded):
-            return no_search("creative writing is not searched")
-        if _arithmetic(folded):
-            return no_search("arithmetic on supplied numbers is not searched")
-        if _CONVERSATION.search(folded):
-            return no_search("a question about this conversation is not searched")
+        about_itself = _not_looked_up(text, folded, urls)
+        if about_itself:
+            return no_search(about_itself)
     entity = _entity(_URL.sub(" ", text))
-    anchored = entity or re.search(r"\d", folded) or _QUOTED.search(text)
-    pronoun = _PRONOUN.search(folded)
-    if pronoun and not anchored and not _subject_before(folded, pronoun):
+    pronoun = _lone_pronoun(text, folded)
+    if pronoun:
         named = None if subject is None else with_subject(query, subject)
         if named is not None and not explicit:
             cut = query_of(named, max_query_chars)

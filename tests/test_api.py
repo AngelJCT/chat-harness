@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
-import json
 import os
 import socket
 from dataclasses import dataclass
@@ -21,7 +20,8 @@ from chat_harness.api import create_app
 from chat_harness.controller import Controller, RetryRefused
 from chat_harness.storage.store import ConversationStore
 from support import (
-    CountingTransport, adapter_for, fake_chat_server, fake_llama_server, finished_pid, make_binding, respond, transport,
+    CountingTransport, adapter_for, events, fake_chat_server, fake_llama_server, finished_pid, make_binding, respond,
+    transport,
 )
 
 pytestmark = pytest.mark.anyio
@@ -79,15 +79,6 @@ def _close_stores():
     yield
     while _stores:
         _stores.pop().close()
-
-
-def events(response: httpx.Response) -> list[tuple[str, dict]]:
-    assert response.status_code == 200, response.text
-    out = []
-    for block in response.text.strip().split("\n\n"):
-        fields = dict(line.split(": ", 1) for line in block.splitlines())
-        out.append((fields["event"], json.loads(fields["data"])))
-    return out
 
 
 def text_of(evs: list[tuple[str, dict]]) -> str:

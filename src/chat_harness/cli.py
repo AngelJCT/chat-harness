@@ -86,7 +86,7 @@ from chat_harness.memory import (
 from chat_harness.policy import DestinationNotGranted
 from chat_harness.providers import make_adapter
 from chat_harness.providers.base import ChatAdapter
-from chat_harness.providers.llama_server import LlamaServerAdapter, LlamaServerError
+from chat_harness.providers.llama_server import LlamaServerError
 from chat_harness.search.pipeline import WebSearch
 from chat_harness.search.routing import DEFAULT_MODE, InvalidWebMode, WebMode
 from chat_harness.storage.extraction import KIND as EXTRACT, CandidateRefused, UnknownCandidate
@@ -204,7 +204,8 @@ def _library_index(args: argparse.Namespace) -> int:
         print(f"not read: {refused.path}: {refused.reason}")
     files, passages = library.counts()
     print(f"{report.read} read, {report.kept} unchanged, {report.removed} removed, {len(report.refused)} not read; "
-          f"the index holds {files} file{'s' if files != 1 else ''} and {passages} passages (built {report.built_at})")
+          f"the index holds {files} file{'s' if files != 1 else ''} and {passages} passages (built {report.built_at}"
+          f"; code blocks {library.form()})")
     return 0
 
 
@@ -401,17 +402,17 @@ def run_chat(
         if not line.strip():
             continue
         if line.strip() == "/reset-cache":
-            _reset_cache(adapter, write)
+            _reset_cache(controller, binding.name, write)
             continue
-        if _memory_command(controller, conversation_id, line.strip(), write):
+        # A refusal by the store (a busy database, a rule it enforces, the conversation deleted from the page
+        # meanwhile) is said and the session goes on: it is not a reason to lose the chat.
+        try:
+            handled = any(command(controller, conversation_id, line.strip(), write) for command in (
+                _memory_command, _candidate_command, _feedback_command, _web_command, _attach_command))
+        except StoreError as exc:
+            write(f"[{exc}]\n")
             continue
-        if _candidate_command(controller, conversation_id, line.strip(), write):
-            continue
-        if _feedback_command(controller, conversation_id, line.strip(), write):
-            continue
-        if _web_command(controller, conversation_id, line.strip(), write):
-            continue
-        if _attach_command(controller, conversation_id, line.strip(), write):
+        if handled:
             continue
         if line.strip() == "/retry":
             turn = _prepared(write, controller.retry_turn(conversation_id, binding.name))
@@ -501,7 +502,7 @@ def _memory_command(controller: Controller, conversation_id: str, line: str, wri
                 write("[usage: /edit <id> <text>]\n")
                 return True
             current = memory.get(memory.resolve(given))
-            edited = memory.edit(current.id, revision=current.revision, text=text)
+            edited = controller.edit(current.id, revision=current.revision, text=text)  # as the API edits one
             if edited.revision == current.revision:
                 write(f"[{current.id[:SHORT_ID]} unchanged]\n")
                 return True
@@ -707,6 +708,8 @@ def _prepared(write: Write, preparing) -> Turn | None:
         write(f"[{exc}]\n")
     except AttachmentRefused as exc:  # T27: the file stays attached; nothing was sent or stored
         write(f"[not sent: {exc}]\n")
+    except StoreError as exc:  # the store refused (busy, or the conversation was deleted meanwhile)
+        write(f"[not sent: {exc}]\n")
     except (LlamaServerError, ConfigError) as exc:
         # A detecting binding's /props read before the turn (T13a): the server did not answer, or the model it
         # serves now cannot take this binding's turns. Nothing was stored; the next message reads it again.
@@ -751,13 +754,13 @@ def _unanswered(store: ConversationStore, conversation_id: str, write: Write) ->
     write(f"[unanswered: {first_line[:60]!r} · {why} · {then}]\n")
 
 
-def _reset_cache(adapter: ChatAdapter, write: Write) -> None:
-    if not isinstance(adapter, LlamaServerAdapter):
-        write("[/reset-cache needs a llama-server binding]\n")
-        return
-    for line in asyncio.run(adapter.erase_slots()):
+def _reset_cache(controller: Controller, name: str, write: Write) -> None:
+    try:
+        lines = asyncio.run(controller.reset_cache(name))
+    except ConfigError as exc:  # not a llama-server binding
+        lines = [str(exc)]
+    for line in lines:
         write(f"[{line}]\n")
-    write("[a RAM prompt cache (--cache-ram), if enabled, is not cleared by this]\n")
 
 
 def _run_attempt(turn: Turn, write: Write, handle_sigint: bool, store: ConversationStore) -> None:

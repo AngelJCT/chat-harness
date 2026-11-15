@@ -25,6 +25,13 @@ chosen evidence. In both, the first item that does not fit ends the
 selection. When no passage fits, the attachment keeps the D9 instruction
 (nothing usable was found). History then fills what is left.
 
+Under `[context] evidence_fit = "pass_over"` (T39, DECISIONS D41) a passage
+that does not fit is passed over and the next candidate is tried: one count
+per candidate, the same cost as when every candidate fits. The passages sent
+keep their rank order and are numbered as sent, so a lower-ranked passage
+can be sent while a higher-ranked one is not; the pack says how many were
+passed over. Memory and examples still stop at the first miss.
+
 A turn with no web block can carry the fixed no-lookup note instead (T18,
 DECISIONS D28), in the same place: after the message, before any memory. The
 caller says whether it applies (the controller: an earlier answer of the
@@ -119,6 +126,7 @@ class Pack:
     digest: int = 0  # left-out user messages listed in the history digest (T29); 0: no digest was sent
     stepped: int = 0  # exchanges that fit and were left out to keep the window's start in place (T29)
     whole_file: bool = False  # T27: every passage of the attached file was sent, in file order
+    passed_over: int = 0  # T39: candidates tried that did not fit, under "pass_over"; 0 under "stop"
 
     @property
     def attached_sent(self) -> int:
@@ -195,7 +203,12 @@ class Pack:
             sent = (f"{len(self.evidence)} passage{'s' if len(self.evidence) != 1 else ''} from {sources} "
                     f"source{'s' if sources != 1 else ''} sent")
             unused = len(web.candidates) - len(self.evidence)
-            parts.append(sent + (f" ({unused} more did not fit)" if unused else ""))
+            if self.passed_over:  # T39: each was tried; whatever else is unsent, the coverage trigger removed
+                more = unused - self.passed_over
+                parts.append(f"{sent} ({self.passed_over} passed over: too large for the room left"
+                             + (f"; {more} more not sent" if more > 0 else "") + ")")
+            else:
+                parts.append(sent + (f" ({unused} more did not fit)" if unused else ""))
             if self.coverage is not None and self.coverage.sites is not None:  # T22; absent on older turns
                 n = len(self.coverage.sites)
                 parts.append(f"{n} site{'s' if n != 1 else ''}")
@@ -254,8 +267,10 @@ async def pack_context(
     history_step: int = 4,
     history_floor: int = 0,
     history_digest: bool = False,
+    evidence_fit: str = "stop",
 ) -> Pack:
     """`no_lookup_note`: send the no-lookup note when the turn attaches no web block (T18).
+    `evidence_fit`: T39's form (D41). "pass_over" tries every candidate; "stop" ends at the first miss.
     `coverage_trigger`: D9 trigger 2's form (D29) — "off", "no_passages" or "boundary"; the controller passes
     the `[web]` setting, and the default leaves evaluation callers as they were.
     `corroboration`: T22's form (D31) — "instruct" and "search" change the request, by one or two sentences
@@ -300,6 +315,7 @@ async def pack_context(
     passages: list[Passage] = []
     with_evidence = required
     whole = False
+    passed_over = 0
     if working and web.attached and policy.evidence_limit_tokens is not None:
         # T27: a file whose every passage fits goes whole, in file order, ahead of anything else the turn found.
         size = sum(len(p.text.encode("utf-8")) for p in web.attached)
@@ -319,7 +335,10 @@ async def pack_context(
             candidate_count = await _counted(count, head + candidate_tail)
             if (candidate_count.value - required.value > policy.evidence_limit_tokens
                     or candidate_count.value > allowance):
-                break
+                if evidence_fit != "pass_over":
+                    break
+                passed_over += 1  # T39: this one does not fit beside the ones chosen; a later one may
+                continue
             passages.append(passage)
             tail, with_evidence = candidate_tail, candidate_count
 
@@ -452,8 +471,11 @@ async def pack_context(
         memory=tuple(item.ref for item in chosen), memory_matched=len(memory), memory_excluded=memory_excluded,
         exemplars=tuple(item.ref for item in examples), exemplars_matched=len(exemplars),
         exemplars_excluded=exemplars_excluded, web=web, evidence=tuple(passages), evidence_none=None if passages else none,
-        coverage=found,
-        no_lookup_note=note, digest=listed, stepped=stepped, whole_file=whole and sum(1 for p in passages if is_attached(p.url)) == len(web.attached),
+        coverage=found, passed_over=passed_over,
+        no_lookup_note=note, digest=listed, stepped=stepped, whole_file=(whole and sum(1 for p in passages if is_attached(p.url)) == len(web.attached))
+        # A retry resends the stored passages; it is whole again when all of the file's are still sent.
+        or (working and web.restored and web.attached_whole and web.attachment is not None
+            and sum(1 for p in passages if is_attached(p.url)) == web.attachment.passages),
     )
 
 

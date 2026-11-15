@@ -282,9 +282,10 @@ first.
 
 Written 2026-11-06. The first table for "works with any model size and
 functions efficiently": bare versus Web Auto on the 40 confirmed D12
-questions, per model, plus the packing probe. Required rows: the ~9B Q6_K
-and the 27B Q4_K_M. Optional: the 27B Q3_K_M, MiniMax-H3 Q5_K_S, and a Web On
-arm. One model at a time; the runner stops an arm if the served model changes.
+questions, per model, plus the packing probe. Required rows, since
+2026-11-14 (Angel): `TwIL-8B-Q8_0-verbose.gguf` and
+`Qwen3.8-27B-UD-IQ3_XXS.gguf`, in place of the ~9B Q6_K and the 27B Q4_K_M
+this was written for. Optional: a Web On arm. One model at a time; the runner stops an arm if the served model changes.
 
 The `local` binding detects its model (T13a), so no config change per model:
 load it, and the run records what llama-server reports. Keep the same llama.cpp
@@ -311,7 +312,7 @@ llama-server you started by hand first (the row starts its own and stops
 it after):
 
 ```bash
-uv run python -m chat_harness.evaluation row --models <the 9B Q6_K file> <the 27B Q4_K_M file>
+uv run python -m chat_harness.evaluation row --models TwIL-8B-Q8_0-verbose.gguf Qwen3.8-27B-UD-IQ3_XXS.gguf
 ```
 
 Then fill each row file's Spot checks section and commit the files. The

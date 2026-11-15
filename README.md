@@ -730,8 +730,10 @@ set does not have, is shown plain.
 Every count reads like `6273 (utf8_bytes, estimate)`: the method, then
 whether it is exact. A value that was not stored shows as "not recorded".
 
-`/thin` is the earlier single-file page, kept frozen as a no-build
-fallback. Read-only routes for the interface:
+`/thin` is the earlier single-file page, kept as a no-build fallback
+with the features it had (no files, no live stages). It is served under
+its own policy, which allows only its inline script and style, by hash.
+Read-only routes for the interface:
 `GET /api/turns/{id}/diagnostics` and `GET /api/turns/{id}/sources`.
 `GET /api/settings` says what the process runs under that the page shows as
 chips: offline, the library and its index, computed answers.
@@ -760,7 +762,8 @@ at most ten minutes and are stored with the turn that sends them.
 
 The Settings tab (T31) switches, for the running process only, the
 `[web]` choices (online, the coverage trigger, corroboration, the query
-form, pronoun follow-ups, selection, the shortest passage, the name
+form, pronoun follow-ups, the library for how-to requests (T33),
+selection, the shortest passage, the name
 check, freeing the model while searching), the `[context]` history
 choices and the `[computed]` kinds: `PATCH /api/settings`. The config file
 is not written; a restart returns to its values. Refused while an answer
@@ -874,7 +877,7 @@ web outcomes, the D8 totals, and every flag.
 `row` runs everything a model's row needs, unattended:
 
 ```bash
-uv run python -m chat_harness.evaluation row --models Qwythos-9B-Q6_K.gguf Qwen3.8-27B-Q4_K_M.gguf
+uv run python -m chat_harness.evaluation row --models TwIL-8B-Q8_0-verbose.gguf Qwen3.8-27B-UD-IQ3_XXS.gguf
 ```
 
 For each model file (by path or file name, under `[local_models] folders`),
@@ -884,7 +887,12 @@ it starts llama-server through the Models launcher with the launch flags in
 - the bare arm;
 - Web Auto with the coverage trigger off (the baseline);
 - Web Auto with `no_passages`;
-- with `--also-boundary` or `--also-web-on`, those runs too.
+- with `--also-boundary` or `--also-web-on`, those runs too;
+- with `--repeat N`, the baseline again, under the same settings, until it
+  has N runs. Complete baseline runs already in the output folder count.
+  The row file then has "Repeats of the baseline": each rate per run, its
+  lowest and highest count, and the questions whose label differs between
+  runs. Each repeat searches again (one search per question).
 
 It judges each run with `strong_hosted` (`--no-judge` skips this; without the
 judge's key the files say "not judged"). Then it writes the probe report, a

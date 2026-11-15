@@ -14,7 +14,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Callable, Sequence
 
-from chat_harness.config import Binding
+from chat_harness.config import Binding, ContextSettings
 from chat_harness.controller import Controller
 from chat_harness.domain import ModelIdentity
 from chat_harness.evaluation.judge import judge_header, judge_items
@@ -80,10 +80,14 @@ async def bare_step(out: JsonlWriter, adapter: ChatAdapter, binding: Binding, qu
 
 async def harness_step(out: JsonlWriter, store: ConversationStore, binding: Binding, web: WebSearch, arm: str,
                        questions: Sequence[Question], header: dict[str, Any], progress: Progress, *,
-                       database: Path, make: Callable[[Binding], ChatAdapter] | None = None) -> ModelIdentity | None:
-    """A harness arm through the controller, as chat sends a message (guards on). Returns the model it ran on."""
+                       database: Path, make: Callable[[Binding], ChatAdapter] | None = None,
+                       context: ContextSettings | None = None) -> ModelIdentity | None:
+    """A harness arm through the controller, as chat sends a message (guards on). Returns the model it ran on.
+    `context`: the `[context]` settings the arm runs under (T39's row arm); None is the defaults, which is what
+    every arm ran under before. The header records them."""
     options: dict[str, Any] = {} if make is None else {"make": make}
-    controller = Controller(store, {binding.name: binding}, web=web, source_guards=True, **options)
+    context = context or ContextSettings()
+    controller = Controller(store, {binding.name: binding}, web=web, source_guards=True, context=context, **options)
     try:
         identity = None
         if binding.detects:
@@ -91,7 +95,8 @@ async def harness_step(out: JsonlWriter, store: ConversationStore, binding: Bind
             identity = controller.identity(binding.name)
         adapter = controller.adapter(binding.name)
         out.write({**run_header(adapter, **header, identity=identity),
-                   **harness_header(adapter.binding, web.settings, database, web.library)})
+                   **harness_header(adapter.binding, web.settings, database, web.library),
+                   "context": context.model_dump(mode="json")})
         done = 0
         async for record in run_harness(controller, binding.name, arm, questions, identity=identity):
             out.write(record)

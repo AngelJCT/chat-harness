@@ -1,17 +1,19 @@
-// The conversation list (with archive and delete, T16), the top bar, and the composer.
+// The conversation list (with archive and delete, T16), the top bar, the frontispiece empty sheet, and the composer.
 
-import { useEffect, useImperativeHandle, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode,
-  type Ref } from "react";
+import { useEffect, useImperativeHandle, useRef, useState, type CSSProperties, type FormEvent, type KeyboardEvent,
+  type ReactNode, type Ref } from "react";
 import { createPortal } from "react-dom";
 import { get, path, request } from "../api";
 import { NEW_DRAFT, readDraft, removeDraft, writeDraft } from "../drafts";
+import { THEME_LABELS, type Theme } from "../theme";
 import type { Binding, Conversation, ConversationSummary, DeletionPreview, DeletionResult, Diagnostics, HarnessSettings,
-  PendingAttachment,
-  Verification,
-  WebMode } from "../types";
+  PendingAttachment, Verification, WebMode } from "../types";
+import { IconAttach, IconMore, IconNight, IconPaper, IconPlus, IconRailCollapse, IconRailExpand, IconSearch,
+  IconSliders, IconSystemTheme } from "./Icons";
 import { MOD } from "./Log";
-import { Sigil } from "./Sigil";
+import { plural } from "./MaintenancePanel";
 import { StatusLine, type Status } from "./MemoryPanel";
+import { Sigil } from "./Sigil";
 
 export interface NewConversationForm {
   system_prompt: string | null;
@@ -65,7 +67,6 @@ function byProject(conversations: ConversationSummary[]): [string, ConversationS
 }
 
 const titleOf = (c: ConversationSummary): string => c.title ?? "(untitled)";
-const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
 /** What the delete confirmation says, from the store's own counts (T16). Optional lines are null when they do not apply. */
 export function deletionText(targets: Target[], previews: DeletionPreview[]) {
@@ -73,7 +74,7 @@ export function deletionText(targets: Target[], previews: DeletionPreview[]) {
   const notes = previews.reduce((n, p) => n + p.notes, 0);
   const examples = previews.reduce((n, p) => n + p.examples, 0);
   const hosts = [...new Set(previews.flatMap((p) => p.hosts))];
-  const learned = [notes > 0 && count(notes, "note"), examples > 0 && count(examples, "example")].filter(Boolean).join(" and ");
+  const learned = [notes > 0 && plural(notes, "note"), examples > 0 && plural(examples, "example")].filter(Boolean).join(" and ");
   return {
     heading: one ? `Delete "${targets[0].title}"?` : `Delete ${targets.length} conversations?`,
     gone: `${one ? "Its" : "Their"} messages, answers, search queries and sources are removed from this app's database ` +
@@ -321,16 +322,16 @@ export function Sidebar({
       <aside className="sidebar rail-strip" aria-label="Conversations">
         <button type="button" className="icon" aria-label="Expand conversation list" title="Expand conversation list"
           onClick={() => onCollapsed(false)}>
-          »
+          <IconRailExpand />
         </button>
         <button type="button" className="primary square" aria-label="Start new conversation" title="New conversation"
           onClick={onCreate}>
-          +
+          <IconPlus />
         </button>
         {onSearch && (
           <button type="button" className="square" aria-label="Search conversations and actions"
             title={`Command palette (${MOD}+K)`} onClick={onSearch}>
-            ⌕
+            <IconSearch />
           </button>
         )}
         {open && (
@@ -370,7 +371,7 @@ export function Sidebar({
         {!selecting && (
           <button type="button" className="more" aria-label="More actions" aria-haspopup="menu"
             aria-expanded={menu === c.id} disabled={working} onClick={() => setMenu(menu === c.id ? null : c.id)}>
-            ⋯
+            <IconMore />
           </button>
         )}
         {menu === c.id && (
@@ -394,7 +395,7 @@ export function Sidebar({
           <div className="brand">chat-harness</div>
           <button type="button" className="icon" aria-label="Collapse conversation list" title="Collapse conversation list"
             onClick={() => onCollapsed(true)}>
-            «
+            <IconRailCollapse />
           </button>
         </div>
         <div className="new-row">
@@ -404,7 +405,7 @@ export function Sidebar({
           {onSearch && (
             <button type="button" className="square" aria-label="Search conversations and actions"
               title={`Command palette (${MOD}+K)`} onClick={onSearch}>
-              ⌕
+              <IconSearch />
             </button>
           )}
         </div>
@@ -539,7 +540,13 @@ export function verificationLines(v: Verification): string[] {
   ];
 }
 
-/** The top bar (T17): the conversation's title, the status dot, the binding readout, Notices and Panels. */
+function ThemeIcon({ theme }: { theme: Theme }) {
+  if (theme === "light") return <IconPaper />;
+  if (theme === "dark") return <IconNight />;
+  return <IconSystemTheme />;
+}
+
+/** The top bar (T17): the conversation's title, the status dot, the interactive runtime readout, theme, Proof view, Notices and Panels. */
 export function Bar({
   bindings,
   binding,
@@ -551,9 +558,19 @@ export function Bar({
   notices,
   proof,
   onProof,
+  runtimeOpen,
+  onRuntime,
+  theme = "system",
+  onTheme,
+  pendingCandidates = 0,
 }: {
   proof?: boolean;
   onProof?: () => void;
+  runtimeOpen?: boolean;
+  onRuntime?: () => void;
+  theme?: Theme;
+  onTheme?: () => void;
+  pendingCandidates?: number;
   bindings: Binding[];
   binding: string;
   busy: boolean;
@@ -579,6 +596,19 @@ export function Bar({
             </button>
           )}
           {notices}
+          {onTheme && (
+            <button type="button" className="icon theme-btn" aria-label={`Theme: ${THEME_LABELS[theme]}`}
+              title={`Theme: ${THEME_LABELS[theme]} (click to cycle System, Paper, Night)`} onClick={onTheme}>
+              <ThemeIcon theme={theme} />
+            </button>
+          )}
+          {onRuntime && (
+            <button type="button" className="toggle runtime-btn" aria-pressed={Boolean(runtimeOpen)} onClick={onRuntime}
+              title="Models, maintenance, settings for this run, and cache controls">
+              <IconSliders size={13} />
+              <span>Runtime</span>
+            </button>
+          )}
           {onProof && (
             <button type="button" className="toggle" aria-pressed={Boolean(proof)} onClick={onProof}
               title="Sentences that cite a sent source in full ink, the rest lighter. It shows what is cited, not what is true.">
@@ -587,14 +617,126 @@ export function Bar({
           )}
           {onPanels && (
             <button type="button" className="toggle" aria-pressed={panelsOpen} onClick={onPanels}
-              title="The turn in focus, memory, suggested notes, models, maintenance">
+              title={pendingCandidates > 0 ? `The turn in focus, sources, and saved memory (${pendingCandidates} suggested to review)` : "The turn in focus, sources, and saved memory"}>
               Panels
+              {pendingCandidates > 0 && <span className="tab-badge" aria-hidden="true">{pendingCandidates}</span>}
             </button>
           )}
         </div>
       </div>
-      <div className="meta readout">{bindingText(b)}</div>
+      {onRuntime ? (
+        <button type="button" className="meta readout readout-btn" onClick={onRuntime}
+          title="Open Runtime: models, maintenance, and settings">
+          {bindingText(b)}
+        </button>
+      ) : (
+        <div className="meta readout">{bindingText(b)}</div>
+      )}
     </header>
+  );
+}
+
+/** Editorial Frontispiece shown when no conversation is open: active binding facts, inline project pills, and system prompt. */
+export function Frontispiece({
+  binding,
+  settings,
+  projects = [],
+  next,
+  onNext,
+  onOpenRuntime,
+}: {
+  binding?: Binding;
+  settings?: HarnessSettings | null;
+  projects?: string[];
+  next?: NextOptions;
+  onNext?: (next: NextOptions) => void;
+  onOpenRuntime?: () => void;
+}) {
+  const [systemOpen, setSystemOpen] = useState(Boolean(next?.system));
+  const library = settings?.web?.library ?? null;
+  const knownProjects = [...new Set(projects.filter(Boolean))].sort((a, b) => a.localeCompare(b));
+
+  return (
+    <section className="frontispiece" aria-label="New conversation sheet">
+      <div className="fp-lead">
+        <span className="fp-mark" aria-hidden="true">¶</span>
+        <div className="fp-copy">
+          <h2 className="fp-heading">Open a conversation, or send a message to start one.</h2>
+          <p className="meta fp-sub">
+            Every turn runs under frozen context limits. Citations, numbers, and links are checked deterministically;{" "}
+            <kbd>{MOD}</kbd>+<kbd>K</kbd> opens the command index.
+          </p>
+        </div>
+      </div>
+
+      {binding && (
+        <div className="fp-card">
+          <div className="fp-card-head">
+            <span className="fp-kicker">Active binding</span>
+            <span className="fp-model">{binding.detects ? (binding.model?.file ?? "no model loaded") : (binding.model_id ?? binding.name)}</span>
+            {binding.input_counting && (
+              <span className={`fp-badge ${binding.input_counting === "exact" ? "exact" : "estimate"}`}>
+                counting: {binding.input_counting}
+              </span>
+            )}
+            {onOpenRuntime && (
+              <button type="button" className="link fp-link" onClick={onOpenRuntime}>
+                Configure runtime
+              </button>
+            )}
+          </div>
+          <div className="fp-specs meta">
+            <span>destination: {binding.destination ?? "not recorded"}</span>
+            {binding.context && (
+              <>
+                <span>allowance: {binding.context.input_allowance.toLocaleString("en-US")} tokens</span>
+                <span>working: {binding.context.working.toLocaleString("en-US")}</span>
+                <span>reserve: {binding.context.output_reserve.toLocaleString("en-US")}</span>
+              </>
+            )}
+            {library && (
+              <span>
+                library: {library.indexed ? `${library.files} file${library.files === 1 ? "" : "s"} (${library.passages} passages)` : "not indexed"}
+              </span>
+            )}
+          </div>
+        </div>
+      )}
+
+      {next && onNext && (
+        <div className="fp-options">
+          <div className="fp-row">
+            <span className="fp-kicker">Scope</span>
+            <div className="fp-pills" role="group" aria-label="Project scope">
+              <button type="button" className="fp-pill" aria-pressed={next.project.trim() === ""}
+                onClick={() => onNext({ ...next, project: "" })}>
+                General
+              </button>
+              {knownProjects.map((p) => (
+                <button key={p} type="button" className="fp-pill" aria-pressed={next.project.trim() === p}
+                  onClick={() => onNext({ ...next, project: p })}>
+                  {p}
+                </button>
+              ))}
+              <input className="fp-project-input" aria-label="New conversation project"
+                placeholder="or type project…" value={next.project}
+                onChange={(e) => onNext({ ...next, project: e.target.value })} />
+            </div>
+          </div>
+          <div className="fp-row">
+            <button type="button" className="link fp-sys-toggle" aria-expanded={systemOpen}
+              onClick={() => setSystemOpen((o) => !o)}>
+              {systemOpen || next.system.trim() ? "System instructions" : "+ Add system instructions"}
+            </button>
+            {(systemOpen || Boolean(next.system)) && (
+              <textarea className="fp-sys-box" aria-label="New conversation system prompt" rows={2}
+                placeholder="System instructions for this conversation (optional; counted as required input)"
+                value={next.system} onChange={(e) => onNext({ ...next, system: e.target.value })} />
+            )}
+          </div>
+        </div>
+      )}
+    </section>
   );
 }
 
@@ -621,6 +763,12 @@ export function SettingsChips({ settings }: { settings: HarnessSettings | null }
             : "library: not indexed yet"}
         </span>
       )}
+      {library?.indexed && library.file_code !== library.file_code_wanted && (
+        <span className="chip static warn"
+          title={`The index was built with file_code = "${library.file_code}"; the config now says "${library.file_code_wanted}". Run: python -m chat_harness library index`}>
+          library: code blocks {library.file_code} until reindexed
+        </span>
+      )}
       {settings.computed.length > 0 && (
         <span className="chip static" title="[computed] kinds: these are answered by the harness, with no model call">
           computed: {settings.computed.join(", ")}
@@ -635,7 +783,31 @@ export function SettingsChips({ settings }: { settings: HarnessSettings | null }
   );
 }
 
-/** The command bar's chips (T17): the model, and the open conversation's web mode, memory switch, scope and grants. */
+const WEB_MODES: readonly [WebMode, string][] = [
+  ["off", "Off"],
+  ["auto", "Auto"],
+  ["on", "On"],
+];
+
+function WebSwitch({ value, disabled = false, onChange, title }: {
+  value: WebMode; disabled?: boolean; onChange: (mode: WebMode) => void; title?: string;
+}) {
+  return (
+    <span className="chip web-chip" title={title}>
+      <span className="chip-label">Web</span>
+      <span className="web-seg" role="group" aria-label="Web mode">
+        {WEB_MODES.map(([mode, label]) => (
+          <button key={mode} type="button" className="web-opt" aria-pressed={value === mode} disabled={disabled}
+            onClick={() => mode !== value && onChange(mode)}>
+            {label}
+          </button>
+        ))}
+      </span>
+    </span>
+  );
+}
+
+/** The command bar's chips (T17): interactive controls in the primary strip, read-only ambient state in a quiet colophon. */
 export function Chips({
   bindings,
   binding,
@@ -668,6 +840,15 @@ export function Chips({
   const grants = conversation?.grants.filter((g) => g.revoked_at === null) ?? [];
   // A detecting binding with nothing read has no model to chat with yet: point at the Models tab.
   const unloaded = bindings.some((x) => x.detects && !x.ready);
+  const hasSettingsColophon = Boolean(
+    settings && (
+      (settings.web && (!settings.web.online || settings.web.library !== null)) ||
+      settings.computed.length > 0 ||
+      (settings.changed?.length ?? 0) > 0
+    ),
+  );
+  const hasColophon = Boolean(conversation) || hasSettingsColophon;
+
   return (
     <div className="chips-area">
       {conversation && !conversation.memory_enabled && <div className="meta warn">{MEMORY_OFF}</div>}
@@ -695,14 +876,8 @@ export function Chips({
         )}
         {!conversation && next && onNext && (
           <>
-            <label className="chip" title="For the conversation your first message starts">
-              <span className="chip-label">Web</span>
-              <select aria-label="Web mode" value={next.web} onChange={(e) => onNext({ ...next, web: e.target.value as WebMode })}>
-                <option value="auto">Auto</option>
-                <option value="on">On</option>
-                <option value="off">Off</option>
-              </select>
-            </label>
+            <WebSwitch value={next.web} disabled={busy} title="For the conversation your first message starts"
+              onChange={(mode) => onNext({ ...next, web: mode })} />
             <label className="chip check" title="For the conversation your first message starts">
               <input type="checkbox" checked={next.memory} onChange={(e) => onNext({ ...next, memory: e.target.checked })} />
               Remember across chats
@@ -711,24 +886,23 @@ export function Chips({
         )}
         {conversation && (
           <>
-            <label className="chip">
-              <span className="chip-label">Web</span>
-              <select aria-label="Web mode" value={conversation.web_mode} onChange={(e) => onWeb(e.target.value as WebMode)}>
-                <option value="auto">Auto</option>
-                <option value="on">On</option>
-                <option value="off">Off</option>
-              </select>
-            </label>
+            <WebSwitch value={conversation.web_mode} disabled={busy} onChange={onWeb} />
             <label className="chip check">
               <input type="checkbox" checked={conversation.memory_enabled} onChange={(e) => onMemory(e.target.checked)} />
               Remember across chats
             </label>
-            <span className="chip static">scope: General{conversation.project ? ` + project ${conversation.project}` : ""}</span>
-            {grants.length > 0 && <span className="chip static">granted: {grants.map((g) => g.host).join(", ")}</span>}
           </>
         )}
-        <SettingsChips settings={settings ?? null} />
       </div>
+      {hasColophon && (
+        <div className="colophon">
+          {conversation && (
+            <span className="chip static">scope: General{conversation.project ? ` + project ${conversation.project}` : ""}</span>
+          )}
+          {grants.length > 0 && <span className="chip static">granted: {grants.map((g) => g.host).join(", ")}</span>}
+          <SettingsChips settings={settings ?? null} />
+        </div>
+      )}
     </div>
   );
 }
@@ -752,7 +926,7 @@ export function ContextMeter({ diagnostics, problem = false }: { diagnostics: Di
     <span className="meter" title={`${title} (turn ${diagnostics.seq})`}>
       <span className="meter-label">context</span>
       <span className="meter-track" aria-hidden="true">
-        <span className="meter-fill" style={{ width: `${(share * 100).toFixed(1)}%` }} />
+        <span className="meter-fill" style={{ "--share": share.toFixed(4) } as CSSProperties} />
       </span>
       <span className={`count ${admitted.exactness}`} data-exactness={admitted.exactness}>
         {admitted.value} / {allowance} ({admitted.method}, {admitted.exactness})
@@ -766,13 +940,14 @@ export function Composer({
   onSend,
   onStop,
   onRetry,
-  onReset,
+  canRetry,
   chips,
   meter,
   attachment,
   onAttach,
   onDetach,
   draft,
+  attaching,
 }: {
   busy: boolean;
   attachment?: PendingAttachment | null; // T27: the file waiting for the next message, as the server holds it
@@ -780,10 +955,13 @@ export function Composer({
   onDetach?: () => void;
   /** Whose unsent message this box holds (drafts.ts): a conversation's id, or NEW_DRAFT. Absent: nothing is kept. */
   draft?: string;
+  /** The name of a file still being sent to the server and read (T27); a message sent meanwhile waits for it. */
+  attaching?: string | null;
+  /** Whether a turn exists to retry; undefined in standalone tests keeps Retry shown. */
+  canRetry?: boolean;
   onSend: (text: string) => void;
   onStop: () => void;
   onRetry: () => void;
-  onReset: () => void;
   chips?: ReactNode;
   meter?: ReactNode;
 }) {
@@ -826,6 +1004,7 @@ export function Composer({
       submit();
     }
   };
+  const showRetry = canRetry !== false;
   return (
     <form className="composer" onSubmit={submit}>
       <div className={`composer-box${dropping ? " dropping" : ""}`}
@@ -844,7 +1023,13 @@ export function Composer({
           take(e.dataTransfer.files);
         }}>
         {chips}
-        {attachment && (
+        {attaching && (
+          <div className="attached pending" role="status">
+            <span className="attached-name">{attaching}</span>
+            <span className="attached-note">reading the file… a message sent now waits for it</span>
+          </div>
+        )}
+        {attachment && !attaching && (
           <div className="attached" role="status">
             <span className="attached-name">{attachment.name}</span>
             <span className="attached-note">
@@ -880,19 +1065,20 @@ export function Composer({
                   if (file) onAttach(file);
                   e.target.value = ""; // the same file can be chosen again
                 }} />
-              <button type="button" disabled={busy} onClick={() => picker.current?.click()}
+              <button type="button" className="attach-btn" disabled={busy} onClick={() => picker.current?.click()}
+                aria-label="Attach file"
                 title="Send one file (.md, .txt, .html, .pdf) with your next message. Its text goes to a local model only.">
-                Attach file
+                <IconAttach />
+                <span>Attach file</span>
               </button>
             </>
           )}
-          <button type="button" onClick={onReset} title="Erase llama-server's slot cache">
-            Reset cache
-          </button>
-          <button type="button" disabled={busy} onClick={onRetry}>
-            Retry
-          </button>
-          <button type="button" disabled={!busy} onClick={onStop}>
+          {showRetry && (
+            <button type="button" disabled={busy} onClick={onRetry}>
+              Retry
+            </button>
+          )}
+          <button type="button" className="stop-btn" disabled={!busy} onClick={onStop}>
             Stop
           </button>
           <button className="primary" type="submit" disabled={busy}>

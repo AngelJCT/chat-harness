@@ -95,7 +95,9 @@ def seconds(started: float, ended: float | None) -> float | None:
 
 
 def question_snapshot(q: Question) -> dict[str, Any]:
-    return {
+    """The question as an item records it. T38's optional fields are present only when the question has
+    them, so an item of a set without them is what it was."""
+    snapshot: dict[str, Any] = {
         "id": q.id,
         "language": q.language,
         "category": str(q.category),
@@ -105,6 +107,13 @@ def question_snapshot(q: Question) -> dict[str, Any]:
         "gold_as_of": None if q.gold_as_of is None else q.gold_as_of.isoformat(),
         "notes": q.notes,
     }
+    if q.kind is not None:
+        snapshot["kind"] = q.kind
+    if q.must_contain:
+        snapshot["must_contain"] = list(q.must_contain)
+    if q.valid_until is not None:
+        snapshot["valid_until"] = q.valid_until.isoformat()
+    return snapshot
 
 
 def harness_revision(root: Path) -> dict[str, Any]:

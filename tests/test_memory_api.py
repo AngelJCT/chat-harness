@@ -18,7 +18,9 @@ from chat_harness.api import create_app
 from chat_harness.controller import Controller
 from chat_harness.storage.migrations import StoreError
 from chat_harness.storage.store import ConversationStore
-from support import CountingTransport, adapter_for, fake_chat_server, fake_llama_server, make_binding, respond, transport
+from support import (
+    CountingTransport, adapter_for, events, fake_chat_server, fake_llama_server, make_binding, respond, transport,
+)
 
 pytestmark = pytest.mark.anyio
 
@@ -71,17 +73,6 @@ async def serving(tmp_path, *, synthetic: bool = False, allowance: bool = True, 
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url=ORIGIN) as client:
             yield Harness(client, store, controller, transports)
         await controller.shutdown()
-
-
-def events(response: httpx.Response) -> list[tuple[str, dict]]:
-    import json
-
-    assert response.status_code == 200, response.text
-    out = []
-    for block in response.text.strip().split("\n\n"):
-        fields = dict(line.split(": ", 1) for line in block.splitlines())
-        out.append((fields["event"], json.loads(fields["data"])))
-    return out
 
 
 def turn_event(evs: list[tuple[str, dict]]) -> dict:

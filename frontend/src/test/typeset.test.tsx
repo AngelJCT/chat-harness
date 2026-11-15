@@ -52,7 +52,7 @@ describe("code colour", () => {
 
 describe("an unsent message", () => {
   const composer = (draft: string | undefined, onSend = noop as (t: string) => void) =>
-    <Composer busy={false} onSend={onSend} onStop={noop} onRetry={noop} onReset={noop} draft={draft} />;
+    <Composer busy={false} onSend={onSend} onStop={noop} onRetry={noop} draft={draft} />;
   const box = () => screen.getByLabelText("Message") as HTMLTextAreaElement;
 
   it("is kept per conversation as it is typed and comes back when that conversation is opened again", () => {

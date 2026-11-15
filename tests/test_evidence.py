@@ -20,7 +20,7 @@ import pytest
 from chat_harness.context import Pack
 from chat_harness.controller import Controller, RetryRefused
 from chat_harness.domain import Exactness, Message, Role, TokenCount
-from chat_harness.search.passages import Passage, Source, select
+from chat_harness.search.passages import Passage, Source
 from chat_harness.search.pipeline import WebTurn, source_dates
 from chat_harness.search.routing import Route, WebMode
 from chat_harness.storage.store import ConversationStore, StoreRecorder, WebRecord
@@ -185,7 +185,7 @@ async def test_evidence_and_checks_are_written_once(tmp_path, sql):
 # --- labels kept, and turns stored before v7 ------------------------------------------------------
 
 
-async def test_context_field_selection_persists_whole_source_and_replays_original_passage(tmp_path):
+async def test_a_selection_persists_whole_source_and_replays_original_passage(tmp_path):
     binding = make_binding("local", execution=ALLOWANCES)
     passages = tuple(Passage(PAGE_A, "Observatory history", text, False, "2026-10-20T08:00:00+00:00",
                              "2026-10-01", None) for text in (
@@ -194,7 +194,7 @@ async def test_context_field_selection_persists_whole_source_and_replays_origina
         "Garden\nFlowers bloom near the entrance.",
     ))
     source = Source(PAGE_A, passages)
-    selected = tuple(select("observatory opening", [source], 2, context_fields=True))
+    selected = (passages[1], passages[0])  # a selection that is not the page's own order
     web = WebTurn(Route(WebMode.ON, True, "synthetic selection fixture", "observatory opening"),
                   dt.datetime(2026, 10, 27, tzinfo=dt.timezone.utc), "UTC", candidates=selected,
                   sources=(source,), provider_host="search.invalid", search_status="ok", results=1)

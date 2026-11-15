@@ -35,7 +35,8 @@ conversation's memory off withdraws its pending candidates.
 
 T11: `/` serves the React interface from the bundle committed under
 web/app (no Node at run time), under a Content-Security-Policy that allows only
-this server's own origin; `/thin` serves the T5 page unchanged. Two read-only
+this server's own origin; `/thin` serves the T5 page, one file, under a policy that allows
+its own inline script and style by hash. Two read-only
 routes return what the store already records for a turn: its attempts'
 diagnostics and its sources with their passage text.
 
@@ -65,8 +66,11 @@ status and the last lines of its log.
 from __future__ import annotations
 
 import asyncio
+import base64
 import datetime as dt
+import hashlib
 import json
+import re
 from contextlib import asynccontextmanager
 from importlib.resources import files
 from urllib.parse import unquote
@@ -173,6 +177,19 @@ APP_CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; img-src 'se
            "connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
 _APP_HEADERS = {"Content-Security-Policy": APP_CSP, "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer",
                 "Cache-Control": "no-cache"}
+
+
+def thin_csp(page: str) -> str:
+    """The thin client's policy. The page is one file, so its script and its style sheet are inline: each is
+    allowed by the hash of its own text and nothing else runs, inline or loaded. It has no images or fonts."""
+    def allowed(tag: str) -> str:
+        blocks = re.findall(rf"<{tag}>(.*?)</{tag}>", page, re.DOTALL)
+        return " ".join("'sha256-" + base64.b64encode(hashlib.sha256(b.encode()).digest()).decode() + "'"
+                        for b in blocks) or "'none'"
+    return (f"default-src 'none'; script-src {allowed('script')}; style-src {allowed('style')}; "
+            "connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+
+
 _ASSET_TYPES = {".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png",
                 ".woff2": "font/woff2", ".map": "application/json"}
 WALL_TIME = "wall seconds between the attempt's stored start and finish, by this machine's clock"
@@ -314,22 +331,25 @@ def create_app(controller: Controller, *, port: int) -> FastAPI:
         return Response(bundle[name], media_type=_ASSET_TYPES.get(suffix, "application/octet-stream"),
                         headers=_APP_HEADERS)
 
+    thin_html = (web / "index.html").read_text(encoding="utf-8")  # read once, so its policy's hashes are its own
+    thin_headers = {**_APP_HEADERS, "Content-Security-Policy": thin_csp(thin_html)}
+
     @app.get("/thin", response_class=HTMLResponse)
-    async def thin_page() -> str:
-        return (web / "index.html").read_text(encoding="utf-8")
+    async def thin_page() -> Response:
+        return HTMLResponse(thin_html, headers=thin_headers)
 
     @app.get("/api/settings")
     async def settings() -> dict[str, Any]:
         """What this process runs under that the page cannot see otherwise: offline, the library, the optional
         checks. Read-only; the settings themselves are in the config file."""
-        return await asyncio.to_thread(_settings, controller)
+        return await _settings_view(controller)
 
     @app.patch("/api/settings")
     async def change_settings(body: SettingsChange) -> dict[str, Any]:
         """Change switchable values for this process only (T31); the config file is not written. Refused
         while an answer is in progress."""
         controller.change_settings(web=body.web, computed=body.computed, context=body.context)
-        return await asyncio.to_thread(_settings, controller)
+        return await _settings_view(controller)
 
     @app.get("/api/bindings")
     async def bindings() -> dict[str, Any]:
@@ -359,14 +379,12 @@ def create_app(controller: Controller, *, port: int) -> FastAPI:
 
     @app.post("/api/bindings/{name}/reset-cache")
     async def reset_cache(name: str) -> dict[str, Any]:
-        adapter = controller.adapter(controller.binding(name).name)
-        if not isinstance(adapter, LlamaServerAdapter):
-            raise ConfigError("/reset-cache needs a llama-server binding")
-        lines = await adapter.erase_slots()
-        return {"lines": lines + ["a RAM prompt cache (--cache-ram), if enabled, is not cleared by this"]}
+        return {"lines": await controller.reset_cache(name)}
 
     @app.get("/api/conversations")
     async def conversations(limit: int = 50, archived: bool = False, cursor: str | None = None) -> dict[str, Any]:
+        if limit < 0:  # SQLite reads a negative LIMIT as "no limit": the whole table in one answer
+            raise HarnessError("limit must be 0 or more")
         after = None
         if cursor is not None:
             updated_at, _, conversation_id = cursor.partition("|")
@@ -435,11 +453,17 @@ def create_app(controller: Controller, *, port: int) -> FastAPI:
         up to `[web] local_max_file_bytes`, and not written anywhere; the passages wait in memory."""
         _require(controller, conversation_id)
         name = unquote(request.headers.get("x-attachment-name", ""))
-        limit = None if controller.web is None else controller.web.settings.local_max_file_bytes
+        if controller.web is None:  # refused before a byte of the body is read: there is no bound to read it under
+            raise AttachmentRefused("attaching a file needs a [web] section: its passage size and file size bound "
+                                    "are set there")
+        limit = controller.web.settings.local_max_file_bytes
+        declared = request.headers.get("content-length", "")
+        if declared.isdigit() and int(declared) > limit:
+            raise AttachmentRefused(f"the file is over local_max_file_bytes ({limit}); nothing was attached")
         data = bytearray()
         async for part in request.stream():
             data += part
-            if limit is not None and len(data) > limit:
+            if len(data) > limit:
                 raise AttachmentRefused(f"the file is over local_max_file_bytes ({limit}); nothing was attached")
         attachment = await asyncio.to_thread(controller.read_file, name, bytes(data))
         return {"attachment": _attachment(controller.hold(conversation_id, attachment))}
@@ -716,14 +740,25 @@ def _attachment(attachment) -> dict[str, Any] | None:
             "waits_s": ATTACHMENT_TTL_S}
 
 
-def _settings(controller: Controller) -> dict[str, Any]:
+async def _settings_view(controller: Controller) -> dict[str, Any]:
+    """The settings as one consistent reading: the controller's values are read here, on the event loop where
+    they are changed; only the library's index file is read in a worker thread."""
     web = controller.web
-    library = None
-    if web is not None and web.library is not None:
-        built = web.library.built_at()
-        files, passages = web.library.counts()
-        library = {"roots": [root.name for root in web.library.roots], "indexed": built is not None,
-                   "built_at": built, "files": files, "passages": passages}
+    library = None if web is None or web.library is None else await asyncio.to_thread(_library_view, web.library)
+    return _settings(controller, library)
+
+
+def _library_view(library) -> dict[str, Any]:
+    built = library.built_at()
+    files, passages = library.counts()
+    # T35: the form the index was built in, and the form the setting asks for; they differ until a reindex.
+    return {"roots": [root.name for root in library.roots], "indexed": built is not None,
+            "built_at": built, "files": files, "passages": passages,
+            "file_code": library.form(), "file_code_wanted": library.file_code}
+
+
+def _settings(controller: Controller, library: dict[str, Any] | None) -> dict[str, Any]:
+    web = controller.web
     switches = controller.settings()
     now, started = switches["now"], switches["started"]
     changed = [f"{part}.{name}" for part in ("web", "context") if now[part] is not None
@@ -731,12 +766,10 @@ def _settings(controller: Controller) -> dict[str, Any]:
     if now["computed"] != started["computed"]:
         changed.append("computed")
     return {
+        # Every switch in `WEB_SWITCHES`, under its own name; `enabled` is shown as `online`.
         "web": None if web is None else {
-            "online": web.settings.enabled, "library": library,
-            "coverage_trigger": web.settings.coverage_trigger, "corroboration": web.settings.corroboration,
-            "query_form": web.settings.query_form, "selection": web.settings.selection,
-            "min_passage_words": web.settings.min_passage_words, "entity_check": web.settings.entity_check,
-            "pronoun_subject": web.settings.pronoun_subject, "release_model": web.settings.release_model,
+            "online": now["web"]["enabled"], "library": library,
+            **{name: value for name, value in now["web"].items() if name != "enabled"},
         },
         "computed": list(controller.computed),
         "context": now["context"],

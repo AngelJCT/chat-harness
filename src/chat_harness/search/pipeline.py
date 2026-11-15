@@ -16,6 +16,20 @@ A page is named by its URL without the fragment, as the fetcher names it
 (T20): a supplied or search-result URL with a `#fragment` is that page, is
 fetched once, and takes one of the turn's `max_pages`.
 
+Under `[web] unread_page = "next_result"` (T36, DECISIONS D38) a page that
+was not read gives its place to the next result not yet requested, in one
+more round of fetches at most. `max_pages` then bounds the pages read; the
+requests are bounded by the supplied URLs and the results the provider
+returned. A page is not read when its fetch failed or was refused, or when
+it was fetched and held no passage. The unread result is still a snippet
+source, as before.
+
+Under `[web] fresh_pages = "recheck"` (T37, DECISIONS D39) a turn routed as
+fresh rechecks each page copy before using it. Under `[web] result_dates =
+"snippets"` the provider's date goes on a snippet source, marked as the
+provider's (`PROVIDER_DATE`, kept in the stored date so a retry resends the
+same line), and is never given to a page the harness read.
+
 Extracting, chunking, and selecting run in a worker thread: they are pure
 Python over pages of up to `max_page_bytes`, and on the event loop they would
 hold up every other request (another answer's stream, Stop, the page's polls).
@@ -69,8 +83,11 @@ class FetchNote:
     url: str
     status: str  # fetched | cached | revalidated | stale | failed | refused
     detail: str | None
+    reason: str | None = None  # T36: a class from `fetch.REASONS` when the page was not read cleanly
+    replacement: bool = False  # T36: requested in the place of a page that was not read
 
 
+HOW_TO_FLOOR = 2  # T33: content words of a how-to message a library passage must hold; a policy value
 LIBRARY_STATUS = {  # why a turn's library lookup ran or did not (T21); the label a turn shows
     "searched": "searched",
     "hosted": "off for a hosted binding",
@@ -147,6 +164,7 @@ class WebTurn:
     none_reason: str | None = None  # a restored turn's recorded reason for having no source
     attachment: Attached | None = None  # T27: the file attached to the message; None when none was
     attached: tuple[Passage, ...] = ()  # every passage of that file, in file order; empty on a restored turn
+    attached_whole: bool = False  # a restored turn's file went whole at admission (its record says so)
 
     @property
     def runs(self) -> bool:
@@ -309,12 +327,24 @@ def source_dates(passage: Passage) -> str:
     else:
         parts = [f"Fetched {_utc_minute(passage.fetched_at)}"]
     if passage.published:
-        parts.append(f"published {passage.published[:40]}")
+        parts.append(f"published {_published(passage)}")
     if passage.modified:
         parts.append(f"modified {passage.modified[:40]}")
     if passage.truncated:
         parts.append("page cut at the size limit")
     return "; ".join(parts)
+
+
+PROVIDER_DATE = " (per the search provider)"  # T37: ends a snippet's date that the provider supplied
+_DATE_CHARS = 40  # characters of a stated date a dates line carries
+
+
+def _published(passage: Passage) -> str:
+    """A passage's date as its dates line shows it: cut at `_DATE_CHARS`, and still saying whose it is."""
+    date = passage.published or ""
+    if passage.snippet and date.endswith(PROVIDER_DATE):
+        return date[: -len(PROVIDER_DATE)][:_DATE_CHARS] + PROVIDER_DATE
+    return date[:_DATE_CHARS]
 
 
 def _utc_minute(stamp: str) -> str:
@@ -340,7 +370,7 @@ class WebSearch:
         # T21: the local library, when `[web] local_roots` lists folders. Tests pass their own.
         self.library = library if library is not None or not settings.local_roots else Library(
             settings.local_roots, passage_words=settings.passage_words,
-            max_file_bytes=settings.local_max_file_bytes)
+            max_file_bytes=settings.local_max_file_bytes, file_code=settings.file_code)
         self.client = TavilyClient(settings, transport=search_transport, environ=environ)
         self.fetcher = Fetcher(settings, transport=fetch_transport, clock=clock)
         self._clock = clock
@@ -356,19 +386,17 @@ class WebSearch:
         self.client.settings = settings
         self.fetcher.settings = settings
 
-    def skipped(self, route: Route, as_of: dt.datetime) -> WebTurn:
-        return WebTurn(route, as_of, self.settings.timezone)
-
-    def library_lookup(self, text: str) -> tuple[LibraryLookup, Hits]:
+    def library_lookup(self, text: str, min_words: int = 1) -> tuple[LibraryLookup, Hits]:
         """The library's passages for a message (T21). Read-only and local; called in a worker thread."""
-        hits = self.library.lookup(text, self.settings.max_passages * LIBRARY_POOL)
+        hits = self.library.lookup(text, self.settings.max_passages * LIBRARY_POOL, min_words=min_words)
         return LibraryLookup("searched", hits.passages, len(hits.sources), hits.built_at), hits
 
     async def run(self, route: Route, text: str, *, as_of: dt.datetime, library: bool = False,
                   on_stage: Stage | None = None, attached: Source | None = None,
-                  attachment: Attached | None = None) -> WebTurn:
+                  attachment: Attached | None = None, library_floor: int = 1) -> WebTurn:
         """The turn's web work and, with `library`, its library lookup (T21): the file sources join the
-        pages and snippets in one selection. `on_stage` (T17c) is told what starts, before it starts: for
+        pages and snippets in one selection. `library_floor` (T33) is how many of the message's content words
+        a library passage must hold. `on_stage` (T17c) is told what starts, before it starts: for
         people watching, never recorded. A route with a `subject` (T30) is looked up, ranked and selected by
         its query, which names what the message's pronoun stands for."""
         stage = on_stage or (lambda name, detail: None)
@@ -380,7 +408,7 @@ class WebSearch:
             local = (attached,)
         if library and self.library is not None:
             stage("library", {})
-            note, hits = await asyncio.to_thread(self.library_lookup, text)
+            note, hits = await asyncio.to_thread(self.library_lookup, text, library_floor)
             turn, local = replace(turn, library=note), (*local, *hits.sources)
         results: list[SearchResult] = []
         if route.search:
@@ -396,8 +424,21 @@ class WebSearch:
         urls = urls[: self.settings.max_pages]
         if urls:
             stage("reading", {"pages": len(urls)})
-        fetched = await self.fetcher.fetch_all(urls) if urls else []
-        sources, candidates = await asyncio.to_thread(self._prepare, route, text, fetched, results, local)
+        # T37: a turn about now rechecks its page copies; its search is already repeated (`route.fresh`).
+        recheck = route.fresh and self.settings.fresh_pages == "recheck"
+        fetched = await self.fetcher.fetch_all(urls, recheck=recheck) if urls else []
+        sources, candidates, read = await asyncio.to_thread(self._prepare, route, text, fetched, results, local)
+        replaced: frozenset[str] = frozenset()
+        refill = self.settings.unread_page == "next_result"
+        if refill and results:  # T36: each page not read gives its place to the next result, once
+            unread = sum(1 for u in urls if u not in read)
+            spare = [u for u in dict.fromkeys(page_key(r.url) for r in results) if u not in urls][:unread]
+            if spare:
+                stage("reading", {"pages": len(spare)})
+                fetched = [*fetched, *await self.fetcher.fetch_all(spare, recheck=recheck)]
+                urls, replaced = [*urls, *spare], frozenset(spare)
+                sources, candidates, read = await asyncio.to_thread(self._prepare, route, text, fetched, results,
+                                                                    local)
         if self.settings.corroboration == "search" and turn.search_status == "ok":
             excluded = one_origin_domains(candidates)
             if excluded:  # T22: every usable passage has one origin, so ask once for results from elsewhere
@@ -411,25 +452,32 @@ class WebSearch:
                     new = [r for r in more if page_key(r.url) not in known]
                     turn = replace(turn, second=SecondSearch(excluded, "ok", results=len(new), cached=cached))
                     results = [*results, *new]
-                    room = self.settings.max_pages - len(urls)  # the turn's page bound is not raised
+                    # The turn's page bound is not raised. It bounds the pages requested, or under T36 the
+                    # pages read: a request that read nothing has not used a place.
+                    room = self.settings.max_pages - (len(read) if refill else len(urls))
                     extra = [u for u in dict.fromkeys(page_key(r.url) for r in new) if u not in urls][:max(room, 0)]
                     if extra:
                         stage("reading", {"pages": len(extra)})
-                        fetched = [*fetched, *await self.fetcher.fetch_all(extra)]
+                        fetched = [*fetched, *await self.fetcher.fetch_all(extra, recheck=recheck)]
                     if new:
-                        sources, candidates = await asyncio.to_thread(self._prepare, route, text, fetched, results,
-                                                                      local)
-        notes = tuple(FetchNote(f.url, f.status, f.detail) for f in fetched)
+                        sources, candidates, read = await asyncio.to_thread(self._prepare, route, text, fetched,
+                                                                            results, local)
+        notes = tuple(FetchNote(f.url, f.status, f.detail, f.reason or ("no_text" if f.ok and f.url not in read
+                                                                        else None), f.url in replaced)
+                      for f in fetched)
         return replace(turn, fetches=notes, candidates=tuple(candidates), sources=tuple(sources))
 
     def _prepare(self, route: Route, text: str, fetched: Sequence[Fetched], results: Sequence[SearchResult],
-                 local: Sequence[Source] = ()) -> tuple[list[Source], list[Passage]]:
-        """The fetched pages' sources (then the snippets of results not read, then the library's files) and
-        the candidates in rank order."""
+                 local: Sequence[Source] = ()) -> tuple[list[Source], list[Passage], frozenset[str]]:
+        """The fetched pages' sources (then the snippets of results not read, then the library's files), the
+        candidates in rank order, and the pages that were read: fetched, with at least one passage."""
         found: dict[str, SearchResult] = {}
         for r in results:
             found.setdefault(page_key(r.url), r)  # of results that differ only by fragment, the first
         supplied = {page_key(url) for url in route.urls}
+        # T37: under "snippets" the provider's date is the provider's. A page that was read keeps only the
+        # dates it states; a snippet's date says whose it is. Otherwise both are as before.
+        provider_dates = self.settings.result_dates == "snippets"
         sources: list[Source] = []
         read = set()
         for item in fetched:
@@ -438,7 +486,8 @@ class WebSearch:
             page = extract(item.body)
             result = found.get(item.url)
             if result is not None:
-                page = replace(page, title=page.title or result.title, published=page.published or result.published)
+                page = replace(page, title=page.title or result.title,
+                               published=page.published or (None if provider_dates else result.published))
             source = chunk(page, self.settings.passage_words, fetched_at=item.body.fetched_at,
                            stale=item.status == "stale", supplied=item.url in supplied)
             if source.passages:
@@ -446,7 +495,8 @@ class WebSearch:
                 sources.append(source)
         for result in results:
             if page_key(result.url) not in read and result.snippet:
-                snippet = Passage(result.url, result.title, result.snippet, True, None, result.published, None)
+                stated = result.published + PROVIDER_DATE if provider_dates and result.published else result.published
+                snippet = Passage(result.url, result.title, result.snippet, True, None, stated, None)
                 sources.append(Source(result.url, (snippet,)))
         sources += local
         anchored = None
@@ -454,8 +504,9 @@ class WebSearch:
             from chat_harness.search.coverage import anchor_sets  # coverage imports this module
 
             anchored = anchor_sets(text)
-        return sources, select(query_of(text, self.settings.max_query_chars), sources, self.settings.max_passages,
-                               min_words=self.settings.min_passage_words, anchored=anchored)
+        chosen = select(query_of(text, self.settings.max_query_chars), sources, self.settings.max_passages,
+                        min_words=self.settings.min_passage_words, anchored=anchored)
+        return sources, chosen, frozenset(read)
 
     async def _search(self, route: Route, *, exclude: Sequence[str] = ()) -> tuple[list[SearchResult], bool]:
         now = self._clock()

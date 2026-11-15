@@ -327,13 +327,11 @@ async def test_reports_summarize_timing_and_compare_keeps_model_files_apart(tmp_
     assert timing_summary([{k: v for k, v in r.items() if k not in t15} for r in records]) == {}  # pre-T15 items
 
     a = write_run(tmp_path, records)
-    legacy_fields = {"first_visible_text_s": "first_token_s", "count_calls": "count_requests"}
-    legacy = [{legacy_fields.get(k, k): v for k, v in row.items()
-               if k not in {"count_http_requests", "tokenizer_cache_hits"}} for row in records]
-    old_timing = timing_summary(legacy)
-    assert old_timing["first_visible_text_s"] == t["first_visible_text_s"] and old_timing["count_calls"] == t["count_calls"]
+    earlier = [{k: v for k, v in row.items() if k not in {"count_http_requests", "tokenizer_cache_hits"}}
+               for row in records]  # a run that did not record them
+    old_timing = timing_summary(earlier)
     assert "count_http_requests" not in old_timing and "tokenizer_cache_hits" not in old_timing
-    b = write_run(tmp_path, legacy, run_id="evalrun_0000000000bbbbbbbb")
+    b = write_run(tmp_path, earlier, run_id="evalrun_0000000000bbbbbbbb")
     for path, file in ((a, "A-Q4_K_M.gguf"), (b, "B-Q5_K_M.gguf")):  # as detecting runs on two files would record
         lines = path.read_text().splitlines()
         header = json.loads(lines[0])
@@ -372,13 +370,9 @@ async def test_the_probe_report_renders_the_table_and_the_check(tmp_path):
     assert "| Exchanges | Counter calls | Counting HTTP requests | Tokenizer cache hits |" in text and "| 80 |" in text
     assert "## Monotonicity check" in text and "**agree**" in text
     assert "Packing time at 80 exchanges over 10 exchanges" in text
-    legacy_fields = {"count_calls": "count_requests", "linear_count_calls": "linear_count_requests"}
-    legacy = [{legacy_fields.get(k, k): v for k, v in row.items()
-               if not k.endswith(("count_http_requests", "tokenizer_cache_hits"))} for row in records]
-    old_text = render_probe({**header, "count_cache": "cold counts", "note": "two HTTP requests each"}, legacy)
-    assert "HTTP requests and tokenizer cache hits were not recorded" in old_text
-    assert "cold counts" not in old_text and "two HTTP requests each" not in old_text
-    assert f"| 10 | {records[0]['count_calls']} | — | — |" in old_text
+    earlier = [{k: v for k, v in row.items() if not k.endswith(("count_http_requests", "tokenizer_cache_hits"))}
+               for row in records]  # a probe that did not record them
+    assert f"| 10 | {records[0]['count_calls']} | — | — |" in render_probe(header, earlier)
     assert main(["probe-report", str(path)]) == 2  # never overwrites
     bad = tmp_path / "run.jsonl"
     bad.write_text(json.dumps({"record": "run"}) + "\n")

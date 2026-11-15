@@ -31,7 +31,9 @@ from chat_harness.pool import Busy
 from chat_harness.providers import make_adapter
 from chat_harness.storage import migrations
 from chat_harness.storage.store import ConversationStore
-from support import Served, _pieces, adapter_for, chunk, drain, fake_llama_server, make_binding, respond, sse, transport
+from support import (
+    Served, _pieces, adapter_for, chunk, drain, events, fake_llama_server, make_binding, respond, sse, transport,
+)
 
 pytestmark = pytest.mark.anyio
 
@@ -525,15 +527,6 @@ async def serving(store, served: Served, handler=None):
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url=f"http://127.0.0.1:{PORT}") as c:
         yield c, controller
     await controller.shutdown()
-
-
-def events(response: httpx.Response) -> list[tuple[str, dict]]:
-    assert response.status_code == 200, response.text
-    out = []
-    for block in response.text.strip().split("\n\n"):
-        fields = dict(line.split(": ", 1) for line in block.splitlines())
-        out.append((fields["event"], json.loads(fields["data"])))
-    return out
 
 
 async def test_the_api_shows_the_loaded_model_its_cut_limits_and_how_counts_are_labeled(store):

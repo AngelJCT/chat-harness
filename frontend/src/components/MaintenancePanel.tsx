@@ -7,7 +7,7 @@ function age(seconds: number | null): string {
   return seconds < 90 ? `, oldest ${Math.round(seconds)} s old` : `, oldest ${Math.round(seconds / 60)} min old`;
 }
 
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+export const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 /** The worker's state as the API reports it. Pending work is shown as pending, never as learned. */
 export function maintenanceLines(s: Maintenance): string[] {

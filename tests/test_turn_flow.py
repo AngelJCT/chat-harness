@@ -359,7 +359,8 @@ async def test_a_switch_changes_this_process_and_says_what_changed(tmp_path):
     async with serving(tmp_path) as h:
         before = (await h.client.get("/api/settings")).json()
         assert before["changed"] == [] and before["context"] == {
-            "history_window": "fit", "history_step": 4, "history_digest": False}
+            "history_window": "fit", "history_step": 4, "history_digest": False,
+            "evidence_fit": "stop"}
         assert before["web"]["pronoun_subject"] is False and before["web"]["release_model"] is False
         got = await h.client.patch("/api/settings", json={
             "web": {"corroboration": "check", "pronoun_subject": True}, "computed": ["arithmetic"],

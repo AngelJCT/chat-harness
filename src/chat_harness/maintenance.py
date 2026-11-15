@@ -43,6 +43,7 @@ from dataclasses import dataclass
 from typing import Any, Awaitable, Callable
 
 from chat_harness import extraction
+from chat_harness.extraction import _QUOTES, InvalidReply
 from chat_harness.config import Binding, ExtractionSettings, MaintenanceSettings, check_maintenance_capacity
 from chat_harness.attempt import AttemptStream
 from chat_harness.domain import (
@@ -104,17 +105,10 @@ SYSTEM = (
 )
 
 _TAG = re.compile(r"^[\s*_#>\-]*(language|english|aliases)[\s*_]*:[\s*_]*(.*?)[\s*_]*$", re.IGNORECASE)
-_QUOTES = "\"'“”‘’«»`"
 
 
 class MaintenanceRefused(HarnessError):
     """Maintenance cannot run: not configured, or the data policy does not allow its binding."""
-
-
-class InvalidReply(Exception):
-    def __init__(self, reason: str) -> None:
-        super().__init__(reason)
-        self.reason = reason
 
 
 @dataclass(frozen=True)
@@ -568,7 +562,7 @@ class Maintenance:
             if result.status is AttemptStatus.COMPLETED:
                 try:
                     parsed = parse(result.text, result.finish_reason)
-                except (InvalidReply, extraction.InvalidReply) as exc:
+                except InvalidReply as exc:
                     invalid = exc.reason
             finish(request.attempt_id, result, invalid_reason=invalid)
             return result, parsed, invalid

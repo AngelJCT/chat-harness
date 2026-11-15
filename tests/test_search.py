@@ -11,7 +11,6 @@ import asyncio
 import datetime as dt
 import json
 import re
-from dataclasses import replace
 
 import httpcore
 import httpx
@@ -159,10 +158,10 @@ async def test_a_missing_key_sends_nothing_and_a_slow_provider_times_out():
 
 async def test_results_without_a_usable_distinct_url_are_dropped():
     entries = [result("ftp://x.example/f", "ftp", "s"), result(PAGE_A, "a", "s"), result(PAGE_A, "dup", "s"),
-               {"title": "no url"}, result(PAGE_B, "b", None, score=True)]
+               {"title": "no url"}, result(PAGE_B, "b", None)]
     client = TavilyClient(settings(), transport=Recording(fake_tavily(entries)), environ={"TAVILY_API_KEY": KEY})
     results = await client.search("q")
-    assert [(r.url, r.score) for r in results] == [(PAGE_A, 0.5), (PAGE_B, None)]
+    assert [r.url for r in results] == [PAGE_A, PAGE_B]
 
 
 async def test_malformed_search_result_urls_do_not_discard_valid_results():
@@ -397,64 +396,30 @@ def passage(url: str, text: str, *, supplied: bool = False) -> Passage:
     return Passage(url, None, text, False, "2026-10-25T18:00:00+00:00", None, None, supplied=supplied)
 
 
-@pytest.mark.parametrize("context_fields", [False, True])
-def test_selection_ranks_by_the_message_words_and_spreads_across_sources(context_fields):
+def test_selection_ranks_by_the_message_words_and_spreads_across_sources():
     heavy = Source("https://heavy.example", tuple(passage("https://heavy.example", f"tokenizer endpoint {i} " * 3)
                                                    for i in range(4)))
     other = Source("https://other.example", (passage("https://other.example", "a tokenizer endpoint and more words"),
                                              passage("https://other.example", "gardening raised beds")))
-    chosen = select("How fast is the tokenizer endpoint?", [other, heavy], limit=3, context_fields=context_fields)
+    chosen = select("How fast is the tokenizer endpoint?", [other, heavy], limit=3)
     # Every heavy passage outscores the other page's; the other page still gets one per round.
     assert [p.url for p in chosen] == ["https://heavy.example", "https://other.example", "https://heavy.example"]
-    everything = select("How fast is the tokenizer endpoint?", [other, heavy], limit=10, context_fields=context_fields)
+    everything = select("How fast is the tokenizer endpoint?", [other, heavy], limit=10)
     assert len(everything) == 5 and all("gardening" not in p.text for p in everything)  # no message word: unusable
 
 
-@pytest.mark.parametrize("context_fields", [False, True])
-def test_selection_drops_near_duplicates_and_keeps_supplied_pages_in_order(context_fields):
+def test_selection_drops_near_duplicates_and_keeps_supplied_pages_in_order():
     text = "Build b11669 shipped with slot erase and a faster tokenizer endpoint for every server user"
     copies = [Source(f"https://{n}.example", (passage(f"https://{n}.example", text + suffix),))
               for n, suffix in (("a", ""), ("b", " today"), ("c", "!"))]
-    assert len(select("b11669 slot erase", copies, limit=10, context_fields=context_fields)) == 1
+    assert len(select("b11669 slot erase", copies, limit=10)) == 1
     details = "this page mentions b11669 once among many other unrelated words about a long list of topics"
     supplied = Source("https://mine.example", (passage("https://mine.example", "intro", supplied=True),
                                                passage("https://mine.example", details, supplied=True)),
                       supplied=True)
-    chosen = select("b11669", [copies[0], supplied], limit=10, context_fields=context_fields)
+    chosen = select("b11669", [copies[0], supplied], limit=10)
     # The supplied page comes first though the result's passage scores higher; its unscored passage comes last.
     assert [p.text for p in chosen] == [details, text, "intro"]
-
-
-def test_context_fields_do_not_let_inherited_headings_outweigh_a_body_match():
-    heading_only = passage(PAGE_A, " > ".join(["Observatory opening"] * 5) + "\nContact the museum.")
-    direct = passage(PAGE_A, "History\nThe observatory opening took place in 1997, after construction ended.")
-    source = Source(PAGE_A, (heading_only, direct))
-    assert select("observatory opening", [source], 1) == [heading_only]  # unchanged default
-    selected = select("observatory opening", [source], 2, context_fields=True)
-    assert selected[0] is direct and selected[1] is heading_only
-    # Headings still reach the model; field separation changes scoring only.
-    assert selected[0].text.startswith("History\n")
-
-
-def test_context_only_evidence_keeps_different_titles_and_drops_actual_copies():
-    first = replace(passage(PAGE_A, "Contact the museum."), title="Observatory opened in 1997")
-    contrary = replace(first, url=PAGE_B, title="Observatory opened in 1998")
-    question = replace(first, url="https://question.example", title="Observatory opened in 1997?")
-    copy = replace(first, url="https://copy.example")
-    sources = [Source(p.url, (p,)) for p in (first, contrary, question, copy)]
-    assert select("When was the observatory opened?", sources, 4) == []
-    selected = select("When was the observatory opened?", sources, 4, context_fields=True)
-    assert selected == [first, contrary, question]  # a different year or a question is not an identical title
-    assert selected[0] is first and selected[1] is contrary
-
-
-def test_context_fields_preserve_all_snippet_lines_and_original_metadata():
-    snippet = replace(passage(PAGE_A, "Observatory opening in 1997.\nRead the archive for details."),
-                      snippet=True, fetched_at=None, title="Archive", published="1997-08-05", stale=True)
-    unrelated = passage(PAGE_B, "Gardening and music.")
-    selected = select("observatory opening", [Source(PAGE_A, (snippet,)), Source(PAGE_B, (unrelated,))],
-                      2, context_fields=True)
-    assert len(selected) == 1 and selected[0] is snippet
 
 
 # --- the pipeline -------------------------------------------------------------------------------

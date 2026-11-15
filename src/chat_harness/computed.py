@@ -35,6 +35,7 @@ from typing import Callable, Sequence
 
 from chat_harness.attempt import AttemptStream, DiagnosticsBuilder
 from chat_harness.domain import ChatRequest, Completed, FinishReason, TextDelta
+from chat_harness.grounding import _MONTHS as _MONTH_NAMES
 from chat_harness.grounding import _value
 from chat_harness.memory import content_words, plain
 
@@ -181,8 +182,14 @@ def arithmetic(text: str) -> str | None:
 
     def term() -> tuple[Decimal, str]:
         value, shown = power()
+        steps = 0
         while peek() in ("mul", "div", "pct_of"):
             kind, _ = take()
+            # "200 / 50% of 10" reads two ways, and so does "50% of 10 * 2": a percentage stands alone in its
+            # term or the message goes to the model (D32).
+            if kind == "pct_of" and (steps or position + 1 < len(tokens) and tokens[position + 1][0] in ("mul", "div", "pct_of", "pow")):
+                raise _Refuse
+            steps += 1
             right, right_shown = power()
             if kind == "pct_of":
                 value, shown = value / 100 * right, f"{shown}% of {right_shown}"
@@ -193,8 +200,11 @@ def arithmetic(text: str) -> str | None:
         return value, shown
 
     def power() -> tuple[Decimal, str]:
+        negated = peek() == "sub"
         value, shown = unary()
         if peek() == "pow":
+            if negated:  # "-3^2" is 9 to some readers and -9 to others; with brackets it is neither's guess
+                raise _Refuse
             take()
             right, right_shown = unary()
             if right != right.to_integral_value() or abs(right) > _MAX_POWER or abs(value) > 10 ** 6:
@@ -232,10 +242,7 @@ def arithmetic(text: str) -> str | None:
 
 # --- dates --------------------------------------------------------------------------------------
 
-_MONTHS = {name: number for number, names in enumerate((
-    ("january", "enero"), ("february", "febrero"), ("march", "marzo"), ("april", "abril"), ("may", "mayo"),
-    ("june", "junio"), ("july", "julio"), ("august", "agosto"), ("september", "septiembre", "setiembre"),
-    ("october", "octubre"), ("november", "noviembre"), ("december", "diciembre")), 1) for name in names}
+_MONTHS = {name: number for number, names in _MONTH_NAMES.items() for name in names}
 _WEEKDAYS = {"en": ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"),
              "es": ("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo")}
 _MONTH = "|".join(_MONTHS)
@@ -261,8 +268,9 @@ _WEEKDAY = (
     (re.compile(rf"^¿?que dia de la semana (?:es|fue|sera|cae|cayo) (?:el |la )?{_DATE}\??$"), "es"),
 )
 _OFFSET = (
-    (re.compile(r"^(?:what|which) (?:is the |will be the |will the )?date (?:will it be |be |is it )?"
-                r"(?:in |after )?(?P<n>\d{1,5}) (?P<unit>days?|weeks?)(?P<ago> ago| from now| from today)?\??$"), "en"),
+    (re.compile(r"^(?:what|which) (?:is the |will be the |will the |(?P<was>was the ))?date "
+                r"(?:will it be |be |is it |(?P<was_it>was it ))?(?P<ahead>in |after )?"
+                r"(?P<n>\d{1,5}) (?P<unit>days?|weeks?)(?P<ago> ago| from now| from today)?\??$"), "en"),
     (re.compile(r"^¿?que fecha (?:sera|es|fue) (?P<ago>hace )?(?:en |dentro de )?(?P<n>\d{1,5}) "
                 r"(?P<unit>dias?|semanas?)\??$"), "es"),
 )
@@ -354,6 +362,12 @@ def dates(text: str, now: dt.datetime, zone: str) -> str | None:
         if match:
             days = int(match["n"]) * (7 if match["unit"].startswith(("week", "semana")) else 1)
             back = (match["ago"] or "").strip() in ("ago", "hace")
+            if language == "en":
+                groups = match.groupdict()
+                past = bool(groups.get("was") or groups.get("was_it"))
+                # "in 5 days ago" says both directions, and "what was the date in 5 days" a past that lies ahead.
+                if (back and groups.get("ahead")) or (past and not back):
+                    return None
             try:
                 target = today + dt.timedelta(days=-days if back else days)
             except OverflowError:

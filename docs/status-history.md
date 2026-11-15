@@ -4,6 +4,906 @@ Session entries, newest first. Until 2026-11-09 this was STATUS.md; that
 text follows the entries added since, unchanged. STATUS.md is now one page
 and changes only when a row in it moves (plan 2026-11-08, step 0.3).
 
+## 2026-11-15 — Greenfield design for a fully disconnected harness
+- Angel asked what to build for small local models if Internet or frontier
+  access disappears. Compared the current offline, computed, library,
+  export and evaluation paths with the earlier resilience review, E16
+  and the TwIL-8B row. The earlier review already proposed a recovery
+  bundle, durable tasks and tested skills.
+- Proposed a locally usable reference reader and task record, portable
+  collections with explicit coverage and source versions, outputs checked
+  by tools or source spans, and an evaluation run entirely on the local
+  machine. Proposed proving one cold-start manual workflow before desktop
+  packaging or a general tool loop.
+- Design only. No test suite, model, provider, recovery drill or Phase 0
+  benchmark ran. No new row IDs or qualification. Application, tests,
+  defaults and STATUS were untouched.
+
+## 2026-11-15 — Cleanup audit follow-up on the current working tree
+- Reviewed removable code and duplicated logic in the working tree, including
+  its uncommitted changes. Proposed local deletions and shared logic for the
+  stored evidence-block predicate, runtime settings projection, source grouping
+  and evaluation reuse. The E12 selector branch has no production callers and
+  has a copy at `pre-archive-e-series`. The legacy report metrics have explicit
+  compatibility tests. `/thin` remains a supported fallback under T11.
+- Reproduced a separate T38 reuse defect with synthetic run records and a
+  simulated date. On 2027-02-06 the current set has 29 runnable questions and
+  the same file hash as before expiry. `reusable` still accepts a complete
+  pre-expiry file with 30 items. A proposed fix would compare the current
+  runnable set when matching factual arms and keep the packing probe reusable.
+- Strict Python rerun: 1234 passed, 18 deselected after those tests could not
+  bind loopback in the sandbox. A socket warning from the full run cleared
+  on the restricted rerun. Frontend typecheck passed and 211 tests passed.
+  The eight Phase 0 fixture tests were blocked by the same loopback restriction.
+  No live binding, benchmark, personal store or new row IDs.
+- Proposals only. No application, test, default, decision or STATUS row moved.
+
+## 2026-11-15 — The audit's remaining duplicates merged
+- Angel chose "Merge the rest": the eight duplicates the entry below lists
+  as untouched. No request to a model, stored row, default, setting or
+  contract changes; no ticket brief (AGENTS: a paragraph and this entry).
+- `config.choose_binding` serves `HarnessConfig.binding` and
+  `Controller.binding`. It keeps the config's reading; the controller's
+  differed only for a default binding named by the empty string, which
+  the config refuses unless a binding has that name.
+- `Controller.reset_cache(name)` holds the check, the erase and the
+  `--cache-ram` line; `serve` returns its lines and `chat` prints them.
+  The CLI's output is the same three cases, line for line.
+- `row._also` is the one parser behind `--also-web` and `--also-context`;
+  each flag keeps its own messages. `storage.memory.resolve_id` is the one
+  id-prefix lookup behind `MemoryStore.resolve` and the candidates'.
+- The compare report's three "Differs" blocks are one loop and its
+  `[web]` and `[context]` loops are one. Checked by rendering comparisons
+  of the stored judged runs of 2026-10-27, 2026-11-09 and 2026-11-15, and
+  of in-memory headers differing in every kind of line, before and after:
+  292 lines, byte for byte the same. No database was opened.
+- `memory.plain` is the one accent fold (`extraction._fold` and
+  `sent.fold` call it); `computed`'s month table and `entities`' date
+  words are built from `grounding._MONTHS`. The tables, the month regex
+  and the folds of nine sample strings were compared before and after:
+  identical.
+- Page: `components/Tabs.tsx` is the one tab strip (the inspector's and
+  the Runtime sheet's); `SettingsPanel` renders its `[web]` and
+  `[context]` switches from two row tables, one row per setting. Compared
+  before and after in jsdom: the panel's markup in five states, the 19
+  `PATCH /api/settings` bodies (one per control), and both tab strips
+  under arrow keys, wrap, another key and a click: 17 of 17 the same. The
+  comparison's test file was temporary and is removed. Bundle rebuilt:
+  `index-WZHTGmTR.js` 518382 bytes, `index-C36thbni.css` 55072 bytes;
+  52 source files.
+- STATUS: `extraction.py:79` is `:78`.
+- Tests run, full suites: **1247 Python passed** (warnings as errors, no
+  pytest cache); frontend typecheck clean and **211 passed** in 23 files;
+  Phase 0 runner 8 passed. No model call, no llama-server, no live
+  provider, no personal store opened, no row ids. Checked in no browser.
+- A new page-switchable `[web]` setting is now added in four places, not
+  five: the field in `config.py`, `WEB_SWITCHES`, `types.ts`, and a row in
+  `SettingsPanel.tsx`.
+- Not done: `/thin` (Angel's decision). Left as the audit left them: the
+  maintenance derive and extract loops, `TurnPanel`'s two branches and the
+  two binary searches in `context.py` (stored strings, or what a model is
+  sent).
+
+## 2026-11-15 — The audit's removals and merges applied (all except `/thin`)
+- Angel chose "All except /thin" of the audit below: its steps 1 to 4. No
+  request to a model, stored row, default, setting or contract changes;
+  no ticket brief (AGENTS: a paragraph and this entry).
+- Removed, none with a production caller: `coverage.ANCHOR_KINDS`;
+  `JobTables.attempt_counts` and `AttemptCounts`; `WebSearch.skipped`;
+  `SearchResult.score` (parsed, never read); the E12 `context_fields`
+  option of `passages.select`, with the second score it carried (the
+  default selection compares one BM25 score, as it did: the second was
+  always 0.0); `report._LEGACY_METRICS` and the "older probe" note. A run
+  file that names `first_token_s` or `count_requests` would now show "—"
+  for those cells; none in `evals/` or `measurements/` does.
+- One definition where there were two: `InvalidReply` and `_QUOTES` (now
+  extraction's, imported by `maintenance`, which no longer catches two
+  classes); the loopback test (`config._loopback`, used by `policy`; the
+  brackets it strips never reach `urlsplit(...).hostname`, checked over
+  19679 parsed URLs on Python 3.13.12); `_stem` (row's, imported by
+  `evaluation/__main__`). `api._settings` builds the page's `[web]` values
+  from `Controller.settings()`, so `WEB_SWITCHES` is the one list; the
+  JSON keys and their order are unchanged.
+- Tests: `events`, `occurrences` and `until` moved to `tests/support.py`
+  (five, three and two copies). Three `context_fields` tests removed and
+  two no longer parametrized over it; the evidence replay test builds its
+  selection directly. The legacy-name assertions became "a run that did
+  not record them" assertions, so the "—" cells are still checked.
+- Page: `Composer`'s unused `onReset`, `RuntimeSheet`'s `closeRef` and the
+  `.wide` rule removed; `request` and `upload` share one `send`; one
+  `plural` and one `sizeText`. Bundle rebuilt (`pnpm build`):
+  `index-cFRJ-hrA.js` 520499 bytes, `index-C36thbni.css` 55072 bytes.
+- Docs: STATUS's "Unverified assumptions" matches the code again (six
+  line numbers, two entries added); README's `row` example names the
+  current row models; the `Controller` docstring on `source_guards`.
+- Tests run, full suites: **1247 Python passed** (warnings as errors, no
+  pytest cache; 1252 before, less the five removed cases); frontend
+  typecheck clean and **211 passed** in 23 files; Phase 0 runner 8 passed.
+  No model call, no llama-server, no live provider, no store opened, no
+  row ids. Checked in no browser.
+- Not done: `/thin` (Angel's decision). The audit's other duplicates were
+  not in its numbered steps and are untouched: the binding choice in
+  `config` and `controller`, `also_web`/`also_context`, the two
+  `resolve()`, reset-cache in `cli` and `api`, the compare report's
+  "Differs" blocks, accent folding and month names, the two `tabKeys`,
+  and `SettingsPanel`'s hand-written rows.
+
+## 2026-11-15 — Audit: removable code, duplicated logic, stale assumptions (no implementation)
+- Angel asked for an audit of unnecessary complexity, duplication and
+  assumptions that no longer hold, with the smallest behavior-preserving
+  changes proposed. Read AGENTS, STATUS, DECISIONS, `src/`, `frontend/src`,
+  `tests/` helpers and the docs that restate code. Nothing was removed or
+  merged; the proposals are in the session's report and wait on Angel.
+- No duplicated subsystem: `chat`, `serve` and the evaluation runner all go
+  through the controller. Found with no production caller:
+  `coverage.ANCHOR_KINDS`, `JobTables.attempt_counts` and `AttemptCounts`,
+  `WebSearch.skipped`, the E12 `context_fields` branch of
+  `passages.select`, `report._LEGACY_METRICS` (no run file in `evals/` or
+  `measurements/` has the old names), and in the page `Composer`'s
+  `onReset`, `RuntimeSheet`'s `closeRef` and the `.wide` rule.
+- Stale: STATUS's "Unverified assumptions" list (five line numbers moved;
+  `search/fetch.py:271` and the date format at `search/tavily.py:29` are
+  not listed); README's `row` example still names the 9B Q6_K and 27B
+  Q4_K_M files; the `Controller` docstring says `source_guards` is off by
+  default for evaluation runs, which have passed True since the plan of
+  2026-11-08.
+- `/thin`: about 980 lines with its tests and policy. The bundle is
+  committed and checked against the sources, so `/` needs no build either.
+  T11 froze the page by decision; removing it is Angel's.
+- Tests run, full suites: **1252 Python passed** (warnings as errors, no
+  pytest cache); frontend typecheck clean and **211 passed** in 23 files.
+  No model call, no llama-server, no live provider, no store opened, no
+  row ids.
+- Application code, tests, defaults, DECISIONS and STATUS unchanged.
+
+## 2026-11-15 — T37 and T39 reviewed before further implementation
+- Angel asked to review what had already been built for fresh-page
+  revalidation and selection past an oversized passage before implementing
+  anything further. Read AGENTS, STATUS, DECISIONS, both briefs, current
+  implementations, controller/store integration, settings and regressions.
+- Both requested behaviors are already implemented and switchable: T37's
+  `web.fresh_pages = "recheck"` and T39's `context.evidence_fit =
+  "pass_over"`. The saved local config still selects Tavily and uses
+  `fresh_pages = "cached"`, `result_dates = "off"`, `evidence_fit =
+  "stop"`. Only those config values were printed; runtime switch overrides
+  were not inspected. No setting was changed.
+- No blocking correctness defect found in the reviewed paths. Revalidation
+  keeps conditional requests, stale fallback, offline refusal and stored
+  retry evidence. Pass-over keeps candidate order, gap-aware stored ranks,
+  contiguous sent aliases, allowance checks and retry behavior. The existing
+  suites contain the two originally requested synthetic reproductions.
+- Tests run: **206 Python passed**, with warnings as errors and no pytest
+  cache, across fresh pages, evidence fit, unread-page replacement, search,
+  web API, cache bounds and attachments. Includes T37's 17 and T39's 14
+  cases. **24 frontend passed** across additions and turn flow, including
+  both switches. The full suites were not rerun.
+- Six additional in-memory synthetic probes passed: fresh revalidation of
+  T36 replacement pages; fresh revalidation of T22 second-search pages;
+  Last-Modified-only 304 handling; offline refusal with recheck requested;
+  whole attached files unchanged with pass-over on; oversized-first partial
+  attached files retaining a later fitting passage. The attachment probes
+  used the explicitly typed UTF-8 estimate, not measured model token counts.
+- Remaining work: retain those interaction cases as regression tests,
+  especially the attachment cases T39's test list names but does not yet
+  exercise with the switch on; provide a controlled repeated-page local
+  check for T37 and a tight-allowance local check for T39 before rollout.
+  Current factual rows do not qualify either enabled setting. No fresh
+  local-model or live Tavily run, personal-store access, or run/row IDs.
+- Application code, tests, defaults, ticket decisions and STATUS unchanged.
+  Added a dated follow-up to the earlier capability assessment so its first
+  two recommendations are no longer mistaken for missing implementations.
+  No new implementation, provider change, default activation or passage-size
+  ceiling work was performed. No new code guesses.
+
+## 2026-11-15 — `row --repeat N`: the baseline again, and how far its runs differ
+- Angel: "Add a repeat flag", after the first row showed two Web Auto
+  runs differing on 7 of 28 questions with no setting changed between
+  them. No brief: it changes nothing a model is sent, no default, no
+  stable contract and no payload (each repeat makes the searches a
+  baseline run makes).
+- `row --repeat N` adds steps "Web Auto, trigger off (baseline), repeat
+  2..N", last in the row, under the baseline's settings
+  (`row.Step.repeat`, `row_steps(repeat=)`, `RowOptions.repeat`). 1 is
+  the default and the row as it was. Below 1 is refused before anything
+  starts.
+- Reuse: a repeat matches the baseline's own file, so `reusable` now
+  skips files another step of the row has (`taken`). Of several complete
+  runs that match a step, the one started first is used (ties: the file
+  written first); before, it was the first by file name. So the run a
+  row called its baseline stays its baseline.
+- `report.render_repeats`: per run, each rate and the count of answers
+  labelled as a good answer would be, with the lowest and highest count;
+  how many questions have the same label in every run; run against run,
+  how many differ; and the questions that differ. Nothing is averaged.
+  Written once beside the runs (`<date>-<binding>-repeats-<ids>.md`) and
+  in the row file under "Repeats of the baseline". The row record marks
+  a repeat (`"repeat": n`). The comparison lists repeats as columns.
+- Checked against the stored runs, read-only: a `--repeat 3` row would
+  reuse the probe, bare, `b6aea866` as the baseline and `7eb1531f` as
+  the trigger arm, and run two more. That check left out the launch and
+  limits comparison, which needs the server.
+- Not run: no repeat on llama-server; the table has only been rendered
+  from fixtures (and, in memory, from the two stored Web Auto runs to
+  see its shape; nothing was written).
+- Tests: `tests/test_row_repeat.py` (7). 1252 Python, strict. The page
+  is untouched; its 211 tests were not rerun. Not committed.
+
+## 2026-11-15 — First row on the T38 set: TwIL-8B-Q8_0-verbose
+- Angel ran `evaluation row` on the T38 set. The row file is
+  `measurements/2026-11-15-row-TwIL-8B-Q8_0-verbose.md`; the agent wrote
+  nothing in it. Runs: bare `evalrun_8fad98ac…63be3381`, Web Auto
+  trigger off `evalrun_37ecb408…b6aea866`, Web Auto `no_passages`
+  `evalrun_346cd464…7eb1531f`, probe `…5674cb0e`. One run each, judged
+  by the hosted haiku.
+- From the row file: answerable correct 0/21 bare, 19/22 trigger off,
+  17/22 `no_passages`; `recent_event` 0/10, 10/10, 8/10; `revised` 0/4,
+  2/4, 2/4; time to first visible text, median 6.5 s bare and 82 s with
+  Web Auto.
+- Read from the run records by the agent (nothing rerun, nothing
+  edited):
+  - The trigger fired on 2 questions, both correct with it off:
+    `en-value-01` (anchor 'US'; the pages write it another way) and
+    `es-event-03` (the anchor is the whole name "Baloncesto Superior
+    Nacional de Puerto Rico"). With the passages withheld, one answer
+    was from training and wrong, the other an abstention.
+  - The two Web Auto runs differ on 7 of the 28 other questions (3
+    better, 4 worse in the second). The pages read differ between them
+    too, so it is not sampling alone.
+  - Pages: of 120 requested in each run, 94 and 100 gave text; 17 and 11
+    were fetched and held none (Facebook posts among them); 9 failed in
+    each (403, 406, 404). The item field `web.pages_read` counts the
+    fetched ones, with or without text: 111 in each.
+  - "Answer text sent" not found, trigger off: `en-value-02` and
+    `en-revised-02`; both were judged incorrect. The third incorrect
+    one, `es-revised-01`, had it and gave the earlier figure.
+  - No passage was passed over in either run (T39 would change nothing
+    here). All answers finished with `stop`.
+  - One bare item is unscored (`en-event-01`): the judge's reply was
+    valid JSON without `hedged`, which the parser requires.
+- The row's refusal when a key is missing now names both ways to load
+  it (`evaluation/row.py`; 2026-11-14, no entry then).
+- STATUS: the row is in "Qualified on"; the T38 line and the row-models
+  line say what has run. Tests: 1245 Python, unchanged. Not committed.
+
+## 2026-11-14 — The T38 set is complete: 30 confirmed, 12 dated
+- Angel asked for `gold_as_of` on the 12 time-sensitive entries. They
+  were already in the file when it was read (`gold_as_of = 2026-11-14`
+  on each); the agent added none. The file parses: 30 runnable.
+- The file's header, its README and STATUS said nothing was confirmed;
+  they now say what the file holds. The header edit changes the file's
+  sha256; no row had run on it.
+- Angel asked how to keep the Tavily key set. Checked: the harness reads
+  only the environment (README); `uv run --env-file .env` loads the
+  repo's `.env` (both keys read as set; values not printed), and a
+  global `UV_ENV_FILE=.env` breaks `uv run` in a folder without one. No
+  code changed for this.
+- Tests: 1245 Python, unchanged. Not committed.
+
+## 2026-11-14 — A row arm for a `[context]` setting (T39)
+- Angel: "Yes, add it". `row --also-context evidence_fit=pass_over` adds
+  one Web Auto arm, trigger off, under that value, so T39 can be
+  compared in a row. D41 amended.
+- `steps.harness_step` takes the `[context]` settings an arm runs under
+  and writes them in the run header. Every other arm runs under the
+  defaults, as before. A header without them (an earlier run) is read
+  as the defaults, so earlier runs are still reused as the baseline.
+- The comparison names a `[context]` setting two runs differ in. Only
+  `evidence_fit` may be changed; the history settings are refused,
+  since each question is its own conversation of one message.
+- A test runs a harness arm on a small allowance both ways: under the
+  default the item is not from sources; under `pass_over` one candidate
+  is passed over and the item is from sources.
+- Tests: 1245 Python under the strict command (4 new in
+  `tests/test_evidence_fit.py`); the page is untouched (211). No row
+  ran. Nothing ran on llama-server. Not committed.
+
+## 2026-11-14 — T39 Stage A built, off (D41)
+- Angel: "Yes, as recommended" to T39's seven decisions. DECISIONS D41.
+- `[context] evidence_fit = "pass_over"` (default `"stop"`): a candidate
+  that does not fit the evidence allowance is passed over and the next
+  is tried. The passages sent keep rank order and are numbered as sent.
+  One count per candidate. The label says "(1 passed over: too large for
+  the room left)"; each evaluation item records `evidence_passed_over`.
+  A page switch in the Settings tab. Memory and examples unchanged.
+- The brief's reproduction with it on: the long candidate ranked first
+  no longer leaves the turn with no source; the two that fit are sent.
+- No schema change. A test stores a turn with the gap (rank 1 without
+  an id, rank 2 as S1) and a retry after a restart resends the same
+  request.
+- Not built: Stage B (a size ceiling for one passage); an evaluation
+  arm that sets a `[context]` value, without which no row can compare
+  this setting.
+- Tests: 1241 Python under the strict command (10 new in
+  `tests/test_evidence_fit.py`), 211 page tests (1 new). Page fixtures
+  regenerated and the bundle rebuilt. The switch was checked in a
+  browser on a scratch synthetic store with a fixture model and a small
+  allowance.
+- Not run: llama-server, the search provider, Angel's store. How often
+  a passage is passed over in use, and any effect on answers, are
+  unmeasured. Not committed.
+
+## 2026-11-14 — T39 drafted; the row models changed; a readable refusal for an undated entry
+- Angel: "draft the brief for evidence packing". Drafted
+  [T39](tickets/T39.md). Nothing built.
+- Reproduced with the packer and the existing test's fixtures: with a
+  long candidate ranked first, the two that fit are not sent and the
+  answer is marked not from sources. Probed the chunker: prose and a
+  table row stay within 250 words, but text without spaces gave one
+  passage of 18,000 bytes and one long token 20,032 bytes. In the stored
+  9B run 1 of 35 searched turns left candidates unsent, and the ones
+  after the first miss were larger, so that run does not show the
+  problem.
+- **Row models** (Angel, 2026-11-14): `TwIL-8B-Q8_0-verbose.gguf` and
+  `Qwen3.8-27B-UD-IQ3_XXS.gguf` replace the 9B Q6_K and the 27B Q4_K_M
+  for rows. STATUS and the checklist's step 11 name them. Read from the
+  files' headers: TwIL is a `granite` architecture, context 131,072,
+  9,345,613,248 bytes; the Qwen file is `qwen35`, context 262,144,
+  10,934,860,704 bytes, quantized by Unsloth with an importance matrix.
+  Both chat templates name `enable_thinking` and `reasoning_effort`.
+  From the makers' pages (not checked here): TwIL-8B is webAI's
+  post-training of IBM Granite 4.2 8B, English only, the "verbose"
+  variant reasoning at greater length; Unsloth lists presence penalty 0
+  for Qwen3.8's thinking mode. `config.local.toml` launches every model
+  with presence penalty 1.5 and a 4,096-token reasoning budget; not
+  changed. No run record exists for either model.
+- Angel ran a row on the T38 set after setting all 30 entries to
+  confirmed; it was refused, as designed, because the 12 time-sensitive
+  entries have no `gold_as_of`. The refusal was a raw validation dump.
+  It now lists one line per entry and says what to add
+  (`evaluation/questions._problems`). The shape test of that file reads
+  it as TOML, so the suite no longer fails while it is part confirmed.
+- Tests: 1231 Python under the strict command (1 new, 1 rewritten); the
+  page is untouched (210). Nothing ran on llama-server. Not committed.
+
+## 2026-11-14 — T38 built: 30 candidates drafted, none confirmed (D40)
+- Angel: "Yes, as recommended" to T38's eight decisions. DECISIONS D40.
+- The set: `evals/current/questions-2026-11.toml`, 30 candidates (15
+  English, 15 Spanish; 10 `recent_event`, 8 `current_value`, 4
+  `revised`, 4 `not_yet`, 4 `false_recent`), with `evals/current/README.md`.
+  Each gold came from web searches on 2026-11-14; the agent read the
+  search summaries and source lists and did not open each page. Three
+  entries carry a stated doubt. Every entry is `status = "candidate"`.
+- The runner: optional `kind`, `must_contain`, `valid_until`; the
+  header's `gold_oldest_as_of` and `expired`; `--max-gold-age-days`;
+  outcomes by kind; "answer text sent" (`evaluation/sent.py`, read from
+  a run's database without changing it); `row --also-web KEY=VALUE`;
+  the comparison names any other `[web]` setting two runs differ in.
+- On the stored 9B Web Auto run (863ab710) the new section reports 19
+  sent, 2 not found, of 21: the number computed by hand for the brief.
+  Rendered in memory; nothing was written to `evals/runs/` by it.
+- Disclosed in T38: earlier read-only queries by the agent left an
+  empty `-wal` and a `-shm` file beside that run's database. The
+  database is unchanged; the files were not deleted.
+- Auto's rules route all 30 drafted questions to a search, 9 as fresh.
+- Tests: 1230 Python under the strict command (13 new in
+  `tests/test_current_set.py`), 210 page tests (none new; the page is
+  untouched). No row ran. Nothing ran on llama-server or through the
+  harness's search provider. Not committed.
+- STATUS: the T38 line moved from drafted to "candidates await your
+  confirmation".
+
+## 2026-11-14 — T38 drafted: a question set for current facts and news (no implementation)
+- Angel: "Yes, draft it". Drafted [T38](tickets/T38.md). Nothing built;
+  no question written.
+- Read from the stored 9B Web Auto run (863ab710) and its database,
+  opened read-only: of the 21 answerable questions that were searched,
+  the gold answer's text is in the sent passages for 19. The other two
+  are two-part answers the passages word differently; both were judged
+  correct. With 25 of 26 answerable correct, D12 leaves no room to see
+  whether T22, T36 or T37 help.
+- The brief: a new file of 30 questions (15 English, 15 Spanish) in
+  five kinds (`recent_event`, `current_value`, `revised`, `not_yet`,
+  `false_recent`), drafted by the agent from two web sources each and
+  confirmed by Angel as D12 requires; runner additions (three optional
+  question fields, outcomes by kind, "answer text sent" as a lower
+  bound, gold age, `row --also-web KEY=VALUE`). Eight decisions for
+  Angel.
+- STATUS: one line added under Pending. Tests: none run; no code
+  changed. Nothing ran on llama-server or the provider. Not committed.
+
+## 2026-11-14 — T37 Stages A and B built, off (D39)
+- Angel: "Yes, as recommended" to T37's seven decisions. DECISIONS D39.
+- Stage A: `[web] fresh_pages = "recheck"` (default `"cached"`). A turn
+  routed as fresh rechecks each page copy within its lifetime before
+  using it; a 304 keeps the text and its fetch time; a failed recheck
+  keeps the old copy, marked stale.
+- Stage B: `[web] result_dates = "snippets"` (default `"off"`). The
+  search request gains `include_published_date`; the provider's date
+  goes on snippet sources only, as "published <date> (per the search
+  provider)", and is no longer filled into a page the harness read. The
+  words are stored with the snippet's date, so a retry resends the same
+  line; no schema change.
+- Page switches for both in the Settings tab.
+- The brief's reproduction with the recheck on: the second turn requests
+  the page and sends its current text.
+- Differences from the draft are in T37's "Built" section. Guesses are
+  in the `# UNVERIFIED:` note at the top of `search/tavily.py` (the
+  date's format; the parameter on the live provider).
+- Tests: 1217 Python under the strict command (17 new in
+  `tests/test_fresh_pages.py`), 210 page tests (1 new). Page fixtures
+  regenerated and the bundle rebuilt. Both switches were checked in a
+  browser on a scratch synthetic store with a fixture model and a
+  fixture page that changes on every request.
+- Not run: llama-server, the live provider, Angel's store. How often a
+  recheck matters in use, the time it adds, what Tavily's dates look
+  like and any effect on answers are unmeasured. News topic and date
+  windows not built.
+- STATUS: the T37 line moved from drafted to built and off; the "off
+  until switched on" list gained both settings. Not committed.
+
+## 2026-11-14 — T37 drafted: freshness for recency questions (no implementation)
+- Angel: "Yes, draft it". Drafted [T37](tickets/T37.md). Nothing built.
+- Reproduced on fixture transports with the example config's cache
+  lifetimes: the same fresh question sent twice, ten minutes apart, is
+  searched twice, but the page is requested once and its earlier text is
+  sent again (status `cached`).
+- Found on the way: the search request never sets
+  `include_published_date`, so the provider sends no dates (this
+  explains the note at `search/tavily.py:26`); and `_prepare` would show
+  a provider's date as a read page's own.
+- Read from the stored 9B Web Auto run (863ab710): 8 of 40 D12 questions
+  route as fresh; time-sensitive questions 10 of 10 correct; on those,
+  28 of 48 sources carry a page-stated date and none of the 14 snippet
+  sources carries any.
+- The brief: Stage A (`[web] fresh_pages = "recheck"`, off), Stage B
+  (`[web] result_dates = "snippets"`, off: one more parameter in the
+  search request, the date on snippet sources only). News topic and
+  date windows are left out, with reasons. Seven decisions for Angel.
+- STATUS: one line added under Pending. Tests: none run; no code
+  changed. Nothing sent to the provider or run on llama-server. Not
+  committed.
+
+## 2026-11-14 — T36 Stages A and R built, off (D38)
+- Angel: "Yes, as recommended" to T36's eight decisions. DECISIONS D38.
+- Stage A: `[web] unread_page = "next_result"` (default `"snippet"`). A
+  page that failed, was refused, or held no passage gives its place to
+  the next result not yet requested, in one more round at most.
+  `max_pages` then bounds pages read; D31's second search has `max_pages`
+  minus the pages read as its room. A page switch in the Settings tab.
+- Stage R: each outcome that is not a clean read has a class
+  (`http_<code>`, `content_type`, `timeout`, `connect`, `redirects`,
+  `refused`, `no_text`, `other`). An evaluation item's `harness.fetches`
+  lists every page requested; the report counts unread pages by class
+  and by host. No schema change; the store still keeps a count.
+- The brief's reproduction with the setting on: three pages read instead
+  of two, five requests instead of four.
+- Differences from the draft are in T36's "Built" section. One guess is
+  marked `# UNVERIFIED:` (`fetch._reason`: httpx exception types on real
+  failures).
+- Tests: 1200 Python under the strict command (16 new in
+  `tests/test_unread_page.py`), 209 page tests (1 new). Page fixtures
+  regenerated and the bundle rebuilt. The switch was checked in a browser
+  on a scratch synthetic store with a fixture model and fixture pages.
+- Not run: llama-server, the live provider, Angel's store. Whether the
+  replacement page is readable in real turns, the time a second round
+  adds, and any effect on answers are unmeasured. Stage B not built.
+- STATUS: the T36 line moved from drafted to built and off; the "off
+  until switched on" list gained it. Not committed.
+
+## 2026-11-14 — T36 drafted: a page that cannot be read (no implementation)
+- Angel asked what to improve in web search, then "Yes, draft it" for
+  pages that fail to read. Drafted [T36](tickets/T36.md). Nothing built.
+- Reproduced on fixture transports: of five results, two of the four
+  requested pages fail (HTTP 403, a PDF content type), the fifth result
+  is never requested, and both failures go as snippets.
+- Read from the stored 9B Web Auto run (863ab710, 2026-11-09): 112 of
+  140 requested pages read; 18 of 35 searched turns read fewer than
+  four. Why each failed is recorded nowhere: the store and the run
+  record keep only a count per turn.
+- The brief: Stage A (`[web] unread_page = "next_result"`, off: one
+  replacement round, `max_pages` bounds pages read), Stage R (a reason
+  class per page in the run record, no schema change), Stage B (Tavily
+  Extract as a fallback reader: an external payload, a decision first).
+  Eight decisions for Angel. It overlaps neither brief proposed in
+  capability-priorities-2026-11-14.md.
+- Tavily's search, Extract and credit pages were read today. Nothing was
+  sent to the provider.
+- STATUS: one line added under Pending. Tests: none run; no code
+  changed. Nothing ran on llama-server. Not committed.
+
+## 2026-11-14 — Current capabilities prioritized; E16 implementation deferred
+- Angel deferred E16 implementation and desktop packaging, prioritizing
+  current facts/news and comparisons/multi-source research. Updated E16's
+  STATUS row to record that priority; its ticket remains a draft.
+- Reviewed the current search, fetch/extraction, context selection, memory,
+  library and recovery paths. Recorded findings and a proposed work order in
+  [capability priorities](capability-priorities-2026-11-14.md), including
+  current official Tavily, Brave, Exa and OpenAI documentation.
+- Synthetic probes reproduced search freshness leaving an unexpired page
+  copy unrevalidated, the first oversized passage ending evidence selection,
+  lexical preference retrieval missing an unrelated question, flattened web
+  code, and generic how-to questions skipping Auto web search. These are
+  observed current behaviors, not measured local-model answer regressions.
+- Recommendation: retain Tavily, address freshness and evidence packing,
+  then evaluate news-aware and comparison-oriented retrieval. PDF bounds,
+  explicit preferences, document context and qualification of existing
+  options are the other priorities. No application/default/decision changes.
+- Tests: 0 pytest tests; manual synthetic probes only. No live model,
+  hosted judge, harness search-provider calls, benchmarks or run/row IDs.
+  Provider quality and improvement effects remain unverified. No personal
+  store was loaded. E16, desktop work and provider integration remain deferred.
+
+## 2026-11-14 — Offline web UI and desktop packaging assessed
+- Angel asked whether the web app opens without internet and whether a
+  desktop app would be feasible. Checked the loopback serve command,
+  packaged UI/assets/fonts, same-origin frontend API calls and offline
+  search/fetch guards. The page is local; serving it needs neither an
+  internet-hosted frontend nor Node. The command prints its local URL
+  and does not automatically open a browser.
+- Local generation requires the installed runtime and model; hosted
+  providers and web lookup require connectivity. The web offline flag
+  does not itself turn a hosted binding into a local one.
+- Desktop packaging can reuse the React interface and Python backend;
+  consulted Tauri's official architecture and bundled-binary documentation.
+  This is an architectural recommendation, not a dependency decision or
+  implementation. Reliable startup with installed dependencies and local
+  models is the relevant offline acceptance target.
+- Tests: 2 existing fixture page-serving checks passed under strict
+  warnings, including serving without Node. No real disconnected-machine
+  cold-start test, model calls or run/row IDs. Only this history entry
+  changed; no application, default, STATUS or decision changes.
+
+## 2026-11-14 — E16 follow-up review: five fixes confirmed
+- Re-read the latest [E16](tickets/E16.md) against the operating rules
+  and decisions. The five previous findings are addressed: tie-inclusive
+  chance comparison, explicit random lineage and aggregation, a joint
+  qualifying calibration path, three calibration rounds, and accurate
+  attribution of E16's live-run ownership rule.
+- One remaining protocol mismatch: the random control sets P1 to P0
+  after two rejected first-stage proposals but still describes drawing
+  second-stage proposals. The model protocol stops that chain and
+  carries P0 forward. The random and conditional controls should use
+  the same failed-first-stage stop rule for a comparable chance result.
+- E16 and STATUS unchanged; only this history entry was added. Tests
+  run: 0 (document review). No implementation, model calls or run/row
+  IDs. Experimental feasibility and outcomes remain unverified.
+
+## 2026-11-14 — E16: the second review's five findings fixed (still a draft)
+- Angel passed on the other agent's review of the revision (the entry
+  below). All five findings were defects in that revision and are fixed
+  in `docs/tickets/E16.md`:
+  the chance gate now counts replicates that score as high as or higher
+  than the model (fewer than 10% may), so a tie fails; each random
+  replicate keeps its own lineage and is scored as the sum over the
+  three chains, with a second-stage control from the model's P1
+  reported and not gating; calibration must find one connected
+  P0 → P1 → P2 path that meets development acceptance, retention and the
+  final-score shares together; calibration stops after three rounds and
+  reports infeasibility; the Angel-only live run is stated as E16's own
+  rule, since AGENTS.md reserves only Phase 0 benchmarks.
+- The first draft's gate thresholds are unchanged. The new numbers are
+  proposals. Nothing is built or run. Not committed.
+
+## 2026-11-14 — Revised E16 reviewed; no implementation
+- Reviewed the revised [E16](tickets/E16.md) against AGENTS, STATUS,
+  DECISIONS, the current selector/adapter and the two saved 9B runs.
+  The narrower claim, model-free controls and detecting-binding
+  requirement improve the draft. Its cited Web Auto timing and character
+  aggregates match the saved records; those records have no token usage.
+- Remaining findings: the chance gate accepts percentile ties; the random
+  control needs an explicit parent-lineage and aggregation rule;
+  calibration checks development reachability and final headroom
+  separately without proving a retention-preserving qualifying path;
+  calibration retries have no bound. The Angel-only live-run restriction
+  can be an experiment choice, but its attribution to AGENTS is too broad:
+  that file reserves Phase 0 benchmarks, not all local evaluations.
+- E16 and STATUS unchanged. Only this history entry was added. Tests run:
+  0 (document review); no application changes, model dispatches or run/row
+  IDs. Actual model feasibility and experiment results remain unverified.
+
+## 2026-11-14 — E16 drafted: first recursive improvement experiment
+- Angel requested a plan and success criteria using a fixed local model
+  and synthetic tasks, explicitly without implementation.
+  [E16](tickets/E16.md) proposes a declarative diagnostic-context policy
+  that also selects the evidence for its own next improvement request.
+- Three chains compare second-generation candidates editing the same
+  parent: one receives diagnostics selected by the improved policy, the
+  control by the original selector. Deterministic witness scoring,
+  sealed final/retention cases, persisted attempt limits and explicit
+  transfer/recursive-advantage thresholds are specified in advance.
+- STATUS gains the draft row. No application code, fixtures, dependencies,
+  schema, defaults or DECISIONS changed. No tests or model runs; no run
+  or row IDs. Latest recorded suite counts remain 1184 Python (strict)
+  and 208 page from T35, not rerun or independently verified this session.
+- Model availability/runtime/capacity, format reliability, baseline
+  headroom and improvement are unverified; all numerical experiment
+  caps and success thresholds are proposed design choices, not results.
+
+## 2026-11-14 — Self-improvement & laptop inference optimization analysis
+- Angel requested a design and systems analysis covering non-weight harness
+  self-improvement, token/runtime efficiency, and outside-the-box laptop GPU /
+  `llama-server` generation and model-load optimizations, written to a Markdown
+  file: [self-improvement and inference](self-improvement-and-inference-2026-11-14.md).
+- Analysis only; no application code, model request, schema, policy, default,
+  dependency, or `STATUS.md` row changed, and no benchmark or speedup numbers
+  were fabricated.
+
+## 2026-11-14 — E16 revised after its review (still a draft)
+- Angel: "revise E16 with the recommended changes". Docs only:
+  `docs/tickets/E16.md`. New title: "Can a fixed model tune a selection
+  policy from diagnostics, and does that help it tune again?".
+- Added: what a pass would and would not show (the model chooses among
+  options the interpreter pre-builds); a model-free calibration on a
+  separate block C before the chain blocks are generated; two model-free
+  controls (enumeration of the policy space, random proposals under the
+  same acceptance rule) and a "Better than chance" gate; a go/no-go
+  stage 0 on a separate block S (7 dispatches) that sends one request
+  twice; limits made provisional, set by Angel from stage 0's records;
+  the live runs named as Angel's; the detecting-binding requirement.
+- Unchanged: the first draft's gate thresholds, including the 6/72
+  recursive-advantage gate. Budget ceiling now 29 dispatches across two
+  runs (7 + 22); fixtures 268 (was 192). The new numbers are proposals.
+- The first review is kept in the file with a table of what changed.
+  Nothing is built or run. Not committed.
+
+## 2026-11-14 — Review added to E16 (recursive improvement experiment, a draft)
+- Angel: "review it", then "Yes, add it". Docs only:
+  `docs/tickets/E16.md` gains a pointer under its status and a "Review
+  (2026-11-14)" section at the end; its own text is unchanged. Checked
+  against the code and the two stored 9B runs of 2026-11-09 (read, not
+  rerun): generation 75.9 s median and 207.5 s max on Web Auto, 1 of 40
+  over the plan's 180 s; `usage` is empty in those records. Main
+  findings: the selection features the tasks need are built by the
+  experiment's interpreter and only switched on by the model; there is
+  no model-free control; the recursive gate is confounded by fixture
+  design. E16 stays a draft; nothing is built or run. Not committed.
+
+## 2026-11-14 — T35 built: code in a file keeps its lines (D37), off
+- Angel: "Yes, as recommended" to the draft's seven decisions. Built and
+  off: `[web] file_code = "flat"` reads every file as before.
+- `"kept"`: a fenced block in a Markdown file and a `<pre>` in a local
+  HTML file become a kept block (`Block.kept`), and `passages.chunk` no
+  longer splits such a block into words. Kept lines are indented four
+  spaces in the passage; a Markdown block keeps its fence lines. Library
+  and attached files only; a fetched web page is read as before.
+- The index records the form (`meta.file_code`); `library index`
+  rebuilds it when the setting differs; until then lookups return what
+  it holds and the page shows a chip. An index from before today has no
+  such key and counts as flat, so nothing is rebuilt under the default.
+- Against the draft: a passage can pass the word cap by one long line or
+  a closing fence (a line is never cut; no passage is a fence alone); a
+  heading-less passage with lines of its own starts with an empty line;
+  `<pre>` in a table cell stays flat; the mismatch is its own chip; a
+  library arm's run header gains `file_code` only when the index is
+  kept.
+- Tests: `tests/test_file_code.py` (24), one page test, one settings
+  expectation updated. 1184 Python (strict), 208 page. Fixtures
+  regenerated, bundle rebuilt.
+- Checked in the built-in browser against a scratch synthetic store, a
+  fixture llama-server and a synthetic manual indexed kept: the source
+  card shows the YAML block with its lines and nesting (in the card's
+  proportional font). Not run on llama-server, Angel's library or store.
+  The cost in tokens is not measured. No row ids.
+- Docs: DECISIONS D37, `docs/tickets/T35.md`, STATUS,
+  `config.example.toml`. Not committed.
+
+## 2026-11-14 — T35 drafted: code in a library file keeps its lines
+- Angel: "draft the brief for code-preserving ingestion".
+  `docs/tickets/T35.md` is a DRAFT; nothing is built.
+- Probed on synthetic files (passages of 60 words): fenced Python, shell
+  and YAML in Markdown, YAML in `<pre>` in local HTML, and Python in
+  plain text all reach a passage on one line, without indentation or the
+  fence's language. The loss is in the readers and again in
+  `passages.chunk`, which splits every block into words.
+- Proposes `[web] file_code = "flat" | "kept"`, default `"flat"`: fenced
+  Markdown blocks and `<pre>` in local HTML keep their lines, for library
+  and attached files only; kept lines are indented four spaces so no
+  source line can start a line of the request at the margin; the index
+  records the form and is rebuilt when it changes. Web pages unchanged.
+  Seven decisions for Angel. STATUS gains the drafted line. No code or
+  test changed. Not committed.
+
+## 2026-11-14 — T34 Stage A built: a computed answer does not need the runtime (D36)
+- Angel: "Yes, as recommended" to the draft's five decisions.
+- `controller.new_turn` decides whether the answer is computed before it
+  prepares the binding. When it is, and the binding's model and limits
+  are known without the server (named in config, or read earlier in this
+  process by a detecting binding), the turn makes no request to
+  llama-server, up or down: no `/props`, and its pack is counted with the
+  UTF-8 byte estimate (stored as `estimate`). The stored reason gains
+  "; llama-server was not asked".
+- Stage B not built: a detecting binding that has read no model is
+  prepared as before and refused if the server does not answer, with a
+  message that says why. `turns.model_id` is NOT NULL.
+- Against the draft: a retry with the runtime down is refused 503 for a
+  detecting binding but 422 `context_refused` for a config-model binding
+  already prepared (the existing refusals; no attempt used). Both pages
+  needed a change the draft did not name: a turn with null `notes` no
+  longer uses up the binding's once-per-page startup notes. A binding
+  with nothing to probe (hosted) is prepared as before.
+- What changes for a computed turn that worked before (server up, local
+  binding): its stored count is now `utf8_bytes, estimate` instead of
+  the native count; a detecting binding does not re-read the model for
+  it; a config-model binding is not prepared by it.
+- Tests: `tests/test_computed_no_runtime.py` (15), two page tests. 1160
+  Python (strict), 207 page. Fixtures regenerated, bundle rebuilt. The
+  earlier reproduction script now shows every Stage A case answered with
+  no request.
+- Checked in the built-in browser against a scratch synthetic store and
+  a fixture llama-server refusing connections: "2 + 2" is answered and
+  the turn says llama-server was not asked; a message a model must
+  answer is refused as before. Not run on llama-server. No row ids.
+- Docs: DECISIONS D36, `docs/tickets/T34.md`, STATUS,
+  `config.example.toml`. Not committed.
+
+## 2026-11-14 — T34 drafted: a computed answer does not need the runtime
+- Angel: "draft the brief for computed answers with no runtime".
+  `docs/tickets/T34.md` is a DRAFT; nothing is built.
+- Reproduced on synthetic stores with the fixture llama-server refusing
+  connections, `computed = ("arithmetic",)`, "2 + 2": a config-model
+  binding is refused 503 at `GET /props` before any turn and 422 at
+  `POST /apply-template` after one; a detecting binding is refused 503 at
+  `GET /props` both times; a hosted binding answers with no request.
+- Stage A (recommended): a computed turn asks the runtime nothing, uses
+  the model and limits the process already knows, and stores its count
+  as a typed estimate. Stage B (a detecting binding that never read a
+  model) needs a marker value or a schema change, because
+  `turns.model_id` is NOT NULL; the brief recommends not building it
+  yet. Five decisions for Angel. STATUS gains the drafted line. No code
+  or test changed. Not committed.
+
+## 2026-11-14 — T33 built: the library is read for how-to requests (D35), off
+- Angel: "Yes, as recommended" to the draft's five decisions. Built and
+  off: `[web] library_cue = "factual"` leaves every request unchanged.
+- `"procedural"`: a message with a how-to cue ("how do I", "fix",
+  "troubleshoot", "cómo puedo", "reparar"; whole words) that Auto's rules
+  1 and 2 do not exclude reads the local library. The web route is not
+  changed: no query, no fetch. A passage needs two of the message's
+  content words (`HOW_TO_FLOOR`, a policy value). Nothing found is D9's
+  block. The Settings tab can switch it (`WEB_SWITCHES`).
+- **The draft was wrong on one point.** It proposed a new status key and
+  said `turn_library.status` checks only that the code is not empty.
+  Schema v19 ties `from_sources`, the counts and two triggers to
+  `status = 'searched'`. Built without a schema change instead: the
+  status stays `searched`, and the reason, with the cue quoted, is
+  appended to the turn's routing reason (`turn_web.reason`). Brief and
+  D35 say so.
+- Also against the draft: the tests run on the fixture llama-server
+  harness of `tests/test_library.py`, not with `--binding=local`.
+- `route()`'s rules 1 and 2 moved into two helpers that `how_to` shares;
+  its results are unchanged (the routing tests pass as they were).
+- Tests: `tests/test_library_cue.py` (26), one page test, one settings
+  expectation updated. 1145 Python (strict), 205 page. Fixtures
+  regenerated, bundle rebuilt.
+- Checked in the built-in browser against a scratch synthetic store, a
+  fixture llama-server and a synthetic manual: the Settings switch turns
+  it on, "How do I fix a leaking tap?" is answered with the manual as S1
+  and the turn says why. Not run on llama-server, Angel's library or
+  store. No row ids; no row can measure it.
+- Not tested: a T30 subject, no evidence allowance and a computed answer
+  alongside the setting (decided before the new rule; code unchanged).
+- Docs: DECISIONS D35, `docs/tickets/T33.md`, STATUS, README,
+  `config.example.toml`. Not committed.
+
+## 2026-11-14 — T33 drafted: the library is read for how-to requests
+- Angel: "draft the brief for library lookup on how-to requests".
+  `docs/tickets/T33.md` is a DRAFT; nothing is built. It proposes
+  `[web] library_cue = "factual" | "procedural"`, default `"factual"`
+  (every request unchanged), a how-to cue list in English and Spanish for
+  the library only, a two-word floor for such lookups, a new status key
+  with no schema change, and a page switch. It lists five decisions for
+  Angel and amends D30 on approval. STATUS gains the drafted line. No
+  code or test changed. Not committed.
+
+## 2026-11-14 — Review added to the resilience doc
+- Angel: "review ... as well", then "Yes, add it". Docs only:
+  `docs/resilience-review-2026-11-12.md` gains a pointer near the top and
+  a "Review (2026-11-14)" section at the end; its own text is unchanged.
+  Its six weaknesses were probed again on synthetic inputs: 1, 3, 4 and 6
+  still hold; 2 and 5 were fixed in part on 2026-11-13 (same-basename
+  roots, a timer, a byte budget and PDF ceilings remain). Its eval
+  figures match the run file. Nothing was run on a model. No code, test,
+  row or STATUS line moved. Not committed.
+
+## 2026-11-14 — Review added to the self-improvement and inference doc
+- Angel: "review another doc", then "Yes, add them". Docs only:
+  `docs/self-improvement-and-inference-2026-11-14.md` gains a pointer at
+  the top and a "Review (2026-11-14)" section at the end; its own text is
+  unchanged. Checked against the code, DECISIONS and `llama-server --help`
+  (build 11669). Nothing was run on a model; no claim of speed or quality
+  is confirmed. No code, test, row or STATUS line moved. Not committed.
+
+## 2026-11-14 — `/thin` fixed: the review's four defects (2.9)
+- Angel: "fix the /thin page". No brief: nothing a model is sent, no data
+  policy, no stable contract, no default, no schema, no dependency. The
+  page gains no feature; it still has no files and shows no live stages.
+- `src/chat_harness/web/index.html`:
+  - A `refused` stream event (T17c) is shown as "not sent: <reason>", and
+    a `destination_not_granted` refusal arriving that way asks for the
+    grant as an HTTP refusal does. Before, the turn ended with no message.
+  - A suggestion whose source message is gone (`source_text` null) is
+    listed with an empty source line. Before, the list threw and showed
+    nothing.
+  - Citation and flag spans are converted from code points to UTF-16
+    before slicing, so they land after an emoji; a flag inside a flag (an
+    unsent link in a flagged sentence) is a mark inside its mark, each
+    with its label. Before, the inner flag was dropped.
+  - Its four `style=` attributes became two CSS classes, so no inline
+    style needs allowing.
+- `src/chat_harness/api.py`: `/thin` is served with `nosniff`,
+  `no-referrer`, `no-cache` and its own policy (`thin_csp`): `default-src
+  'none'`, its one script and one style block allowed by SHA-256 hash,
+  `connect-src 'self'`, `form-action 'none'`. The page is read once at
+  startup, like the bundle, so the hashes are always its own; an edited
+  `index.html` is served after a restart.
+- Tests: three thin-client page tests (each fails on the committed page),
+  one Python test that the policy's hashes are the page's own blocks and
+  that the page has no style or handler attributes; the assertion that
+  `/thin` carries no policy is gone. 1119 Python (strict), 204 page.
+  Bundle rebuilt (a test file under `frontend/src` changed its digest).
+- Checked in the built-in browser against a scratch synthetic store and a
+  fixture model: the page loads and styles under the policy, a searched
+  turn streams, citations and flags render, the console shows no policy
+  violation. Not run on llama-server or Angel's store. No row ids.
+- Not done: nothing else in `/thin` was changed or audited beyond the
+  four reported defects. Not committed.
+
+## 2026-11-13 — UI/UX & editorial-instrument design upgrade (all three passes)
+- Angel: "build all three passes". Page-only changes (`frontend/src/*`, rebuilt
+  into `src/chat_harness/web/app`); no model request, API route, schema, policy,
+  dependency, default, or `STATUS.md` row changed.
+- **Pass 1 (Spatial architecture & ergonomic clarity)**:
+  - Split the right-hand inspector into focused reading tabs (`Turn`, `Memory`
+    with `Suggestions` integrated as a review queue) vs. a dedicated
+    `RuntimeSheet` dialog (`Models`, `Maintenance`, `Settings`, `Verify counting`,
+    `Reset cache`) opened from the top bar's `Runtime` button, binding readout,
+    `Load a model`, or `⌘K`.
+  - Replaced the `Web mode` dropdown in `.chips` with a 3-way segmented switch
+    (`Off · Auto · On`), moved read-only ambient state (`scope`, `granted`,
+    `offline`, `library`, `computed`, `changed settings`) into a quiet `.colophon`
+    strip, hid `Retry` in the composer when no turn exists, and added contextual
+    inline `Retry turn` / `Ask model` actions on the last turn.
+  - Upgraded the empty state into a left-aligned editorial `Frontispiece` sheet
+    showing the active binding's real qualification card, inline project scope
+    pills, and an expandable system-instructions box synced with `NextOptions`.
+- **Pass 2 (Reading & epistemic visuals)**:
+  - Added bidirectional Proof/Source highlighting: hovering a source card in
+    `TurnPanel` illuminates citing sentences (`.s-lit`) and markers (`.cite-lit`)
+    in `Answer`; hovering a cited sentence in Proof View marks all its cited
+    source cards simultaneously and highlights shared words in `SourceList` with
+    a `Hide lens` / `Show lens` toggle.
+  - Added a stacked `BudgetWaterfall` bar (solid for `exact` counts, hatched for
+    `estimate` counts, plus `reserve`, `margin`, and `soft` markers) and a
+    `CacheBar` for `llama-server` prompt prefix reuse in `Diagnostics.tsx`, and
+    restyled `table.attempts` into vertical ledger cards without horizontal scroll.
+  - Added a live `ResearchLedger` step trail during streaming and upgraded `⌘K`
+    (`Palette.tsx`) to index active memory notes/examples, show conversation
+    `Sigil` marks, highlight matched substrings, and render shortcut badges.
+- **Pass 3 (Craft, theme & 60fps compositor polish)**:
+  - Added `Paper / Night / System` theme switching (`theme.ts`, `data-theme` on
+    `<html>`, persisted in `localStorage`, wired to `Bar` and `⌘K`).
+  - Added `Icons.tsx` (`1.5px` stroke SVGs matching `Sigil.tsx`), `tabular-nums`
+    on live timers and readouts, fixed GPU grain layer (`body::before`),
+    compositor-only `scaleX` transitions on `.meter-fill` and `.minimap > .tick`,
+    and keyboard-first reading navigation (`j`/`k`, `p`, `i`, `[`/`]`) outside
+    inputs and dialogs.
+- Validation: **1,116 Python tests** passed (`uv run pytest -q -p no:cacheprovider -W error`),
+  **201 frontend tests** across 23 files + TypeScript check + production bundle
+  build passed (`npm run build && npm test`). Not committed. No row ids: nothing
+  ran on a live local model, and visual browser inspection on a live session
+  remains for Angel. No new `# UNVERIFIED:` comments.
+
+## 2026-11-13 — Deep codebase analysis (bugs, robustness, improvements)
+- Angel requested a deep analysis of the project codebase for context, bugs,
+  robustness, and improvements, written to a Markdown file:
+  [codebase analysis](codebase-analysis-2026-11-13.md). Analysis only; no
+  application behavior, policy, default, schema, dependency, or `STATUS.md`
+  row changed.
+- Validation: **1,068 Python tests** passed (`uv run pytest -q -p no:cacheprovider -W error`),
+  **183 frontend tests** + TypeScript check passed (`npm run typecheck && npm test`),
+  and **8 Phase 0 tests** passed (`tools/phase0/tests`). No live model, live
+  search provider, personal store, or Phase 0 benchmark was run.
+- Findings documented in `docs/codebase-analysis-2026-11-13.md` include:
+  `memory_approval_unflagged` SQLite trigger aborting Mark good on informational
+  D8 flags (`single_source`, `unsupported_entity`), `store._check` omitting the
+  temporal envelope on `T27` attached-file turns, parenthesized URLs breaking
+  Markdown link parsing and false-flagging `unsent_link`, D8 flagging digits/URLs
+  inside fenced code blocks, `evaluation/row.py:reusable()` omitting context
+  limits/sampling/web bounds, `Library` `passage_words` meta/root/symlink/IO
+  defects, `computed.py` precedence edge cases (`-3^2`, `% of`), frontend
+  attachment upload-vs-send race and stale streaming banner, API negative-limit
+  pagination bypass, and `/thin` client SSE/offset/CSP regressions.
+
 ## 2026-11-12 — Codebase review for independence from frontier AI
 - Angel requested a new deep codebase analysis and a direction for an adaptive
   local assistant if frontier AI access becomes unavailable. Analysis only:
@@ -31,6 +931,106 @@ and changes only when a row in it moves (plan 2026-11-08, step 0.3).
   library, restore behavior on a clean machine, and learning gains. The page
   was source-reviewed and fixture-tested, not reopened in a browser. No
   guessed measurement or new `# UNVERIFIED:` code comment.
+
+## 2026-11-14 — An earlier answer's code is sent as it was written
+- Angel: "Yes, fix it". **This changes what a model is sent**, for a
+  conversation with an earlier answer that has a citation-like marker
+  inside code; recorded in `docs/tickets/T32.md`. Tests: 1118 Python
+  (strict suite), 192 page. Not committed.
+- `evidence.as_history` no longer rewrites `arr[S1]` inside a code block
+  or a code span to `arr[t2:S1]`, and no longer lists S1 under the answer
+  for it. Citations in prose are scoped and listed as before.
+- `store.cites_stored_source` reads citations the same way, so the
+  no-lookup note is not sent for an answer whose only marker is inside
+  code. Changed with the first: the note speaks of source lists the
+  history would no longer carry.
+- `refs` and `citations` lost the `code=True` reading T32 had kept for
+  these two callers. `links(code=True)` stays, for the texts a turn sent.
+- Not verified: anything on llama-server.
+
+## 2026-11-14 — T32 built: the answer check leaves code alone (D8 rules 9)
+- Angel: "Yes, build it". Tests: 1116 Python (strict suite), 192 page.
+  Not committed. No row ids: nothing ran on a local model.
+- `grounding.py` finds fenced blocks as `markdown.ts` does and inline
+  code spans by the page's own pattern. A fenced block is not read for
+  sentences, numbers, citations, links or names; an inline span is not
+  read for citations or links, and its numbers stay part of its
+  sentence. `RULES = 9`. The name rule and the proof view's sentences
+  follow through the same functions; the page did not change.
+- Reproduced before, gone after: `port = 8080` in a block flagged
+  uncited, `arr[S1]` read as a citation, a `curl` URL flagged as a link
+  that was not sent (which also refused Mark good).
+- **Left as it was, on purpose**: `evidence.as_history` and
+  `store.cites_stored_source` still read a marker inside code as a
+  citation (`code=True`), so what a model is sent did not change. The
+  first rewrites `arr[S1]` in an earlier answer's code to `arr[t2:S1]`
+  when that answer goes out as history; fixing it changes what a model
+  is sent, so it waits on Angel.
+- A run checked under rules 8 is not reused by `row`. No local row has
+  run under 7, 8 or 9.
+- No new `# UNVERIFIED:` comments.
+
+## 2026-11-13 — Fixes from the review of 2026-11-13 (schema v22, D8 rules 8)
+- Angel shared another agent's review (`docs/codebase-analysis-2026-11-13.md`).
+  I reproduced or read the code for its High and Medium findings and
+  found none wrong; several were defects in work of this branch. Angel:
+  "Yes, with v22". Tests: 1100 Python (strict suite), 192 page, 8 Phase 0.
+  Not committed. No row ids: nothing ran on a local model.
+- **Schema v22** (2.1): `memory_approval_unflagged` now refuses Mark good
+  on the check's mismatch counts, not on any row in `answer_flags`.
+  Since 2026-11-11 the page offered Mark good on an answer whose only
+  flags were `single_source` or `unsupported_entity`, and the store then
+  refused it as a store error. Now tested through `POST /api/feedback`.
+- **D8 rules 8** (2.3): a Markdown link whose URL holds paired brackets
+  (`…/Python_(programming_language)`) is read whole, in `grounding.py`
+  and in `markdown.ts`. Under 7 it lost its `)` and was flagged as a
+  link that was not sent. A run checked under 7 is not reused by `row`.
+- **The check on attached-file turns** (2.2) now knows the block's time
+  line: today's date in a cited sentence is not a mismatch.
+- **`evaluation row` reuse** (2.5): a stored run is reused only if it
+  was made under the same context limits, output cap, sampling, attempt
+  deadline, `[web]` values and library as a run would be now
+  (`row.expected_header`). A `[web]` value a run's header lacks counts
+  as that setting's default. `evaluation judge` refuses a judged file.
+- **Library** (2.6): an index built at another `passage_words` is
+  rebuilt; a folder removed from `local_roots` is no longer searched; a
+  file that now leads outside its root counts as changed; a file that
+  cannot be read is named and the run goes on; the hash is streamed.
+- **Computed answers** (2.7): `-3^2`, `200 / 50% of 10`, `50% of 10 * 2`,
+  "in 5 days ago" and "what was the date in 5 days" go to the model;
+  "what was the date 5 days ago" is computed.
+- **API and controller** (2.9, 3.x): a negative `limit` is refused; an
+  upload with no `[web]` section is refused before its body is read, and
+  one over the bound by its declared length; expired attachments are
+  dropped whenever any is read or held; a retry of a whole-file turn says
+  "sent whole" again; a pronoun's subject is dropped with the query when
+  the search key is missing; the settings view reads the controller on
+  the event loop; loading an incomplete split model is refused before
+  the running server is stopped.
+- **Chat** (3.1): a refusal by the store is said and the session goes
+  on; `/edit` goes through the controller.
+- **Page** (2.8, 3.3): a message sent while a file is still being read
+  waits for it; the waiting-file line goes when the turn that took the
+  file begins; a kind of file that is never read starts no conversation;
+  deleting a conversation drops the passages, timings and summaries the
+  page kept; the lens stays put inside one sentence; the margin's
+  notches count citation markers as the check reads them; a stream that
+  ends after an `error` event is not also called a lost connection.
+- **Not fixed, and why**:
+  - Code blocks in the answer check (2.4): changes the D8 rules; drafted
+    as `docs/tickets/T32.md`.
+  - `/thin` (2.9): frozen by decision and behind the API; fix or retire
+    is Angel's.
+  - A page or text ceiling for PDFs (3.2): needs a policy value.
+  - A server-refused file from the empty view still leaves the
+    conversation it started (open, with the chosen options).
+  - `ps` matching of a relaunched server (3.3): not reproduced.
+  - The report's section 4.3 (computed answers and library search with
+    no server) and 4.4 (fetch optimizations): design and tuning, not
+    defects.
+- Not verified: anything on llama-server; the v22 upgrade on Angel's
+  store; the pronoun fix has no test of its own.
+- No new `# UNVERIFIED:` comments.
 
 ## 2026-11-13 — Thread marks
 - Angel: "build the thread marks". Page only, decoration. Tests: 1068

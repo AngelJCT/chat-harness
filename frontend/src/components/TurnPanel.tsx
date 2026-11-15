@@ -6,7 +6,7 @@ import { get, path } from "../api";
 import type { Binding, Conversation, Coverage, Passage, SourceWithPassages, WebPack, WebRecord } from "../types";
 import { cardId } from "./Answer";
 import { TurnDiagnostics } from "./Diagnostics";
-import { memorySent, Where, type Ended, type Live } from "./Log";
+import { memorySent, Where, type CiteHover, type Ended, type Live } from "./Log";
 import { SourceList, sourceKey } from "./Sources";
 
 /** A citation the user pointed at: the turn whose source it is, and the alias. `n` changes on every click. */
@@ -60,6 +60,7 @@ export function TurnPanel({
   reloadKey,
   hover,
   target,
+  onSourceHover,
 }: {
   conversation: Conversation | null;
   focused: string | null;
@@ -67,8 +68,9 @@ export function TurnPanel({
   ended: Map<string, Ended>;
   bindings: Binding[];
   reloadKey: number;
-  hover: { seq: number; alias: string } | null;
+  hover: CiteHover | null;
   target: CiteTarget | null;
+  onSourceHover?: (cite: { seq: number; alias: string } | null) => void;
 }) {
   const stored = conversation?.turns.find((t) => t.id === focused) ?? null;
   const streaming = live?.turn && live.turn.turn_id === focused && live.end === null && !live.interrupted ? live : null;
@@ -112,6 +114,13 @@ export function TurnPanel({
     );
   }
   const marked = hover?.seq === seq ? hover.alias : target?.seq === seq ? target.alias : null;
+  const markedAliases = hover?.seq === seq && hover.aliases?.length
+    ? new Set(hover.aliases)
+    : marked ? new Set([marked]) : undefined;
+  const activeSentence = hover?.seq === seq ? (hover.sentence ?? null) : null;
+  const hoverSource = seq != null && onSourceHover
+    ? (alias: string | null) => onSourceHover(alias ? { seq, alias } : null)
+    : undefined;
 
   if (stored) {
     const end = ended.get(stored.id);
@@ -127,7 +136,8 @@ export function TurnPanel({
         <Section title={`Sources (${stored.sources.length})`}>
           {problem && <div className="meta bad">{problem}</div>}
           {stored.sources.length ? (
-            <SourceList turnSeq={stored.seq} sources={stored.sources} passages={passages} marked={marked} />
+            <SourceList turnSeq={stored.seq} sources={stored.sources} passages={passages} marked={marked}
+              markedAliases={markedAliases} activeSentence={activeSentence} onHoverAlias={hoverSource} />
           ) : (
             <div className="meta">no sources sent</div>
           )}
@@ -174,7 +184,8 @@ export function TurnPanel({
       <Where answer={t.destination} web={t.web} by={t.answered_by} />
       <Section title={`Sources (${t.web?.sources.length ?? 0})`}>
         {t.web?.sources.length ? (
-          <SourceList turnSeq={seq!} sources={t.web.sources} passages={null} marked={marked} />
+          <SourceList turnSeq={seq!} sources={t.web.sources} passages={null} marked={marked}
+            markedAliases={markedAliases} activeSentence={activeSentence} onHoverAlias={hoverSource} />
         ) : (
           <div className="meta">no sources sent</div>
         )}

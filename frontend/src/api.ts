@@ -43,14 +43,11 @@ async function errorOf(response: Response): Promise<ApiError> {
   return { code: "http", message: `HTTP ${response.status}` };
 }
 
-export async function request<T>(method: string, url: string, body?: unknown): Promise<Result<T>> {
+/** One request and its outcome. `init` is built inside the try, so a body that cannot be written is a connection error too. */
+async function send<T>(url: string, init: () => RequestInit): Promise<Result<T>> {
   let response: Response;
   try {
-    response = await fetch(url, {
-      method,
-      headers: body === undefined ? {} : { "Content-Type": "application/json" },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
+    response = await fetch(url, init());
   } catch (e) {
     return { ok: false, status: 0, error: { code: "connection", message: `connection: ${String(e)}` } };
   }
@@ -62,20 +59,14 @@ export async function request<T>(method: string, url: string, body?: unknown): P
   }
 }
 
+export function request<T>(method: string, url: string, body?: unknown): Promise<Result<T>> {
+  const headers: Record<string, string> = body === undefined ? {} : { "Content-Type": "application/json" };
+  return send<T>(url, () => ({ method, headers, body: body === undefined ? undefined : JSON.stringify(body) }));
+}
+
 /** Sends a file's bytes as the request body (T27). Its name travels in a header, percent-encoded, not in the URL. */
-export async function upload<T>(url: string, file: File): Promise<Result<T>> {
-  let response: Response;
-  try {
-    response = await fetch(url, { method: "PUT", headers: { "X-Attachment-Name": enc(file.name) }, body: file });
-  } catch (e) {
-    return { ok: false, status: 0, error: { code: "connection", message: `connection: ${String(e)}` } };
-  }
-  if (!response.ok) return { ok: false, status: response.status, error: await errorOf(response) };
-  try {
-    return { ok: true, data: (await response.json()) as T };
-  } catch {
-    return { ok: false, status: response.status, error: { code: "invalid_response", message: "Could not read the server's response." } };
-  }
+export function upload<T>(url: string, file: File): Promise<Result<T>> {
+  return send<T>(url, () => ({ method: "PUT", headers: { "X-Attachment-Name": enc(file.name) }, body: file }));
 }
 
 export const get = <T>(url: string) => request<T>("GET", url);
@@ -117,10 +108,11 @@ export async function stream(url: string, body: unknown, onEvent: (e: StreamEven
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
   let buffer = "";
+  let reported = false; // the server said why the stream is ending (an `error` event), so its end is not a lost connection
   try {
     for (;;) {
       const { value, done } = await reader.read();
-      if (done) return interrupted;
+      if (done) return reported ? { ok: true, data: null } : interrupted;
       buffer += decoder.decode(value, { stream: true });
       const parsed = parseEvents(buffer);
       buffer = parsed.rest;
@@ -128,6 +120,7 @@ export async function stream(url: string, body: unknown, onEvent: (e: StreamEven
         // T17c: a turn refused after its web work began says so in the stream, with the body an HTTP refusal has.
         if (event.event === "refused") return { ok: false, status: event.data.status, error: event.data.error };
         onEvent(event);
+        if (event.event === "error") reported = true;
         if (["completed", "failed", "cancelled"].includes(event.event)) return { ok: true, data: null };
       }
     }

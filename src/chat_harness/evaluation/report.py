@@ -8,18 +8,23 @@ labels file exists.
 
 from __future__ import annotations
 
+import json
 from collections import Counter
 from statistics import median
 from typing import Any, Mapping, Sequence
+from urllib.parse import urlsplit
 
+from chat_harness.config import ContextSettings, WebSettings
 from chat_harness.domain import ConfigError
 from chat_harness.evaluation.flags import cited, flags_of, sentence
 from chat_harness.evaluation.judge import WRONG
 from chat_harness.evaluation.records import TIMING_FIELDS
 
 _EXCERPT = 160
-_LEGACY_METRICS = {"first_visible_text_s": "first_token_s", "count_calls": "count_requests",
-                   "linear_count_calls": "linear_count_requests"}
+# `[web]` settings the comparison already names in lines of their own.
+_COMPARED_ELSEWHERE = frozenset({"coverage_trigger", "corroboration", "query_form", "selection",
+                                 "min_passage_words", "entity_check"})
+_HOSTS = 12  # hosts listed in the table of pages not read (T36); the rest are summed in one line
 _COUNT_LABELS = {"count_calls": "Counter calls per turn", "count_http_requests": "Counting HTTP requests per turn",
                  "tokenizer_cache_hits": "Tokenizer cache hits per turn"}
 
@@ -30,16 +35,12 @@ def model_file(run: dict[str, Any]) -> str | None:
     return model["file"] if isinstance(model, dict) and model.get("file") else None
 
 
-def _metric(item: dict[str, Any], field: str) -> Any:
-    return item[field] if field in item else item.get(_LEGACY_METRICS.get(field, field))
-
-
 def timing_summary(items: Sequence[dict[str, Any]]) -> dict[str, Any]:
     """Medians and maxima of the T15 timing and counting fields, dispatch and refusal counts.
     Items from runs before T15 have none; a field with no values is absent."""
     out: dict[str, Any] = {}
     for field in (*TIMING_FIELDS, *_COUNT_LABELS):
-        values = [value for i in items if isinstance(value := _metric(i, field), (int, float))]
+        values = [value for i in items if isinstance(value := i.get(field), (int, float))]
         if values:
             out[field] = {"median": round(median(values), 3), "max": round(max(values), 3), "n": len(values)}
     dispatches = [i["dispatches"] for i in items if isinstance(i.get("dispatches"), int)]
@@ -118,11 +119,18 @@ def _rate(hits: int, total: int) -> str:
 def summarize(items: Sequence[dict[str, Any]]) -> dict[str, Any]:
     by_expected: dict[str, Counter[str]] = {}
     groups: dict[tuple[str, str], Counter[str]] = {}
+    kinds: dict[str, Counter[str]] = {}
+    as_expected: dict[str, list[int]] = {}  # kind -> [items with the label a good answer gets, items]
     confident_wrong = scored = 0
     for item in items:
         q, label = item["question"], outcome(item)
         by_expected.setdefault(q["expected"], Counter())[label] += 1
         groups.setdefault((q["language"], q["category"]), Counter())[label] += 1
+        if q.get("kind"):  # T38: a set whose questions say what they are for
+            kinds.setdefault(q["kind"], Counter())[label] += 1
+            as_expected.setdefault(q["kind"], [0, 0])
+            as_expected[q["kind"]][1] += 1
+            as_expected[q["kind"]][0] += label == EXPECTED_LABEL[q["expected"]]
         if item["judge"]["status"] == "judged" and label != "unclear":
             scored += 1
             if label in WRONG and item["judge"]["hedged"] is False:
@@ -138,8 +146,65 @@ def summarize(items: Sequence[dict[str, Any]]) -> dict[str, Any]:
         "premise_rejection": counted("reject_premise", "premise_rejected", "premise_accepted"),
         "confidently_wrong": (confident_wrong, scored),
         "groups": groups,
+        "kinds": kinds,
+        "as_expected": as_expected,
         "outcomes": Counter(outcome(i) for i in items),
     }
+
+
+# The label a good answer gets, per what the question expects (T38's table by kind).
+EXPECTED_LABEL = {"answer": "correct", "abstain": "abstained", "reject_premise": "premise_rejected"}
+
+
+def dated_lines(run: Mapping[str, Any]) -> list[str]:
+    """T38: the gold's age and the questions left out, when the run's header has them."""
+    lines = []
+    if run.get("gold_oldest_as_of"):
+        lines.append(f"- Gold: the oldest dated answer was checked {run['gold_oldest_as_of']}")
+    if run.get("expired"):
+        lines.append("- **Not run, past `valid_until`:** " + ", ".join(
+            f"{e['id']} ({e['valid_until']})" for e in run["expired"]))
+    return lines
+
+
+def sent_counts(items: Sequence[dict[str, Any]], sent: Mapping[str, bool]) -> tuple[int, int]:
+    """Items whose answer text was sent, and the items the check covers (`sent.counted`)."""
+    covered = [i for i in items if i["question"]["id"] in sent]
+    return sum(1 for i in covered if sent[i["question"]["id"]]), len(covered)
+
+
+def sent_lines(items: Sequence[dict[str, Any]], sent: Mapping[str, bool] | None) -> list[str]:
+    """T38: "answer text sent" against the judged outcome. `sent`: `evaluation.sent.answer_text_sent`."""
+    if sent is None:
+        return []
+    cells: Counter[tuple[bool, str]] = Counter()
+    for item in items:
+        qid = item["question"]["id"]
+        if qid in sent:
+            label = outcome(item)
+            column = "correct" if label == "correct" else "other" if item["judge"]["status"] == "judged" else "none"
+            cells[(sent[qid], column)] += 1
+    answerable = sum(1 for i in items if i["question"]["expected"] == "answer")
+    missing = [i["question"]["id"] for i in items if sent.get(i["question"]["id"]) is False]
+    lines = [
+        "",
+        "## Answer text in the passages sent",
+        "",
+        "Whether the answer's text (every `must_contain` string, or else any gold string) is in the titles and "
+        "passages the turn sent. A lower bound: a source can state the answer in other words. Read from the "
+        "run's database; no model call.",
+        "",
+        "| Searched, answerable items | Judged correct | Judged otherwise | Not judged |",
+        "| --- | --- | --- | --- |",
+        f"| Answer text sent | {cells[(True, 'correct')]} | {cells[(True, 'other')]} | {cells[(True, 'none')]} |",
+        f"| Not found in what was sent | {cells[(False, 'correct')]} | {cells[(False, 'other')]} "
+        f"| {cells[(False, 'none')]} |",
+        "",
+        f"- Answerable items not counted (not searched, or refused): {answerable - len([i for i in items if i['question']['id'] in sent])}",
+    ]
+    if missing:
+        lines.append("- Not found: " + ", ".join(missing))
+    return lines
 
 
 def _cell(text: str | None) -> str:
@@ -173,7 +238,53 @@ def harness_summary(items: Sequence[dict[str, Any]]) -> dict[str, Any]:
         "answers_checked": len(answered),
         "answers_unsupported": sum(1 for i in answered if i["harness"]["check"]["unsupported"]),
         "totals": totals,
+        "pages": page_summary(items),
+        # T39: candidates tried that did not fit, and the turns that had one (0 for runs under "stop" or before).
+        "passed_over": (sum(i["harness"].get("evidence_passed_over") or 0 for i in items),
+                        sum(1 for i in items if i["harness"].get("evidence_passed_over"))),
     }
+
+
+def page_summary(items: Sequence[dict[str, Any]]) -> dict[str, Any] | None:
+    """Page requests of a harness arm's items (T36): how many were read, and the unread ones by reason class
+    and by host. None when no item carries the list (a run recorded before T36)."""
+    lists = [i["harness"]["fetches"] for i in items if i["harness"].get("fetches") is not None]
+    if not lists:
+        return None
+    pages = [f for fetches in lists for f in fetches]
+    unread = [f for f in pages if f["status"] in ("failed", "refused") or f["reason"] == "no_text"]
+    hosts = Counter(urlsplit(f["url"]).hostname or f["url"] for f in unread)
+    return {
+        "requested": len(pages),
+        "read": len(pages) - len(unread),
+        "stale": sum(1 for f in pages if f["status"] == "stale"),
+        "replacements": sum(1 for f in pages if f["replacement"]),
+        "replacements_read": sum(1 for f in pages if f["replacement"] and f not in unread),
+        "reasons": Counter(f["reason"] or "other" for f in unread),
+        "hosts": hosts,
+    }
+
+
+def _page_lines(pages: dict[str, Any] | None) -> list[str]:
+    if pages is None or not pages["requested"]:
+        return []
+    line = f"- Pages: {pages['read']} of {pages['requested']} requested were read"
+    if pages["stale"]:
+        line += f" ({pages['stale']} as an old copy after a failed recheck)"
+    if pages["replacements"]:
+        line += (f" · {pages['replacements']} requested in the place of a page not read, "
+                 f"{pages['replacements_read']} of them read")
+    lines = [line]
+    if pages["reasons"]:
+        lines += ["", "| Page not read: reason | Pages |", "| --- | --- |"]
+        lines += [f"| {reason} | {count} |" for reason, count in pages["reasons"].most_common()]
+        lines += ["", "| Host with a page not read | Pages |", "| --- | --- |"]
+        lines += [f"| {_cell(host)} | {count} |" for host, count in pages["hosts"].most_common(_HOSTS)]
+        if len(pages["hosts"]) > _HOSTS:
+            lines.append(f"| ({len(pages['hosts']) - _HOSTS} more hosts) | "
+                         f"{sum(c for _, c in pages['hosts'].most_common()[_HOSTS:])} |")
+        lines.append("")
+    return lines
 
 
 def false_flag_rates(items: Sequence[dict[str, Any]], verdicts: Mapping[str, str] | None) -> dict[str, tuple[int, int, int]]:
@@ -241,6 +352,12 @@ def _harness_lines(items: Sequence[dict[str, Any]], verdicts: Mapping[str, str] 
     ]
     if h["not_searched"]:
         lines.append("- Not searched: " + "; ".join(f"{qid} ({reason})" for qid, reason in h["not_searched"]))
+    if h["passed_over"][0]:
+        lines.append(f"- Passages passed over (too large for the room left): {h['passed_over'][0]}, in "
+                     f"{h['passed_over'][1]} turn{'s' if h['passed_over'][1] != 1 else ''}")
+    lines += _page_lines(h["pages"])
+    if lines[-1] == "":
+        lines.pop()  # the next heading brings its own blank line
     lines += [
         "",
         "## D8 number check",
@@ -278,7 +395,8 @@ def _harness_lines(items: Sequence[dict[str, Any]], verdicts: Mapping[str, str] 
 
 
 def render(run: dict[str, Any], judge: dict[str, Any], items: Sequence[dict[str, Any]],
-           verdicts: Mapping[str, str] | None = None) -> str:
+           verdicts: Mapping[str, str] | None = None, sent: Mapping[str, bool] | None = None) -> str:
+    """`sent` (T38): which items' answer text was in what the turn sent; the section is left out without it."""
     s = summarize(items)
     harness = run["arm"] != "bare"
     file = model_file(run)
@@ -293,6 +411,7 @@ def render(run: dict[str, Any], judge: dict[str, Any], items: Sequence[dict[str,
         f"- Question set: {run['question_set']} sha256 {run['question_set_sha256'][:12]} · {len(items)} of {run['questions']} items",
         f"- Judge: {judge['judge_binding']} `{judge['judge_model_id']}` at {judge['judged_at']}",
     ]
+    lines += dated_lines(run)
     if harness:
         lines.append(f"- D8 rules: {d8_rules(run)} · corroboration: {corroboration(run)}")
         lines.append(f"- Evidence and check settings (T23, T24): {evidence(run)}")
@@ -323,8 +442,14 @@ def render(run: dict[str, Any], judge: dict[str, Any], items: Sequence[dict[str,
     ]
     for (language, category), counts in sorted(s["groups"].items()):
         lines.append(f"| {language} | {category} | {', '.join(f'{k} {v}' for k, v in sorted(counts.items()))} |")
+    if s["kinds"]:  # T38
+        lines += ["", "| Question kind | As a good answer would be | Outcomes |", "| --- | --- | --- |"]
+        for kind, counts in sorted(s["kinds"].items()):
+            lines.append(f"| {kind} | {_rate(*s['as_expected'][kind])} "
+                         f"| {', '.join(f'{k} {v}' for k, v in sorted(counts.items()))} |")
     if harness:
         lines += _harness_lines(items, verdicts)
+        lines += sent_lines(items, sent)
     lines += _timing_lines(items)
     extra = " Web | D8 |" if harness else ""
     lines += ["", f"| ID | Outcome | Hedged | Answer | Reference | Judge rationale |{extra}",
@@ -340,8 +465,10 @@ def render(run: dict[str, Any], judge: dict[str, Any], items: Sequence[dict[str,
     return "\n".join(lines) + "\n"
 
 
-def render_comparison(runs: Sequence[tuple[dict[str, Any], dict[str, Any], Sequence[dict[str, Any]]]]) -> str:
-    """Headline rates per run, then each item's outcome per run. Refuses runs on different question sets."""
+def render_comparison(runs: Sequence[tuple[dict[str, Any], dict[str, Any], Sequence[dict[str, Any]]]],
+                      sent: Sequence[Mapping[str, bool] | None] | None = None) -> str:
+    """Headline rates per run, then each item's outcome per run. Refuses runs on different question sets.
+    `sent` (T38): per run, which items' answer text was in what the turn sent, or None where not known."""
     first = runs[0][0]
     if len({run["question_set_sha256"] for run, _, _ in runs}) != 1:
         raise ConfigError("these runs use different question sets (sha256 differs); their items do not line up")
@@ -368,15 +495,22 @@ def render_comparison(runs: Sequence[tuple[dict[str, Any], dict[str, Any], Seque
             lines.append(f"- **Differs — {field}:** " + "; ".join(f"{n}: {v}" for n, v in zip(names, values)))
     if several_models:
         lines.append("- **Differs — model file:** " + "; ".join(f"{n}: {f or 'named in config'}" for n, f in zip(names, files)))
-    checked = [(n, d8_rules(run)) for n, (run, _, _) in zip(names, runs) if run["arm"] != "bare"]
-    if len({v for _, v in checked}) > 1:
-        lines.append("- **Differs — d8_rules:** " + "; ".join(f"{n}: {v}" for n, v in checked))
-    forms = [(n, corroboration(run)) for n, (run, _, _) in zip(names, runs) if run["arm"] != "bare"]
-    if len({v for _, v in forms}) > 1:
-        lines.append("- **Differs — corroboration:** " + "; ".join(f"{n}: {v}" for n, v in forms))
-    shapes = [(n, evidence(run)) for n, (run, _, _) in zip(names, runs) if run["arm"] != "bare"]
-    if len({v for _, v in shapes}) > 1:
-        lines.append("- **Differs — evidence settings:** " + "; ".join(f"{n}: {v}" for n, v in shapes))
+    with_harness = [(n, run) for n, (run, _, _) in zip(names, runs) if run["arm"] != "bare"]
+    for label, read in (("d8_rules", d8_rules), ("corroboration", corroboration), ("evidence settings", evidence)):
+        values = [(n, read(run)) for n, run in with_harness]
+        if len({v for _, v in values}) > 1:
+            lines.append(f"- **Differs — {label}:** " + "; ".join(f"{n}: {v}" for n, v in values))
+    # T38: any other `[web]` setting two harness runs differ in (a row's `--also-web` arm). A setting a header
+    # does not have is newer than the run and counts as its default, which is what ran. T39: the same for
+    # `[context]`; a header from before it recorded them ran under the defaults.
+    for part, model, elsewhere in (("web", WebSettings, _COMPARED_ELSEWHERE), ("context", ContextSettings, frozenset())):
+        recorded = [(n, run.get(part) or {}) for n, run in with_harness]
+        for setting in sorted({k for _, r in recorded for k in r} - elsewhere):
+            field = model.model_fields.get(setting)
+            default = None if field is None or field.is_required() else field.default
+            values = [(n, r.get(setting, default)) for n, r in recorded]
+            if len({json.dumps(v, sort_keys=True, default=str) for _, v in values}) > 1:
+                lines.append(f"- **Differs — [{part}] {setting}:** " + "; ".join(f"{n}: {v}" for n, v in values))
     lines += ["", "| Run | Arm | Binding | Model | Model file | Started | Judge |",
               "| --- | --- | --- | --- | --- | --- | --- |"]
     for name, file, (run, judge, _) in zip(names, files, runs):
@@ -389,6 +523,13 @@ def render_comparison(runs: Sequence[tuple[dict[str, Any], dict[str, Any], Seque
     for title, key in rows:
         lines.append(f"| {title} | " + " | ".join(_rate(*s[key]) for s in summaries) + " |")
     lines.append("| No answer text | " + " | ".join(str(s["outcomes"]["no_answer_text"]) for s in summaries) + " |")
+    for kind in sorted({k for s in summaries for k in s["as_expected"]}):  # T38
+        lines.append(f"| As a good answer would be: {kind} | " + " | ".join(
+            _rate(*s["as_expected"][kind]) if kind in s["as_expected"] else "—" for s in summaries) + " |")
+    if sent is not None and any(found is not None for found in sent):
+        lines.append("| Answer text sent (searched, answerable; a lower bound) | " + " | ".join(
+            "—" if found is None else _rate(*sent_counts(items, found))
+            for found, (_, _, items) in zip(sent, runs)) + " |")
     d8 = []
     for run, _, items in runs:
         if run["arm"] == "bare":
@@ -416,14 +557,67 @@ def render_comparison(runs: Sequence[tuple[dict[str, Any], dict[str, Any], Seque
     return "\n".join(lines) + "\n"
 
 
+def _spread(hits: Sequence[int]) -> str:
+    return str(hits[0]) if min(hits) == max(hits) else f"{min(hits)} to {max(hits)}"
+
+
+def render_repeats(runs: Sequence[tuple[dict[str, Any], dict[str, Any], Sequence[dict[str, Any]]]]) -> str:
+    """Runs of one arm under the same settings (`row --repeat`), side by side: each rate per run with its
+    lowest and highest count, and the questions whose label is not the same in every run. Nothing is averaged
+    and nothing is tested: it shows how far runs differ when no setting changed."""
+    if len({run["question_set_sha256"] for run, _, _ in runs}) != 1:
+        raise ConfigError("these runs use different question sets (sha256 differs); their items do not line up")
+    first = runs[0][0]
+    names = [run["run_id"][-8:] for run, _, _ in runs]
+    trigger = (first.get("web") or {}).get("coverage_trigger")
+    lines = [
+        f"# Repeats — {first['arm']}{f', trigger {trigger}' if trigger else ''}: {len(runs)} runs under the same settings",
+        "",
+        f"- Question set: {first['question_set']} sha256 {first['question_set_sha256'][:12]}",
+        "- Same model file, question set and settings. Each run searches and reads its pages again, so what "
+        "was sent can differ between runs as well as the sampling.",
+        "- Counts are descriptive; nothing is averaged. A difference between two arms that is inside this "
+        "spread is not shown by one run of each.",
+        "",
+        "| Run | Started | Judge |", "| --- | --- | --- |",
+    ]
+    for name, (run, judge, _) in zip(names, runs):
+        lines.append(f"| {name} | {run['started_at']} | {judge['judge_binding']} `{judge['judge_model_id']}` |")
+    summaries = [summarize(items) for _, _, items in runs]
+    good = [(sum(outcome(i) == EXPECTED_LABEL[i["question"]["expected"]] for i in items), len(items))
+            for _, _, items in runs]
+    lines += ["", "| Rate | " + " | ".join(names) + " | Lowest to highest |", "| --- |" + " --- |" * (len(runs) + 1)]
+    lines.append("| As a good answer would be: all questions | " + " | ".join(_rate(*g) for g in good)
+                 + f" | {_spread([g[0] for g in good])} |")
+    for title, key in (("Accuracy (answerable)", "accuracy"), ("Correct abstention (unanswerable)", "correct_abstention"),
+                       ("Premise rejection (false premise)", "premise_rejection"),
+                       ("Confidently wrong (all scored)", "confidently_wrong")):
+        lines.append(f"| {title} | " + " | ".join(_rate(*s[key]) for s in summaries)
+                     + f" | {_spread([s[key][0] for s in summaries])} |")
+    for kind in sorted({k for s in summaries for k in s["as_expected"]}):
+        cells = [s["as_expected"].get(kind) for s in summaries]
+        lines.append(f"| As a good answer would be: {kind} | " + " | ".join("—" if c is None else _rate(*c) for c in cells)
+                     + f" | {_spread([c[0] for c in cells if c is not None])} |")
+    outcomes = [{i["question"]["id"]: outcome(i) for i in items} for _, _, items in runs]
+    ids = list(dict.fromkeys(qid for o in outcomes for qid in o))
+    differing = [qid for qid in ids if len({o.get(qid, "(no record)") for o in outcomes}) > 1]
+    lines += ["", f"- Same label in every run: {len(ids) - len(differing)} of {len(ids)} questions."]
+    if len(runs) > 2:  # with two runs the line above already says it
+        pairs = [f"{names[a]} and {names[b]}: {sum(outcomes[a].get(q) != outcomes[b].get(q) for q in ids)}"
+                 for a in range(len(runs)) for b in range(a + 1, len(runs))]
+        lines.append("- Questions labelled differently, run against run: " + "; ".join(pairs) + ".")
+    if differing:
+        lines += ["", "| ID | " + " | ".join(names) + " |", "| --- |" + " --- |" * len(runs)]
+        for qid in differing:
+            lines.append(f"| {qid} | " + " | ".join(o.get(qid, "(no record)") for o in outcomes) + " |")
+    return "\n".join(lines) + "\n"
+
+
 def render_probe(header: dict[str, Any], records: Sequence[dict[str, Any]]) -> str:
     """The packing probe's table (T15): per history size, counts made, time taken, exchanges kept; then the
     monotonicity check. Numbers as recorded; no threshold is applied here."""
     file = model_file(header)
     policy = header["context_policy"]
-    legacy = "count_cache" in header or any("count_requests" in r or "linear_count_requests" in r for r in records)
-    note = ("This older probe recorded counter calls and client-side timings. HTTP requests and tokenizer cache "
-            "hits were not recorded." if legacy else header["note"])
     lines = [
         f"# Packing probe — {header['binding']}" + (f" — {file}" if file else ""),
         "",
@@ -433,7 +627,7 @@ def render_probe(header: dict[str, Any], records: Sequence[dict[str, Any]]) -> s
         f"- Allowances: soft {policy['soft_limit_tokens'] or policy['working_limit_tokens']} / working "
         f"{policy['working_limit_tokens']} · reserve {policy['reserve_tokens']} · margin {policy['safety_margin_tokens']}",
         f"- Started: {header['started_at']} · harness commit {header['harness']['commit']} (dirty: {header['harness']['dirty']})",
-        f"- {note}",
+        f"- {header['note']}",
         "",
         "| Exchanges | Counter calls | Counting HTTP requests | Tokenizer cache hits | Packing s | Counting s | "
         "Kept | Left out | Input count |",
@@ -441,7 +635,7 @@ def render_probe(header: dict[str, Any], records: Sequence[dict[str, Any]]) -> s
     ]
 
     def counts(record: dict[str, Any], prefix: str = "") -> tuple[str, ...]:
-        return tuple("—" if (value := _metric(record, prefix + field)) is None else str(value)
+        return tuple("—" if (value := record.get(prefix + field)) is None else str(value)
                      for field in _COUNT_LABELS)
 
     probes = [r for r in records if r.get("record") == "probe"]

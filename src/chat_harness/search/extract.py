@@ -47,6 +47,7 @@ _META_CHARSET = re.compile(rb"""<meta[^>]+charset\s*=\s*["']?([A-Za-z0-9._:-]+)"
 class Block:
     text: str
     heading: int = 0  # 1-6 for a heading, 0 for text
+    kept: bool = False  # T35: a code block; `text` is its lines as written, and is not rejoined into words
 
 
 @dataclass(frozen=True)
@@ -70,12 +71,25 @@ def decode(body: Body) -> str:
         return body.data.decode("utf-8", errors="replace")
 
 
-def extract(body: Body) -> Page:
+def kept_lines(lines: list[str]) -> list[str]:
+    """A code block's lines (T35): leading whitespace as written, trailing whitespace dropped, and no blank
+    lines at either end."""
+    lines = [line.rstrip() for line in lines]
+    while lines and not lines[0]:
+        lines.pop(0)
+    while lines and not lines[-1]:
+        lines.pop()
+    return lines
+
+
+def extract(body: Body, *, keep_code: bool = False) -> Page:
+    """`keep_code` (T35) is for a local file: a `<pre>` outside a table becomes a kept block. A fetched web
+    page is read without it, as before."""
     text = decode(body)
     if body.content_type == "text/plain":
         blocks = tuple(Block(" ".join(p.split())) for p in re.split(r"\n\s*\n", text) if p.strip())
         return Page(body.url, None, blocks, None, None, body.truncated)
-    parser = _Reader()
+    parser = _Reader(keep_code)
     parser.feed(text)
     parser.close()
     parser.flush()
@@ -84,8 +98,10 @@ def extract(body: Body) -> Page:
 
 
 class _Reader(HTMLParser):
-    def __init__(self) -> None:
+    def __init__(self, keep_code: bool = False) -> None:
         super().__init__(convert_charrefs=True)
+        self._keep_code = keep_code
+        self._pre = 0  # T35: depth inside a <pre> whose lines are kept
         self.blocks: list[Block] = []
         self.title: str | None = None
         self.og_title: str | None = None
@@ -117,6 +133,16 @@ class _Reader(HTMLParser):
             return
         if self._dropped:
             return
+        if self._pre:  # inside a kept <pre>: its markup is not structure, and a <br> is a line end
+            if tag == "pre":
+                self._pre += 1
+            elif tag == "br":
+                self._text.append("\n")
+            return
+        if tag == "pre" and self._keep_code and not self._in_cell and self._cells is None:
+            self.flush()
+            self._pre = 1
+            return
         if tag in ("td", "th"):
             self._cell()
             if self._cells is None:
@@ -133,6 +159,9 @@ class _Reader(HTMLParser):
     def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         if tag == "meta":
             self._meta({k.lower(): v or "" for k, v in attrs})
+        elif self._pre and not self._dropped:
+            if tag == "br":
+                self._text.append("\n")
         elif tag in _BLOCK and not self._dropped:
             self._boundary(tag)
 
@@ -147,6 +176,12 @@ class _Reader(HTMLParser):
             self._in_title = False
             return
         if self._dropped:
+            return
+        if self._pre:
+            if tag == "pre":
+                self._pre -= 1
+                if not self._pre:
+                    self._kept()
             return
         if tag in ("td", "th"):
             self._cell()
@@ -209,7 +244,18 @@ class _Reader(HTMLParser):
         else:
             self._cells.append(" ".join(parts))
 
+    def _kept(self) -> None:
+        """Close a kept <pre>: its lines as written, without trailing whitespace or blank lines at its ends."""
+        text, self._text = "".join(self._text), []
+        lines = kept_lines(text.replace("\r\n", "\n").replace("\r", "\n").split("\n"))
+        if lines:
+            self.blocks.append(Block("\n".join(lines), kept=True))
+
     def flush(self) -> None:
+        if self._pre:  # the page ended inside a <pre>
+            self._pre = 0
+            self._kept()
+            return
         if self._cells:
             self._cell()
             if self._cells:

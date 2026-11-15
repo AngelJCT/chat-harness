@@ -106,7 +106,11 @@ export interface VerifyResult {
 export interface HarnessSettings {
   web: {
     online: boolean; // false: offline, no search and no page fetch leave the machine (T21)
-    library: { roots: string[]; indexed: boolean; built_at: string | null; files: number; passages: number } | null;
+    library: {
+      roots: string[]; indexed: boolean; built_at: string | null; files: number; passages: number;
+      file_code: string | null; // T35: how the index read code blocks (flat | kept); null: no index
+      file_code_wanted: string; // what [web] file_code asks for; they differ until `library index` is run
+    } | null;
     coverage_trigger: string;
     corroboration: string;
     query_form: string;
@@ -115,9 +119,13 @@ export interface HarnessSettings {
     entity_check: boolean;
     pronoun_subject: boolean; // T30
     release_model: boolean; // T28
+    library_cue: string; // T33: factual | procedural
+    unread_page: string; // T36: snippet | next_result
+    fresh_pages: string; // T37: cached | recheck
+    result_dates: string; // T37: off | snippets
   } | null; // null: no [web] section
   computed: string[]; // the kinds the harness answers itself (T25)
-  context: { history_window: string; history_step: number; history_digest: boolean }; // T29
+  context: { history_window: string; history_step: number; history_digest: boolean; evidence_fit: string }; // T29, T39
   changed: string[]; // T31: the values changed since the process started, e.g. "web.corroboration", "computed"
   started?: unknown; // what the process started with; shown nowhere yet
 }

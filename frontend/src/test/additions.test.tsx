@@ -58,8 +58,8 @@ describe("the sites marker", () => {
 
 describe("the settings chips", () => {
   const web = { online: true, library: null, coverage_trigger: "no_passages", corroboration: "off", query_form: "message",
-    selection: "bm25", min_passage_words: 0, entity_check: false, pronoun_subject: false, release_model: false };
-  const rest = { context: { history_window: "fit", history_step: 4, history_digest: false }, changed: [] };
+    selection: "bm25", min_passage_words: 0, entity_check: false, pronoun_subject: false, release_model: false, library_cue: "factual", unread_page: "snippet", fresh_pages: "cached", result_dates: "off" };
+  const rest = { context: { history_window: "fit", history_step: 4, history_digest: false, evidence_fit: "stop" }, changed: [] };
 
   it("shows nothing when nothing is on", () => {
     const { container } = render(<SettingsChips settings={{ web, computed: [], ...rest } as HarnessSettings} />);
@@ -69,17 +69,31 @@ describe("the settings chips", () => {
   it("shows offline, the library and computed kinds", () => {
     const settings: HarnessSettings = {
       web: { ...web, online: false,
-        library: { roots: ["library"], indexed: true, built_at: "2026-11-10T22:00:00+00:00", files: 3, passages: 120 } },
+        library: { roots: ["library"], indexed: true, built_at: "2026-11-10T22:00:00+00:00", files: 3, passages: 120,
+          file_code: "flat", file_code_wanted: "flat" } },
       computed: ["arithmetic", "dates"], ...rest,
     };
     const { container } = render(<SettingsChips settings={settings} />);
     expect(container.textContent).toContain("offline: local documents only");
     expect(container.textContent).toContain("library: 3 files, indexed 2026-11-10");
     expect(container.textContent).toContain("computed: arithmetic, dates");
+    expect(container.textContent).not.toContain("until reindexed"); // the index is in the form the config asks for
+  });
+
+  it("says when the index reads code blocks in another form than the config asks for (T35)", () => {
+    const settings: HarnessSettings = {
+      web: { ...web, library: { roots: ["library"], indexed: true, built_at: "2026-11-10T22:00:00+00:00", files: 3,
+        passages: 120, file_code: "flat", file_code_wanted: "kept" } },
+      computed: [], ...rest,
+    };
+    render(<SettingsChips settings={settings} />);
+    const chip = screen.getByText("library: code blocks flat until reindexed");
+    expect(chip.getAttribute("title")).toContain("python -m chat_harness library index");
   });
 
   it("says when the library has no index yet", () => {
-    const settings = { web: { ...web, library: { roots: ["library"], indexed: false, built_at: null, files: 0, passages: 0 } },
+    const settings = { web: { ...web, library: { roots: ["library"], indexed: false, built_at: null, files: 0, passages: 0,
+      file_code: null, file_code_wanted: "flat" } },
       computed: [], ...rest } as HarnessSettings;
     render(<SettingsChips settings={settings} />);
     expect(screen.getByText("library: not indexed yet").getAttribute("title")).toContain("library index");

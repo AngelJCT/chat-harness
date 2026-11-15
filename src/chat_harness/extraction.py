@@ -23,7 +23,7 @@ from dataclasses import dataclass
 
 from chat_harness.domain import FinishReason, Message, Role
 from chat_harness.grounding import numbers, values
-from chat_harness.memory import KINDS
+from chat_harness.memory import KINDS, plain
 
 # Design choices, not measurements: what a valid reply may hold.
 MAX_NOTE_CHARS = 500
@@ -56,8 +56,7 @@ CUES: dict[str, tuple[str, ...]] = {
 
 
 def _fold(text: str) -> str:
-    plain = "".join(c for c in unicodedata.normalize("NFKD", text) if not unicodedata.combining(c))
-    return plain.casefold().replace("’", "'").replace("‘", "'")
+    return plain(text).casefold().replace("’", "'").replace("‘", "'")
 
 
 def _phrase(phrase: str) -> str:

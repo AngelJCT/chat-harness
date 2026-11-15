@@ -1,8 +1,9 @@
-// The command palette (T17): one search box over conversations and actions. Each command calls the same function as
-// its button, so what it reports comes from the server's answer, as there.
+// The command palette (T17): one search index over actions, conversations (with their Sigil marks), and saved notes.
+// Shortcut hints render via CSS data-shortcut so option.textContent remains pure group + label.
 
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { Sigil } from "./Sigil";
 
 export interface Command {
   id: string;
@@ -11,13 +12,34 @@ export interface Command {
   run: () => void;
   stayOpen?: boolean;
   disabled?: boolean;
+  /** Conversation id for rendering its Sigil mark beside the title. */
+  sigilId?: string;
+  /** Optional keyboard hint rendered via CSS ::after so textContent is unchanged. */
+  shortcut?: string;
+  /** Additional searchable terms (e.g. project or memory kind) that do not clutter the label. */
+  keywords?: string;
 }
 
-/** Commands whose label or group contains the query, ignoring case; an empty query keeps them all. */
+/** Commands whose group, label, or keywords contain the query, ignoring case; an empty query keeps them all. */
 export function matching(commands: Command[], query: string): Command[] {
   const q = query.trim().toLowerCase();
   if (!q) return commands;
-  return commands.filter((c) => `${c.group} ${c.label}`.toLowerCase().includes(q));
+  return commands.filter((c) => `${c.group} ${c.label} ${c.keywords ?? ""}`.toLowerCase().includes(q));
+}
+
+/** Highlights the first case-insensitive occurrence of `query` inside `text` without altering character sequence. */
+function highlightLabel(text: string, query: string): ReactNode {
+  const q = query.trim();
+  if (!q) return text;
+  const idx = text.toLowerCase().indexOf(q.toLowerCase());
+  if (idx < 0) return text;
+  return (
+    <>
+      {text.slice(0, idx)}
+      <mark className="pal-hit">{text.slice(idx, idx + q.length)}</mark>
+      {text.slice(idx + q.length)}
+    </>
+  );
 }
 
 export function Palette({ commands, onClose, loadOlder, problem }: {
@@ -75,7 +97,7 @@ export function Palette({ commands, onClose, loadOlder, problem }: {
       <div className="palette" role="dialog" aria-modal="true" aria-label="Command palette">
         <input ref={input} role="combobox" aria-label="Search conversations and actions" aria-expanded="true"
           aria-controls="palette-list" aria-activedescendant={shown.length ? `palette-${at}` : undefined}
-          placeholder="Search conversations and actions" value={query} onKeyDown={key}
+          placeholder="Search conversations, notes, and actions" value={query} onKeyDown={key}
           onChange={(e) => {
             setQuery(e.target.value);
             setActive(0);
@@ -87,7 +109,11 @@ export function Palette({ commands, onClose, loadOlder, problem }: {
               aria-disabled={c.disabled || undefined}
               onMouseMove={() => i !== at && setActive(i)} onClick={() => run(c)}>
               <span className="palette-group">{c.group}</span>
-              <span className="palette-label">{c.label}</span>
+              <span className="palette-label">
+                {c.sigilId && <Sigil id={c.sigilId} size={15} />}
+                <span>{highlightLabel(c.label, query)}</span>
+              </span>
+              {c.shortcut && <span className="palette-shortcut" data-shortcut={c.shortcut} aria-hidden="true" />}
             </li>
           ))}
         </ul>

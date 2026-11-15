@@ -148,7 +148,8 @@ export function parse(text: string): { blocks: Block[]; marks: Marks } {
       hide(close, close + m[1].length);
       claim(inner, close);
     });
-    each(/\[([^\]\0\n]+)\]\((https?:\/\/[^\s)\0]+)\)/g, (m, at) => {
+    // The URL may hold brackets that pair up, one level deep (grounding.py reads a link the same way).
+    each(/\[([^\]\0\n]+)\]\((https?:\/\/(?:[^\s()\0]|\([^\s()\0]*\))+)\)/g, (m, at) => {
       const inner = at + 1;
       const close = inner + m[1].length;
       for (let k = inner; k < close; k++) marks.link[k] = m[2];

@@ -24,7 +24,7 @@ from __future__ import annotations
 import os
 import socket
 import sqlite3
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Mapping
 
 from chat_harness.domain import AttemptResult, AttemptStatus, ErrorKind, Exactness, ModelIdentity, TokenCount, new_id
@@ -118,12 +118,6 @@ class ScopeBacklog:
         event or Run now, so a broken binding is not called in a loop."""
         job = self.last_job
         return job is not None and job.status == "failed" and self.latest_event <= job.through_event
-
-
-@dataclass(frozen=True)
-class AttemptCounts:
-    dispatched: int
-    by_status: dict[str, int] = field(default_factory=dict)
 
 
 class JobTables:
@@ -276,12 +270,6 @@ class JobTables:
             f"SELECT * FROM {self.JOBS} WHERE status != 'running' ORDER BY finished_at DESC, rowid DESC LIMIT 1"
         ).fetchone()
         return None if row is None else JobRecord(**dict(row))
-
-    def attempt_counts(self, job_id: str) -> AttemptCounts:
-        rows = self._conn.execute(f"SELECT status, COUNT(*) AS n FROM {self.ATTEMPTS} WHERE job_id = ? "
-                                  "GROUP BY status", (job_id,)).fetchall()
-        by_status = {r["status"]: r["n"] for r in rows}
-        return AttemptCounts(sum(by_status.values()), by_status)
 
     def watermark(self, scope_key: str) -> int:
         return self._watermark(self._conn, scope_key)

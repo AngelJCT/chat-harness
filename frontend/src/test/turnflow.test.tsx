@@ -52,8 +52,8 @@ describe("the stages before the model is called", () => {
 
 const settings: HarnessSettings = {
   web: { online: true, library: null, coverage_trigger: "no_passages", corroboration: "off", query_form: "message",
-    selection: "bm25", min_passage_words: 0, entity_check: false, pronoun_subject: false, release_model: false },
-  computed: [], context: { history_window: "fit", history_step: 4, history_digest: false }, changed: [],
+    selection: "bm25", min_passage_words: 0, entity_check: false, pronoun_subject: false, release_model: false, library_cue: "factual", unread_page: "snippet", fresh_pages: "cached", result_dates: "off" },
+  computed: [], context: { history_window: "fit", history_step: 4, history_digest: false, evidence_fit: "stop" }, changed: [],
 };
 
 describe("the Settings tab", () => {
@@ -82,6 +82,55 @@ describe("the Settings tab", () => {
     fireEvent.change(screen.getByLabelText("History window"), { target: { value: "stepped" } });
     await waitFor(() => expect(calls).toHaveLength(2));
     expect(calls.map((c) => c.body)).toEqual([{ computed: ["dates", "arithmetic"] }, { context: { history_window: "stepped" } }]);
+  });
+
+  it("switches the library for how-to requests by its setting's value (T33)", async () => {
+    const after = { ...settings, web: { ...settings.web!, library_cue: "procedural" }, changed: ["web.library_cue"] };
+    const calls = mockFetch({ "PATCH /api/settings": after });
+    const { rerender } = render(<SettingsPanel settings={settings} busy={false} onChanged={() => {}} />);
+    const toggle = () => screen.getByLabelText("Library for how-to requests") as HTMLInputElement;
+    expect(toggle().checked).toBe(false);
+    fireEvent.click(toggle());
+    await waitFor(() => expect(calls).toEqual([{ method: "PATCH", url: "/api/settings", body: { web: { library_cue: "procedural" } } }]));
+    rerender(<SettingsPanel settings={after} busy={false} onChanged={() => {}} />);
+    expect(toggle().checked).toBe(true);
+    fireEvent.click(toggle());
+    await waitFor(() => expect(calls[1]?.body).toEqual({ web: { library_cue: "factual" } }));
+  });
+
+  it("switches replacing an unread page by its setting's value (T36)", async () => {
+    const after = { ...settings, web: { ...settings.web!, unread_page: "next_result" }, changed: ["web.unread_page"] };
+    const calls = mockFetch({ "PATCH /api/settings": after });
+    const { rerender } = render(<SettingsPanel settings={settings} busy={false} onChanged={() => {}} />);
+    const toggle = () => screen.getByLabelText("Replace a page that cannot be read") as HTMLInputElement;
+    expect(toggle().checked).toBe(false);
+    fireEvent.click(toggle());
+    await waitFor(() => expect(calls).toEqual([{ method: "PATCH", url: "/api/settings", body: { web: { unread_page: "next_result" } } }]));
+    rerender(<SettingsPanel settings={after} busy={false} onChanged={() => {}} />);
+    expect(toggle().checked).toBe(true);
+    fireEvent.click(toggle());
+    await waitFor(() => expect(calls[1]?.body).toEqual({ web: { unread_page: "snippet" } }));
+  });
+
+  it("switches rechecking pages and the provider's dates by their settings' values (T37)", async () => {
+    const calls = mockFetch({ "PATCH /api/settings": settings });
+    render(<SettingsPanel settings={settings} busy={false} onChanged={() => {}} />);
+    const recheck = screen.getByLabelText("Recheck pages for a question about now") as HTMLInputElement;
+    const dates = screen.getByLabelText("Search provider's dates") as HTMLInputElement;
+    expect([recheck.checked, dates.checked]).toEqual([false, false]);
+    fireEvent.click(recheck);
+    await waitFor(() => expect(calls[0]?.body).toEqual({ web: { fresh_pages: "recheck" } }));
+    fireEvent.click(dates);
+    await waitFor(() => expect(calls[1]?.body).toEqual({ web: { result_dates: "snippets" } }));
+  });
+
+  it("switches passing over a passage that does not fit by its setting's value (T39)", async () => {
+    const calls = mockFetch({ "PATCH /api/settings": settings });
+    render(<SettingsPanel settings={settings} busy={false} onChanged={() => {}} />);
+    const toggle = screen.getByLabelText("Pass over a passage that does not fit") as HTMLInputElement;
+    expect(toggle.checked).toBe(false);
+    fireEvent.click(toggle);
+    await waitFor(() => expect(calls[0]?.body).toEqual({ context: { evidence_fit: "pass_over" } }));
   });
 
   it("shows the server's refusal and changes nothing itself", async () => {

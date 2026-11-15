@@ -4,6 +4,11 @@
 working tree at `92eeb48` with the existing uncommitted additions included.
 This is not a new implementation brief or an amendment to DECISIONS.md.
 
+> **Reviewed 2026-11-14** against the code as it is two days later. Two of
+> the six reproduced weaknesses are now partly fixed, and the schema and test
+> counts have moved. See [Review (2026-11-14)](#review-2026-11-14) at the end.
+> The text above it is unchanged.
+
 The objective considered here is continued useful problem solving when
 frontier AI access disappears. Loss of search APIs, intermittent internet,
 complete disconnection and loss of the local inference process are additional
@@ -403,3 +408,73 @@ Operational trust would come from repeated demonstrations that the system can
 recover, consult its references, use tools, detect failed attempts and retain
 validated procedures under the intended resource limits. It would remain a
 user-controlled assistant whose capabilities and limits are visible.
+
+---
+
+## Review (2026-11-14)
+
+A second agent's review of the text above, requested by Angel. Checked
+against the working tree on branch `plan-2026-11-08` (schema v22; 1119
+Python and 204 page tests). The probes below used the doc's own examples
+on synthetic inputs. Nothing ran on a model, a live provider or Angel's
+store. The doc's facts hold; its proposals are sound in direction but
+describe a multi-phase programme, not a next ticket.
+
+### The six reproduced weaknesses, today
+
+| # | Weakness | Status on 2026-11-14 |
+|---|---|---|
+| 1 | Procedural questions bypass a local manual | Still true. `route()` under Auto returns no search for both example messages and a search for "Search for a leaking tap."; `_library_for` still follows it. |
+| 2 | A removed library root is still searched | Fixed 2026-11-13: `lookup` drops rows whose root is not configured (`test_a_folder_taken_out_of_the_roots_is_no_longer_searched`). Remaining gap: the filter compares the folder's name, so a different folder with the same basename still matches the old index (its files come back marked stale). |
+| 3 | Computed answers need the runtime | Still true. `new_turn` calls `prepare` before `_computed`. D32 leaves no-binding computation undecided. |
+| 4 | Markdown code loses its structure | Still true. `_markdown_page` on the doc's example gives `def twice(x): return x * 2`. |
+| 5 | Expired attachments stay in memory | Mostly fixed 2026-11-13: `_sweep_attachments` drops every expired file whenever any file is attached or looked up. Still open: no timer, no total retained-byte budget, and no page or text ceiling for PDFs (a known defect in STATUS.md). |
+| 6 | The number check does not establish the relation asserted | Still true, by design. The doc's example gives one checked sentence and no flags. |
+
+### Other facts
+
+- **Eval table**: every figure matches
+  `evals/runs/2026-11-11-local-compare-b555a5e9-863ab710.md`. The caveats
+  are right: one run per arm, trigger off, earlier D8 rules, and the
+  first-text timing starts at generation (admission is a separate row).
+- **Offline**: correct. `[web] enabled = false` stops search and page
+  fetches only; hosted bindings, maintenance and the eval judge can still
+  dispatch.
+- **Stale since it was written**: SQLite v21 is now v22; the test counts
+  (1,066 and 168) are now 1119 and 204; work-order item 1 is partly done
+  (rows 2 and 5 above).
+- **Not checked**: the Kiwix Server description and the three paper
+  citations. They match what the reviewer knows; none was fetched.
+
+### Where the proposals need more
+
+- **Size**: sections C and D (task controller, tools, skill promotion)
+  reverse D3 deferrals and need a new task-wide attempt budget. The doc
+  says so, but the work order reads as six sequential deliverables; each
+  is several briefs.
+- **Time per task**: every step of the task loop is a generation. The one
+  measured Web Auto run had a 71.176 s median to first visible text, so
+  the duration of a multi-step task is unmeasured and may be the binding
+  constraint. Section F tracks cost; section C does not design for it.
+- **Skill learning**: nothing yet shows that a small fixed model
+  transfers a stored procedure to a new case. The doc is honest about
+  this. Run the cheapest possible experiment before building any
+  promotion machinery.
+- **Recovery bundle**: it lists "configuration". The local config and
+  `.env` carry API keys, so the bundle needs a rule for secrets
+  (AGENTS.md: credentials via environment variables only).
+
+### What to take first
+
+Three small changes that together nearly make the doc's "first
+independent vertical slice" (work order 2). Each needs a brief.
+
+1. **Library lookup for procedural requests** (weakness 1). The
+   highest-value item. Amends D10/D30 and changes what the model is sent.
+2. **Computed answers with no runtime** (weakness 3). A decision D32 left
+   open.
+3. **Code-preserving ingestion** (weakness 4). Changes passage text and
+   needs a reindex.
+
+The task controller and skill learning wait until that slice has run on
+llama-server.

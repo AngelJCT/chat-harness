@@ -227,7 +227,8 @@ def scope_key(project: str | None) -> str:
 # --- retrieval ------------------------------------------------------------------------
 
 
-def _plain(word: str) -> str:
+def plain(word: str) -> str:
+    """The word without accents, as the full-text index compares it."""
     return "".join(c for c in unicodedata.normalize("NFKD", word) if not unicodedata.combining(c))
 
 
@@ -236,14 +237,9 @@ def content_words(text: str) -> list[str]:
     Web passage selection (T7) uses the same words."""
     terms: dict[str, None] = {}
     for word in _WORD.findall(text.casefold()):
-        if word.isdigit() or (len(word) > 1 and _plain(word) not in _STOPWORDS):
+        if word.isdigit() or (len(word) > 1 and plain(word) not in _STOPWORDS):
             terms[word] = None
     return list(terms)
-
-
-def plain(word: str) -> str:
-    """The word without accents, as the full-text index compares it."""
-    return _plain(word)
 
 
 def match_query(text: str) -> str | None:
@@ -254,7 +250,7 @@ def match_query(text: str) -> str | None:
 
 def phrase_words(text: str) -> frozenset[str]:
     """The text's content words without accents, as the full-text index compares them."""
-    return frozenset(_plain(word) for word in content_words(text))
+    return frozenset(plain(word) for word in content_words(text))
 
 
 def applicable(exemplars: Iterable[MemoryItem], text: str) -> list[MemoryItem]:

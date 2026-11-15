@@ -93,6 +93,31 @@ describe("a turn in the app", () => {
     }
   });
 
+  it("keeps a binding's startup notes for the first turn that has them (T34)", async () => {
+    // A computed turn asks the runtime nothing, so its binding is not prepared yet and its notes are null.
+    const withNotes = (notes: string[] | null) => parseEvents(completed.sse).events
+      .map((e) => `event: ${e.event}\ndata: ${JSON.stringify(e.event === "turn" ? { ...e.data, notes } : e.data)}\n\n`).join("");
+    const streams = [withNotes(null), withNotes(["warning: synthetic startup note"])];
+    mockFetch({ ...reads,
+      "POST /api/conversations": () => json(memoryOff, 201),
+      "POST /api/conversations/*/messages": () => events(streams.shift()!),
+      "GET /api/conversations/*": memoryOff,
+      "GET /api/turns/*/diagnostics": refusal({ error: { code: "unknown_turn" } }, 404),
+    });
+    render(<App />);
+    await screen.findByRole("option", { name: /hosted/ });
+    const send = async (text: string) => {
+      fireEvent.change(screen.getByLabelText("Message"), { target: { value: text } });
+      fireEvent.click(screen.getByRole("button", { name: "Send" }));
+      await waitFor(() => expect(streams).toHaveLength(text === "2 + 2" ? 1 : 0));
+      await waitFor(() => expect((screen.getByRole("button", { name: "Send" }) as HTMLButtonElement).disabled).toBe(false));
+    };
+    await send("2 + 2");
+    expect(screen.queryByText(/synthetic startup note/)).toBeNull();
+    await send("Synthetic request");
+    expect((await screen.findAllByText(/synthetic startup note/)).length).toBeGreaterThan(0);
+  });
+
   it("shows a completion with no text as unanswered, not as an empty answer", async () => {
     const first = parseEvents(completed.sse).events.find((e) => e.event === "turn")!;
     if (first.event !== "turn") throw new Error("fixture must start with turn");
@@ -151,10 +176,10 @@ describe("a turn in the app", () => {
     });
     render(<App />);
     await screen.findByRole("option", { name: /hosted/ });
-    const web = screen.getByLabelText("Web mode") as HTMLSelectElement; // in the message box, with nothing open
+    const web = screen.getByRole("group", { name: "Web mode" }); // in the message box, with nothing open
     expect(web.closest(".composer")).toBeTruthy();
-    expect(web.value).toBe("auto");
-    fireEvent.change(web, { target: { value: "off" } });
+    expect(within(web).getByRole("button", { name: "Auto" }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(within(web).getByRole("button", { name: "Off" }));
     // The sidebar's options are the same choice, not a second one.
     expect((screen.getByLabelText("Web for the new conversation") as HTMLSelectElement).value).toBe("off");
     const remember = within(web.closest(".composer") as HTMLElement).getByLabelText("Remember across chats") as HTMLInputElement;
@@ -166,7 +191,9 @@ describe("a turn in the app", () => {
     await waitFor(() => expect(calls.some((c) => c.url.endsWith("/messages"))).toBe(true));
     expect(calls.find((c) => c.method === "POST" && c.url === "/api/conversations")?.body)
       .toMatchObject({ web_mode: "off", memory_enabled: false });
-    await waitFor(() => expect((screen.getByLabelText("Web mode") as HTMLSelectElement).value).toBe("off"));
+    await waitFor(() => expect(
+      within(screen.getByRole("group", { name: "Web mode" })).getByRole("button", { name: "Off" }).getAttribute("aria-pressed"),
+    ).toBe("true"));
   });
 
   it("says in the tab's title that an answer finished while the tab was in the background", async () => {

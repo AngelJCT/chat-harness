@@ -3,7 +3,7 @@
 For each model file: start llama-server with it through the Models launcher (`[local_models]`, with the launch
 flags in the config), unless `/props` already reports that file. Then, in order: the packing probe, the bare
 arm, Web Auto with the coverage trigger off (the baseline), Web Auto with it on (`no_passages`), and, when asked,
-the `boundary` form and a Web On arm. Each run is judged with the judge binding, unless the judge cannot run
+the `boundary` form and a Web On arm, and with `--repeat N` the baseline again until it has N runs. Each run is judged with the judge binding, unless the judge cannot run
 (no key, `--no-judge`), in which case the files say "not judged". Then the probe report, a coverage report per
 harness run, one comparison across the row's judged runs, and `measurements/<date>-row-<model file stem>.md`,
 written from those records only. The row stops the server it started and never deletes anything.
@@ -24,17 +24,21 @@ import json
 import os
 import re
 import sys
+import tomllib
 from pathlib import Path
 from typing import Any, Callable, Mapping, Sequence
 
-from chat_harness.config import Binding, HarnessConfig, WebSettings
+from chat_harness.config import Binding, ContextSettings, HarnessConfig, WebSettings
+from pydantic import ValidationError
+
 from chat_harness.domain import ConfigError, HarnessError, new_id
 from chat_harness.evaluation.coverage_report import coverage_rows, render_coverage
 from chat_harness.evaluation.probe import PROBE_SIZES
 from chat_harness.evaluation.questions import Question
 from chat_harness.evaluation.records import JsonlWriter, identity_fields, launch_fields, read_jsonl
-from chat_harness.evaluation.report import EVIDENCE_DEFAULTS, render_comparison, render_probe
-from chat_harness.evaluation.run import ARM_BARE, ARM_WEB_AUTO, ARM_WEB_ON
+from chat_harness.evaluation.report import EVIDENCE_DEFAULTS, render_comparison, render_probe, render_repeats
+from chat_harness.evaluation.run import ARM_BARE, ARM_WEB_AUTO, ARM_WEB_ON, library_header
+from chat_harness.evaluation.sent import answer_text_sent
 from chat_harness.evaluation.steps import bare_step, harness_step, item_progress, judge_step, probe_step
 from chat_harness.grounding import RULES
 from chat_harness.local_models import LoadRefused, LocalModel, LocalModels
@@ -77,9 +81,76 @@ class Step:
     name: str  # as the row file names it
     arm: str | None  # None: the packing probe
     trigger: str | None = None  # the coverage trigger setting of a harness arm
+    changed: tuple[tuple[str, Any], ...] = ()  # T38: the one `[web]` setting an `--also-web` arm changes
+    context: tuple[tuple[str, Any], ...] = ()  # T39: the one `[context]` setting an `--also-context` arm changes
+    repeat: int = 1  # `--repeat`: which run of the baseline this is; 1 is the baseline itself
 
 
-def row_steps(*, also_boundary: bool = False, also_web_on: bool = False) -> list[Step]:
+# T38 (DECISIONS D40): the `[web]` settings `row --also-web KEY=VALUE` may change, one per extra arm. The
+# coverage trigger is not among them: the row has arms of its own for it.
+ALSO_WEB = frozenset({"corroboration", "query_form", "selection", "min_passage_words", "entity_check",
+                      "pronoun_subject", "unread_page", "fresh_pages", "result_dates", "max_results",
+                      "max_pages", "max_passages"})
+
+
+def also_web(web: WebSettings | None, raw: Sequence[str]) -> tuple[tuple[str, Any], ...]:
+    """`--also-web KEY=VALUE` as checked settings. Refused before anything runs: an unknown key, a value the
+    setting does not take, and the value the config already has (that arm would repeat the baseline)."""
+    if raw and web is None:
+        raise ConfigError("--also-web changes a [web] setting, so the config needs a [web] section")
+    return _also("--also-web", raw, web, ALSO_WEB, "",
+                 "the config already has that value, so the arm would repeat the baseline")
+
+
+def _also(flag: str, raw: Sequence[str], base: WebSettings | ContextSettings | None, allowed: frozenset[str],
+          hint: str, same: str) -> tuple[tuple[str, Any], ...]:
+    """Each `KEY=VALUE` of one `--also-...` flag, checked against the settings the baseline runs under."""
+    out: list[tuple[str, Any]] = []
+    for item in raw:
+        key, sep, text = item.partition("=")
+        if not sep or key not in allowed:
+            raise ConfigError(f"{flag} {item!r}: expected KEY=VALUE with KEY one of {', '.join(sorted(allowed))}{hint}")
+        try:
+            value = tomllib.loads(f"v = {text}")["v"]
+        except tomllib.TOMLDecodeError:
+            value = text  # a bare word, as on a command line: next_result
+        try:
+            checked = type(base).model_validate({**base.model_dump(), key: value})
+        except ValidationError as exc:
+            raise ConfigError(f"{flag} {item!r}: {exc.errors()[0]['msg']}") from None
+        if getattr(checked, key) == getattr(base, key):
+            raise ConfigError(f"{flag} {item!r}: {same}")
+        out.append((key, getattr(checked, key)))
+    return tuple(out)
+
+
+# T39 (DECISIONS D41): the `[context]` settings `row --also-context KEY=VALUE` may change. The history settings
+# are not among them: every question of a set is its own conversation of one message, so they change nothing.
+ALSO_CONTEXT = frozenset({"evidence_fit"})
+
+
+def also_context(raw: Sequence[str]) -> tuple[tuple[str, Any], ...]:
+    """`--also-context KEY=VALUE` as checked settings, against the `[context]` defaults: every row arm runs
+    under those, whatever the config's `[context]` says. Refused before anything runs: an unknown key, a value
+    the setting does not take, and the default itself (that arm would repeat the baseline)."""
+    return _also("--also-context", raw, ContextSettings(), ALSO_CONTEXT,
+                 " (the history settings change nothing on questions of one message)",
+                 "that is the value every arm already runs under, so the arm would repeat the baseline")
+
+
+def step_context(step: Step) -> ContextSettings:
+    """The `[context]` settings a harness step runs under: the defaults, with the step's change."""
+    return ContextSettings().model_copy(update=dict(step.context))
+
+
+def step_web(step: Step, web: WebSettings) -> WebSettings:
+    """The `[web]` settings a harness step runs under: the config's, with the step's trigger and its change."""
+    return web.model_copy(update={"coverage_trigger": step.trigger, **dict(step.changed)})
+
+
+def row_steps(*, also_boundary: bool = False, also_web_on: bool = False,
+              also_web: Sequence[tuple[str, Any]] = (), also_context: Sequence[tuple[str, Any]] = (),
+              repeat: int = 1) -> list[Step]:
     steps = [Step("packing probe", None), Step("bare", ARM_BARE),
              Step("Web Auto, trigger off (baseline)", ARM_WEB_AUTO, "off"),
              Step("Web Auto, trigger no_passages", ARM_WEB_AUTO, "no_passages")]
@@ -87,6 +158,15 @@ def row_steps(*, also_boundary: bool = False, also_web_on: bool = False) -> list
         steps.append(Step("Web Auto, trigger boundary", ARM_WEB_AUTO, "boundary"))
     if also_web_on:
         steps.append(Step("Web On, trigger off", ARM_WEB_ON, "off"))
+    for key, value in also_web:  # against the baseline arm, one setting changed
+        steps.append(Step(f"Web Auto, trigger off, {key} = {value}", ARM_WEB_AUTO, "off", ((key, value),)))
+    for key, value in also_context:  # T39: the same, for one `[context]` setting
+        steps.append(Step(f"Web Auto, trigger off, [context] {key} = {value}", ARM_WEB_AUTO, "off",
+                          context=((key, value),)))
+    # `--repeat N`: the baseline again, under the same settings, until it has N runs. Last, so an interrupted
+    # row has every other arm first.
+    for n in range(2, repeat + 1):
+        steps.append(Step(f"Web Auto, trigger off (baseline), repeat {n}", ARM_WEB_AUTO, "off", repeat=n))
     return steps
 
 
@@ -100,6 +180,10 @@ class RowOptions:
     judge_binding: str | None  # None: --no-judge
     also_boundary: bool = False
     also_web_on: bool = False
+    also_web: tuple[tuple[str, Any], ...] = ()  # T38: one extra Web Auto arm per changed `[web]` setting
+    also_context: tuple[tuple[str, Any], ...] = ()  # T39: the same, per changed `[context]` setting
+    dated: Mapping[str, Any] = dataclasses.field(default_factory=dict)  # T38: what the header records of dates
+    repeat: int = 1  # how many runs of the baseline the row has in all; 1 is the row as it always was
     replace: bool = False
     sizes: tuple[int, ...] = tuple(PROBE_SIZES)
     corroboration: str = "off"  # the config's `[web] corroboration` (T22): a run under another form is not reused
@@ -201,16 +285,64 @@ def complete(path: Path, step: Step, sizes: Sequence[int]) -> bool:
     return sum(r.get("record") == "item" for r in records) == header.get("questions")
 
 
-def reusable(out_dir: Path, step: Step, key: str, binding: str, options: RowOptions) -> Path | None:
-    """A complete run file of this step on this model, set, and rules, if one exists."""
+def expected_header(step: Step, config: HarnessConfig, fitted: Binding, library: Any) -> dict[str, Any]:
+    """What a run of this step would record now for everything that changes what it measures and that the
+    reuse test did not already compare: the limits, the output cap, the sampling, the attempt deadline, the
+    web bounds and the library. D12 tests one variable at a time, so a run made under any other value of these
+    is another run, not this one."""
+    if step.arm is None:
+        return {"context_policy": dataclasses.asdict(fitted.context_policy())}
+    out: dict[str, Any] = {
+        "sampling": {"temperature": fitted.model.temperature, "top_p": fitted.model.top_p},
+        "max_output_tokens": fitted.execution.max_output_tokens,
+        "attempt_deadline_s": fitted.execution.attempt_deadline_s,
+    }
+    if step.arm != ARM_BARE:
+        out["context_policy"] = dataclasses.asdict(fitted.context_policy())
+        out["web"] = step_web(step, config.web).model_dump(mode="json", exclude={"api_key_env", "local_roots"})
+        out["context"] = step_context(step).model_dump(mode="json")  # T39
+        out["library"] = library_header(library)
+    return out
+
+
+def _same(header: Mapping[str, Any], expected: Mapping[str, Any]) -> bool:
+    """Whether a stored header was made under the values a run would record now. A `[web]` or `[context]`
+    value the header does not have (the setting is newer than the run, or the run is from before headers
+    recorded `[context]`) counts as that setting's default, which is what ran."""
+    settings = {"web": WebSettings, "context": ContextSettings}
+    for name, value in expected.items():
+        if name not in settings:
+            if header.get(name) != value:
+                return False
+            continue
+        recorded = header.get(name) or {}
+        for setting, now in value.items():
+            field = settings[name].model_fields.get(setting)
+            default = None if field is None or field.is_required() else field.default
+            if recorded.get(setting, default) != now:
+                return False
+    return True
+
+
+def reusable(out_dir: Path, step: Step, key: str, binding: str, options: RowOptions,
+             expected: Mapping[str, Any] | None = None, taken: frozenset[Path] | set[Path] = frozenset()) -> Path | None:
+    """A complete run file of this step on this model, set, and rules, if one exists. With `expected`
+    (`expected_header`), also made under the limits, sampling, web bounds and library a run would have now.
+    `taken`: files another step of this row already has. A repeat of the baseline matches the baseline's own
+    file, and must be another run. Of several that match, the one started first: the run a row called its
+    baseline stays its baseline when repeats are added beside it."""
     if not out_dir.is_dir():
         return None
+    found: list[tuple[tuple[str, int, str], Path, dict[str, Any]]] = []
     for path in sorted(out_dir.glob("*.jsonl")):
-        if path.name.endswith(".judged.jsonl") or ".d8r" in path.name:
+        if path.name.endswith(".judged.jsonl") or ".d8r" in path.name or path in taken:
             continue
         header = _first(path)
         if header is None or header.get("binding") != binding or model_key(header.get("model")) != key:
             continue
+        # Started in the same second (only fixtures are that fast): the file written first.
+        found.append(((str(header.get("started_at") or ""), path.stat().st_mtime_ns, path.name), path, header))
+    for _, path, header in sorted(found, key=lambda f: f[0]):
         if step.arm is None:
             match = header.get("record") == "probe_run"
         else:
@@ -218,11 +350,14 @@ def reusable(out_dir: Path, step: Step, key: str, binding: str, options: RowOpti
                      and header.get("question_set_sha256") == options.set_sha256)
             if match and step.arm != ARM_BARE:
                 web = header.get("web") or {}
+                changed = dict(step.changed)  # T38: an `--also-web` arm is expected under its own value
                 match = (header.get("source_guards") is True and header.get("d8_rules") == RULES
                          and web.get("coverage_trigger") == step.trigger
-                         and web.get("corroboration", "off") == options.corroboration
-                         and all(web.get(name, default) == options.evidence.get(name, default)
+                         and web.get("corroboration", "off") == changed.get("corroboration", options.corroboration)
+                         and all(web.get(name, default) == changed.get(name, options.evidence.get(name, default))
                                  for name, default in EVIDENCE_DEFAULTS.items()))
+        if match and expected is not None and not _same(header, expected):
+            continue
         if match and complete(path, step, options.sizes):
             return path
     return None
@@ -236,7 +371,9 @@ async def run_row(config: HarnessConfig, binding: Binding, models: LocalModels, 
         raise ConfigError("a row runs Web Auto arms, so the config needs a [web] section")
     if not deps.environ.get(config.web.api_key_env):  # refused before an overnight row of failed searches
         raise ConfigError(f"{config.web.api_key_env} is not set, so the Web Auto arms could not search; load the "
-                          "keys first (set -a; . ./.env; set +a)")
+                          "keys first (set -a; . ./.env; set +a), or start the command with "
+                          "`uv run --env-file .env`. A terminal opened before a change to your shell profile "
+                          "does not have it: open a new one")
     binding.check_limits()
     started = await ensure_loaded(models, model, replace=options.replace, echo=deps.echo)
     try:
@@ -249,9 +386,12 @@ async def run_row(config: HarnessConfig, binding: Binding, models: LocalModels, 
         model_header["launch"] = launch_fields(getattr(adapter, "last_props", None))
         key = model_key(model_header)
         done: list[Done] = []
-        for step in row_steps(also_boundary=options.also_boundary, also_web_on=options.also_web_on):
+        library = deps.web(config.web).library  # the library an arm would read now, for the reuse test
+        for step in row_steps(also_boundary=options.also_boundary, also_web_on=options.also_web_on,
+                              also_web=options.also_web, also_context=options.also_context, repeat=options.repeat):
             await _still(models, model)
-            found = reusable(options.out_dir, step, key, binding.name, options)
+            found = reusable(options.out_dir, step, key, binding.name, options,
+                             expected_header(step, config, adapter.binding, library), {d.path for d in done})
             if found is not None:
                 deps.echo(f"{step.name}: reusing {found}")
                 done.append(Done(step, found, _first(found), reused=True))
@@ -294,7 +434,7 @@ async def _run(step: Step, config: HarnessConfig, binding: Binding, questions: S
     run_id = new_id("evalrun")
     path = options.out_dir / f"{today}-{binding.name}-{step.arm}-{run_id[-8:]}.jsonl"
     header = dict(run_id=run_id, set_path=options.set_path, set_sha256=options.set_sha256, questions=len(questions),
-                  repo_root=options.repo_root, arm=step.arm)
+                  repo_root=options.repo_root, arm=step.arm, **options.dated)
     stopped: list[dict] = []
     progress = item_progress(len(questions), stopped, deps.echo, deps.warn)
     with JsonlWriter(path) as out:
@@ -302,10 +442,10 @@ async def _run(step: Step, config: HarnessConfig, binding: Binding, questions: S
             await bare_step(out, deps.make(binding), binding, questions, header, progress)
         else:
             database = path.with_suffix(".db")
-            web = deps.web(config.web.model_copy(update={"coverage_trigger": step.trigger}))
+            web = deps.web(step_web(step, config.web))
             with ConversationStore.open(database) as store:
                 await harness_step(out, store, binding, web, step.arm, questions, header, progress,
-                                   database=database, make=deps.make)
+                                   database=database, make=deps.make, context=step_context(step))
     if stopped:
         raise RowStopped(f"{step.name} stopped: {stopped[0]['detail']}; partial run kept at {path}")
     return path
@@ -396,8 +536,20 @@ def _write_row(model: LocalModel, model_header: dict[str, Any], done: list[Done]
     if all(d.judged is not None for d in runs):
         judged = [_judged_run(d.judged) for d in runs]
         ids = "-".join(d.header["run_id"][-8:] for d in runs)
+        # T38: per harness run, whether each answer's text was in what its turn sent (read-only, no model).
+        sent = [None if d.step.arm == ARM_BARE else answer_text_sent(items, d.path.with_suffix(".db"))
+                for d, (_, _, items) in zip(runs, judged)]
         compare_text = _write_once(runs[0].path.with_name(f"{today}-{runs[0].header['binding']}-compare-{ids}.md"),
-                                   lambda: render_comparison(judged))
+                                   lambda: render_comparison(judged, sent))
+    # `--repeat`: the baseline's runs side by side, written beside them like the other reports.
+    repeats = [d for d in runs if d.step.arm == ARM_WEB_AUTO and d.step.trigger == "off"
+               and not d.step.changed and not d.step.context]
+    repeats_text = None
+    if len(repeats) > 1 and all(d.judged is not None for d in repeats):
+        ids = "-".join(d.header["run_id"][-8:] for d in repeats)
+        repeats_text = _write_once(
+            repeats[0].path.with_name(f"{today}-{repeats[0].header['binding']}-repeats-{ids}.md"),
+            lambda: render_repeats([_judged_run(d.judged) for d in repeats]))
 
     harness = (runs[0].header if runs else probe.header).get("harness") or {}
     lines = [f"# Row: {model_header['file']}", "",
@@ -432,6 +584,13 @@ def _write_row(model: LocalModel, model_header: dict[str, Any], done: list[Done]
                   ""]
     else:
         lines += [*_demoted(compare_text), ""]
+    if len(repeats) > 1:
+        lines += ["## Repeats of the baseline", ""]
+        if repeats_text is None:
+            reasons = sorted({d.not_judged for d in repeats if d.not_judged})
+            lines += [f"No table: {'; '.join(reasons)}.", ""]
+        else:
+            lines += [*_demoted(repeats_text), ""]
     lines += ["## Packing probe", "", *_demoted(probe_text), "", "## Key-term coverage", ""]
     for step, text in coverage:
         lines += [f"### {step.name}", "", *_demoted(text, 3), ""]
@@ -439,7 +598,11 @@ def _write_row(model: LocalModel, model_header: dict[str, Any], done: list[Done]
               "", ROW_RECORD.format(json.dumps({
                   "model": {f: model_header.get(f) for f in ("file", "path", "size_bytes", "modified", "build")},
                   "runs": [{"step": d.step.name, "arm": d.step.arm, "trigger": d.step.trigger, "run": str(d.path),
-                            "judged": None if d.judged is None else str(d.judged)} for d in done if d.step.arm]},
+                            "judged": None if d.judged is None else str(d.judged),
+                            **({"repeat": d.step.repeat} if d.step.repeat > 1 else {}),
+                            **({"changed": dict(d.step.changed)} if d.step.changed else {}),
+                            **({"context": dict(d.step.context)} if d.step.context else {})}
+                           for d in done if d.step.arm]},
                   ensure_ascii=False)), ""]
     options.measurements_dir.mkdir(parents=True, exist_ok=True)
     stem = model_header["file"].removesuffix(".gguf")

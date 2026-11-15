@@ -34,8 +34,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Iterator, Sequence
 
-from chat_harness.memory import match_query
-from chat_harness.search.extract import Block, Page, extract
+from chat_harness.memory import match_query, phrase_words
+from chat_harness.search.extract import Block, Page, extract, kept_lines
 from chat_harness.search.fetch import Body
 from chat_harness.search.passages import SCHEME, FileInfo, Passage, Source, chunk
 
@@ -141,12 +141,19 @@ def _text_page(url: str, text: str, fallback: str) -> Page:
     return Page(url, fallback, blocks, None, None, False)
 
 
-def _markdown_page(url: str, text: str, fallback: str) -> Page:
+def _markdown_page(url: str, text: str, fallback: str, keep_code: bool = False) -> Page:
     """Headings from `#` lines outside code fences; everything else is paragraphs split at blank lines. Markup
-    inside a paragraph is left as written: it is text the model can read."""
+    inside a paragraph is left as written: it is text the model can read. With `keep_code` (T35), a fenced
+    block is one kept block: its fence lines and its lines as written. A fence left open runs to the end."""
     blocks: list[Block] = []
     paragraph: list[str] = []
     fenced = False
+    code: list[str] | None = None  # the open fenced block's lines, when they are kept
+
+    def keep() -> None:
+        lines = kept_lines(code or [])
+        if lines:
+            blocks.append(Block("\n".join(lines), kept=True))
 
     def flush() -> None:
         if paragraph:
@@ -156,6 +163,16 @@ def _markdown_page(url: str, text: str, fallback: str) -> Page:
     for line in text.splitlines():
         if line.lstrip().startswith(("```", "~~~")):
             fenced = not fenced
+            if keep_code and fenced:
+                flush()
+                code = [line]
+            elif code is not None:
+                code.append(line)
+                keep()
+                code = None
+            continue
+        if code is not None:
+            code.append(line)
             continue
         heading = None if fenced else _HEADING.fullmatch(line.strip())
         if heading and heading.group(2):
@@ -166,6 +183,8 @@ def _markdown_page(url: str, text: str, fallback: str) -> Page:
         else:
             flush()
     flush()
+    if code is not None:
+        keep()
     title = next((b.text for b in blocks if b.heading == 1), None) or fallback
     return Page(url, title, tuple(blocks), None, None, False)
 
@@ -190,8 +209,8 @@ def _pdf_page(url: str, path: Path | bytes, fallback: str) -> Page:
     return Page(url, title or fallback, tuple(blocks), None, None, False)
 
 
-def read(path: Path, url: str, *, max_bytes: int) -> Page | str:
-    """The file as a page, or why it cannot be read."""
+def read(path: Path, url: str, *, max_bytes: int, keep_code: bool = False) -> Page | str:
+    """The file as a page, or why it cannot be read. `keep_code`: T35."""
     try:
         size = path.stat().st_size
         if size > max_bytes:
@@ -204,19 +223,19 @@ def read(path: Path, url: str, *, max_bytes: int) -> Page | str:
         return f"cannot be read: {exc.strerror or exc}"
     except Exception as exc:  # pypdf raises its own errors for a damaged or encrypted file
         return f"cannot be read as a PDF: {type(exc).__name__}: {exc}"
-    return _page(url, suffix, data, fallback)
+    return _page(url, suffix, data, fallback, keep_code)
 
 
-def _page(url: str, suffix: str, data: bytes, fallback: str) -> Page:
+def _page(url: str, suffix: str, data: bytes, fallback: str, keep_code: bool = False) -> Page:
     if suffix in (".html", ".htm"):
         now = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
-        page = extract(Body(url, "text/html", None, data, False, now, now, None, None))
+        page = extract(Body(url, "text/html", None, data, False, now, now, None, None), keep_code=keep_code)
         return page if page.title else Page(url, fallback, page.blocks, page.published, page.modified, False)
     text = data.decode("utf-8", errors="replace")
-    return _markdown_page(url, text, fallback) if suffix == ".md" else _text_page(url, text, fallback)
+    return _markdown_page(url, text, fallback, keep_code) if suffix == ".md" else _text_page(url, text, fallback)
 
 
-def read_data(name: str, data: bytes, url: str, *, max_bytes: int) -> Page | str:
+def read_data(name: str, data: bytes, url: str, *, max_bytes: int, keep_code: bool = False) -> Page | str:
     """A file's bytes as a page, by the suffix of its name, or why they cannot be read (T27). The same
     readers and the same bound as `read`."""
     suffix, fallback = Path(name).suffix.lower(), Path(name).stem
@@ -229,16 +248,17 @@ def read_data(name: str, data: bytes, url: str, *, max_bytes: int) -> Page | str
             return _pdf_page(url, data, fallback)
         except Exception as exc:  # pypdf raises its own errors for a damaged or encrypted file
             return f"cannot be read as a PDF: {type(exc).__name__}: {exc}"
-    return _page(url, suffix, data, fallback)
+    return _page(url, suffix, data, fallback, keep_code)
 
 
 class Library:
     def __init__(self, roots: Sequence[Path | str], index_path: Path | str | None = None, *, passage_words: int,
-                 max_file_bytes: int) -> None:
+                 max_file_bytes: int, file_code: str = "flat") -> None:
         self.roots = tuple(Path(r).expanduser() for r in roots)
         self.index_path = Path(index_path) if index_path is not None else default_index_path()
         self.passage_words = passage_words
         self.max_file_bytes = max_file_bytes
+        self.file_code = file_code  # T35: "flat" or "kept"; the index records the one it was built in
 
     # --- the index ---------------------------------------------------------------------------------
 
@@ -258,12 +278,34 @@ class Library:
             return None
         return meta.get("built_at") if meta.get("format") == FORMAT else None
 
+    def _cut_at(self) -> int | None:
+        """The passage size the index was built with; None when it does not say."""
+        try:
+            with closing(self._connect()) as conn:
+                row = conn.execute("SELECT value FROM meta WHERE key = 'passage_words'").fetchone()
+        except sqlite3.Error:
+            return None
+        return int(row[0]) if row is not None and str(row[0]).isdigit() else None
+
+    def form(self) -> str | None:
+        """How the index's files were read (T35): "flat" or "kept". An index from before T35 does not say, and
+        is flat. None when there is no usable index."""
+        if self.built_at() is None:
+            return None
+        with closing(self._connect()) as conn:
+            row = conn.execute("SELECT value FROM meta WHERE key = 'file_code'").fetchone()
+        return "flat" if row is None else str(row[0])
+
     def index(self, *, progress: Callable[[str], None] = lambda line: None) -> Report:
         """Bring the index in line with the files under the roots. A file whose size and modification time are
         as indexed is kept as it is; a changed or new file is read again; a file that is gone is removed."""
         self.index_path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-        if self.index_path.exists() and self.built_at() is None:
-            self.index_path.unlink()  # another format, or not an index: rebuilt from the files
+        if self.index_path.exists() and (self.built_at() is None or self._cut_at() != self.passage_words
+                                         or self.form() != self.file_code):
+            # Another format, not an index, passages cut at another size ([web] passage_words changed), or code
+            # read in the other form ([web] file_code changed, T35): rebuilt from the files, so no file keeps
+            # passages of the old kind.
+            self.index_path.unlink()
         fresh = not self.index_path.exists()
         now = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
         read_count = kept = 0
@@ -282,13 +324,17 @@ class Library:
                         refused.append(Refused(f"{root.name}/{found.path}", found.reason))
                         continue
                     url = name_of(root, found)
-                    stat = found.stat()
+                    try:
+                        stat = found.stat()
+                    except OSError as exc:  # gone since the folder was listed
+                        refused.append(Refused(url[len(SCHEME):], f"cannot be read: {exc.strerror or exc}"))
+                        continue
                     row = conn.execute("SELECT id, bytes, mtime_ns FROM files WHERE url = ?", (url,)).fetchone()
                     if row is not None and (row["bytes"], row["mtime_ns"]) == (stat.st_size, stat.st_mtime_ns):
                         kept += 1
                         seen.add(url)
                         continue
-                    page = read(found, url, max_bytes=self.max_file_bytes)
+                    page = read(found, url, max_bytes=self.max_file_bytes, keep_code=self.file_code == "kept")
                     if isinstance(page, str):
                         refused.append(Refused(url[len(SCHEME):], page))
                         continue
@@ -296,7 +342,12 @@ class Library:
                     if not source.passages:
                         refused.append(Refused(url[len(SCHEME):], "has no text that could be read"))
                         continue
-                    digest = hashlib.sha256(found.read_bytes()).hexdigest()
+                    try:
+                        with found.open("rb") as stream:  # streamed: the file is not held in memory a second time
+                            digest = hashlib.file_digest(stream, "sha256").hexdigest()
+                    except OSError as exc:
+                        refused.append(Refused(url[len(SCHEME):], f"cannot be read: {exc.strerror or exc}"))
+                        continue
                     with conn:
                         if row is not None:
                             conn.execute("DELETE FROM passages WHERE file_id = ?", (row["id"],))
@@ -317,7 +368,8 @@ class Library:
                     conn.execute("DELETE FROM passages WHERE file_id = ?", (row["id"],))
                     conn.execute("DELETE FROM files WHERE id = ?", (row["id"],))
                 conn.executemany("INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value",
-                                 [("format", FORMAT), ("built_at", now), ("passage_words", str(self.passage_words))])
+                                 [("format", FORMAT), ("built_at", now), ("passage_words", str(self.passage_words)),
+                                  ("file_code", self.file_code)])
             total = conn.execute("SELECT COALESCE(SUM(passage_count), 0) FROM files").fetchone()[0]
         return Report(read_count, kept, len(gone), total, tuple(refused), now)
 
@@ -337,15 +389,19 @@ class Library:
         for root in self.roots:
             if root.name == root_name:
                 try:
-                    stat = (root / relative).stat()
+                    path = root / relative
+                    if not path.resolve().is_relative_to(root.resolve()):
+                        return True  # it now leads outside its root (a symlink put there since)
+                    stat = path.stat()
                 except OSError:
                     return True
                 return (stat.st_size, stat.st_mtime_ns) != (size, mtime_ns)
         return True  # its root is no longer configured
 
-    def lookup(self, text: str, limit: int) -> Hits:
+    def lookup(self, text: str, limit: int, *, min_words: int = 1) -> Hits:
         """The passages that contain any of the message's content words, at most `limit`, as a source per
-        file. Read-only; sends nothing anywhere."""
+        file. With `min_words` (T33), a passage must hold that many distinct content words of the message, or
+        all of them when the message has fewer. Read-only; sends nothing anywhere."""
         built = self.built_at()
         query = match_query(text)
         if built is None or query is None or limit < 1:
@@ -358,8 +414,16 @@ class Library:
                    WHERE passages MATCH ? ORDER BY bm25(passages) LIMIT ?""",
                 (query, limit),
             ).fetchall()
+        # A folder taken out of [web] local_roots is no longer a source, whether or not the index was rebuilt.
+        configured = {root.name for root in self.roots}
+        words = phrase_words(text)
+        need = min(min_words, len(words))
         by_file: dict[int, list[sqlite3.Row]] = {}
         for row in rows:  # dicts keep insertion order: files in the order of their best passage
+            if row["url"][len(SCHEME):].partition("/")[0] not in configured:
+                continue
+            if need > 1 and len(words & phrase_words(row["text"])) < need:
+                continue  # T33: one shared word is weak evidence for a how-to request
             by_file.setdefault(row["id"], []).append(row)
         sources = []
         for found in by_file.values():

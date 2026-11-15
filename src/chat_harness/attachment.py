@@ -49,11 +49,13 @@ def clean_name(name: str) -> str:
     return cleaned
 
 
-def read_attachment(name: str, data: bytes, *, passage_words: int, max_bytes: int) -> Attachment:
-    """The file as an attachment, or `AttachmentRefused` saying why it cannot be one."""
+def read_attachment(name: str, data: bytes, *, passage_words: int, max_bytes: int,
+                    keep_code: bool = False) -> Attachment:
+    """The file as an attachment, or `AttachmentRefused` saying why it cannot be one. `keep_code` (T35): its
+    code blocks keep their lines."""
     name = clean_name(name)
     url = ATTACHED + name
-    page = read_data(name, data, url, max_bytes=max_bytes)
+    page = read_data(name, data, url, max_bytes=max_bytes, keep_code=keep_code)
     if isinstance(page, str):
         raise AttachmentRefused(f"{name} {page}; nothing was attached")
     now = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
