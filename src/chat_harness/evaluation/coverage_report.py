@@ -63,8 +63,15 @@ class Row:
         return outcome(self.item) if "judge" in self.item else None
 
 
-def coverage_rows(items: Sequence[dict[str, Any]], store: ConversationStore) -> list[Row]:
-    """One row per item, reading recorded coverage or recomputing it from the run's database."""
+def reads_store(item: dict[str, Any]) -> bool:
+    """Whether `coverage_rows` reads the run's database for this item: it had web work and recorded no coverage."""
+    web = (item.get("harness") or {}).get("web")
+    return web is not None and web.get("from_sources") is not None and web.get("coverage") is None
+
+
+def coverage_rows(items: Sequence[dict[str, Any]], store: ConversationStore | None) -> list[Row]:
+    """One row per item, reading recorded coverage or recomputing it from the run's database. `store` may be
+    None when no item `reads_store`."""
     rows = []
     for item in items:
         harness = item.get("harness") or {}
@@ -142,7 +149,8 @@ def render_coverage(run: dict[str, Any], rows: Sequence[Row]) -> str:
         + (", ".join(f"{n} {why}" for why, n in sorted(apart.items())) or "none") + ".",
         "- D9 trigger 2 (Stage B, D29): " + (", ".join(f"fired on {n} item{'s' if n != 1 else ''} ({form})"
                                                 for form, n in sorted(fired.items())) or "did not fire, or was off")
-        + ". The candidate-rule counts below are what each rule would fire on; r1 is the rule in force.",
+        + ". The candidate-rule counts below are what each rule would fire on. r1 was D29's rule; the rule in force is r5 (D44), "
+        "which `rule-table` counts beside r1.",
         f"- Coverage {'recomputed' if recomputed else 'read from the records'}"
         + (f" for {recomputed} of {len(rows)} items from the stored passages and messages, with the same functions a "
            "turn records with today (the run predates T19 Stage A)." if recomputed else " as each turn stored it."),

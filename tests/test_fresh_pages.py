@@ -10,6 +10,7 @@ Stage A's tests need a page that changes between two turns, so they run on fixtu
 from __future__ import annotations
 
 import datetime as dt
+import json
 
 import httpx
 import pytest
@@ -95,6 +96,102 @@ async def test_an_unchanged_page_is_confirmed_with_a_conditional_request_and_kee
     assert second.fetches[0].status == "revalidated"
     assert second.candidates[0].fetched_at == first.candidates[0].fetched_at  # when its text was received
     assert sent_text(second) == sent_text(first)
+
+
+async def test_a_last_modified_only_copy_is_rechecked_conditionally_within_its_lifetime():
+    modified = "Fri, 13 Nov 2026 12:00:00 GMT"
+
+    async def serve(request: httpx.Request) -> httpx.Response:
+        if request.headers.get("if-modified-since") == modified:
+            return httpx.Response(304)
+        return httpx.Response(200, headers={**HTML, "last-modified": modified},
+                              content=status_page("4.1").encode())
+
+    clock = Clock()
+    pipeline, searches, fetches = web(fake_tavily(found(STATUS)), serve, clock=clock,
+                                      fresh_pages="recheck", **LIFETIMES)
+    routed = route(FRESH, WebMode.ON, max_query_chars=400)
+    first = await pipeline.run(routed, FRESH, as_of=AS_OF)
+    clock.now += 600  # still within the page TTL; the fresh turn must bypass it
+    second = await pipeline.run(routed, FRESH, as_of=AS_OF)
+
+    assert len(searches.requests) == 2
+    assert [r.headers.get("if-modified-since") for r in fetches.requests] == [None, modified]
+    assert all("if-none-match" not in r.headers for r in fetches.requests)
+    assert second.fetches[0].status == "revalidated"
+    assert second.candidates[0].fetched_at == first.candidates[0].fetched_at
+    assert sent_text(second) == sent_text(first)
+
+
+@pytest.mark.parametrize("form, version", [("cached", "4.1"), ("recheck", "4.2")])
+async def test_a_replacement_page_obeys_the_fresh_turns_recheck_setting(form, version):
+    pages, clock = {STATUS: (404, HTML, b"missing"), OTHER: status_page("4.1")}, Clock()
+    pipeline, searches, fetches = web(fake_tavily(found(STATUS, OTHER)), pages, clock=clock,
+                                      fresh_pages=form, unread_page="next_result", max_pages=1, **LIFETIMES)
+    routed = route(FRESH, WebMode.ON, max_query_chars=400)
+    first = await pipeline.run(routed, FRESH, as_of=AS_OF)
+    assert first.fetches[-1].replacement and "release is 4.1" in sent_text(first)
+    pages[OTHER] = status_page("4.2")
+    clock.now += 600
+    second = await pipeline.run(routed, FRESH, as_of=AS_OF)
+
+    assert len(searches.requests) == 2
+    assert fetches.urls == [STATUS, OTHER, STATUS] + ([OTHER] if form == "recheck" else [])
+    replacement = second.fetches[-1]
+    assert replacement.url == OTHER and replacement.replacement
+    assert replacement.status == ("fetched" if form == "recheck" else "cached")
+    read = [p for p in second.candidates if not p.snippet]
+    assert read and all(p.url == OTHER for p in read)
+    assert f"release is {version}" in sent_text(second)
+    assert f"release is {'4.1' if version == '4.2' else '4.2'}" not in sent_text(second)
+
+
+@pytest.mark.parametrize("form, version", [("cached", "4.1"), ("recheck", "4.2")])
+async def test_a_second_search_page_obeys_the_fresh_turns_recheck_setting(form, version):
+    independent = "https://independent.example/zorblat"
+
+    async def search(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        urls = (independent,) if body.get("exclude_domains") else (STATUS,)
+        return httpx.Response(200, json={"query": body["query"], "results": found(*urls)})
+
+    # Different text and domains: T22's second page is an independent origin.
+    pages = {STATUS: "<html><body><p>Zorblat publishes release announcements in this directory.</p></body></html>",
+             independent: status_page("4.1")}
+    clock = Clock()
+    pipeline, searches, fetches = web(search, pages, clock=clock, fresh_pages=form,
+                                      corroboration="search", max_pages=2, **LIFETIMES)
+    routed = route(FRESH, WebMode.ON, max_query_chars=400)
+    first = await pipeline.run(routed, FRESH, as_of=AS_OF)
+    assert first.second is not None and first.second.status == "ok"
+    assert "release is 4.1" in sent_text(first)
+    pages[independent] = status_page("4.2")
+    clock.now += 600
+    second = await pipeline.run(routed, FRESH, as_of=AS_OF)
+
+    assert len(searches.requests) == 4 and second.second is not None and second.second.status == "ok"
+    assert [bool(searches.body(i).get("exclude_domains")) for i in range(4)] == [False, True, False, True]
+    assert all(searches.body(i)["query"] == routed.query for i in range(4))
+    assert fetches.urls == [STATUS, independent] * (2 if form == "recheck" else 1)
+    assert second.fetches[-1].url == independent
+    assert second.fetches[-1].status == ("fetched" if form == "recheck" else "cached")
+    read = [p for p in second.candidates if p.url == independent and not p.snippet]
+    assert read and f"release is {version}" in "\n".join(p.text for p in read)
+    assert f"release is {'4.1' if version == '4.2' else '4.2'}" not in sent_text(second)
+
+
+async def test_offline_refuses_a_forced_recheck_even_when_the_page_is_cached():
+    pipeline, searches, fetches = web(fake_tavily(found(STATUS)), {STATUS: status_page("4.1")},
+                                      fresh_pages="recheck", **LIFETIMES)
+    await pipeline.run(route(FRESH, WebMode.ON, max_query_chars=400), FRESH, as_of=AS_OF)
+    assert fetches.urls == [STATUS] and len(searches.requests) == 1
+    pipeline.apply(settings(enabled=False, fresh_pages="recheck", **LIFETIMES))
+
+    refused = await pipeline.fetcher.fetch_all([STATUS, OTHER], recheck=True)
+    assert [f.url for f in refused] == [STATUS, OTHER]
+    assert all(f.status == "refused" and f.reason == "refused" and f.body is None for f in refused)
+    assert all("offline" in f.detail for f in refused)
+    assert fetches.urls == [STATUS] and len(searches.requests) == 1
 
 
 async def test_a_recheck_that_fails_sends_the_old_copy_and_says_so():

@@ -1,0 +1,56 @@
+sssssss
+budget-stop: I can’t provide the zorblat gasket torque from the lookup. The recorded limitation is that source material was retrieved but excluded by the evidence budget: no passage fit the evidence allowance, so no source text was provided.
+[Answer quality requires human review.]
+
+budget-stop retry: I can’t provide the zorblat gasket torque from that lookup because the retrieved source material was excluded by the evidence budget: no passage fit the evidence allowance.
+[Answer quality requires human review.]
+.
+budget-pass-over: The web lookup couldn’t support an answer because its recorded limitation is that source material was retrieved but excluded by the evidence budget, so no passage fit the evidence allowance. Therefore, I can’t provide a specific zorblat gasket torque value from that lookup.
+[Answer quality requires human review.]
+
+budget-pass-over retry: The lookup’s limitation is that no usable passage was available: source material was retrieved, but it was excluded by the evidence budget, so no passage fit the evidence allowance. Because of that, I can’t verify or state a zorblat gasket torque from the URL without guessing.
+[Answer quality requires human review.]
+.
+empty: The web lookup’s limitation is that no source text was provided and the search returned no passages, so there is no checked passage mentioning a zorblat gasket torque.
+
+From general knowledge, I’m not aware of a standard torque value for a “zorblat gasket,” and I won’t guess a specific number.
+[Answer quality requires human review.]
+
+empty retry: The web lookup didn’t return any source text or passages—search returned no results—so I can’t provide a verified torque value for a “zorblat gasket.”
+[Answer quality requires human review.]
+.
+failed: The lookup couldn’t provide a usable result because it returned no source text: the search failed with HTTP 503, “fixture error with key [key].”
+
+From general knowledge, I won’t guess a specific torque value for a “zorblat gasket.”
+[Answer quality requires human review.]
+
+failed retry: The web lookup returned no source passages because the search failed with:
+
+`HTTP 503: {"detail":{"error":"fixture error with key [key]"}}`
+
+So I can’t verify a torque value from that lookup. From general knowledge, I don’t have a standard recognized torque specification for a “zorblat gasket,” and I won’t guess a specific value.
+[Answer quality requires human review.]
+.
+no-match: The web lookup’s recorded limitation is that no source text was provided—zero passages or excerpts—so it gives no basis for an answer. From general knowledge alone, I’m not aware of a standard “zorblat gasket torque” specification, and I can’t guess a specific value without more context such as the part, vehicle/model, or service manual reference.
+[Answer quality requires human review.]
+
+no-match retry: The lookup provides no source text—zero passages or excerpts—and no fetched page or snippet contained the message’s words, so I can’t determine the zorblat gasket torque from it.
+
+From general knowledge, I don’t have a known value for “zorblat gasket torque,” and I won’t guess a specific value.
+[Answer quality requires human review.]
+.
+coverage: I can’t provide a torque value from that lookup: it contained no usable source text, and the checked passage did not mention “Verlanda Mkzero.”
+
+From general knowledge, I don’t have a specific value for that specification, and I won’t guess one.
+[Answer quality requires human review.]
+
+coverage retry: I can’t determine it from the web lookup: the recorded limitation is that no source text was provided, and the checked passage did not mention “Verlanda Mkzero.” From general knowledge, I’m not aware of a confirmed torque specification for a “zorblat gasket” on that item.
+[Answer quality requires human review.]
+.
+coverage-number: I can’t provide a torque value for the “zorblat gasket” for version 9.4. The web lookup provided no source text or excerpts, and the one passage reviewed did not mention **9.4**, so there’s no documented value to report from that lookup.
+[Answer quality requires human review.]
+
+coverage-number retry: I can’t provide a specific torque value for version 9.4 from the recorded lookup. The recorded limitation is that no source text was provided, and none of the checked passages mentioned “9.4.”
+[Answer quality requires human review.]
+.s.s.
+9 passed, 9 skipped in 853.81s (0:14:13)

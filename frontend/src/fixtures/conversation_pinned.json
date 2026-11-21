@@ -1,0 +1,76 @@
+{
+  "id": "conv_ea31d0335def4947b194d3489f7cbb81",
+  "title": "How do I configure a reverse proxy?",
+  "system_prompt": null,
+  "created_at": "2026-11-19T07:24:50.427+00:00",
+  "updated_at": "2026-11-19T07:24:50.429+00:00",
+  "project": null,
+  "memory_enabled": true,
+  "web_mode": "off",
+  "archived_at": null,
+  "deleted_at": null,
+  "grants": [],
+  "turns": [
+    {
+      "id": "turn_926617c18e7b4b028d1b66cd1a9740db",
+      "seq": 1,
+      "binding": "local",
+      "model_id": "fixture-model",
+      "notices": [],
+      "destination": "local",
+      "user_text": "How do I configure a reverse proxy?",
+      "answer_text": "Una respuesta de prueba.",
+      "answer_message_id": "msg_1467805f98874e21a852eab8dea05f93",
+      "attempts_used": 1,
+      "max_attempts": 2,
+      "last_attempt_status": "completed",
+      "answered_by": null,
+      "memory_used": [],
+      "pinned_used": [
+        {
+          "id": "mem_4623eeb257b34589b70c58fea5d1c219",
+          "revision": 1,
+          "label": "mem_4623eeb2 r1",
+          "kind": "note"
+        }
+      ],
+      "feedback": {
+        "given": [],
+        "correct_refused": null,
+        "mark_good_refused": null
+      },
+      "web": {
+        "mode": "off",
+        "searched": false,
+        "reason": "off for this conversation",
+        "query": null,
+        "provider_host": null,
+        "search_status": "not_run",
+        "search_error": null,
+        "results": null,
+        "urls_supplied": 0,
+        "pages_read": 0,
+        "passages_sent": 0,
+        "from_sources": null,
+        "no_source_reason": null,
+        "as_of_utc": "2026-11-19T07:24:50+00:00",
+        "timezone": "Etc/UTC",
+        "coverage": null,
+        "library": null,
+        "attachment": null
+      },
+      "sources": [],
+      "check": null,
+      "citations": [],
+      "sentences": [
+        {
+          "start": 0,
+          "end": 24,
+          "support": "plain",
+          "cites": []
+        }
+      ]
+    }
+  ],
+  "attachment": null
+}

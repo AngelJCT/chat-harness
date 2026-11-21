@@ -1,0 +1,71 @@
+{
+  "turn_id": "turn_926617c18e7b4b028d1b66cd1a9740db",
+  "conversation_id": "conv_ea31d0335def4947b194d3489f7cbb81",
+  "seq": 1,
+  "binding": "local",
+  "model_id": "fixture-model",
+  "model": null,
+  "notices": [],
+  "destination": "local",
+  "budget": {
+    "max_attempts": 2,
+    "max_output_tokens": 64,
+    "attempt_deadline_s": 5.0
+  },
+  "context": {
+    "working": 4096,
+    "soft": null,
+    "margin": 32,
+    "output_reserve": 64,
+    "input_allowance": 4000,
+    "memory_limit": 1024,
+    "exemplar_limit": 512,
+    "evidence_limit": 2048
+  },
+  "wall_time": "wall seconds between the attempt's stored start and finish, by this machine's clock",
+  "attempts": [
+    {
+      "id": "att_e643fcf9b3764e8b82ec8502c4d701c9",
+      "seq": 1,
+      "status": "completed",
+      "finish_reason": "stop",
+      "interrupted": false,
+      "error_kind": null,
+      "error_message": null,
+      "http_status": null,
+      "reported_model": "fixture-model",
+      "delivered_chars": 24,
+      "started_at": "2026-11-19T07:24:50.429+00:00",
+      "finished_at": "2026-11-19T07:24:50.429+00:00",
+      "wall_s": 0.0,
+      "admitted_input": {
+        "value": 35,
+        "method": "llama_server_tokenize",
+        "exactness": "estimate",
+        "label": "35 (llama_server_tokenize, estimate)"
+      },
+      "input": null,
+      "output": null,
+      "context_exchanges": 0,
+      "context_left_out": 0,
+      "server": {
+        "prompt": 35,
+        "cached": 0,
+        "generated": 3,
+        "label": "as llama-server reported them"
+      },
+      "memory_sent": [],
+      "pinned_sent": [
+        {
+          "id": "mem_4623eeb257b34589b70c58fea5d1c219",
+          "revision": 1,
+          "label": "mem_4623eeb2 r1",
+          "kind": "note"
+        }
+      ],
+      "model": null,
+      "no_lookup_note": false,
+      "answered_by": null
+    }
+  ]
+}

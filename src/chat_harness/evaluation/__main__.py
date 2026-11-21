@@ -1,5 +1,5 @@
 """python -m chat_harness.evaluation row | run | judge | report | flags | recheck | compare | probe |
-probe-report | coverage-report"""
+probe-report | coverage-report | rule-table | diagnose | pins"""
 
 from __future__ import annotations
 
@@ -15,18 +15,24 @@ from chat_harness.cli import open_store
 from chat_harness.config import load_config
 from chat_harness.domain import ConfigError, HarnessError, new_id
 from chat_harness.evaluation.coverage_report import coverage_rows, render_coverage
+from chat_harness.evaluation.diagnostics import run_diagnostics, validate_binding
+from chat_harness.evaluation.pin_diagnostic import PinReplay, run_pins, validate_pins_binding
 from chat_harness.evaluation.flags import (
     LABELS_SUFFIX, REVIEW_SUFFIX, carried_labels, labels_skeleton, load_labels, review,
 )
 from chat_harness.evaluation.probe import PROBE_SIZES
 from chat_harness.evaluation.questions import Question, gold_oldest, load_question_set
+from chat_harness.evaluation.recording import WebRecording
 from chat_harness.evaluation.records import JsonlWriter, read_jsonl
 from chat_harness.evaluation.report import EVIDENCE_DEFAULTS, render, render_comparison, render_probe
 from chat_harness.evaluation.row import (
-    RowOptions, RowStopped, _stem, also_context, also_web, find_model, row_records, run_row,
+    ARMS_BASELINE, RowOptions, RowStopped, Step, _launch_args, _stem, also_context, also_web, arms_refusals,
+    ensure_loaded, extra_launch_args, find_model, replay_refusals, row_records, run_row, step_web,
 )
+from chat_harness.evaluation.rule_table import read_runs, render_rule_table
 from chat_harness.evaluation.sent import answer_text_sent
-from chat_harness.evaluation.run import ARM_BARE, ARM_LIBRARY, ARMS
+from chat_harness.evaluation.stored import read_copy
+from chat_harness.evaluation.run import ARM_BARE, ARM_LIBRARY, ARM_WEB_AUTO, ARMS
 from chat_harness.evaluation.steps import bare_step, harness_step, item_progress, judge_step, probe_step
 from chat_harness.grounding import RULES
 from chat_harness.local_models import LocalModels
@@ -96,6 +102,12 @@ def main(argv: list[str] | None = None) -> int:
         "coverage-report", help="key-term coverage of a harness run's sent passages, per category (T19); no model call")
     coverage_report.add_argument("run_file", type=Path, help="a harness-arm run file, or its judged file for labels")
 
+    rule_table = commands.add_parser(
+        "rule-table", help="D9 trigger 2's rules r1 and r5 side by side over stored runs (T43); no model call")
+    rule_table.add_argument("--runs-dir", type=Path, default=Path("evals/runs"),
+                            help="the folder of run files and run databases (read only)")
+    rule_table.add_argument("--out", type=Path, help="write the Markdown table here (default: standard output)")
+
     row = commands.add_parser("row", help="one model's whole row: load it, probe, every arm, judge, reports (plan step 2)")
     row.add_argument("--model", "--models", dest="models", nargs="+", required=True, metavar="MODEL",
                      help="GGUF files under local_models.folders, by path or file name; rows run in this order")
@@ -123,9 +135,62 @@ def main(argv: list[str] | None = None) -> int:
                           "output folder count (default 1: the row as it was)")
     row.add_argument("--replace", action="store_true",
                      help="stop a llama-server an earlier chat-harness run started, if one serves another model")
+    row.add_argument("--record", action="store_true",
+                     help="T42: the baseline arm also saves each search and page response it receives, in a "
+                          "folder beside its run file (<run>.web); the provider key is in no file")
+    row.add_argument("--replay", type=Path, metavar="RECORDING",
+                     help="T42: every harness arm reads this recording (a <run>.web folder) and nothing else: "
+                          "no search, no page fetch, the recording's time. A request it does not hold is a "
+                          "counted miss and that question is left out")
+    row.add_argument("--extra-args", metavar="FLAGS",
+                     help="T26: launch flags added to [local_models] args for this command's launches only, as one "
+                          "string, e.g. \"--reasoning off\" (one flag alone: --extra-args=--jinja); the config is "
+                          "not edited. A llama-server this command did not start is refused, and a run made under "
+                          "other extra flags is not reused")
+    row.add_argument("--arms", choices=[ARMS_BASELINE],
+                     help="T26: baseline runs the packing probe, the baseline and its --repeat runs only; the bare "
+                          "and no_passages arms are not run")
+
+    diagnose = commands.add_parser("diagnose", help="T37/T39 local diagnostics: synthetic stores and controlled sources")
+    target = diagnose.add_mutually_exclusive_group(required=True)
+    target.add_argument("--model", help="GGUF file under local_models.folders; start it with the configured launcher")
+    target.add_argument("--binding", help="use the model already loaded on this detecting loopback binding")
+    diagnose.add_argument("--config", default="config.local.toml")
+    diagnose.add_argument("--out-dir", type=Path, default=Path("evals/runs"))
+    diagnose.add_argument("--repeat", type=int, default=1, help="repeat both primary arms in both languages (default 1)")
+    diagnose.add_argument("--data-dir", type=Path, help="launcher state/log folder; no conversation store is read")
+    diagnose.add_argument("--replace", action="store_true",
+                          help="with --model: replace only a server an earlier chat-harness run started")
+
+    pins = commands.add_parser("pins", help="T44 Stage B: does a local model follow a saved or a pinned instruction; "
+                                            "synthetic stores, web off, exact checks, no judge")
+    target = pins.add_mutually_exclusive_group(required=True)
+    target.add_argument("--model", help="GGUF file under local_models.folders; start it with the configured launcher")
+    target.add_argument("--binding", help="use the model already loaded on this detecting loopback binding")
+    pins.add_argument("--config", default="config.local.toml")
+    pins.add_argument("--out-dir", type=Path, default=Path("evals/runs"))
+    pins.add_argument("--repeat", type=int, default=1, help="run every arm N times (default 1)")
+    pins.add_argument("--data-dir", type=Path, help="launcher state/log folder; no conversation store is read")
+    pins.add_argument("--replace", action="store_true",
+                      help="with --model: replace only a server an earlier chat-harness run started")
+    pins.add_argument("--extra-args", metavar="FLAGS",
+                      help="with --model: launch flags added to [local_models] args for this command's launch only, "
+                           "as for row (D45), e.g. \"--reasoning off\"; a llama-server this command did not start "
+                           "is refused")
+    pins.add_argument("--replay", type=Path, metavar="RECORDING",
+                      help="T45: the two instructions pinned, beside a none arm, on this recording's own question "
+                           "set (a <run>.web folder, as row --replay), the web answered from the recording only. A "
+                           "request it does not hold is a counted miss and that question generates nothing")
+    pins.add_argument("--set", type=Path, default=None,
+                      help="with --replay: the question set the recording was made on (default: the path its manifest "
+                           "names); its sha256 must be the recording's")
 
     args = parser.parse_args(argv)
     try:
+        if args.command == "diagnose":
+            return _diagnose(args)
+        if args.command == "pins":
+            return _pins(args)
         if args.command == "row":
             return _row(args)
         if args.command == "run":
@@ -136,6 +201,8 @@ def main(argv: list[str] | None = None) -> int:
             return _probe_report(args)
         if args.command == "coverage-report":
             return _coverage_report(args)
+        if args.command == "rule-table":
+            return _rule_table(args)
         if args.command == "judge":
             return _judge(args)
         if args.command == "flags":
@@ -153,25 +220,138 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
 
-def _questions(args: argparse.Namespace) -> tuple[list[Question], str, dict[str, Any]]:
+def _diagnose(args: argparse.Namespace) -> int:
+    config = load_config(args.config)
+    if args.repeat < 1:
+        raise ConfigError("--repeat must be at least 1; it repeats both feature arms")
+    if args.model and config.local_models is None:
+        raise ConfigError("diagnose --model requires [local_models]; use --binding for an already loaded model")
+    if args.binding and args.replace:
+        raise ConfigError("--replace is only for --model")
+    binding = config.binding(args.binding or config.local_models.binding)
+    validate_binding(binding)
+
+    async def go():
+        models = None
+        try:
+            model = None
+            if args.model:
+                models = LocalModels(config.local_models, binding, data_dir=args.data_dir or default_db_path().parent)
+                model = find_model(models, args.model)
+                await ensure_loaded(models, model, replace=args.replace, echo=print)
+            _, passed = await run_diagnostics(binding, args.out_dir, repo_root=REPO_ROOT, repeat=args.repeat,
+                                              expected_model=None if model is None else model.path)
+            return 0 if passed else 2
+        finally:
+            if models is not None:
+                await models.shutdown()  # leaves a server this invocation did not start running
+
+    try:
+        return asyncio.run(go())
+    except KeyboardInterrupt:
+        print("interrupted; diagnostic records and synthetic stores are kept", file=sys.stderr)
+        return 130
+
+
+def _pins(args: argparse.Namespace) -> int:
+    """T44 Stage B. A binding that is not a detecting loopback llama-server is refused before a launcher, a
+    store or a request exists. `--extra-args` is row's (D45): the launcher gets a copy of the settings with
+    them, a server this command did not start is refused, and the header records `launch_args` and
+    `launch_extra`."""
+    config = load_config(args.config)
+    if args.repeat < 1:
+        raise ConfigError("--repeat must be at least 1; it repeats every arm")
+    if args.model and config.local_models is None:
+        raise ConfigError("pins --model requires [local_models]; use --binding for an already loaded model")
+    if args.binding and (args.replace or args.extra_args):
+        raise ConfigError("--replace and --extra-args are only for --model: with --binding this command starts no "
+                          "server, so it cannot say with which arguments the loaded one was started")
+    binding = config.binding(args.binding or config.local_models.binding)
+    validate_pins_binding(binding)
+    replay = _pin_replay(args, config)  # T45: loaded and checked before a launcher, a store or a request exists
+    launch_extra, local_models = (), None
+    if args.model:
+        launch_extra, local_models = extra_launch_args(config.local_models, args.extra_args)
+
+    async def go():
+        models = None
+        try:
+            model = None
+            launch = None
+            if args.model:
+                models = LocalModels(local_models, binding, data_dir=args.data_dir or default_db_path().parent)
+                model = find_model(models, args.model)
+                await ensure_loaded(models, model, replace=args.replace, echo=print, extra=launch_extra)
+                launch = {"launch_args": _launch_args(models, model), "launch_extra": list(launch_extra)}
+            options = {} if replay is None else {"replay": replay}
+            _, complete = await run_pins(binding, args.out_dir, repo_root=REPO_ROOT, repeat=args.repeat,
+                                         expected_model=None if model is None else model.path, launch=launch,
+                                         check_counting=bool(launch_extra), **options)
+            return 0 if complete else 2
+        finally:
+            if models is not None:
+                await models.shutdown()  # leaves a server this invocation did not start running
+
+    try:
+        return asyncio.run(go())
+    except KeyboardInterrupt:
+        print("interrupted; pin diagnostic records and synthetic stores are kept", file=sys.stderr)
+        return 130
+
+
+def _pin_replay(args: argparse.Namespace, config) -> PinReplay | None:
+    """T45: `pins --replay`. The recording is loaded and checked against the question set as `row --replay`
+    checks it, and the web settings are the row baseline's (the config's `[web]`, trigger off): the arm the
+    recording holds. There is no `--record` and no live web on this command."""
+    if args.replay is None:
+        if args.set is not None:
+            raise ConfigError("--set names the question set of a recording; it is used only with --replay")
+        return None
+    recording = WebRecording.load(args.replay)
+    set_path = args.set
+    if set_path is None:  # the recording's own question set, as its manifest names it; the sha256 check stands
+        named = recording.manifest.get("question_set")
+        set_path = None if not named else Path(named)
+        if set_path is None or not set_path.is_file():
+            raise ConfigError(f"{args.replay} was recorded on the question set {named}, which is not there; pass "
+                              "--set with that set's file")
+    questions, sha256, dated = _questions(argparse.Namespace(set=set_path, max_gold_age_days=None), recording.date())
+    if recording.manifest.get("question_set_sha256") != sha256:
+        raise ConfigError(f"{args.replay} was recorded on another question set "
+                          f"({recording.manifest.get('question_set')}, sha256 "
+                          f"{str(recording.manifest.get('question_set_sha256'))[:12]}); this command runs {set_path} "
+                          f"(sha256 {sha256[:12]}), whose searches it does not hold")
+    if config.web is None:
+        raise ConfigError("pins --replay needs a [web] section in the config: the recording is read with its settings")
+    web = step_web(Step("Web Auto, trigger off (baseline)", ARM_WEB_AUTO, "off"), config.web)
+    print(f"replay: {args.replay} (recorded {recording.manifest['recorded_at']}, {len(recording.entries)} "
+          "responses); no search or page request will be made")
+    return PinReplay(recording=recording, questions=tuple(questions), set_path=set_path, set_sha256=sha256,
+                     web=web, dated=dated)
+
+
+def _questions(args: argparse.Namespace, as_of: dt.date | None = None) -> tuple[list[Question], str, dict[str, Any]]:
     """The questions to run today, the set's sha256, and what the run header records about dates (T38): the
     oldest date a gold answer was checked, and the confirmed questions past their `valid_until`. Says both;
-    `--max-gold-age-days` refuses a set whose oldest dated gold is older."""
+    `--max-gold-age-days` refuses a set whose oldest dated gold is older. `as_of` (T42, DECISIONS D43): a
+    replayed row is dated by its recording, so "today" is the day it was recorded."""
     question_set, sha256 = load_question_set(args.set)
-    today = dt.date.today()
+    today = as_of or dt.date.today()
+    since = "ago" if as_of is None else f"before the recording of {as_of}"
     questions, expired = question_set.runnable(today)
     for q in expired:
-        print(f"not run: {q.id} is past its valid_until ({q.valid_until})")
+        print(f"not run: {q.id} is past its valid_until ({q.valid_until})"
+              + ("" if as_of is None else f" on the recording's day, {as_of}"))
     if not questions:
         raise ConfigError(f"no confirmed questions in {args.set}; Angel confirms gold answers first (D12)")
     dated: dict[str, Any] = {}
     oldest = gold_oldest(questions)
     if oldest is not None:
         age = (today - oldest).days
-        print(f"gold: the oldest dated answer was checked {oldest} ({age} days ago)")
+        print(f"gold: the oldest dated answer was checked {oldest} ({age} days {since})")
         limit = args.max_gold_age_days
         if limit is not None and age > limit:
-            raise ConfigError(f"the oldest dated gold answer was checked {oldest}, {age} days ago, and "
+            raise ConfigError(f"the oldest dated gold answer was checked {oldest}, {age} days {since}, and "
                               f"--max-gold-age-days is {limit}; check those answers again and set gold_as_of")
         dated["gold_oldest_as_of"] = oldest.isoformat()
     if expired:
@@ -275,22 +455,39 @@ def _dry_run(args: argparse.Namespace, config, binding, questions: int, sha256: 
 
 def _row(args: argparse.Namespace) -> int:
     """Plan 2026-11-08 step 2: each model's row in one command. Angel runs it; it is the overnight command."""
-    questions, sha256, dated = _questions(args)
+    if args.record and args.replay:
+        raise ConfigError("--record makes a recording from the live web and --replay reads one; give one of them")
+    recording = None if args.replay is None else WebRecording.load(args.replay)  # T42: checked before anything runs
+    questions, sha256, dated = _questions(args, None if recording is None else recording.date())
+    if recording is not None and recording.manifest.get("question_set_sha256") != sha256:
+        raise ConfigError(f"{args.replay} was recorded on another question set "
+                          f"({recording.manifest.get('question_set')}, sha256 "
+                          f"{str(recording.manifest.get('question_set_sha256'))[:12]}); this row runs {args.set} "
+                          f"(sha256 {sha256[:12]}), whose searches it does not hold")
+    arms_refusals(args.arms, also_boundary=args.also_boundary, also_web_on=args.also_web_on,
+                  also_web=args.also_web, also_context=args.also_context)  # T26
     config = load_config(args.config)
     extra = also_web(config.web, args.also_web)  # T38: checked before a model is loaded
     extra_context = also_context(args.also_context)  # T39
+    if recording is not None:
+        replay_refusals(extra, also_web_on=args.also_web_on)
+        print(f"replay: {args.replay} (recorded {recording.manifest['recorded_at']}, {len(recording.entries)} "
+              "responses); no search or page request will be made")
     if args.repeat < 1:
         raise ConfigError("--repeat counts the baseline's runs in all, so it is 1 or more")
     if config.local_models is None:
         raise ConfigError("row starts llama-server with each model file, so the config needs [local_models]")
     binding = config.binding(config.local_models.binding)
-    models = LocalModels(config.local_models, binding, data_dir=args.data_dir or default_db_path().parent)
+    # T26: the launcher gets a copy of the settings with the extra flags; the config itself is not changed.
+    launch_extra, local_models = extra_launch_args(config.local_models, args.extra_args)
+    models = LocalModels(local_models, binding, data_dir=args.data_dir or default_db_path().parent)
     chosen = [find_model(models, wanted) for wanted in args.models]  # every name checked before anything starts
     options = RowOptions(set_path=args.set, set_sha256=sha256, out_dir=args.out_dir,
                          measurements_dir=args.measurements_dir, repo_root=REPO_ROOT,
                          judge_binding=None if args.no_judge else args.judge_binding,
                          also_boundary=args.also_boundary, also_web_on=args.also_web_on, replace=args.replace,
                          also_web=extra, also_context=extra_context, dated=dated, repeat=args.repeat,
+                         record=args.record, replay=recording, extra_args=launch_extra, arms=args.arms,
                          corroboration="off" if config.web is None else config.web.corroboration,
                          evidence=dict(EVIDENCE_DEFAULTS) if config.web is None else {
                              name: getattr(config.web, name) for name in EVIDENCE_DEFAULTS})
@@ -462,11 +659,29 @@ def _coverage_report(args: argparse.Namespace) -> int:
     stored passages. No model or search call. Writes `<stem>.coverage.md` beside the run."""
     run, items, database = _harness_run(args.run_file, "the report reads the passages from it")
     path = args.run_file.with_name(_stem(args.run_file) + ".coverage.md")
-    with open_store(database) as store:
+    with read_copy(database) as store:
         rows = coverage_rows(items, store)
     with path.open("x", encoding="utf-8") as f:
         f.write(render_coverage(run, rows))
     print(f"wrote {path}")
+    return 0
+
+
+def _rule_table(args: argparse.Namespace) -> int:
+    """T43: r1 and r5 over every stored harness run, from the run files and their databases, read only."""
+    runs_dir = args.runs_dir
+    if not runs_dir.is_dir():
+        raise ConfigError(f"{runs_dir} is not a folder of runs")
+    if args.out is not None and args.out.resolve().is_relative_to(runs_dir.resolve()):
+        raise ConfigError("--out must be outside the runs folder: the table changes no file under it")
+    runs, turns = read_runs(runs_dir)
+    text = render_rule_table(runs_dir, runs, turns)
+    if args.out is None:
+        sys.stdout.write(text)
+        return 0
+    with args.out.open("x", encoding="utf-8") as f:
+        f.write(text)
+    print(f"wrote {args.out}")
     return 0
 
 
@@ -478,7 +693,7 @@ def _flags(args: argparse.Namespace) -> int:
     if run.get("rechecked_from"):  # a recheck: identical flags keep the source run's verdicts
         source = args.run_file.with_name(_stem(Path(run["rechecked_file"])) + LABELS_SUFFIX)
         carried = carried_labels(source, run["rechecked_from"]) if source.exists() else None
-    with open_store(database) as store:
+    with read_copy(database) as store:
         text = review(run, items, store)
     with labels.open("x", encoding="utf-8") as f:
         f.write(labels_skeleton(run, items, carried))
@@ -512,7 +727,7 @@ def _recheck(args: argparse.Namespace) -> int:
               "rechecked_entities": "check" if entities else "off",  # the name rule as this recheck applied it (T24)
               "rechecked_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")}
     checks: dict[str, dict | None] = {}
-    with open_store(database) as store:
+    with read_copy(database) as store:
         for item in items:
             turn_id = (item.get("harness") or {}).get("turn_id")
             if item["status"] == "completed" and turn_id is not None:

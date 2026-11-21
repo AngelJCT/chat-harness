@@ -355,8 +355,11 @@ class LocalModels:
             executable = found
         elif not (os.path.isfile(executable) and os.access(executable, os.X_OK)):
             raise LoadRefused(f"local_models.executable {executable!r} is not an executable file")
-        args = [os.path.expanduser(a) if a.startswith("~/") else a for a in self.settings.args]
-        return [executable, "-m", model.path, *args]
+        return [executable, "-m", model.path, *self.launch_args()]
+
+    def launch_args(self) -> list[str]:
+        """The arguments a load passes after `-m <file>`, as it passes them."""
+        return [os.path.expanduser(a) if a.startswith("~/") else a for a in self.settings.args]
 
     def _refuse_foreign(self) -> None:
         self._check_earlier()

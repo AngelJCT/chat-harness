@@ -31,3 +31,6 @@ library/
 
 # Frontend dependencies (pnpm install recreates them; the built bundle in src/chat_harness/web/app is committed)
 frontend/node_modules/
+
+# T42: a recorded web (copies of other sites' pages and of the search provider's responses)
+evals/runs/*.web/

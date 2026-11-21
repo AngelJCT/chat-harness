@@ -33,9 +33,38 @@ Quoted phrases, names and numbers are the *anchors*: the terms that make the
 question this question. Words are recorded for the D9 trigger-2 table but
 drive nothing.
 
-Stage B (DECISIONS D29): `fires` is D9 trigger 2's rule, r1 — at least one
-passage fit and some anchor is in none of them. `reason` is the text the
-block and the label carry. Which form the attachment then takes is the
+Stage B (DECISIONS D29): `fires` is D9 trigger 2's rule — at least one
+passage fit and some anchor is missing from all of them. `reason` is the text
+the block and the label carry.
+
+The rule in force is r5 (T43, DECISIONS D44, amending D29's r1). Under r1 an
+anchor is missing when its stored `hits` is 0: no passage holds it as
+written. Under r5 an anchor is missing when no passage *mentions* it, where a
+term is mentioned by the passages in its `aliases` and in its `also_in`:
+
+1. **A name of several words** with no passage holding it whole is
+   mentioned by a passage that mentions every one of its own words: the
+   words of its text that are one-word name terms of the same record, less
+   its opener (2). With no such words it stays missing. Words spread over
+   different passages, none holding them all, leave it missing.
+2. **A sentence's first word.** A name run that opens its sentence with a
+   token that is only capitalized (not an acronym, not mixed case) records
+   that token as the term's `opener`. The opener is not required of the
+   name, and a one-word name equal to some term's opener is not an anchor:
+   "¿Cuántos Zorvale…" misses "Zorvale", not "Cuántos Zorvale". A term is
+   marked only when every occurrence of its run opens its sentence.
+3. **An acronym with or without dots.** A one-word name of more than one
+   letter, all upper and alphabetic, is also mentioned by a passage that
+   writes it with a dot between its letters, the final dot optional ("US":
+   "U.S." and "U.S"). Those passages, when not already in `aliases`, are the
+   term's `also_in`.
+
+Numbers, quoted phrases and other one-word names are as under r1. A term's
+`hits` and `in` keep their meaning under both rules: the passages holding it
+as written. A stored turn keeps the rule it was decided under (its trigger
+records it), and r1 stays available by name for old records and tables.
+
+Which form the attachment then takes is the
 `[web] coverage_trigger` setting; `pack_context` applies it and records a
 `Trigger` on the turn's coverage. The rule itself is a decision, not a
 setting. URLs are removed first. Identical texts are deduplicated
@@ -54,7 +83,7 @@ passages the turn sent after any trigger acted (`passages.origins`).
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Callable, Sequence
 
 from chat_harness.grounding import number_spans, values
@@ -76,6 +105,10 @@ class Term:
     kind: str  # quoted | name | number | word
     hits: int  # sent passages containing it
     aliases: tuple[str, ...]  # ("S1", "S3", ...) of the passages that contain it
+    # T43 (r5, part 2): the run opens its sentence with this token, only capitalized; None otherwise.
+    opener: str | None = None
+    # T43 (r5, part 3): an acronym's passages that write it with dots ("U.S."), not already in `aliases`.
+    also_in: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -111,9 +144,7 @@ class Coverage:
         return sum(1 for t in self.terms if t.kind != "word" and t.hits == 0)
 
     def to_dict(self) -> dict:
-        record = {"passages": self.passages,
-                  "terms": [{"text": t.text, "kind": t.kind, "hits": t.hits, "in": list(t.aliases)}
-                            for t in self.terms]}
+        record = {"passages": self.passages, "terms": [_term_record(t) for t in self.terms]}
         if self.trigger is not None:
             record["trigger"] = {"rule": self.trigger.rule, "form": self.trigger.form, "reason": self.trigger.reason}
         if self.sites is not None:
@@ -128,7 +159,8 @@ class Coverage:
     def from_dict(cls, record: dict) -> Coverage:
         fired = record.get("trigger")  # absent in Stage A records
         return cls(record["passages"], tuple(
-            Term(t["text"], t["kind"], t["hits"], tuple(t["in"])) for t in record["terms"]),
+            Term(t["text"], t["kind"], t["hits"], tuple(t["in"]), t.get("opener"), tuple(t.get("also_in", ())))
+            for t in record["terms"]),  # T43: both absent before r5
             None if fired is None else Trigger(fired["rule"], fired["form"], fired["reason"]),
             None if record.get("sites") is None else tuple(record["sites"]),  # absent before T22
             record.get("second_search"), record.get("subject"))
@@ -138,12 +170,47 @@ class Coverage:
         anchors = sorted((t for t in self.terms if t.kind != "word"), key=lambda t: t.hits)
         return [f"'{t.text}' in {t.hits} of {self.passages} passages" for t in anchors]
 
-    def missing(self) -> list[str]:
+    def absent(self, rule: str | None = None, *, parts: frozenset[int] = frozenset({1, 2, 3})) -> list[Term]:
+        """The anchors missing under `rule` (None: RULE, the rule in force), in message order. `parts`: which
+        of r5's parts apply; all of them is r5. Fewer is only for T43's table, which counts them apart."""
+        rule = RULE if rule is None else rule
+        anchors = [t for t in self.terms if t.kind != "word"]
+        if rule == "r1":
+            return [t for t in anchors if t.hits == 0]
+        if rule != "r5":
+            raise ValueError(f"unknown coverage rule {rule!r}")
+
+        def mentioned_in(term: Term) -> frozenset[str]:
+            return frozenset(term.aliases) | (frozenset(term.also_in) if 3 in parts else frozenset())
+
+        single = {}
+        for t in self.terms:
+            if t.kind == "name" and " " not in t.text:
+                single.setdefault(t.text.casefold(), t)
+        openers = {t.opener.casefold() for t in self.terms if t.opener} if 2 in parts else set()
+        out = []
+        for t in anchors:
+            if t.kind == "name" and " " not in t.text and t.text.casefold() in openers:
+                continue  # part 2: a sentence's first word alone is not an anchor
+            if mentioned_in(t):
+                continue
+            if 1 in parts and t.kind == "name" and " " in t.text:  # part 1: all its own words, in one passage
+                skip = None if t.opener is None or 2 not in parts else t.opener.casefold()
+                own = list(dict.fromkeys(w.casefold() for w in t.text.split()
+                                         if w.casefold() in single and w.casefold() != skip))
+                if own and frozenset.intersection(*(mentioned_in(single[w]) for w in own)):
+                    continue
+            out.append(t)
+        return out
+
+    def missing(self, rule: str | None = None) -> list[str]:
         """The anchors in no passage, in message order, without one that a longer missing anchor already
         names ("Zorvale Institute" stands for "Zorvale" and "Institute"; a quoted title for the names in it).
         Of anchors that fold to the same words ("Verlandía" and "Verlandia", "7.25" and "7,25"), the first
-        stands for the others, so at least one anchor is always named when any is missing."""
-        absent = [t.text for t in self.terms if t.kind != "word" and t.hits == 0]
+        stands for the others, so at least one anchor is always named when any is missing. Under r5 a name
+        that opens its sentence is named without its opener: "¿Cuántos Zorvale…" names 'Zorvale'."""
+        rule = RULE if rule is None else rule
+        absent = [_without_opener(t) if rule == "r5" else t.text for t in self.absent(rule)]
         folded = [" ".join(_WORD.findall(plain(text.casefold()))) for text in absent]
 
         def named_by_another(i: int) -> bool:
@@ -153,19 +220,19 @@ class Coverage:
         return [text for i, text in enumerate(absent) if not named_by_another(i)]
 
 
-RULE = "r1"  # D29: any anchor missing. The rule is a decision (DECISIONS D29), not a setting.
+RULE = "r5"  # D44 (T43), amending D29's r1. The rule is a decision (DECISIONS D29, D44), not a setting.
 
 
-def fires(found: Coverage) -> bool:
-    """D9 trigger 2 under D29's rule: at least one passage was sent and some anchor is in none of them.
-    Zero passages is trigger 1's case, not this one."""
-    return found.passages > 0 and found.anchors_missing >= 1
+def fires(found: Coverage, rule: str | None = None) -> bool:
+    """D9 trigger 2: at least one passage fit and some anchor is missing from all of them under `rule`
+    (None: RULE). Zero passages is trigger 1's case, not this one."""
+    return found.passages > 0 and bool(found.absent(rule))
 
 
-def reason(found: Coverage, limit: int) -> str:
+def reason(found: Coverage, limit: int, rule: str | None = None) -> str:
     """Why the trigger fired, for the block and the label: "none of the 12 passages read mentions 'Verlanda'",
     naming the missing anchors until `limit` characters would be passed (the rest are counted)."""
-    names = found.missing()
+    names = found.missing(rule)
     head = f"none of the {found.passages} passage{'s' if found.passages != 1 else ''} read mentions "
     shown: list[str] = []
     for i, name in enumerate(names):
@@ -178,6 +245,28 @@ def reason(found: Coverage, limit: int) -> str:
     rest = len(names) - len(shown)
     text = head + _join(shown) + (f" or {rest} other term{'s' if rest != 1 else ''}" if rest else "")
     return text if len(text) <= limit else text[: limit - 1] + "…"
+
+
+def _term_record(t: Term) -> dict:
+    record = {"text": t.text, "kind": t.kind, "hits": t.hits, "in": list(t.aliases)}
+    if t.opener is not None:  # T43: written only when set, so a record without r5's marks reads as before
+        record["opener"] = t.opener
+    if t.also_in:
+        record["also_in"] = list(t.also_in)
+    return record
+
+
+def _without_opener(t: Term) -> str:
+    """A name as r5 reads it: without its opener, nor a particle that then leads."""
+    # UNVERIFIED: the reason names an opener's name this way ("Zorvale Institute announced…", both missing,
+    # is named 'Institute'); the brief fixes only "¿Cuántos Zorvale…" naming 'Zorvale'.
+    words = t.text.split()
+    if t.opener is None or len(words) < 2 or words[0].casefold() != t.opener.casefold():
+        return t.text
+    words = words[1:]
+    while len(words) > 1 and plain(words[0].casefold()) in _PARTICLES:
+        words = words[1:]
+    return " ".join(words)
 
 
 def _join(names: list[str]) -> str:
@@ -201,14 +290,57 @@ def coverage(message: str, passages: Sequence[Passage]) -> Coverage:
     seen = [seen_text(p) for p in passages]
     folded = [plain(s.casefold()) for s in seen]
     readings = [values(s) for s in seen]
+    marks = openers(text)
     terms = []
     for term_text, kind, match in _terms(text):
         if kind == "number":
             inside = [i for i, values_ in enumerate(readings) if match & values_]
         else:
             inside = [i for i, haystack in enumerate(folded) if match.search(haystack)]
-        terms.append(Term(term_text, kind, len(inside), tuple(f"S{i + 1}" for i in inside)))
+        opener, also = None, ()
+        if kind == "name":
+            opener = marks.get(term_text.casefold())
+            dotted = _dotted(term_text)
+            if dotted is not None:  # T43, r5 part 3
+                also = tuple(f"S{i + 1}" for i, haystack in enumerate(folded)
+                             if i not in inside and dotted.search(haystack))
+        terms.append(Term(term_text, kind, len(inside), tuple(f"S{i + 1}" for i in inside), opener, also))
     return Coverage(len(passages), tuple(terms))
+
+
+def openers(message: str) -> dict[str, str]:
+    """T43 (r5, part 2): the name runs that open their sentence with a token that is only capitalized, as
+    {the run's text, casefolded: that token}. A run whose text also occurs where it does not open its
+    sentence is left out: there its first word is part of the name."""
+    # UNVERIFIED: two readings of T43's part 2 the brief leaves open, chosen here: a run that occurs both at a
+    # sentence's start and inside a sentence is not marked; a one-token run that opens its sentence (before a
+    # comma: "Zorvale, Puerto Rico…") is marked, so that word alone is no anchor either.
+    found: dict[str, str | None] = {}
+    for tokens, run in _name_runs(_without_urls(message)):
+        name = " ".join(tokens[i][1] for i in run).casefold()
+        word = tokens[run[0]][1]
+        strong = (len(word) > 1 and word.isupper() and word.isalpha()) or (
+            any(c.isupper() for c in word[1:]) and any(c.islower() for c in word))
+        mark = word if run[0] == 0 and not strong else None
+        found[name] = mark if found.get(name, mark) == mark else None
+    return {name: word for name, word in found.items() if word is not None}
+
+
+def with_openers(found: Coverage, message: str) -> Coverage:
+    """A stored record with r5's opener marks recomputed from its message (T43's table, for records written
+    before r5). Part 3's `also_in` needs the passages and is left as stored."""
+    marks = openers(message)
+    return replace(found, terms=tuple(replace(t, opener=marks.get(t.text.casefold())) if t.kind == "name" else t
+                                      for t in found.terms))
+
+
+def _dotted(name: str) -> re.Pattern[str] | None:
+    """An acronym written with a dot between its letters, the final dot optional ("U.S." or "U.S" for "US"),
+    on folded text; None when the name is not an acronym."""
+    if " " in name or not (len(name) > 1 and name.isupper() and name.isalpha()):
+        return None
+    letters = [re.escape(c) for c in plain(name.casefold())]
+    return re.compile(r"(?<![\w.])" + r"\.".join(letters) + r"(?:\.(?!\w)|(?![\w.]))")
 
 
 def anchor_sets(message: str) -> Callable[[Passage], frozenset[str]]:

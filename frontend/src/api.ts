@@ -28,6 +28,8 @@ export const path = {
   memory: (id: string) => `/api/memory/${enc(id)}`,
   feedback: "/api/feedback",
   undo: (id: string) => `/api/memory/${enc(id)}/undo`,
+  pin: (id: string, pinned: boolean) => `/api/memory/${enc(id)}/${pinned ? "pin" : "unpin"}`,
+  pins: "/api/memory/pins",
   candidate: (id: string, action: "accept" | "reject" | "erase") => `/api/candidates/${enc(id)}/${action}`,
   diagnostics: (turn: string) => `/api/turns/${enc(turn)}/diagnostics`,
   sources: (turn: string) => `/api/turns/${enc(turn)}/sources`,

@@ -1,4 +1,4 @@
-"""HTTP API and thin web page over the shared controller (T5).
+"""HTTP API and web page over the shared controller (T5).
 
 Served on 127.0.0.1 only, without authentication. Two checks keep other web
 pages out: every request's Host must be a loopback name for this port (DNS
@@ -35,8 +35,7 @@ conversation's memory off withdraws its pending candidates.
 
 T11: `/` serves the React interface from the bundle committed under
 web/app (no Node at run time), under a Content-Security-Policy that allows only
-this server's own origin; `/thin` serves the T5 page, one file, under a policy that allows
-its own inline script and style by hash. Two read-only
+this server's own origin. Two read-only
 routes return what the store already records for a turn: its attempts'
 diagnostics and its sources with their passage text.
 
@@ -66,11 +65,8 @@ status and the last lines of its log.
 from __future__ import annotations
 
 import asyncio
-import base64
 import datetime as dt
-import hashlib
 import json
-import re
 from contextlib import asynccontextmanager
 from importlib.resources import files
 from urllib.parse import unquote
@@ -122,6 +118,7 @@ from chat_harness.memory import (
     MemoryOff,
     MemoryRef,
     MemoryRevision,
+    PinUsage,
     UndoRefused,
     UnknownMemory,
 )
@@ -177,17 +174,6 @@ APP_CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; img-src 'se
            "connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
 _APP_HEADERS = {"Content-Security-Policy": APP_CSP, "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer",
                 "Cache-Control": "no-cache"}
-
-
-def thin_csp(page: str) -> str:
-    """The thin client's policy. The page is one file, so its script and its style sheet are inline: each is
-    allowed by the hash of its own text and nothing else runs, inline or loaded. It has no images or fonts."""
-    def allowed(tag: str) -> str:
-        blocks = re.findall(rf"<{tag}>(.*?)</{tag}>", page, re.DOTALL)
-        return " ".join("'sha256-" + base64.b64encode(hashlib.sha256(b.encode()).digest()).decode() + "'"
-                        for b in blocks) or "'none'"
-    return (f"default-src 'none'; script-src {allowed('script')}; style-src {allowed('style')}; "
-            "connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 
 
 _ASSET_TYPES = {".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png",
@@ -320,7 +306,8 @@ def create_app(controller: Controller, *, port: int) -> FastAPI:
     @app.get("/", response_class=HTMLResponse)
     async def page() -> Response:
         if index_html is None:
-            return HTMLResponse("The interface bundle is missing (web/app); the thin client is at /thin.", 503)
+            return HTMLResponse("The interface bundle is missing (web/app). Restore the committed one, or run "
+                                "`pnpm build` in frontend/, then start serve again.", 503)
         return HTMLResponse(index_html, headers=_APP_HEADERS)
 
     @app.get("/assets/{name}")
@@ -330,13 +317,6 @@ def create_app(controller: Controller, *, port: int) -> FastAPI:
         suffix = name[name.rfind("."):] if "." in name else ""
         return Response(bundle[name], media_type=_ASSET_TYPES.get(suffix, "application/octet-stream"),
                         headers=_APP_HEADERS)
-
-    thin_html = (web / "index.html").read_text(encoding="utf-8")  # read once, so its policy's hashes are its own
-    thin_headers = {**_APP_HEADERS, "Content-Security-Policy": thin_csp(thin_html)}
-
-    @app.get("/thin", response_class=HTMLResponse)
-    async def thin_page() -> Response:
-        return HTMLResponse(thin_html, headers=thin_headers)
 
     @app.get("/api/settings")
     async def settings() -> dict[str, Any]:
@@ -540,6 +520,11 @@ def create_app(controller: Controller, *, port: int) -> FastAPI:
         )
         return _memory(controller, item)
 
+    @app.get("/api/memory/pins")
+    async def pin_usage() -> dict[str, Any]:
+        """T44: each scope's pinned characters and limit (General, then each project with an active memory)."""
+        return {"scopes": [_pin_usage(u) for u in controller.memory.pin_usage()]}
+
     @app.get("/api/memory/{memory_id}")
     async def memory(memory_id: str) -> dict[str, Any]:
         item = controller.memory.get(memory_id)
@@ -579,6 +564,17 @@ def create_app(controller: Controller, *, port: int) -> FastAPI:
     @app.post("/api/memory/{memory_id}/undo")
     async def undo_memory(memory_id: str, body: MemoryUndo) -> dict[str, Any]:
         return _memory(controller, controller.memory.undo(memory_id, revision=body.revision))
+
+    @app.post("/api/memory/{memory_id}/pin")
+    async def pin_memory(memory_id: str) -> dict[str, Any]:
+        """T44: the note's record, and its scope's pinned characters and limit after the pin."""
+        item = controller.memory.pin(memory_id)
+        return {**_memory(controller, item), "pin_usage": _pin_usage(controller.memory.usage(item.project))}
+
+    @app.post("/api/memory/{memory_id}/unpin")
+    async def unpin_memory(memory_id: str) -> dict[str, Any]:
+        item = controller.memory.unpin(memory_id)
+        return {**_memory(controller, item), "pin_usage": _pin_usage(controller.memory.usage(item.project))}
 
     @app.get("/api/maintenance")
     async def maintenance() -> dict[str, Any]:
@@ -817,6 +813,9 @@ def _conversation(controller: Controller, conversation_id: str) -> dict[str, Any
     known = store.aliases(conversation_id)
     for t in store.turns(conversation_id):
         attempts = store.attempts(t.id)
+        # An empty or failed retry leaves the earlier answer on display, with that attempt's notes.
+        memory_attempt = t.answer_attempt_id or (attempts[-1].id if attempts else None)
+        used = controller.memory.used(memory_attempt) if memory_attempt else []
         turns.append({
             "id": t.id, "seq": t.seq, "binding": t.binding_name, "model_id": t.model_id,
             "notices": list(t.notices),
@@ -826,7 +825,8 @@ def _conversation(controller: Controller, conversation_id: str) -> dict[str, Any
             "last_attempt_status": attempts[-1].status if attempts else None,
             # T25: "controller:<kind>" when the controller computed the stored answer; null: a model wrote it.
             "answered_by": next((x.answered_by for x in attempts if x.id == t.answer_attempt_id), None),
-            "memory_used": [_ref(r, controller) for r in controller.memory.used(attempts[-1].id)] if attempts else [],
+            "memory_used": [_ref(r, controller) for r in used if not r.pinned],
+            "pinned_used": [_ref(r, controller) for r in used if r.pinned],  # T44: the notes that went as pins
             "feedback": None if t.answer_message_id is None else _answer_feedback(controller, t.answer_message_id),
             "web": _stored_web(t),
             "sources": source_views([(s.alias, s.passage) for s in store.turn_sources(t.id)]),
@@ -861,6 +861,7 @@ def _diagnostics(controller: Controller, turn_id: str) -> dict[str, Any]:
             wall = round((dt.datetime.fromisoformat(a.finished_at) - dt.datetime.fromisoformat(a.started_at))
                          .total_seconds(), 3)
         server = (a.server_prompt_tokens, a.server_cached_tokens, a.server_generated_tokens)
+        used = controller.memory.used(a.id)
         attempts.append({
             "id": a.id, "seq": a.seq, "status": a.status, "finish_reason": a.finish_reason,
             "interrupted": a.interrupted, "error_kind": a.error_kind, "error_message": a.error_message,
@@ -871,7 +872,8 @@ def _diagnostics(controller: Controller, turn_id: str) -> dict[str, Any]:
             "context_exchanges": a.context_exchanges, "context_left_out": a.context_left_out,
             "server": None if all(v is None for v in server) else {
                 "prompt": server[0], "cached": server[1], "generated": server[2], "label": SERVER_COUNTS},
-            "memory_sent": [_ref(r, controller) for r in controller.memory.used(a.id)],
+            "memory_sent": [_ref(r, controller) for r in used if not r.pinned],
+            "pinned_sent": [_ref(r, controller) for r in used if r.pinned],  # T44
             "model": _model_on_record(a.model),
             "no_lookup_note": a.no_lookup_note,
             "answered_by": a.answered_by,  # T25: null when a model answered
@@ -944,9 +946,15 @@ def _memory(controller: Controller, item: MemoryItem) -> dict[str, Any]:
     source = None if item.source_conversation_id is None else controller.store.get_conversation(
         item.source_conversation_id)
     return {**vars(item), "aliases": list(item.aliases), "short_id": item.id[:SHORT_ID], "scope": item.scope,
-            "written_by_job": job, "undoable": job is not None,
+            "written_by_job": job, "undoable": job is not None, "pinned": controller.memory.is_pinned(item.id),
             "source_deleted": source is not None and source.deleted_at is not None,
             "feedback": None if saved_by is None else _feedback(saved_by)}
+
+
+def _pin_usage(usage: PinUsage) -> dict[str, Any]:
+    """T44: characters of the scope's pinned notes' own text, counted by the store; not tokens."""
+    return {"project": usage.project, "scope": usage.scope, "used": usage.used, "limit": usage.limit,
+            "pinned": usage.pinned, "unit": "characters"}
 
 
 def _feedback(feedback: Feedback) -> dict[str, Any]:
@@ -1035,6 +1043,7 @@ def _staged(controller: Controller, preparing: asyncio.Task[Turn], first: tuple[
 
     async def events() -> AsyncIterator[str]:
         running = None
+        handed = False  # whether `Controller.start` was called: from then on it frees the conversation, once
         try:
             yield _sse("stage", {"stage": first[0], **first[1]})
             while not preparing.done():
@@ -1056,13 +1065,21 @@ def _staged(controller: Controller, preparing: asyncio.Task[Turn], first: tuple[
                 status, body = _error(exc)
                 yield _sse("refused", {"status": status, "error": body})
                 return
-            running = controller.start(turn)
+            # `start` releases the conversation itself when the dispatch raises, and `_drive` does when the
+            # attempt ends; releasing it here as well could free a claim another request made meanwhile.
+            handed = True
+            try:
+                running = controller.start(turn)
+            except HarnessError as exc:  # refused at dispatch (ceiling, capability, store): already released
+                status, body = _error(exc)
+                yield _sse("refused", {"status": status, "error": body})
+                return
             async for chunk in _events(controller, running):
                 yield chunk
         finally:
             if not preparing.done():
                 preparing.cancel()  # the reader went away during the web work: the turn is released, not admitted
-            elif running is None and not preparing.cancelled() and preparing.exception() is None:
+            elif not handed and not preparing.cancelled() and preparing.exception() is None:
                 controller.release(preparing.result())  # admitted, never started: free the conversation
 
     return StreamingResponse(events(), media_type="text/event-stream", headers={"Cache-Control": "no-store"})
@@ -1091,6 +1108,11 @@ async def _events(controller: Controller, running: Running) -> AsyncIterator[str
                 "exemplar_label": turn.context.exemplar_label(),
             },
             "web": _web(turn.context),
+            # T44: the pinned notes sent, why none was (label), and what the block added to the request.
+            "pinned": None if turn.context is None else {
+                "sent": [_ref(r, controller) for r in turn.context.pins], "label": turn.context.pins_label(),
+                "tokens": _count(turn.context.pins_tokens),
+            },
             "notes": controller.notes(turn.binding.name),
         })
         while (event := await running.events.get()) is not None:

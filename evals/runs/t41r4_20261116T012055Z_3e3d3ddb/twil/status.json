@@ -1,0 +1,11 @@
+{
+  "model": "TwIL-8B-Q8_0-verbose.gguf",
+  "started_at": "2026-11-16T01:22:27.779308+00:00",
+  "status": "passed",
+  "started_own_server": true,
+  "test_exit_code": 0,
+  "identity_stable": true,
+  "launch_stable": true,
+  "finished_at": "2026-11-16T01:27:39.927115+00:00",
+  "own_server_stopped": true
+}

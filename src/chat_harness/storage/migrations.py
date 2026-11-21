@@ -2130,8 +2130,59 @@ BEGIN
 END;
 """
 
+# T44 (DECISIONS D47): pinned notes. One row per note ever pinned, pinned or not, with when that last changed;
+# only the user's pin and unpin write it, and forgetting a note unpins it (a trigger, so in the same transaction). A turn's
+# record says which of its notes went as pins; attempts from before v23 read as having none. The limit on
+# pinned text is checked by the store in the write's transaction (storage/memory.py), not here.
+V23 = """
+CREATE TABLE memory_pins (
+    memory_id TEXT PRIMARY KEY REFERENCES memory_items(id),
+    pinned INTEGER NOT NULL CHECK (pinned IN (0, 1)),
+    changed_at TEXT NOT NULL
+);
+
+ALTER TABLE attempt_memory ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0 CHECK (pinned IN (0, 1));
+
+CREATE TRIGGER memory_pins_pinnable_insert BEFORE INSERT ON memory_pins
+WHEN NEW.pinned = 1 AND NOT EXISTS (
+    SELECT 1 FROM memory_items m WHERE m.id = NEW.memory_id AND m.status = 'active' AND m.kind != 'exemplar'
+)
+BEGIN
+    SELECT RAISE(ABORT, 'only an active note that is not an example can be pinned');
+END;
+
+CREATE TRIGGER memory_pins_pinnable_update BEFORE UPDATE ON memory_pins
+WHEN NEW.memory_id != OLD.memory_id OR (NEW.pinned = 1 AND NOT EXISTS (
+    SELECT 1 FROM memory_items m WHERE m.id = NEW.memory_id AND m.status = 'active' AND m.kind != 'exemplar'
+))
+BEGIN
+    SELECT RAISE(ABORT, 'only an active note that is not an example can be pinned');
+END;
+
+-- Forgetting a note unpins it, in the forget's own transaction.
+CREATE TRIGGER memory_forget_unpins AFTER UPDATE OF status ON memory_items
+WHEN NEW.status = 'deleted' AND OLD.status != 'deleted'
+BEGIN
+    UPDATE memory_pins SET pinned = 0, changed_at = COALESCE(NEW.deleted_at, NEW.updated_at)
+    WHERE memory_id = NEW.id AND pinned = 1;
+END;
+
+CREATE TRIGGER memory_pins_kept BEFORE DELETE ON memory_pins
+BEGIN
+    SELECT RAISE(ABORT, 'a pin record is kept; unpinning sets it to not pinned');
+END;
+
+-- Checked when an attempt is dispatched, before anything is sent. The three attempt_memory triggers above
+-- (current, in scope, destination) apply to a pinned row as to any other.
+CREATE TRIGGER attempt_memory_pin_current BEFORE INSERT ON attempt_memory
+WHEN NEW.pinned = 1 AND NOT EXISTS (SELECT 1 FROM memory_pins p WHERE p.memory_id = NEW.memory_id AND p.pinned = 1)
+BEGIN
+    SELECT RAISE(ABORT, 'a pin was removed after this message was packed; send it again');
+END;
+"""
+
 MIGRATIONS: tuple[str, ...] = (V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, V15, V16, V17, V18,
-                               V19, V20, V21, V22)
+                               V19, V20, V21, V22, V23)
 LATEST = len(MIGRATIONS)
 _REBUILDS = frozenset({10, 14, 15, 18})  # versions that rebuild a table
 

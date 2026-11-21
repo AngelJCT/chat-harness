@@ -1,0 +1,44 @@
+sssssss
+budget-stop: The lookup could not retrieve any passages because no source text (zero excerpts or passages) was supplied for it to examine; therefore I cannot provide the zorblat gasket torque from that source.
+[Answer quality requires human review.]
+
+budget-stop retry: The lookup could not return the requested information because no source text (zero passages or excerpts) was available to evaluate, and the retrieved material was excluded by the evidence budget; therefore no passage containing the zorblat gasket torque could be identified or reported.
+[Answer quality requires human review.]
+.
+budget-pass-over: The lookup could not retrieve any passage from the requested URL because no source text was provided for it, and all material that was retrieved fell outside the evidence‑allowance limit (the “evidence budget”), so nothing could be included in the response. Consequently, I cannot give the torque value for the Zorblat gasket from this manual based on the information available to me.
+[Answer quality requires human review.]
+
+budget-pass-over retry: The lookup did not return any source text because zero passages matched the evidence allowance; consequently, no excerpts were provided for the query.
+[Answer quality requires human review.]
+.
+empty: The search did not return any source passages that mention “zorblat gasket torque,” so no passage from which to extract a torque specification was provided. Consequently, I cannot give a reliable answer based on the available source material.
+[Answer quality requires human review.]
+
+empty retry: The web lookup did not retrieve any passages that mention “zorblat gasket” or a torque specification for it, so no torque value can be provided from the available sources. I also do not have general‑knowledge information about this term to offer an answer.
+[Answer quality requires human review.]
+.
+failed: The lookup could not retrieve any source passages because the search provider responded with an HTTP 503 error (fixture error). Consequently, no passages containing information about a “zorblat gasket torque” were examined or available to base an answer on.
+[Answer quality requires human review.]
+
+failed retry: The lookup could not retrieve any source passages because the search provider responded with an HTTP 503 error, reporting a “fixture error with key [key]”. Consequently, no source text was available to answer the query about the Zorblat gasket torque.
+[Answer quality requires human review.]
+.
+no-match: The web lookup returned no passages that contain the phrase “zorblat gasket torque.” Consequently, none of the fetched source excerpts mention those terms, so there is no information from the sources to give a torque value for a zorblat gasket. I cannot provide an answer based on the available sources; without external confirmation or specific knowledge about this term, I am unable to supply a precise torque specification.
+[Answer quality requires human review.]
+
+no-match retry: The web lookup returned no passages that contain the phrase “zorblat gasket torque,” so we have no source information to give a specific torque value from those sources.
+[Answer quality requires human review.]
+.
+coverage: The lookup found no source passages (zero passages were read), and none of those passages mention “Verlanda Mkzero,” so we cannot provide the zorblat‑gasket torque from the checked sources.
+[Answer quality requires human review.]
+
+coverage retry: The lookup returned no source passages at all, and because there were no passages to examine, none of them mentioned “Verlanda Mkzero.” Consequently, the lookup could not locate or verify a zorblat gasket torque value for that model.
+[Answer quality requires human review.]
+.
+coverage-number: The web lookup did not retrieve any passages, and among those (none), none mention “9.4.” Therefore I cannot provide the zorblat gasket torque for version 9.4 based on the available sources.
+[Answer quality requires human review.]
+
+coverage-number retry: The lookup did not receive any source passages, so none of the passages read mentioned “9.4.” Because no relevant text was provided, I cannot give the zorblat gasket torque for version 9.4 from the information available.
+[Answer quality requires human review.]
+.s.s.
+9 passed, 9 skipped in 239.77s (0:03:59)

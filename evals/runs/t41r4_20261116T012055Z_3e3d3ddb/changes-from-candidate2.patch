@@ -1,0 +1,24 @@
+--- previous/src/chat_harness/search/pipeline.py
++++ current/src/chat_harness/search/pipeline.py
+@@ -228,7 +228,8 @@
+             self.envelope(),
+             f"Recorded retrieval outcome: {outcome}.",
+             "No source text from this lookup was provided to you.",
+-            "Explain this lookup's limitation by restating the recorded outcome first. "
++            "Explain this lookup's limitation in at most two short sentences, using only the recorded "
++            "outcome and whether source text was provided to you. "
+             "Preserve any recorded passage count and missing terms; these describe the retrieval "
+             "system's checks, not the text in your input.",
+             "Do not describe or quote unseen text or invent search/filtering details.",
+--- previous/tests/test_no_evidence.py
++++ current/tests/test_no_evidence.py
+@@ -37,7 +37,8 @@
+ NOT_RETRIEVAL_FAILURE = "Budget exclusion does not mean retrieval failed or no material was found"
+ GUIDANCE = "Do not claim sources or information do not exist. If answering from general knowledge, say so."
+ ZERO_TEXT = "No source text from this lookup was provided to you."
+-RECORDED_ONLY = "Explain this lookup's limitation by restating the recorded outcome first."
++RECORDED_ONLY = ("Explain this lookup's limitation in at most two short sentences, using only the recorded "
++                 "outcome and whether source text was provided to you.")
+ COUNT_PRESERVED = ("Preserve any recorded passage count and missing terms; these describe the retrieval "
+                    "system's checks, not the text in your input.")
+ UNSEEN = "Do not describe or quote unseen text or invent search/filtering details."

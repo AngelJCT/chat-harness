@@ -306,6 +306,7 @@ export interface Turn {
   last_attempt_status: string | null;
   answered_by?: string | null; // T25: "controller:<kind>" when the harness computed the answer; null: a model
   memory_used: Ref[]; // notes and exemplars, told apart by kind
+  pinned_used?: Ref[]; // T44: notes sent as pins; absent in views recorded before T44
   feedback: AnswerFeedback | null; // null: no stored answer
   web: WebRecord | null;
   sources: SourceView[];
@@ -408,7 +409,23 @@ export interface MemoryItem {
   source_message_id: string | null;
   outcome: "corrected" | "approved" | null;
   feedback: Feedback | null; // the feedback that saved it
+  pinned?: boolean; // T44: sent with every turn in its scope; absent before T44
+  pin_usage?: PinUsage; // T44: on a pin or unpin response, the note's scope after it
   lines?: string[];
+}
+
+/** T44: a scope's pinned text, in characters of the notes' own text (never tokens), and its limit. */
+export interface PinUsage {
+  project: string | null;
+  scope: string;
+  used: number;
+  limit: number;
+  pinned: number;
+  unit: "characters";
+}
+
+export interface PinUsageList {
+  scopes: PinUsage[];
 }
 
 export interface Revision {
@@ -603,6 +620,7 @@ export interface AttemptDiagnostics {
   context_left_out: number | null;
   server: ServerCounts | null;
   memory_sent: Ref[];
+  pinned_sent?: Ref[]; // T44
   model: ModelOnRecord | null;
   no_lookup_note: boolean | null; // T18; null: not recorded (an attempt stored before v15)
   answered_by?: string | null; // T25: null when a model answered
@@ -669,6 +687,8 @@ export interface TurnEvent {
   context: string | null;
   input: Count | null;
   memory: { used: Ref[]; label: string; exemplars: Ref[]; exemplar_label: string } | null;
+  // T44: the pinned notes sent, what the block added, or why none went; label null: the scope has none.
+  pinned?: { sent: Ref[]; label: string | null; tokens: Count | null } | null;
   web: WebPack | null;
   notes: string[];
 }

@@ -153,6 +153,62 @@ def test_the_index_follows_the_files_and_keeps_what_did_not_change(tmp_path):
     assert (gone.read, gone.kept, gone.removed) == (0, 1, 1) and library.counts()[0] == 1
 
 
+def test_switching_same_named_roots_never_serves_or_reuses_the_previous_file(tmp_path):
+    old_root, new_root = (tmp_path / parent / "manuals" for parent in ("first", "second"))
+    for root, text in ((old_root, "The fixture dial is amber."), (new_root, "The fixture dial is green.")):
+        root.mkdir(parents=True)
+        (root / "dial.txt").write_text(text, encoding="utf-8")
+    old_stat = (old_root / "dial.txt").stat()
+    os.utime(new_root / "dial.txt", ns=(old_stat.st_atime_ns, old_stat.st_mtime_ns))
+
+    old = library_of(old_root, tmp_path)
+    new = library_of(new_root, tmp_path)  # both configurations open the same index
+    old.index()
+    [before] = old.lookup("dial", 1).sources
+    assert "amber" in before.passages[0].text
+    assert new.lookup("dial", 1).sources == ()
+
+    rebuilt = new.index()
+    assert (rebuilt.read, rebuilt.kept) == (1, 0)
+    [after] = new.lookup("dial", 1).sources
+    assert before.url == after.url == "library:manuals/dial.txt"
+    assert after.passages[0].text == "The fixture dial is green." and not after.passages[0].stale
+    assert after.file.sha256 != before.file.sha256
+    assert old.lookup("dial", 1).sources == ()  # a reader still using the first config cannot see the second
+    assert new.index().kept == 1
+    assert os.fsencode(tmp_path) not in new.index_path.read_bytes()
+
+
+def test_an_index_without_root_identities_requires_an_explicit_rebuild(tmp_path):
+    lib = library_of(make_root(tmp_path), tmp_path)
+    lib.index()
+    with closing(sqlite3.connect(lib.index_path)) as db, db:
+        db.execute("ALTER TABLE files DROP COLUMN root_id")
+        db.execute("UPDATE meta SET value = '1' WHERE key = 'format'")
+
+    assert lib.built_at() is None and lib.lookup(ASKED, 10).sources == ()
+    report = lib.index()
+    assert (report.read, report.kept) == (1, 0) and lib.lookup(ASKED, 10).sources
+
+
+def test_retargeting_a_root_symlink_keeps_the_display_name_and_excludes_the_old_text(tmp_path):
+    first, second = tmp_path / "edition-one", tmp_path / "edition-two"
+    for folder in (first, second):
+        folder.mkdir()
+        (folder / "index.txt").write_text(f"Fixture handbook from {folder.name}.", encoding="utf-8")
+    root = tmp_path / "manuals"
+    root.symlink_to(first, target_is_directory=True)
+    lib = library_of(root, tmp_path)
+    lib.index()
+    root.unlink()
+    root.symlink_to(second, target_is_directory=True)
+
+    assert lib.lookup("handbook", 1).sources == ()
+    lib.index()
+    [source] = lib.lookup("handbook", 1).sources
+    assert source.url == "library:manuals/index.txt" and "edition-two" in source.passages[0].text
+
+
 def test_a_lookup_returns_a_source_per_file_and_says_when_a_file_changed(tmp_path):
     root = make_root(tmp_path)
     (root / "science").mkdir()
@@ -277,8 +333,9 @@ async def test_a_library_lookup_that_finds_nothing_is_marked_not_from_sources(tm
         stored = (await h.client.get(f"/api/conversations/{conversation}")).json()["turns"][0]
 
     assert "\n\n[Library lookup for the message above]\n" in sent and sent.endswith("[End of library lookup]")
-    assert "It found no usable source: no library file contained the message's words." in sent
-    assert "Say that the library lookup found nothing usable" in sent
+    assert "Recorded retrieval outcome: no library file contained the message's words." in sent
+    assert "No source text from this lookup was provided to you" in sent
+    assert "Explain this lookup's limitation" in sent
     assert info["from_sources"] is False and "answer not from sources" in info["label"]
     assert stored["web"]["from_sources"] is False  # the mark survives a reload, from the library record
     assert rows(tmp_path, "SELECT status, hits, from_sources FROM turn_library") == [("searched", 0, 0)]

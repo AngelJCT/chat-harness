@@ -3,8 +3,8 @@
 `WebSearch.run` takes a routed message and returns a `WebTurn`: what was
 searched and fetched, how it went, and the candidate passages in rank order.
 Packing decides how many candidates fit; `WebTurn.block` renders the ones
-that did. When none did, the block carries the D9 instruction instead: the
-search found nothing usable, and the model should say what was not found.
+that did. When none did, the block carries the D9 instruction instead: why
+no passage was sent, distinguishing budget exclusion from retrieval outcomes.
 The controller, not the model, then marks the answer "not from sources".
 
 Search results are cached in process, keyed by provider, normalized query,
@@ -88,6 +88,8 @@ class FetchNote:
 
 
 HOW_TO_FLOOR = 2  # T33: content words of a how-to message a library passage must hold; a policy value
+# T41: keep this persisted reason unchanged so reopened, including older, turns retain the distinction.
+NO_PASSAGE_FIT = "no passage fit the evidence allowance"
 LIBRARY_STATUS = {  # why a turn's library lookup ran or did not (T21); the label a turn shows
     "searched": "searched",
     "hosted": "off for a hosted binding",
@@ -162,6 +164,9 @@ class WebTurn:
     library: LibraryLookup | None = None  # T21: the local library's part; None when no library is configured
     restored: bool = False  # rebuilt from the store for a retry: the passages sent at admission, no new search
     none_reason: str | None = None  # a restored turn's recorded reason for having no source
+    # T43 (DECISIONS D44): a restored turn's recorded D9 trigger-2 record ({"rule", "form", "reason"}), resent
+    # as admitted; a retry decides nothing again. None: it did not fire, or the trigger was off.
+    stored_trigger: dict | None = None
     attachment: Attached | None = None  # T27: the file attached to the message; None when none was
     attached: tuple[Passage, ...] = ()  # every passage of that file, in file order; empty on a restored turn
     attached_whole: bool = False  # a restored turn's file went whole at admission (its record says so)
@@ -212,8 +217,32 @@ class WebTurn:
     def longest_none_block(self) -> str:
         """The no-passage block with a placeholder reason of the maximum length, for the pre-fit check that
         runs before any query leaves the machine (T14). Dense URL-like text, so it tokenizes at least as
-        heavily as a real reason of the same length; the safety margin covers the rest."""
-        return self.block((), why_none=_PLACEHOLDER_REASON)
+        heavily as a real reason of the same length; the safety margin covers the rest. Include T41's
+        longer budget-exclusion introduction, even though that outcome is not yet known."""
+        return self._none_block(_PLACEHOLDER_REASON, budget_excluded=True)
+
+    def _none_block(self, reason: str, *, budget_excluded: bool) -> str:
+        name = self.lookup_name()
+        outcome = (f"Source material was retrieved but excluded by the evidence budget: {reason}. "
+                   "Budget exclusion does not mean retrieval failed or no material was found"
+                   if budget_excluded else reason)
+        return "\n".join([
+            f"[{name} for the message above]",
+            self.envelope(),
+            f"Recorded retrieval outcome: {outcome}.",
+            "No source text from this lookup was provided to you.",
+            "Explain this lookup's limitation in at most two short sentences, using only the recorded "
+            "outcome and whether source text was provided to you. "
+            "Preserve any recorded passage count and missing terms; these describe the retrieval "
+            "system's checks, not the text in your input.",
+            "Do not describe or quote unseen text or invent search/filtering details.",
+            "If the reason names missing terms, report only that the checked passages did not mention "
+            "those terms and that no source text was provided. Do not add conclusions about relevance "
+            "or infer a missing topic, answer or specification.",
+            "Do not claim sources or information do not exist. If answering from general knowledge, "
+            "say so. Do not guess specific values or add unrelated factual claims.",
+            f"[End of {name.lower()}]",
+        ])
 
     def block(self, passages: Sequence[Passage], *, why_none: str | None = None, boundary: str | None = None,
               corroborate: bool = False) -> str:
@@ -221,17 +250,11 @@ class WebTurn:
         `boundary` (D9 trigger 2 in its "boundary" form, D29), the passages stay and the instruction opens by
         stating what none of them mentions. With `corroborate` (`[web] corroboration = "instruct"`, T22, D31),
         the instruction also asks for one-source statements and disagreements to be named, and says so when
-        every passage has one origin. Without it the block is what it was before T22, byte for byte."""
+        every passage has one origin. A block with passages and without corroboration keeps its earlier
+        instruction. T41 changes only the no-passage block."""
         if not passages:
-            name = self.lookup_name()
-            return "\n".join([
-                f"[{name} for the message above]",
-                self.envelope(),
-                f"It found no usable source: {why_none or self.why_none()}.",
-                f"Say that the {name.lower()} found nothing usable, and state what was not found. If you also answer "
-                "from general knowledge, say so.",
-                f"[End of {name.lower()}]",
-            ])
+            reason = why_none or self.why_none()
+            return self._none_block(reason, budget_excluded=reason == NO_PASSAGE_FIT)
         instruction = (
             f"{boundary[0].upper()}{boundary[1:]}. Say so. Answer only what these sources do cover; after each "
             "sentence that uses a source, put its id in brackets, like [S1]. If you add anything from general "
@@ -365,14 +388,16 @@ class WebSearch:
         environ: Mapping[str, str] | None = None,
         clock: Callable[[], float] = time.monotonic,
         library: Library | None = None,
+        now: Callable[[], dt.datetime] | None = None,
     ) -> None:
+        """`now` (T42): the time a page is stamped as fetched; None is the wall clock, as before."""
         self.settings = settings
         # T21: the local library, when `[web] local_roots` lists folders. Tests pass their own.
         self.library = library if library is not None or not settings.local_roots else Library(
             settings.local_roots, passage_words=settings.passage_words,
             max_file_bytes=settings.local_max_file_bytes, file_code=settings.file_code)
         self.client = TavilyClient(settings, transport=search_transport, environ=environ)
-        self.fetcher = Fetcher(settings, transport=fetch_transport, clock=clock)
+        self.fetcher = Fetcher(settings, transport=fetch_transport, clock=clock, **({} if now is None else {"now": now}))
         self._clock = clock
         self._results: BoundedCache[tuple, tuple[float, list[SearchResult]]] = BoundedCache(
             max_entries=settings.search_cache_max_entries, max_bytes=settings.search_cache_max_bytes,
@@ -385,6 +410,13 @@ class WebSearch:
         self.settings = settings
         self.client.settings = settings
         self.fetcher.settings = settings
+
+    def wrap_transports(self, wrap: Callable[[httpx.AsyncBaseTransport], httpx.AsyncBaseTransport]) -> None:
+        """T42: pass every search and page request through `wrap(transport)`, whichever transport would have
+        carried it. An evaluation row's recorder uses it; nothing else does, and without it requests go as
+        before."""
+        self.client.wrap = wrap
+        self.fetcher.wrap = wrap
 
     def library_lookup(self, text: str, min_words: int = 1) -> tuple[LibraryLookup, Hits]:
         """The library's passages for a message (T21). Read-only and local; called in a worker thread."""

@@ -1,0 +1,8 @@
+{
+  "model": "TwIL-8B-Q8_0-verbose.gguf",
+  "started_at": "2026-11-16T01:15:41.163861+00:00",
+  "status": "starting",
+  "started_own_server": true,
+  "finished_at": "2026-11-16T01:18:50.638569+00:00",
+  "own_server_stopped": true
+}

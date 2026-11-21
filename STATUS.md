@@ -17,7 +17,11 @@ holds this file's text up to 2026-11-09).
   to the evidence allowance. `coverage_trigger = "no_passages"` (D29, the
   default): when a key term of the message is in none of the fitted
   passages, the passages are withheld, the block names the missing term, and
-  the answer is marked not from sources.
+  the answer is marked not from sources. Since 2026-11-17 the rule is r5
+  (T43, D44): a name of several words is mentioned by a passage holding
+  all its words, a sentence's first word is not part of a name, and an
+  acronym matches with or without its dots. A retry resends what its turn
+  was sent.
 - **No-lookup note** (D28): when no web lookup runs and an earlier answer
   cited a stored source, the request says so.
 - **Answer check** (D8 rules 9, no model call): numbers, citations, citation
@@ -73,18 +77,20 @@ holds this file's text up to 2026-11-09).
   whole; a larger one is selected against the message. The turn is not
   searched unless the message asks or Web is On, and the coverage
   trigger does not act on it.
-- **Store**: SQLite outside the repository, schema v22. An older store is
+- **Store**: SQLite outside the repository, schema v23. An older store is
   copied next to itself before it is upgraded. Delete clears a
   conversation's text from the store; it does not reach copies.
 - **Evaluation** (D12 runner): harness arms take chat's path, T18 guards
   included (`source_guards: true` in the header; earlier runs had them
   off). The coverage trigger follows `[web] coverage_trigger`, or the
-  `row` command's setting per run; each header records it.
+  `row` command's setting per run; each header records it. A row can
+  record its web and later rows can replay it (T42, D43).
 
 ## Qualified on
 One partial answer-quality result: the 9B, bare against Web Auto with the
 trigger off, one run each (2026-11-11 history entry). One full row: the
-TwIL-8B on the T38 set (2026-11-15 history entry). None on the D12 set.
+TwIL-8B on the T38 set (2026-11-15 history entry), and its row on one
+recording of that set (2026-11-17 history entry). None on the D12 set.
 
 | Model file | Build | What was exercised | Date | Record |
 |---|---|---|---|---|
@@ -92,6 +98,12 @@ TwIL-8B on the T38 set (2026-11-15 history entry). None on the D12 set.
 | Huihui-Qwythos-9B-Claude-Mythos-5-1M-abliterated-Q6_K.gguf | b11669-620d2225c | Reliability fixes only (not quality, not counting) | 2026-11-01 | docs/local-smoke-2026-11-01.md |
 | Same file | b11669-620d2225c | Bare 18/26, Web Auto (trigger off, D8 rules 5) 25/26 on answerable questions; judged by haiku, one run each | 2026-11-09, judged 2026-11-11 | evals/runs/2026-11-11-local-compare-b555a5e9-863ab710.md |
 | TwIL-8B-Q8_0-verbose.gguf | b11669-620d2225c | Full row on the T38 set (30 questions, D8 rules 9): answerable correct bare 0/21, Web Auto trigger off 19/22, trigger `no_passages` 17/22; judged by haiku, one run each | 2026-11-15 | measurements/2026-11-15-row-TwIL-8B-Q8_0-verbose.md |
+| TwIL-8B-Q8_0-verbose.gguf | b11669-620d2225c | T40 controlled T37/T39 mechanisms and answers: 14 attempts, one English/Spanish repetition; defaults remain off | 2026-11-15 | [Diagnostic review](docs/t37-t39-results-review-2026-11-15.md) |
+| Qwen3.8-27B-UD-IQ3_XXS.gguf | b11669-620d2225c | Same controlled T40 checks: 14 attempts, one English/Spanish repetition; defaults remain off | 2026-11-15 | [Diagnostic review](docs/t37-t39-results-review-2026-11-15.md) |
+| TwIL-8B-Q8_0-verbose.gguf | b11669-620d2225c | T41 full matrix: 9 passed/9 skipped, 14 attempts; final coverage revision: 4 passed/4 skipped, 4 attempts; missing-term explanations correct, minor pronoun/grammar issues | 2026-11-15 | [T41 follow-up](docs/t41-followup-review-2026-11-15.md) |
+| Qwen3.8-27B-UD-IQ3_XXS.gguf | b11669-620d2225c | Same full/focused T41 checks and attempt counts; final coverage answers stay within the recorded count, missing term and no supplied text | 2026-11-15 | [T41 follow-up](docs/t41-followup-review-2026-11-15.md) |
+| TwIL-8B-Q8_0-verbose.gguf | b11669-620d2225c | T38 set, live, the run that made the recording (D43): answerable correct, Web Auto trigger off 20/22; judged by haiku, one run | 2026-11-17 | measurements/2026-11-17-row-TwIL-8B-Q8_0-verbose.md |
+| TwIL-8B-Q8_0-verbose.gguf | b11669-620d2225c | T38 set on that recording (identical pages): answerable correct, Web Auto trigger off 20/22, 19/21 and 20/22 in three runs, trigger `no_passages` 19/22; judged by haiku | 2026-11-17 | measurements/2026-11-17-row-TwIL-8B-Q8_0-verbose-2.md |
 | OpenRouter claude-haiku-5.5 and qwen3.8-27b (hosted: a convenience, not acceptance) | — | Provider suite 4/4; bare arm and judge | 2026-10-27 | status-history, "Qualified" |
 
 ## Pending (code exists, no local row)
@@ -108,7 +120,7 @@ TwIL-8B on the T38 set (2026-11-15 history entry). None on the D12 set.
   the note and the unsent-link flag change invented sources.
 - **T20** (fragment URLs, table rows kept whole): fixtures only. The first
   row will include it, so its own effect is not measured.
-- **Your store**: v15 and v18 (table rebuilds), v16, v17, v19, v20, v21 and v22 have not run on it. The
+- **Your store**: v15 and v18 (table rebuilds), v16, v17, v19, v20, v21, v22 and v23 have not run on it. The
   next `chat` or `serve` copies the store first and prints where.
 - **On your machine**: the T17 layout with real conversations; T16 Archive
   and Delete, and the slot erase on the real llama-server.
@@ -121,19 +133,119 @@ TwIL-8B on the T38 set (2026-11-15 history entry). None on the D12 set.
 - **Page additions of 2026-11-11** (T17b live status, the sites marker,
   settings chips, Markdown export): checked in a browser against a
   fixture model only, not on llama-server or your store.
-- **Drafted, waits on your decision**: T26 (thinking on or off, measured
-  per model; `docs/tickets/T26.md`). Nothing built.
+- **T26 Stage A built 2026-11-17** (D45; `docs/tickets/T26.md`):
+  `row --extra-args "<flags>"` adds launch flags for one command and is
+  part of what decides reuse; `row --arms baseline` runs the probe, the
+  baseline and its repeats only; headers record the launch, items the
+  server's timings, and the comparison the median reasoning length.
+  The config's launch already has `--reasoning-budget 4096`, so that is
+  what the baseline runs measure. **Rows run 2026-11-17 and -18**, three
+  per launch on the recording. 8B with `--reasoning off`: 27, 27, 28
+  good of 30 against 27, 27, 27, an arm in about 15 minutes instead of
+  45; it meets D45's bar. 27B: 27, 27, 27 against 27, 27, 28, an arm in
+  about 26 minutes instead of 100 to 120; it misses the bar by one
+  confidently wrong answer in one run (3 where the config launch's
+  highest is 2), all of it one question, es-notyet-01. **Decided
+  2026-11-19 (D46):** both models' rows run with `--extra-args
+  "--reasoning off"`; Angel chose it for the 27B knowing the miss. Stage
+  B is not built and these rows do not earn it.
+- **T44 built 2026-11-19** (D47; `docs/tickets/T44.md`): pinned notes. A
+  saved note you pin (`/pin`, or the Memory panel) is sent with every
+  turn in its scope, in its own block after the message, within 1,000
+  characters per scope; schema v23. With nothing pinned, requests are
+  byte-identical to before (checked against the earlier code). Stage B is
+  the `evaluation pins` command: exact checks, no judge. Run once on
+  each row model, thinking off (2026-11-19, `t44-pins_ffd28400…` 8B,
+  `t44-pins_651d4e2c…` 27B): each followed the pin in 16 of 16 answers;
+  the same instruction as an ordinary saved note was sent in 0 of 16
+  turns on each (retrieval matched nothing), so it was never followed.
+  One short pin costs 52 to 59 tokens. Not measured: a pin beside a web
+  block, in a long conversation, several pins, more than one repeat.
+- **T46 built 2026-11-20** (D50; `docs/tickets/T46.md`): four reading
+  fixes that change what a model is sent. A citation range written for
+  an earlier turn keeps its turn in history. A `<pre>` after an empty
+  table row keeps its lines (`file_code = "kept"` only). A line that
+  opens with inline code is no longer read as a code fence by the
+  answer check, the page or a local Markdown file. A date question that
+  contradicts itself goes to the model, and a recall topic is quoted as
+  written (`[computed]` only). **D8 rules are now 10**: a run checked
+  under 9 is rechecked before it is compared, and a row begun under 9
+  runs its harness steps again when resumed. None of the four cases was
+  seen in a stored run. The library index is not rebuilt: a file gives
+  its new passages when `library index` is next run. No model was run.
+- **T45 built 2026-11-19** (D48; `docs/tickets/T45.md`): `pins
+  --replay <recording>`, the same two pins on the recording's 30
+  questions with the web block in the request, against a no-pin arm;
+  exact checks, no judge, 90 answers a run. The sentence rule now
+  removes source markers first; the two finished Stage B runs score the
+  same under it. Run once on each row model, thinking off (2026-11-19,
+  `t44-pins_8ed5fc21…` and `t44-pins_b486be9f…`). Beside a web block
+  the language pin was followed in 29 of 30 answers on each (0 of 30
+  with no pin). The length pin: 19 of 30 on the 8B, 30 of 30 on the 27B
+  (3 of 30 with no pin on each), by the rule as changed on 2026-11-20
+  (D49) and read by eye; on the 8B, 5 add a note after two sentences and
+  6 run over. The stored reports say 18 and 26: the rule then took
+  initials, "No. 1" and "U.S." for full stops, and glued a sentence that
+  starts with a list of markers to the one before. All 244 stored
+  answers were recounted from their records, no model. The pin changed
+  nothing else in any request. Whether a pinned answer is still right is
+  not measured; one repeat each.
+- **T43 built 2026-11-17** (D44; `docs/tickets/T43.md`): rule r5 for the
+  coverage trigger, in force for chat. Over the 246 stored turns
+  (`measurements/2026-11-17-t43-rule-r5-stored-runs.md`, no model call):
+  r1 fires on 7 D12 unanswerable turns and 15 T38 turns, r5 on the same 7
+  and on none of the 15. Fixtures and stored runs only: no answer has been
+  generated under r5. Pending, yours: the `no_passages` arm again on the
+  recording, on both models.
+- **T42 Stage A built 2026-11-17** (D43; `docs/tickets/T42.md`):
+  `row --record` saves the baseline arm's search and page responses
+  beside its run file; `row --replay <recording>` reruns every harness arm
+  on them, with no search and no page fetch. Repeats then show the
+  model's own spread, and `selection`, `min_passage_words`,
+  `entity_check`, `evidence_fit`, corroboration's `check` and `instruct`
+  and the trigger forms are compared on identical pages. Angel made a
+  recording of the T38 set on 2026-11-17 (174 responses) and replayed the
+  TwIL-8B's row on it: no request was missing. The 27B's row on it was
+  stopped at Angel's request during its bare arm and has not run. Found
+  there, and since changed by T43's rule r5: both times
+  the `no_passages` trigger fired it was on a Spanish question that the
+  baseline answered correctly from the same pages (a name longer than the
+  pages write it; a name that took in the question word "Cuántos").
+  Stage B (no generation) is not built.
 - **E16 drafted 2026-11-14** (`docs/tickets/E16.md`): a fixed local model
   proposes a diagnostic-context policy, then uses it to improve again,
   compared with the original selector. Synthetic tasks, sealed final
   scoring and a bounded run. Plan only; no implementation or model calls.
   Implementation deferred by Angel, 2026-11-14; improving current app
   capabilities takes priority over E16 and desktop packaging.
+- **T41 wording follow-up reviewed 2026-11-15**:
+  [No-evidence guidance](docs/tickets/T41.md) distinguishes retrieved
+  material excluded by the evidence budget from empty/failed/no-match
+  lookups, states that no source text was provided, and limits coverage
+  explanations to the missing term. Synthetic lifecycle/counting cases
+  now total 18; final strict suite **1289 passed**. The complete live matrix
+  passed 9 checks per model; a final relevance clarification then passed
+  4 focused checks per model. All eight final coverage answers preserve
+  the count/term/no-text facts; TwIL has minor pronoun/grammar awkwardness.
+  Non-coverage generations belong to the preceding revision. All answers,
+  failures and synthetic stores are preserved and reviewed.
+  [Results and limits](docs/t41-followup-review-2026-11-15.md).
+  Tavily and T37/T39 defaults unchanged; broader validation remains pending.
+- **T40 local runs reviewed 2026-11-15**: Angel ran `evaluation diagnose`
+  on both current models; all checks and 28 attempts completed. The agent
+  reviewed all answers and read the synthetic stores: updated facts and
+  retry sources are correct. Three TwIL literal misses are Unicode spaces;
+  no-evidence baseline answers overstate what the lookup established.
+  [Results and readiness](docs/t37-t39-results-review-2026-11-15.md): ready
+  for controlled opt-in trials, further validation before changing defaults.
+  Tavily and defaults unchanged; no broad factual evaluation row added.
 - **T39 built 2026-11-14, off** (D41; `[context] evidence_fit =
   "pass_over"`: a passage that does not fit the evidence allowance is
   passed over and the next is tried, where the default ends the
-  selection): fixtures only; nothing on llama-server. A row can compare
-  it with `row --also-context evidence_fit=pass_over`; none has run.
+  selection): T40 passed on both local models, including correct initial
+  answers and retries with contiguous source aliases. Broader comparisons
+  under the configured budget/coverage setting remain pending. A row can
+  compare it with `row --also-context evidence_fit=pass_over`; none has run.
 - **T38 built 2026-11-14; candidates await your confirmation** (D40;
   `evals/current/questions-2026-11.toml`): a second question set, for
   current facts and news. 30 entries in five kinds, each with two
@@ -151,10 +263,11 @@ TwIL-8B on the T38 set (2026-11-15 history entry). None on the D12 set.
 - **T37 built 2026-11-14, off** (D39; `[web] fresh_pages = "recheck"`:
   a recency question rechecks its page copies; `[web] result_dates =
   "snippets"`: the search asks for dates and a snippet shows the
-  provider's, marked as the provider's): fixtures only; nothing on
-  llama-server, and `include_published_date` has not been sent to the
-  live provider. No row can measure the recheck: each question is asked
-  once.
+  provider's, marked as the provider's): Stage A passed T40 on both local
+  models with controlled pages. Actual HTTP revalidation/cost and generated
+  stale-source answers remain pending. Stage B is still fixtures only;
+  `include_published_date` has not been sent to the live provider. A
+  single-question factual row cannot measure warm-cache revalidation.
 - **T36 built 2026-11-14, off** (`[web] unread_page = "next_result"`,
   D38: a page that cannot be read gives its place to the next search
   result, once; every run record now lists each page with why it was not
@@ -176,8 +289,6 @@ TwIL-8B on the T38 set (2026-11-15 history entry). None on the D12 set.
   questions.
 - **Known defect, not fixed** (from the review of 2026-11-13): a PDF has
   no page or text ceiling beyond `local_max_file_bytes`.
-- **`/thin` fixed 2026-11-14** (the review's four defects): checked in a
-  browser against a fixture model only, not on llama-server or your store.
 - **T27** (a file with a message): fixtures and synthetic files only; no
   real PDF, nothing on llama-server.
 - **Built 2026-11-12, fixtures only** (T17c, T28, T29, T30, T31, the
@@ -191,7 +302,12 @@ TwIL-8B on the T38 set (2026-11-15 history entry). None on the D12 set.
 - **T23** (evidence quality): fixtures only. One `row` per setting,
   against the same model's Web Auto arm. The 40 D12 queries do not change
   under `query_form = "stripped"`, so a row shows only that it does no
-  harm there.
+  harm there. A model-free check on the recording of 2026-11-17 (history,
+  same date): `selection = "anchors"` offers a median of 5 candidates
+  where the default offers 12 and drops one question's answer text;
+  `min_passage_words` changes 19 to 24 of 30 candidate sets with no
+  change in whether the answer text is offered. Neither brings in the
+  passage en-revised-02 needed.
 - **T24** (names in the answer): 22 flags in 12 of 35 answers of the 9B
   Web Auto run, by recheck; none labeled. Turning it on waits on your
   labels (`evaluation flags`). The two `.d8r7` files in `evals/runs/` hold
@@ -215,7 +331,11 @@ From `rg -n "UNVERIFIED" src/ config.example.toml`; the comment in the code is
 the full statement.
 - config.example.toml:99: llama-server serving one model accepts any model name.
 - config.py:35: `max_tokens` against `max_completion_tokens`, per provider.
-- context.py:412: a prompt's token count never decreases as messages are
+- search/coverage.py:261: how the reason names a name that opens its
+  sentence (without its first word).
+- search/coverage.py:315: which name runs count as opening a sentence
+  (not one that also occurs mid-sentence; a one-word run does).
+- context.py:421: a prompt's token count never decreases as messages are
   added (the stepped window and the digest rest on it too).
 - search/passages.py:243: which second-level labels make a site's name
   three labels long (bbc.co.uk); not the public-suffix list.
@@ -229,8 +349,15 @@ the full statement.
 - providers/openai_chat.py:297, providers/llama_server.py:13, :196, :224,
   :368: llama-server fields and counts, seen on b11669 only.
 - search/fetch.py:109: httpx's private pool attribute (httpx 0.28.1).
-- search/fetch.py:271: which httpx exception a real failure raises (DNS,
+- search/fetch.py:274: which httpx exception a real failure raises (DNS,
   TLS, a reset); seen on fixture transports only.
+- evaluation/records.py:60: llama-server sends both time fields of
+  `timings` in a streamed chat completion without being asked. Seen on
+  b11669 only (270 items, both row models, 2026-11-17 and -18).
+- evaluation/recording.py:76: a deadline is the only cancel inside a
+  finished arm's requests.
+- evaluation/recording.py:178: a recorded encoded body decodes to the same
+  bytes on replay (gzip on fixtures only; nothing recorded live).
 - search/tavily.py:26: Tavily's `published_date`.
 - search/tavily.py:29: that date's format, and `include_published_date`
   on the live provider.

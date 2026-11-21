@@ -1,6 +1,6 @@
 {
-  "turn_id": "turn_15d6ee61c5984e09b1b87f0a89e6fcbd",
-  "conversation_id": "conv_4393688313c84bb69de2bd5fb62a6fb1",
+  "turn_id": "turn_f4582d4e48624c7385b9ae278cdfcf53",
+  "conversation_id": "conv_0828dcd5d11146ed8738476804e027d9",
   "seq": 2,
   "binding": "detected",
   "model_id": "Orchard-3B-Q8_0.gguf",
@@ -31,7 +31,7 @@
   "wall_time": "wall seconds between the attempt's stored start and finish, by this machine's clock",
   "attempts": [
     {
-      "id": "att_4cf1195ea0334543b733ff44eea7588d",
+      "id": "att_16a7a14236b6461982f9293eef4b2f9e",
       "seq": 1,
       "status": "completed",
       "finish_reason": "stop",
@@ -41,9 +41,9 @@
       "http_status": null,
       "reported_model": "fixture-model",
       "delivered_chars": 15,
-      "started_at": "2026-11-15T03:39:50.080+00:00",
-      "finished_at": "2026-11-15T03:39:50.081+00:00",
-      "wall_s": 0.001,
+      "started_at": "2026-11-19T07:24:50.274+00:00",
+      "finished_at": "2026-11-19T07:24:50.274+00:00",
+      "wall_s": 0.0,
       "admitted_input": {
         "value": 13,
         "method": "llama_server_tokenize",
@@ -61,6 +61,7 @@
         "label": "as llama-server reported them"
       },
       "memory_sent": [],
+      "pinned_sent": [],
       "model": {
         "file": "Orchard-3B-Q8_0.gguf",
         "build": "b0000-fixture",

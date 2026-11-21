@@ -25,7 +25,7 @@ from dataclasses import dataclass
 from typing import Mapping, Sequence
 
 from chat_harness.domain import new_id
-from chat_harness.grounding import FLAG_KINDS, MARKER, Check, Flag, Ref, code_spans, refs
+from chat_harness.grounding import _ELEMENT_IN, FLAG_KINDS, MARKER, Check, Flag, Ref, code_spans, refs
 from chat_harness.search.passages import Passage, Source, is_file
 from chat_harness.search.pipeline import WebTurn, source_dates
 from chat_harness.storage.migrations import StoreError
@@ -178,10 +178,15 @@ def as_history(answer: str, seq: int, known: Aliases) -> str:
         return answer
     code = code_spans(answer)
 
+    def element(found: re.Match[str]) -> str:
+        if found.group(1) is not None and found.group(4) is not None and found.group(3) is None:
+            return found.group(0)  # [t1:S2–S5]: `refs` reads the bare end in the start's turn, so it stays (T46)
+        return _BARE.sub(lambda r: f"t{seq}:S{r.group(1)}", found.group(0))
+
     def scoped(marker: re.Match[str]) -> str:
         if any(start <= marker.start() < end for start, end in code):
             return marker.group(0)
-        return _BARE.sub(lambda r: f"t{seq}:S{r.group(1)}", marker.group(0))
+        return _ELEMENT_IN.sub(element, marker.group(0))
 
     text = MARKER.sub(scoped, answer)
     lines, seen = [], set()

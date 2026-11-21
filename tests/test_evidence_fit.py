@@ -8,12 +8,14 @@ allowance ends the selection. `"pass_over"` tries every candidate. The rule unde
 from __future__ import annotations
 
 import dataclasses
+import datetime as dt
 import json
 from pathlib import Path
 
 import httpx
 import pytest
 
+from chat_harness.attachment import read_attachment
 from chat_harness.config import ContextSettings
 from chat_harness.context import pack_context
 from chat_harness.domain import ConfigError
@@ -22,6 +24,8 @@ from chat_harness.evaluation.row import Deps, also_context, find_model, row_step
 from chat_harness.evaluation.run import ARM_WEB_ON, run_harness
 from chat_harness.evaluation.questions import parse_question_set
 from chat_harness.evaluation.steps import harness_step
+from chat_harness.search.pipeline import WebTurn
+from chat_harness.search.routing import WebMode, skipped
 from chat_harness.storage.store import ConversationStore
 from support import adapter_for, fake_chat_server, fake_llama_server, make_binding, transport
 from test_eval_harness import SET, harness
@@ -30,7 +34,7 @@ from test_web_api import LOCAL, candidates, events, policy, serving, words
 from web_support import fake_tavily, result, web
 
 pytestmark = pytest.mark.anyio
-LONG = "a much longer passage " * 30  # 120 fixture tokens: more than the allowance of 60 used below
+LONG = "a much longer passage " * 100  # exceeds the allowance even after replacing T41's required block
 
 
 async def packed(*texts: str, fit: str, evidence: int = 60, **more):
@@ -83,7 +87,7 @@ async def test_when_nothing_fits_the_turn_says_so_as_before():
     stop = await packed(LONG, LONG + "again", fit="stop")
     over = await packed(LONG, LONG + "again", fit="pass_over")
     assert over.messages == stop.messages and (over.evidence, over.from_sources) == ((), False)
-    assert "no usable source (no passage fit the evidence allowance) · answer not from sources" in over.web_label()
+    assert "no source passages sent (no passage fit the evidence allowance) · answer not from sources" in over.web_label()
 
 
 async def test_the_coverage_trigger_reads_the_passages_sent_not_the_one_passed_over():
@@ -96,11 +100,61 @@ async def test_the_coverage_trigger_reads_the_passages_sent_not_the_one_passed_o
     assert "boundary stated" in pack.web_label()
 
 
+def attached_turn() -> WebTurn:
+    data = ("# Large\n\n" + "zorblat " * 2000 + "\n\n# Small\n\nThe zorblat gasket torque is 40 Nm.\n").encode()
+    attached = read_attachment("synthetic.md", data, passage_words=2500, max_bytes=100000)
+    assert len(attached.source.passages) == 2
+    return WebTurn(skipped(WebMode.OFF, "a synthetic file is attached"),
+                   dt.datetime(2026, 11, 15, tzinfo=dt.timezone.utc), "UTC",
+                   candidates=attached.source.passages, sources=(attached.source,),
+                   attached=attached.source.passages, attachment=attached.info)
+
+
+async def test_pass_over_keeps_a_whole_attached_file_in_file_order():
+    turn = attached_turn()
+    # A whole file must include even sections outside the ranked candidate pool.
+    turn = dataclasses.replace(turn, candidates=(turn.attached[1],))
+    args = dict(system=None, history=(), current="Summarize this for Zanzibarite", web=turn,
+                coverage_trigger="no_passages")
+    roomy = policy(evidence=6000, working=9000)  # fixture-word allowances, not model measurements
+    before = await pack_context(words, roomy, **args)
+    after = await pack_context(words, roomy, evidence_fit="pass_over", **args)
+
+    assert before.whole_file and after.whole_file
+    assert after.evidence == turn.attached and after.web.candidates == turn.attached
+    assert after.messages == before.messages and after.passed_over == 0
+    assert after.from_sources and after.trigger is None  # T27 exempts the attachment from D29
+    sent = after.messages[-1].content
+    assert sent.index("[S1]") < sent.index("Large") < sent.index("[S2]") < sent.index("Small")
+    assert after.input_count == await words(after.messages)
+    assert after.input_count.value <= roomy.soft_input_allowance
+
+
+async def test_pass_over_keeps_a_later_attached_section_when_the_file_cannot_go_whole():
+    turn = attached_turn()
+    args = dict(system=None, history=(), current="Summarize this for Zanzibarite", web=turn,
+                coverage_trigger="no_passages")
+    tight = policy(evidence=60, working=9000)  # enough for the small section, not the first or the whole file
+    before = await pack_context(words, tight, **args)
+    after = await pack_context(words, tight, evidence_fit="pass_over", **args)
+
+    assert before.evidence == () and not before.from_sources
+    assert after.evidence == (turn.attached[1],) and after.passed_over == 1
+    assert after.attached_sent == 1 and not after.whole_file
+    assert after.from_sources and after.trigger is None
+    assert "file synthetic.md: 1 of its 2 passages sent" in after.web_label()
+    sent = after.messages[-1].content
+    assert "40 Nm" in sent and turn.attached[0].text not in sent  # the document's title may still be "Large"
+    assert "[S1]" in sent and "[S2]" not in sent
+    assert after.input_count == await words(after.messages)
+    assert after.input_count.value <= tight.soft_input_allowance
+
+
 # --- through the API: the request, the stored turn, a retry, the switch -----------------------------------
 
 BIG, SMALL = "https://charts.fixture.example/zorblat", "https://manual.fixture.example/zorblat"
 BIG_HTML = ("<html><head><title>Zorblat gasket torque chart</title></head><body><p>Zorblat gasket torque readings: "
-            + " ".join(f"reading{i}" for i in range(200)) + ".</p></body></html>")
+            + " ".join(f"reading{i}" for i in range(400)) + ".</p></body></html>")
 SMALL_HTML = ("<html><head><title>Zorblat manual</title></head><body><p>The zorblat gasket torque is 40 Nm."
               "</p></body></html>")
 ASKED = f"Search for the zorblat gasket torque and read {BIG}"  # a supplied page ranks first
@@ -109,7 +163,7 @@ TIGHT = {"evidence_limit_tokens": 100, "memory_limit_tokens": 64}  # fixture pol
 
 def tight(tmp_path, **handlers):
     return serving(tmp_path, search=fake_tavily([result(SMALL, "Zorblat manual", "zorblat gasket torque")]),
-                   pages={BIG: BIG_HTML, SMALL: SMALL_HTML}, execution=TIGHT, web_settings={"passage_words": 250},
+                   pages={BIG: BIG_HTML, SMALL: SMALL_HTML}, execution=TIGHT, web_settings={"passage_words": 500},
                    **handlers)
 
 
@@ -210,7 +264,7 @@ class Lines:
 async def test_a_harness_arm_runs_under_the_context_it_is_given_and_its_header_says_so(tmp_path, context, passed,
                                                                                     from_sources):
     pipeline = web(fake_tavily([result(SMALL, "Zorblat manual", "zorblat gasket torque")]),
-                   {BIG: BIG_HTML, SMALL: SMALL_HTML}, passage_words=250)[0]
+                   {BIG: BIG_HTML, SMALL: SMALL_HTML}, passage_words=500)[0]
     t = transport(fake_llama_server())
     out = Lines()
     header = dict(run_id="evalrun_x", set_path=Path("s"), set_sha256="0" * 64, questions=1, repo_root=tmp_path)

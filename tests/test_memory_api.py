@@ -9,6 +9,7 @@ sends memory to a hosted binding.
 from __future__ import annotations
 
 import contextlib
+import sqlite3
 from dataclasses import dataclass
 
 import httpx
@@ -148,6 +149,71 @@ async def test_the_database_refuses_memory_for_a_hosted_dispatch_from_a_real_sto
 
 
 # --- changes after packing, retries --------------------------------------------------------------
+
+
+@pytest.mark.parametrize("model_reply", ["Fixture model answer.", ""], ids=["answered", "empty-retry"])
+async def test_computed_recall_and_its_retry_report_only_the_notes_dispatched(tmp_path, model_reply):
+    question = "What did I say about the meridian widget?"
+    async with serving(tmp_path, synthetic=True, local=fake_llama_server(reply=lambda _: model_reply)) as h:
+        h.controller.computed = ("recall",)
+        conversation = await h.conversation(project="workbench")
+        note = await h.remember("The meridian widget is amber.", project="workbench")
+        obsolete = await h.remember("The meridian widget has brass feet.", project="workbench")
+        await h.remember("The meridian widget elsewhere is copper.", project="other")
+
+        first = turn_event(await h.send(conversation, question, "local"))
+        assert first["answered_by"] == "controller:recall" and h.transports["local"].count == 0
+        assert first["memory"]["used"] == [] and first["memory"]["exemplars"] == []
+        assert "controller" in first["memory"]["label"] and note["short_id"] not in first["context"]
+        diagnostics = f"/api/turns/{first['turn_id']}/diagnostics"
+        [saved] = (await h.client.get(diagnostics)).json()["attempts"]
+        assert saved["id"] == first["attempt_id"] and saved["memory_sent"] == []
+        conversation_url = f"/api/conversations/{conversation}"
+        assert (await h.client.get(conversation_url)).json()["turns"][0]["memory_used"] == []
+
+        edit = await h.client.patch(f"/api/memory/{note['id']}", json={
+            "revision": 1, "text": "The meridian widget is blue.",
+        })
+        assert edit.json()["revision"] == 2
+        forgotten = await h.client.delete(f"/api/memory/{obsolete['id']}")
+        assert forgotten.is_success
+        added = await h.remember("The meridian widget has silver handles.")
+        retry = turn_event(events(await h.client.post(f"{conversation_url}/retry")))
+        assert retry["attempt"] == 2 and retry["answered_by"] is None and h.transports["local"].count == 1
+        sent = h.last_user("local")
+        assert note["short_id"] in sent and "The meridian widget is blue." in sent
+        assert added["short_id"] in sent and added["original_text"] in sent
+        assert all(s not in sent for s in ("amber", "brass", "copper", obsolete["short_id"]))
+        used = retry["memory"]["used"]
+        assert sorted((r["id"], r["revision"]) for r in used) == sorted([(note["id"], 2), (added["id"], 1)])
+
+    with contextlib.closing(sqlite3.connect(tmp_path / "chat.db")) as db:
+        assert db.execute("SELECT attempt_id, memory_id, revision FROM attempt_memory ORDER BY rowid").fetchall() == [
+            (retry["attempt_id"], r["id"], r["revision"]) for r in used
+        ]
+    async with serving(tmp_path, local=fake_llama_server()) as h:
+        attempts = (await h.client.get(diagnostics)).json()["attempts"]
+        assert [(a["id"], a["memory_sent"]) for a in attempts] == [(first["attempt_id"], []), (retry["attempt_id"], used)]
+        [stored] = (await h.client.get(conversation_url)).json()["turns"]
+        assert stored["memory_used"] == (used if model_reply else [])
+        assert stored["answered_by"] == (None if model_reply else "controller:recall")
+
+
+async def test_old_computed_attempts_with_spurious_memory_rows_report_zero_notes(tmp_path):
+    async with serving(tmp_path, synthetic=True, local=fake_llama_server()) as h:
+        h.controller.computed = ("recall",)
+        note = await h.remember("The meridian widget is amber.")
+        conversation = await h.conversation()
+        turn = await h.controller.new_turn(conversation, "What did I say about the meridian widget?", "local")
+        running = h.controller.start(turn)
+        # Older writers recorded a selected note here, while the computed attempt was still dispatched.
+        with contextlib.closing(sqlite3.connect(tmp_path / "chat.db")) as db, db:
+            db.execute("INSERT OR IGNORE INTO attempt_memory (attempt_id, memory_id, revision) VALUES (?, ?, 1)",
+                       (running.attempt_id, note["id"]))
+        await running.task
+    async with serving(tmp_path, local=fake_llama_server()) as h:
+        [attempt] = (await h.client.get(f"/api/turns/{turn.turn_id}/diagnostics")).json()["attempts"]
+        assert attempt["answered_by"] == "controller:recall" and attempt["memory_sent"] == []
 
 
 async def test_a_note_forgotten_after_packing_refuses_the_dispatch_and_a_retry_leaves_it_out(tmp_path):

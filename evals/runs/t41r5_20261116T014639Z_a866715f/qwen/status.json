@@ -1,0 +1,11 @@
+{
+  "model": "Qwen3.8-27B-UD-IQ3_XXS.gguf",
+  "started_at": "2026-11-16T01:50:08.877098+00:00",
+  "status": "passed",
+  "started_own_server": true,
+  "test_exit_code": 0,
+  "identity_stable": true,
+  "launch_stable": true,
+  "finished_at": "2026-11-16T01:53:56.367798+00:00",
+  "own_server_stopped": true
+}

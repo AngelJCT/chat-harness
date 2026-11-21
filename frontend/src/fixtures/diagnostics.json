@@ -1,6 +1,6 @@
 {
-  "turn_id": "turn_9c05be42e3cc4980adb95d69e17385b3",
-  "conversation_id": "conv_20fb939be607470bad22e169a43270dc",
+  "turn_id": "turn_870aafadeff94f52b561e2c858e7c139",
+  "conversation_id": "conv_95b9bb507fa3417a962c5de267993f64",
   "seq": 2,
   "binding": "hosted",
   "model_id": "fixture-model",
@@ -25,7 +25,7 @@
   "wall_time": "wall seconds between the attempt's stored start and finish, by this machine's clock",
   "attempts": [
     {
-      "id": "att_4127ab54d981465ab352d013280687b2",
+      "id": "att_b31dc21a426149d0b17cd16038e13569",
       "seq": 1,
       "status": "failed",
       "finish_reason": null,
@@ -35,14 +35,14 @@
       "http_status": 503,
       "reported_model": null,
       "delivered_chars": 0,
-      "started_at": "2026-11-15T03:39:49.921+00:00",
-      "finished_at": "2026-11-15T03:39:49.922+00:00",
-      "wall_s": 0.001,
+      "started_at": "2026-11-19T07:24:50.121+00:00",
+      "finished_at": "2026-11-19T07:24:50.121+00:00",
+      "wall_s": 0.0,
       "admitted_input": {
-        "value": 854,
+        "value": 1511,
         "method": "utf8_bytes",
         "exactness": "estimate",
-        "label": "854 (utf8_bytes, estimate)"
+        "label": "1511 (utf8_bytes, estimate)"
       },
       "input": null,
       "output": null,
@@ -50,12 +50,13 @@
       "context_left_out": 0,
       "server": null,
       "memory_sent": [],
+      "pinned_sent": [],
       "model": null,
       "no_lookup_note": false,
       "answered_by": null
     },
     {
-      "id": "att_6be9476bcec648d2a09e4d80b5704304",
+      "id": "att_9a5e00b41ad64961b32375ab145fc319",
       "seq": 2,
       "status": "completed",
       "finish_reason": "stop",
@@ -65,14 +66,14 @@
       "http_status": null,
       "reported_model": "fixture-model",
       "delivered_chars": 17,
-      "started_at": "2026-11-15T03:39:49.923+00:00",
-      "finished_at": "2026-11-15T03:39:49.923+00:00",
+      "started_at": "2026-11-19T07:24:50.122+00:00",
+      "finished_at": "2026-11-19T07:24:50.122+00:00",
       "wall_s": 0.0,
       "admitted_input": {
-        "value": 854,
+        "value": 1511,
         "method": "utf8_bytes",
         "exactness": "estimate",
-        "label": "854 (utf8_bytes, estimate)"
+        "label": "1511 (utf8_bytes, estimate)"
       },
       "input": {
         "value": 120,
@@ -90,6 +91,7 @@
       "context_left_out": 0,
       "server": null,
       "memory_sent": [],
+      "pinned_sent": [],
       "model": null,
       "no_lookup_note": false,
       "answered_by": null

@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { get, path, request } from "../api";
-import type { MemoryDetail, MemoryItem, MemoryList } from "../types";
+import type { MemoryDetail, MemoryItem, MemoryList, PinUsage, PinUsageList } from "../types";
 
 export const KINDS = ["note", "preference", "environment_fact", "decision", "constraint", "terminology"];
 
@@ -42,6 +42,12 @@ function Revisions({ id }: { id: string }) {
 
 type OpenAnswer = (conversationId: string, messageId: string) => void;
 
+/** T44: a scope's pinned characters against its limit, as the server counted them. Characters, never tokens. */
+export function pinUsageText(u: PinUsage): string {
+  const n = (v: number) => v.toLocaleString("en-US");
+  return `Pinned in ${u.scope}: ${n(u.used)} of ${n(u.limit)} characters`;
+}
+
 /** An exemplar's request, answer, and phrase, and where it came from. */
 function ExemplarText({ item, onOpenAnswer }: { item: MemoryItem; onOpenAnswer: OpenAnswer }) {
   const conversation = item.source_conversation_id;
@@ -69,19 +75,23 @@ function Item({
   onChanged,
   onStatus,
   onOpenAnswer,
+  onPinned,
 }: {
   item: MemoryItem;
   onChanged: () => void;
   onStatus: (s: Status) => void;
   onOpenAnswer: OpenAnswer;
+  onPinned: (item: MemoryItem) => void;
 }) {
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState(item.original_text ?? "");
   const [requestText, setRequestText] = useState(item.request_text ?? "");
   const [phrase, setPhrase] = useState(item.applicability ?? "");
   const [history, setHistory] = useState(false);
+  const [pinProblem, setPinProblem] = useState<string | null>(null);
   const forgotten = item.status !== "active";
   const exemplar = item.kind === "exemplar";
+  const pinned = item.pinned === true;
 
   const edit = () => {
     setText(item.original_text ?? "");
@@ -133,6 +143,18 @@ function Item({
     onChanged();
   };
 
+  // T44: only the user pins. A refusal is shown beside the note and changes nothing.
+  const togglePin = async () => {
+    const r = await request<MemoryItem>("POST", path.pin(item.id, !pinned));
+    if (!r.ok) {
+      setPinProblem(r.error.message);
+      return;
+    }
+    setPinProblem(null);
+    onPinned(r.data);
+    onStatus({ text: `${r.data.short_id} ${r.data.pinned ? "pinned" : "unpinned"} · ${r.data.scope}`, tone: "ok" });
+  };
+
   const undo = async () => {
     const r = await request<MemoryItem>("POST", path.undo(item.id), { revision: item.revision });
     if (!r.ok) {
@@ -149,6 +171,7 @@ function Item({
         {item.short_id} r{item.revision} · {item.scope} · {exemplar ? `example (${item.outcome})` : item.kind}
         {item.original_language ? ` · ${item.original_language}` : ""} · updated {item.updated_at.slice(0, 10)}
         {forgotten ? " · forgotten" : ""}
+        {pinned && !forgotten && " · Pinned"}
       </div>
       {editing && exemplar ? (
         <>
@@ -210,6 +233,12 @@ function Item({
               <button type="button" onClick={forget}>
                 Forget
               </button>
+              {!exemplar && (
+                <button type="button" aria-pressed={pinned} title="Send this note with every turn in its scope"
+                  onClick={togglePin}>
+                  {pinned ? "Unpin" : "Pin"}
+                </button>
+              )}
               {item.undoable && (
                 <button type="button" title="Restore the revision before the maintenance job's" onClick={undo}>
                   Undo maintenance
@@ -222,6 +251,7 @@ function Item({
           )}
         </div>
       )}
+      {pinProblem && <div className="meta bad">{pinProblem}</div>}
       {history && <Revisions id={item.id} />}
     </li>
   );
@@ -246,6 +276,7 @@ export function MemoryPanel({
   const [scopeFilter, setScopeFilter] = useState("all");
   const [kindFilter, setKindFilter] = useState("all");
   const [showForgotten, setShowForgotten] = useState(false);
+  const [pins, setPins] = useState<PinUsage[] | null>(null);
   const [form, setForm] = useState({ text: "", scope: project ?? "", kind: "note", language: "", english: "", aliases: "" });
 
   useEffect(() => setForm((f) => ({ ...f, scope: project ?? "" })), [project]);
@@ -257,6 +288,21 @@ export function MemoryPanel({
       } else setProblem(r.error.message);
     });
   }, [reloadKey, showForgotten]);
+  useEffect(() => {
+    // T44: each scope's pinned characters and limit. Without them the panel shows no line, never a guessed one.
+    get<PinUsageList>(path.pins).then((r) => setPins(r.ok && Array.isArray(r.data.scopes) ? r.data.scopes : null));
+  }, [reloadKey]);
+
+  const pinChanged = (changed: MemoryItem) => {
+    // The list keeps its order; only the note's mark and its scope's line change, from the server's reply.
+    setList((l) => (l ? { ...l, memory: l.memory.map((m) => (m.id === changed.id ? { ...m, pinned: changed.pinned } : m)) } : l));
+    const usage = changed.pin_usage;
+    if (usage) {
+      setPins((ps) => (ps?.some((u) => u.project === usage.project)
+        ? ps.map((u) => (u.project === usage.project ? usage : u))
+        : [...(ps ?? []), usage]));
+    }
+  };
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -319,6 +365,15 @@ export function MemoryPanel({
         </button>
       </form>
       {list?.synthetic && <div className="meta warn">synthetic store (fixtures only): its memory may go to hosted bindings</div>}
+      {pins && pins.length > 0 && (
+        <div className="pin-usage" aria-label="Pinned characters per scope">
+          {pins.map((u) => (
+            <div key={u.project ?? ""} className={u.used > u.limit ? "meta warn" : "meta"}>
+              {pinUsageText(u)}
+            </div>
+          ))}
+        </div>
+      )}
       <StatusLine status={status} />
       {problem && <div className="meta bad">{problem}</div>}
       <div className="row">
@@ -349,7 +404,8 @@ export function MemoryPanel({
       </div>
       <ul className="items">
         {items.map((m) => (
-          <Item key={`${m.id} ${m.revision}`} item={m} onStatus={setStatus} onChanged={onChanged} onOpenAnswer={onOpenAnswer} />
+          <Item key={`${m.id} ${m.revision}`} item={m} onStatus={setStatus} onChanged={onChanged} onOpenAnswer={onOpenAnswer}
+            onPinned={pinChanged} />
         ))}
         {list && !items.length && <li className="meta">Nothing in this view.</li>}
       </ul>

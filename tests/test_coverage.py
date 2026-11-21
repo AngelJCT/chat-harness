@@ -207,13 +207,15 @@ def test_a_turn_with_no_passages_records_them_all_missing():
 # --- T19 Stage B: the rule, the reason, the record (DECISIONS D29) -----------------------------
 
 
-def test_the_rule_is_r1_any_anchor_missing_over_at_least_one_passage():
-    assert RULE == "r1"
+def test_r1_is_any_anchor_missing_over_at_least_one_passage():
+    # T43: the rule in force is r5 (tests/test_rule_r5.py); r1 stays available by name.
+    assert RULE == "r5"
     seen = passage("Kestrel Province has towns.")
-    assert fires(coverage("What is the population of Zorvale, Kestrel Province?", [seen]))
-    assert not fires(coverage("What is the population of Kestrel Province?", [seen]))
-    assert not fires(coverage("What is the population of Zorvale?", []))  # zero passages: trigger 1's case
-    assert not fires(coverage("tell me about towns", [seen]))  # no anchors: nothing to miss
+    for rule in ("r1", None):
+        assert fires(coverage("What is the population of Zorvale, Kestrel Province?", [seen]), rule)
+        assert not fires(coverage("What is the population of Kestrel Province?", [seen]), rule)
+        assert not fires(coverage("What is the population of Zorvale?", []), rule)  # zero passages: trigger 1
+        assert not fires(coverage("tell me about towns", [seen]), rule)  # no anchors: nothing to miss
 
 
 def test_missing_names_the_longest_anchor_once():

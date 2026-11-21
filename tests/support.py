@@ -194,7 +194,7 @@ class Served:
 
 def fake_llama_server(*, props: dict | None = None, template: bool = True, offset: int = 0,
                       timings: bool = True, reply: Callable[[dict], str] | None = None,
-                      served: Served | None = None) -> Handler:
+                      served: Served | None = None, timings_more: dict | None = None) -> Handler:
     """A synthetic llama-server: native endpoints, and the chat stream with `timings`.
 
     Hand-written from the llama.cpp server documentation, not recorded traffic. It
@@ -202,7 +202,8 @@ def fake_llama_server(*, props: dict | None = None, template: bool = True, offse
     `offset` makes it report processing that many more prompt tokens than it counts.
     With `served`, /props reports that model (and its offset applies); a swap
     empties the cache, as a restarted server's is. While `served.up` is False the
-    connection is refused.
+    connection is refused. `timings_more` (T26): more fields for the final chunk's `timings`, e.g. the
+    milliseconds; synthetic values, not a measurement.
     """
     state: dict[str, Any] = {"cached": [], "path": None}
     base_props = {"build_info": "b0000-fixture", "total_slots": 1,
@@ -240,7 +241,7 @@ def fake_llama_server(*, props: dict | None = None, template: bool = True, offse
             final = chunk(finish="stop")
             if timings:
                 final["timings"] = {"prompt_n": len(prompt) - shared + offset + extra, "cache_n": shared,
-                                    "predicted_n": 3}
+                                    "predicted_n": 3, **(timings_more or {})}
             pieces = ["fixture ", "reply ", str(users)] if reply is None else _pieces(reply(body))
             return respond(sse(*(chunk(p) for p in pieces), final, "[DONE]"))
         return httpx.Response(404, json={"error": {"message": "File Not Found"}})

@@ -22,8 +22,8 @@ request's count stays within the turn's evidence allowance (measured against
 the request without them) and the soft input allowance; memories follow the
 same way within the memory allowance, measured against the request with the
 chosen evidence. In both, the first item that does not fit ends the
-selection. When no passage fits, the attachment keeps the D9 instruction
-(nothing usable was found). History then fills what is left.
+selection. When no passage fits, the attachment explains that retrieved
+material was excluded by the evidence budget (T41). History then fills what is left.
 
 Under `[context] evidence_fit = "pass_over"` (T39, DECISIONS D41) a passage
 that does not fit is passed over and the next candidate is tried: one count
@@ -38,6 +38,13 @@ caller says whether it applies (the controller: an earlier answer of the
 conversation cites a stored source); the default leaves it out, so other
 callers pack as before. When sent, it is required and counted like the web
 block, and a request that cannot fit it is refused.
+
+Pinned notes (T44, D47) ride in their own block after any web block or
+no-lookup note and before the saved notes. Like the web block's envelope they
+are required: counted with the message before evidence, notes and history
+are fitted, so the evidence and memory allowances are measured without them.
+A message that cannot fit with its pins is refused, and the refusal states
+what the pins add (the request counted with and without them).
 
 Exemplars (T12a) come after the notes, at most two, in their own block of
 the same attachment: what they add stays within the turn's exemplar
@@ -67,10 +74,10 @@ from dataclasses import dataclass, replace
 from typing import Awaitable, Callable, Sequence
 
 from chat_harness.domain import ContextPolicy, ContextRefused, Exactness, Message, Role, TokenCount
-from chat_harness.memory import MAX_EXEMPLARS, MemoryItem, MemoryRef, attachment
+from chat_harness.memory import MAX_EXEMPLARS, MemoryItem, MemoryRef, attachment, pinned_block
 from chat_harness.search.coverage import RULE, Coverage, Trigger, coverage, fires, reason
 from chat_harness.search.passages import Passage, is_attached, origins
-from chat_harness.search.pipeline import REASON_LIMIT, WebTurn
+from chat_harness.search.pipeline import NO_PASSAGE_FIT, REASON_LIMIT, WebTurn
 
 Counter = Callable[[Sequence[Message]], Awaitable[TokenCount]]
 
@@ -114,10 +121,10 @@ class Pack:
     left_out: int  # older exchanges that did not fit
     memory: tuple[MemoryRef, ...] = ()  # memory revisions sent, in rank order
     memory_matched: int = 0  # memories retrieval found
-    memory_excluded: str | None = None  # why retrieval did not run, when it did not
+    memory_excluded: str | None = None  # why sending notes was ruled out for this attempt
     exemplars: tuple[MemoryRef, ...] = ()  # exemplar revisions sent, in rank order (T12a)
     exemplars_matched: int = 0  # exemplars whose phrase the message covers
-    exemplars_excluded: str | None = None  # why exemplars were not considered, when they were not
+    exemplars_excluded: str | None = None  # why sending examples was ruled out for this attempt
     web: WebTurn | None = None  # this turn's routing and web work; None when web was not considered
     evidence: tuple[Passage, ...] = ()  # passages sent, as S1, S2, ... in this order
     evidence_none: str | None = None  # why no passage was sent, on a turn that did web work
@@ -127,6 +134,9 @@ class Pack:
     stepped: int = 0  # exchanges that fit and were left out to keep the window's start in place (T29)
     whole_file: bool = False  # T27: every passage of the attached file was sent, in file order
     passed_over: int = 0  # T39: candidates tried that did not fit, under "pass_over"; 0 under "stop"
+    pins: tuple[MemoryRef, ...] = ()  # T44: pinned notes sent, in block order (each ref marked pinned)
+    pins_excluded: str | None = None  # why pinned notes in scope were not sent; None when sent or there were none
+    pins_tokens: TokenCount | None = None  # what the pinned block adds to the request; None when none was sent
 
     @property
     def attached_sent(self) -> int:
@@ -161,6 +171,9 @@ class Pack:
                 text += f" ({self.stepped} of them to keep the start of the request unchanged)"
             if self.digest:
                 text += f", the opening words of {self.digest} earlier message{'s' if self.digest != 1 else ''} listed"
+        pinned = self.pins_label()
+        if pinned is not None:  # T44: said only when the conversation's scope has pinned notes
+            text += f" · pinned: {pinned}"
         text += f" · memory: {self.memory_label()}"
         if self.exemplars_excluded is None or self.exemplars_excluded != self.memory_excluded:
             text += f" · examples: {self.exemplar_label()}"
@@ -175,7 +188,7 @@ class Pack:
             return text if web.library is None else f"{text} · {web.library.label()}"  # T21: why it was not read
         if web.restored:
             if not self.evidence:
-                return f"no usable source ({self.evidence_none}) · answer not from sources · no new search"
+                return f"no source passages sent ({self.evidence_none}) · answer not from sources · no new search"
             n = len(self.evidence)
             boundary = "" if self.trigger is None else f" · {self.trigger.reason}: boundary stated"
             return f"resent the {n} passage{'s' if n != 1 else ''} stored at admission{boundary} · no new search"
@@ -217,10 +230,20 @@ class Pack:
         elif self.trigger is not None:  # the "no_passages" form: the fitted passages were withheld
             parts.append(f"{self.trigger.reason}: {self.coverage.passages} withheld · answer not from sources")
         else:
-            parts.append(f"no usable source ({self.evidence_none}) · answer not from sources")
+            parts.append(f"no source passages sent ({self.evidence_none}) · answer not from sources")
         if web.library is not None:  # T21
             parts.append(web.library.label())
         return " · ".join(parts)
+
+    def pins_label(self) -> str | None:
+        """T44: the pinned notes sent and what they add to the request, why none was sent, or None when the
+        scope has none."""
+        if self.pins_excluded is not None:
+            return self.pins_excluded
+        if not self.pins:
+            return None
+        used = ", ".join(ref.label() for ref in self.pins)
+        return used if self.pins_tokens is None else f"{used} ({_tokens(self.pins_tokens)})"
 
     def memory_label(self) -> str:
         if self.memory_excluded is not None:
@@ -259,6 +282,8 @@ async def pack_context(
     memory_excluded: str | None = None,
     exemplars: Sequence[MemoryItem] = (),
     exemplars_excluded: str | None = None,
+    pins: Sequence[MemoryItem] = (),
+    pins_excluded: str | None = None,
     web: WebTurn | None = None,
     no_lookup_note: bool = False,
     coverage_trigger: str = "off",
@@ -278,23 +303,28 @@ async def pack_context(
     before this, in `WebSearch.run`). In every form the turn's coverage records the origins of the passages
     sent.
     `history_window`, `history_step`, `history_floor`, `history_digest`: T29, in the module's text.
-    `history_floor` is how many exchanges the previous turn left out."""
+    `history_floor` is how many exchanges the previous turn left out.
+    `pins` (T44): pinned notes, sent in their own block after any web block and before the saved notes. The
+    block is required content, counted before evidence, notes and history; a message that cannot fit with it
+    is refused, naming the pins. The caller leaves pinned notes out of `memory`."""
     head = (Message(Role.SYSTEM, system),) if system else ()
     working = web is not None and web.runs
     note = no_lookup_note and not working
     none = None
     boundary = None
     if working:
-        none = web.why_none() if not web.candidates else "no passage fit the evidence allowance"
+        none = web.why_none() if not web.candidates else NO_PASSAGE_FIT
 
     # T30: a turn whose query names a pronoun's subject counts its terms over that query, so the name is an
     # anchor of the turn and the next pronoun turn finds it in the record.
     subject = web.route.subject if working else None
     asked = web.route.query if subject and web.route.query else current
 
+    pinned = pinned_block(pins) if pins else None
+
     def user(
         passages: Sequence[Passage], items: Sequence[MemoryItem], examples: Sequence[MemoryItem] = (),
-        earlier: str | None = None,
+        earlier: str | None = None, *, with_pins: bool = True,
     ) -> tuple[Message, ...]:
         text = current
         if working:
@@ -302,6 +332,8 @@ async def pack_context(
                                        corroborate=corroboration in ("instruct", "search"))
         elif note:
             text += "\n\n" + NO_LOOKUP_NOTE
+        if pinned is not None and with_pins:
+            text += "\n\n" + pinned
         if items or examples:
             text += "\n\n" + attachment(items, examples)
         if earlier:
@@ -309,7 +341,12 @@ async def pack_context(
         return (Message(Role.USER, text),)
 
     tail = user((), ())
-    required = await require_fit(count, policy, head + tail)
+    pins_tokens = None
+    if pinned is None:
+        required = await require_fit(count, policy, head + tail)
+    else:
+        required, pins_tokens = await require_fit_pinned(count, policy, head + tail,
+                                                         head + user((), (), with_pins=False), len(pins))
     allowance = policy.soft_input_allowance
 
     passages: list[Passage] = []
@@ -350,11 +387,19 @@ async def pack_context(
     # does not act, in either form. The user chose the file; a name in the message that the file does not
     # mention ("summarize this for Maria") is no reason to withhold it. The terms are still counted and
     # recorded. A retry is the same turn and is exempt too.
+    # T43 (DECISIONS D44): a retry decides nothing again. It resends the form its turn was admitted under, with
+    # the stored rule and reason, whatever the rule or the setting is now.
     found = coverage(asked, passages) if working else None
-    if found is not None and coverage_trigger != "off" and fires(found) and web.attachment is None:
-        why = reason(found, REASON_LIMIT)
-        if coverage_trigger == "no_passages":
-            found = replace(found, trigger=Trigger(RULE, "no_passages", why))
+    form, rule, why = None, RULE, None
+    if found is not None and web.restored:
+        kept = web.stored_trigger
+        if kept is not None and passages:
+            form, rule, why = kept["form"], kept["rule"], kept["reason"]
+    elif found is not None and coverage_trigger != "off" and fires(found) and web.attachment is None:
+        form, why = coverage_trigger, reason(found, REASON_LIMIT)
+    if form is not None:
+        if form == "no_passages":
+            found = replace(found, trigger=Trigger(rule, "no_passages", why))
             none, passages = why, []
             tail = user((), ())
             with_evidence = await _counted(count, head + tail)
@@ -365,17 +410,18 @@ async def pack_context(
                 candidate_count = await _counted(count, head + candidate_tail)
                 if (candidate_count.value - required.value <= policy.evidence_limit_tokens
                         and candidate_count.value <= allowance):
-                    found = replace(found, trigger=Trigger(RULE, "boundary", why))
+                    found = replace(found, trigger=Trigger(rule, "boundary", why))
                     tail, with_evidence = candidate_tail, candidate_count
                     break
                 boundary = None
                 passages.pop()
                 found = coverage(asked, passages)
-                if not passages or not fires(found):
+                if not passages or (not web.restored and not fires(found)):
                     tail = user(passages, ())
                     with_evidence = await _counted(count, head + tail)
                     break
-                why = reason(found, REASON_LIMIT)
+                if not web.restored:
+                    why = reason(found, REASON_LIMIT)
 
     if found is not None:  # T22: which origins the passages sent come from, whatever the form
         found = replace(found, sites=tuple(dict.fromkeys(origins(passages))),
@@ -472,6 +518,8 @@ async def pack_context(
         exemplars=tuple(item.ref for item in examples), exemplars_matched=len(exemplars),
         exemplars_excluded=exemplars_excluded, web=web, evidence=tuple(passages), evidence_none=None if passages else none,
         coverage=found, passed_over=passed_over,
+        pins=tuple(MemoryRef(item.id, item.revision, pinned=True) for item in pins), pins_excluded=pins_excluded,
+        pins_tokens=pins_tokens,
         no_lookup_note=note, digest=listed, stepped=stepped, whole_file=(whole and sum(1 for p in passages if is_attached(p.url)) == len(web.attached))
         # A retry resends the stored passages; it is whole again when all of the file's are still sent.
         or (working and web.restored and web.attached_whole and web.attachment is not None
@@ -490,6 +538,45 @@ async def require_fit(count: Counter, policy: ContextPolicy, messages: tuple[Mes
             "execution.working_limit_tokens for new turns."
         )
     return required
+
+
+async def require_fit_pinned(
+    count: Counter, policy: ContextPolicy, messages: tuple[Message, ...], without: tuple[Message, ...], pins: int,
+) -> tuple[TokenCount, TokenCount]:
+    """T44: count the required messages with the pinned block (`messages`) and without it (`without`); refuse,
+    naming the pins, when the required messages with them cannot fit. Returns the required count and what the
+    block adds to it."""
+    required = await _counted(count, messages)
+    bare = await _counted(count, without)
+    added = pinned_tokens(required, bare)
+    if required.value > policy.hard_input_allowance:
+        notes = f"{pins} pinned note{'s' if pins != 1 else ''}"
+        raise ContextRefused(
+            f"this message with its {notes} needs {required.label()} with the system prompt, over the input "
+            f"allowance of {policy.hard_input_allowance} (working limit {policy.working_limit_tokens} - output "
+            f"reserve {policy.reserve_tokens} - margin {policy.safety_margin_tokens}). The {notes} add "
+            f"{_tokens(added)}; without them the message needs {bare.label()}. Unpin a note or shorten one "
+            "(the memory panel, or /unpin <id> in chat), or shorten the message. Nothing was sent."
+        )
+    return required, added
+
+
+def pinned_tokens(with_pins: TokenCount, without: TokenCount) -> TokenCount:
+    """What the pinned block adds to a request: the full count with it minus the full count without it. Exact
+    only when both counts are exact by the same method; otherwise an estimate."""
+    added = with_pins.value - without.value
+    if added < 0:
+        return TokenCount.unavailable("the request counted fewer tokens with the pinned notes than without them")
+    exact = (with_pins.exactness is Exactness.EXACT and without.exactness is Exactness.EXACT
+             and with_pins.method == without.method)
+    return TokenCount(added, f"{with_pins.method}, with minus without the pinned block",
+                      Exactness.EXACT if exact else Exactness.ESTIMATE)
+
+
+def _tokens(count: TokenCount) -> str:
+    if count.exactness is Exactness.UNAVAILABLE:
+        return f"token count unavailable: {count.method}"
+    return f"{count.value} tokens ({count.method}, {count.exactness})"
 
 
 def reconcile(admitted: TokenCount | None, reported_total: int | None) -> str | None:

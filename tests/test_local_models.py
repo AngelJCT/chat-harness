@@ -25,7 +25,7 @@ from chat_harness.api import create_app
 from chat_harness.config import LocalModelsSettings, parse_config
 from chat_harness.controller import Controller
 from chat_harness.domain import ConfigError
-from chat_harness.local_models import RECORD, LoadRefused, LocalModels, StartFailed, scan
+from chat_harness.local_models import RECORD, LoadRefused, LocalModels, StartFailed, _spawn, scan
 from chat_harness.pool import Busy
 from chat_harness.providers.llama_server import LlamaServerError
 from chat_harness.storage.store import ConversationStore
@@ -89,12 +89,13 @@ def settings_for(port: int, folder: Path, executable: Path, *extra: str, startup
 
 
 class Harness:
-    def __init__(self, tmp_path: Path, port: int, folder: Path, executable: Path, *extra: str, **options) -> None:
+    def __init__(self, tmp_path: Path, port: int, folder: Path, executable: Path, *extra: str, spawn=None,
+                 **options) -> None:
         self.binding = binding_for(port)
         self.settings = settings_for(port, folder, executable, *extra, **options)
         self.data = tmp_path / "data"
         self.store = ConversationStore.open(tmp_path / "chat.db")
-        self.models = LocalModels(self.settings, self.binding, data_dir=self.data)
+        self.models = LocalModels(self.settings, self.binding, data_dir=self.data, spawn=spawn)
         self.controller = Controller(self.store, {"local": self.binding}, local_models=self.models)
 
     def path(self, name: str) -> str:
@@ -124,6 +125,20 @@ def alive(pid: int) -> bool:
     except ProcessLookupError:
         return False
     return True
+
+
+async def spawn_until_first_line(log: Path, argv: list[str], log_fd: int):
+    # The startup deadline is counted from spawn's return, and a newly written executable has taken over a second
+    # to print its first line on this Mac; so return only once the log holds that line, or the process has exited.
+    process = await _spawn(argv, log_fd)
+    bound = asyncio.get_running_loop().time() + 30  # a test wait, not a measurement
+    while process.returncode is None and b"\n" not in log.read_bytes():
+        if asyncio.get_running_loop().time() > bound:
+            process.kill()
+            await process.wait()
+            pytest.fail(f"the fake llama-server wrote no first line to {log} within 30 s of being spawned")
+        await asyncio.sleep(0.02)
+    return process
 
 
 async def answer(controller: Controller, conversation_id: str, text: str = "hello there"):
@@ -248,7 +263,8 @@ async def test_a_crash_is_reported_with_its_exit_status_and_log_lines_and_not_re
 
 
 async def test_a_server_that_does_not_report_its_model_by_the_startup_deadline_is_stopped(harness):
-    h = harness("--fixture-start-delay", "30", startup=1)
+    h = harness("--fixture-start-delay", "30", startup=1,
+                spawn=lambda argv, fd: spawn_until_first_line(h.models.log_path, argv, fd))
 
     with pytest.raises(StartFailed, match=r"did not report Garden-7B-Q4_K_M.gguf within startup_deadline_s 1 s, "
                                           r"so it was stopped: it was stopped by signal 15") as failed:

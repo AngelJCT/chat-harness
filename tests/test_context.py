@@ -199,7 +199,9 @@ async def test_no_passages_form_withholds_the_fitted_passages_and_recounts():
 
 
 async def test_boundary_form_drops_passages_while_the_longer_block_does_not_fit():
-    web = _web_turn(_passage(1, "Kestrel Province has many towns."), _passage(2, "Kestrel Province is hilly."))
+    # The source-bearing request must exceed T41's required no-evidence block for a positive share.
+    web = _web_turn(_passage(1, "Kestrel Province has many towns. " * 20),
+                    _passage(2, "Kestrel Province is hilly. " * 20))
     limits = policy(working=4096, soft=None)
     roomy = type(limits)(**{**vars(limits), "evidence_limit_tokens": 2048})
     both = await pack_context(estimate, roomy, system=None, history=[], current=QUESTION_Z, web=web,
@@ -211,7 +213,9 @@ async def test_boundary_form_drops_passages_while_the_longer_block_does_not_fit(
     # An evidence allowance that fits two passages under the plain instruction but not under the longer one.
     plain_two = (await pack_context(estimate, roomy, system=None, history=[], current=QUESTION_Z, web=web))
     plain_one = await pack_context(estimate, roomy, system=None, history=[], current=QUESTION_Z, web=_web_turn(web.candidates[0]))
-    base = (await pack_context(estimate, roomy, system=None, history=[], current=QUESTION_Z, web=_web_turn())).input_count.value
+    # With no allowance, these candidates use the same budget-exclusion baseline as normal packing.
+    base = (await pack_context(estimate, limits, system=None, history=[], current=QUESTION_Z, web=web)).input_count.value
+    assert plain_two.input_count.value > base
     tight = type(limits)(**{**vars(limits), "evidence_limit_tokens": plain_two.input_count.value - base})
     one = await pack_context(estimate, tight, system=None, history=[], current=QUESTION_Z, web=web,
                              coverage_trigger="boundary")

@@ -76,7 +76,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import Callable, Collection, Mapping, Sequence
 
-RULES = 9  # the D8 rules version: 1 is T8's, 2 adds T8b's (DECISIONS D14), 3 skips uncited headings and labels (D16),
+RULES = 10  # the D8 rules version: 1 is T8's, 2 adds T8b's (DECISIONS D14), 3 skips uncited headings and labels (D16),
 # 5 reads citation ranges (T19). Rules 4 was rules 3 plus `unsent_links` (D28); the link rule is separate from the
 # number rules a recheck applies (a recheck does not know the request), so a check with a link count ran it too.
 # 6 adds the single-source rule (T22, D31), which runs only where the caller passes `origins`: with
@@ -85,7 +85,9 @@ RULES = 9  # the D8 rules version: 1 is T8's, 2 adds T8b's (DECISIONS D14), 3 sk
 # link whose URL holds balanced brackets whole (2026-11-13): under 7 `[x](https://…/Python_(language))` lost its
 # closing bracket and was flagged as a link that was not sent. 9 leaves code alone (T32): a fenced block is not
 # read for sentences, numbers, citations, links or names, and an inline code span is not read for citations or
-# links (its numbers stay part of its sentence).
+# links (its numbers stay part of its sentence). 10 reads a line that opens with three backticks and holds another
+# backtick after them as prose, not as a fence (T46, D50): under 9 "```inline``` works." hid the rest of the answer
+# from every rule as one code block.
 RANGE_LIMIT = 50  # aliases a range may name; wider ranges are read as their two ends (design choice, not a measurement)
 
 _REF = r"(?:t\d+:)?S\d+"
@@ -186,7 +188,9 @@ class Check:
         return self.unsupported + self.uncited + self.unknown + (self.unsent or 0)
 
 
-_FENCE = re.compile(r" {0,3}(`{3,}|~{3,})")  # a fence opens a line, up to three spaces in (as markdown.ts reads one)
+# A fence opens a line, up to three spaces in (as markdown.ts reads one). A backtick fence holds no backtick
+# after its run (CommonMark): "```inline``` works." is prose with a code span in it (rules 10).
+_FENCE = re.compile(r" {0,3}(`{3,}(?=[^`]*$)|~{3,})")
 _INLINE_CODE = re.compile(r"(`+)([^`\n]+?)\1")  # as markdown.ts reads a code span
 
 

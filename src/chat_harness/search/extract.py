@@ -139,7 +139,9 @@ class _Reader(HTMLParser):
             elif tag == "br":
                 self._text.append("\n")
             return
-        if tag == "pre" and self._keep_code and not self._in_cell and self._cells is None:
+        # A row with no closed cells ([]) does not hold a <pre> back (T46): an empty row leaves `_cells` as [] after
+        # its table, and `is None` here kept every later <pre> in the file from being kept.
+        if tag == "pre" and self._keep_code and not self._in_cell and not self._cells:
             self.flush()
             self._pre = 1
             return

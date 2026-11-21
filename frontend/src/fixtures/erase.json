@@ -1,27 +1,27 @@
 {
   "candidate": {
     "num": 2,
-    "id": "cnd_07899c8cdb6f4ad7be353da484ed59f9",
+    "id": "cnd_6b7bcc906c644428bd9f0162c7bc659e",
     "scope_key": "project:garden",
     "project": "garden",
-    "conversation_id": "conv_20fb939be607470bad22e169a43270dc",
-    "message_id": "msg_3cc2373466394c098277064174e13265",
-    "job_id": "job_56e743772fc1472e871a2fdd35700b27",
+    "conversation_id": "conv_95b9bb507fa3417a962c5de267993f64",
+    "message_id": "msg_9342e75b973a48caa2a7158a5f01e7d1",
+    "job_id": "job_b385983df39b44d6a0983de5612e9c9a",
     "binding_name": "local",
     "model_id": "fixture-model",
     "kind": "preference",
     "text": null,
     "status": "erased",
     "memory_id": null,
-    "created_at": "2026-11-15T03:39:50.058+00:00",
-    "decided_at": "2026-11-15T03:39:50.061+00:00",
+    "created_at": "2026-11-19T07:24:50.254+00:00",
+    "decided_at": "2026-11-19T07:24:50.257+00:00",
     "source_text": "I live in Ponce.",
-    "short_id": "cnd_07899c8c",
+    "short_id": "cnd_6b7bcc90",
     "scope": "project garden",
     "label": "suggested by fixture-model from your message"
   },
   "lines": [
-    "erased the text of cnd_07899c8c; the same text may be suggested again",
+    "erased the text of cnd_6b7bcc90; the same text may be suggested again",
     "conversation history is kept separately; the message it came from is not changed"
   ]
 }

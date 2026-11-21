@@ -22,7 +22,7 @@ import datetime as dt
 import time
 from dataclasses import asdict
 from pathlib import Path
-from typing import Any, AsyncIterator, Sequence
+from typing import Any, AsyncIterator, Mapping, Sequence
 
 from chat_harness.context import Counter, Exchange, pack_context
 from chat_harness.domain import ConfigError, ContextPolicy, Exactness, Message, ModelIdentity, Role
@@ -72,12 +72,13 @@ async def linear_k(count: Counter, policy: ContextPolicy, history: Sequence[Exch
 
 def probe_header(
     adapter: ChatAdapter, *, run_id: str, repo_root: Path, identity: ModelIdentity | None, counting: dict[str, Any],
-    sizes: Sequence[int],
+    sizes: Sequence[int], model_launch: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     binding = adapter.binding
     model = identity_fields(identity)
     if model is not None:  # plan step 1.2, as in a run header
         model["launch"] = launch_fields(getattr(adapter, "last_props", None))
+        model.update(model_launch or {})  # T26: a row's launch arguments, as in a run header
     return {
         "record": "probe_run",
         "kind": "packing",

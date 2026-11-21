@@ -113,8 +113,8 @@ Inside the chat:
   as the answer.
 - **`/retry`** starts a new attempt for the same turn. It counts against the
   binding's `max_attempts_per_turn`.
-- **`/remember`, `/memory`, `/edit`, `/forget`** manage saved notes (see
-  [Memory](#memory)).
+- **`/remember`, `/memory`, `/edit`, `/forget`, `/pin`, `/unpin`** manage
+  saved notes (see [Memory](#memory)).
 - **`/suggest`, `/candidates`, `/accept`, `/reject`, `/erase`** handle
   suggested notes (see [Suggested notes](#suggested-notes)).
 - **`/web`** shows the web mode; **`/web off|auto|on`** sets it (see
@@ -319,6 +319,8 @@ a marked "Saved notes" block, with its id.
 /memory
 /edit mem_1a2b3c4d The dog's health certificate expires in April
 /forget mem_1a2b3c4d
+/pin mem_1a2b3c4d
+/unpin mem_1a2b3c4d
 /memory off
 ```
 
@@ -351,6 +353,33 @@ a marked "Saved notes" block, with its id.
   in best match first, and the first one that does not fit ends the list.
   Each answer's summary line names the notes it sent (id and revision), or
   why it sent none.
+- **Pinned notes (T44, D47):** a note you pin is sent with every turn of
+  every conversation in its scope, whatever the message says. Use it for a
+  standing instruction, such as the language to answer in.
+  - Only you pin: `/pin <id>` and `/unpin <id>`, or the Pin button on a
+    note in the page's Memory panel. Nothing else pins a note.
+  - Any saved note can be pinned except an example.
+  - Each scope has a limit: 1,000 characters of pinned text for General and
+    1,000 for each project. `/memory` and the Memory panel show used and
+    limit. A pin, or an edit of a pinned note, that would pass the limit is
+    refused with the numbers.
+  - Pinned notes go in their own block after the message, before the saved
+    notes. They take no room from the notes' or the sources' allowance. A
+    message that cannot fit with its pins is refused, and the refusal says
+    what the pins add.
+  - The same rules as notes decide whether they are sent: not with Remember
+    across chats off, not to a hosted binding (unless the database is
+    `--synthetic`), and not to a binding without
+    `execution.memory_limit_tokens`. The summary line says which.
+  - Forgetting a pinned note unpins it. A pin never goes into a search
+    query.
+  - Measured once per row model with web off (2026-11-19): each followed
+    a pin in 16 of 16 answers. Beside web results, once per row model
+    (`evaluation pins --replay`, below): a language pin was followed in
+    29 of 30 answers on each; a two-sentence pin in 19 of 30 on the 8B
+    and 30 of 30 on the 27B, by the sentence rule of 2026-11-20 and read
+    by eye (the stored reports, under the rule before, say 18 and 26).
+    Whether those answers are still right is not measured.
 
 ### Feedback: Correct and Mark good
 
@@ -554,6 +583,13 @@ What happens on a searched turn:
   the answer is marked "not from sources". With `"boundary"` the passages
   stay and the instruction opens with that sentence; the answer is not so
   marked, since the sources were sent. `"off"` sends the passages as fitted.
+  Since 2026-11-17 the rule is r5 (D44): a name of several words counts as
+  mentioned by a passage that holds the whole name or all of its words; a
+  sentence's first word is not taken as part of a name; and an acronym
+  matches with or without its dots ("US", "U.S."). A retry resends what
+  its turn was sent and decides nothing again.
+  `evaluation rule-table` counts r1 and r5 side by side over the stored
+  runs, with no model call.
   The rule is lexical and fixed; the setting chooses the form. The Turn tab
   names a fired trigger above the coverage lines. Nothing claims yet that it
   improves answers: that is the Stage B run in `docs/local-runs-checklist.md`
@@ -650,6 +686,11 @@ one built with the code it runs. After a pull or a `pnpm build`, restart
 - **Correct** and **Mark good** under each stored answer, and examples in
   the Memory panel (with a kind filter and a link to the answer each came
   from). API: `POST /api/feedback`, and `GET /api/memory?kind=exemplar`;
+- **Pin** and **Unpin** on each note in the Memory panel, with each
+  scope's pinned characters against its limit, and a "Pinned" section in
+  the turn panel naming the pinned notes a turn sent, or why none went
+  (T44). API: `POST /api/memory/{id}/pin`, `POST /api/memory/{id}/unpin`,
+  `GET /api/memory/pins`;
 - for a detecting llama-server binding (T13a), the picker reads
   `local · <model file>`, the top bar shows the capacity and when it was read,
   the limits (and what they were cut from), and how counts are labeled, with
@@ -730,9 +771,6 @@ set does not have, is shown plain.
 Every count reads like `6273 (utf8_bytes, estimate)`: the method, then
 whether it is exact. A value that was not stored shows as "not recorded".
 
-`/thin` is the earlier single-file page, kept as a no-build fallback
-with the features it had (no files, no live stages). It is served under
-its own policy, which allows only its inline script and style, by hash.
 Read-only routes for the interface:
 `GET /api/turns/{id}/diagnostics` and `GET /api/turns/{id}/sources`.
 `GET /api/settings` says what the process runs under that the page shows as
@@ -835,6 +873,46 @@ call instead of being refused.
 
 ## Factual evaluation (DECISIONS D12, tickets E1 and E2)
 
+For controlled local checks of page revalidation and evidence fitting, use
+`uv run python -m chat_harness.evaluation diagnose --model "<file>.gguf"`.
+The [T37/T39 diagnostic guide](docs/t37-t39-local-validation.md) lists the
+commands for both current models and explains the synthetic stores,
+fixture Tavily/pages, artifacts and answer-review requirements.
+
+To measure whether a local model follows a pinned note (T44 Stage B):
+
+```bash
+uv run python -m chat_harness.evaluation pins --model TwIL-8B-Q8_0-verbose.gguf --extra-args "--reasoning off"
+```
+
+It needs no hosted key: web is off and there is no judge. Two instructions
+(answer in the other language; at most two sentences) are each tried as an
+ordinary saved note and as a pin, on four English and four Spanish
+questions, each in a new conversation of a new synthetic store: 32 answers
+a run, or 32 times `--repeat N`. The checks are exact rules (a count of
+each language's function words; a count of sentences), and each result
+names the rule and its numbers. A match is not a quality verdict. Records
+and a report go to `evals/runs/t44-pins_<id>/`. A hosted binding is
+refused before anything is created or sent.
+
+To measure the same beside web results (T45), add a recording:
+
+```bash
+uv run python -m chat_harness.evaluation pins --model TwIL-8B-Q8_0-verbose.gguf --extra-args "--reasoning off" --replay evals/runs/2026-11-17-local-web_auto-59f6017f.web
+```
+
+It runs the recording's own question set (the one its manifest names;
+`--set` to name it yourself) in three arms: nothing saved, the language
+pin, the length pin. That is 90 answers on a 30-question set. The web is
+answered from the recording, as in a replayed row, so nothing reaches
+the web and no key is needed. The no-pin answers are checked by both
+rules, so the report shows each pin's result beside what the same
+questions give unpinned. It also says, per answer, whether the pin
+changed what else the model was sent and whether the answer cites a
+source. A question the recording cannot answer generates nothing and is
+counted as missed. Source markers such as `[S1]` are removed before
+sentences are counted.
+
 Three arms run on the confirmed questions in
 [evals/factual/questions.toml](evals/factual/questions.toml), one arm per run:
 - `bare` sends each question alone, with no system prompt, search, or memory.
@@ -890,6 +968,13 @@ it starts llama-server through the Models launcher with the launch flags in
 - with `--also-boundary` or `--also-web-on`, those runs too;
 - with `--repeat N`, the baseline again, under the same settings, until it
   has N runs. Complete baseline runs already in the output folder count.
+- with `--arms baseline` (T26), only the probe, the baseline and its
+  repeats; the bare and `no_passages` arms are not run;
+- with `--extra-args "<flags>"` (T26), those launch flags are added to
+  `[local_models] args` for this command only, for example
+  `--extra-args "--reasoning off"`. The config is not edited, a
+  llama-server the command did not start is refused, and a run made under
+  other extra flags is never reused.
   The row file then has "Repeats of the baseline": each rate per run, its
   lowest and highest count, and the questions whose label differs between
   runs. Each repeat searches again (one search per question).
@@ -913,6 +998,38 @@ row stops the server it started and never deletes anything.
 `compare --all-rows` writes one table across the latest row of every model
 (`measurements/<date>-all-rows.md`). It has one column per model file and
 arm; nothing is averaged across models.
+
+**A recorded web (T42).** Two runs of one arm differ partly because each
+searches and reads its pages again. To take that out:
+
+```bash
+uv run python -m chat_harness.evaluation row --models TwIL-8B-Q8_0-verbose.gguf --record
+```
+
+The baseline arm also saves every search and page response it receives, in
+`evals/runs/<run>.web/` beside its run file (ignored by git: these are
+copies of other sites' pages). The provider key is in no file. Then:
+
+```bash
+uv run python -m chat_harness.evaluation row --models TwIL-8B-Q8_0-verbose.gguf Qwen3.8-27B-UD-IQ3_XXS.gguf --replay evals/runs/<run>.web --repeat 3
+```
+
+- Every harness arm reads that recording and nothing else: no search, no
+  page fetch, no key needed. The time in each request is the recording's.
+- `--repeat N` then shows how far the model's own answers differ on
+  identical pages.
+- `--also-web` works for the settings that act after the requests:
+  `selection`, `min_passage_words`, `entity_check`, `max_passages`, and
+  `corroboration=check` or `instruct`. `--also-context evidence_fit=pass_over`
+  works too. A setting that changes what is requested is refused: it needs
+  a live row.
+- A request the recording does not hold is sent nowhere. That question is
+  left out of every column of the comparison, and the report counts it.
+- The gold's age (`--max-gold-age-days`) and `valid_until` are measured
+  against the recording's day, so a recording made while the gold is fresh
+  stays usable.
+- The row uses the same question set the recording was made on, and refuses
+  another.
 
 To measure D8's false-flag rate:
 

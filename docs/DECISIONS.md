@@ -666,3 +666,185 @@ D41 — A passage that does not fit is passed over (T39). Angel, 2026-11-14
     A harness run's header records its `[context]` settings; a run from
     before that counts as the defaults.
   - Not decided: the default.
+
+D42 — The thin page is removed. Angel, 2026-11-15 ("Remove /thin"), after
+  an audit listed what depends on it. Amends D3's "until T09/T10 pass in
+  the thin client" and T11's "the thin client stays, frozen, at `/thin`".
+  - `/thin`, its page (`web/index.html`), its own content-security policy
+    and their tests are gone. `/`, the React interface from the committed
+    bundle, is the only page. `chat` is unchanged.
+  - With the bundle missing, `/` answers 503 and says how to restore it.
+    There is no fallback page.
+  - No API route, stored row, request to a model, default or setting
+    changes. The page as it was is in the repository's history.
+
+D43 — Replay evaluation: a recorded web (T42). Angel, 2026-11-17 ("Approve
+  as proposed", to Stage A and the draft's seven decisions).
+  - `row --record`: the baseline arm saves each search and page response
+    it receives, beside its run file. Request headers are not written, so
+    the provider key is in no file. `row --replay <recording>`: every
+    harness arm reads that recording and nothing else. A request it does
+    not hold is sent nowhere; that question is left out of every column
+    and counted.
+  - A recording lives under `evals/runs/` and is ignored by git: it is
+    copies of other sites' pages.
+  - For the settings that act after the requests (`selection`,
+    `min_passage_words`, `entity_check`, `evidence_fit`, `corroboration`
+    `check` and `instruct`, the `coverage_trigger` forms), a row on a
+    recording counts as the row D29, D31 and D41 ask for before a default
+    changes. For any setting that changes what is requested, and for the
+    T15 baseline row, a row is still a live row.
+  - Under replay the turn's time, each page's fetched time, the gold's
+    age and `valid_until` are the recording's. So D40's
+    `--max-gold-age-days` is measured to the recording's day on a
+    replayed row.
+  - Making a recording is a live run. Angel runs it, as rows.
+  - No change to `chat`, `serve`, a default, a setting or the schema. A
+    live run's header is unchanged: no `web_source` field means live.
+  - Not built: Stage B (what each setting would send, with no
+    generation), after Stage A's first rows.
+  - Not decided: a judge self-test (its own brief); replaying turns of
+    the personal store (its own brief: by reference, local models, exact
+    checks only).
+
+D44 — The coverage trigger's rule is r5 (T43). Angel, 2026-11-17 ("Approve
+  as proposed", to the draft's five decisions). Amends D29's "The rule is
+  r1". The draft called the rule r2; T19's candidate table already uses
+  r2 to r4 for other rules.
+  - An anchor is missing when no passage that fit mentions it, as before.
+    What changes is when a passage mentions a name:
+    - a name of several words: when the passage holds the whole name, or
+      every one of the name's own words;
+    - a sentence's first word that is only capitalized is not required of
+      a name, and alone it is not an anchor;
+    - an acronym: when the passage writes it with or without its dots
+      ("US", "U.S.").
+  - Unchanged: numbers, quoted phrases, one-word names, the three forms,
+    the default (`no_passages`), the block's text and the reason's
+    wording. The rule is still a decision, not a setting.
+  - A stored turn keeps the rule it was decided under, and a retry
+    decides nothing again. A run header records the rule; a row does not
+    reuse a trigger arm made under another rule. A header without the
+    field is r1.
+  - It rests on the recording of 2026-11-17 (two firings, both on
+    questions the baseline answered correctly from the same pages) and on
+    a count over the stored runs (r1: 7 of 8 D12 unanswerable turns and 15
+    other turns; r5 without the acronym part: the same 7, and 2). The
+    built rule's own table replaces that count.
+  - Nothing claims r5 improves answers until the `no_passages` arm is run
+    again on the recording, on both models (D43).
+  - Not decided: the default; the answer's language when passages are
+    withheld; a name the pages abbreviate; T38's unanswerable questions.
+
+D45 — Thinking is measured at launch, on the recording (T26 Stage A).
+  Angel, 2026-11-17 ("approve as proposed", to the refreshed draft's six
+  decisions).
+  - `row --extra-args` adds launch flags for one command. The config is
+    not edited. With it the row refuses a llama-server it did not start.
+    A run header records the launch arguments, and a run made under other
+    extra arguments is never reused; a header without the field was made
+    with none.
+  - `row --arms baseline`: the probe, the baseline and its repeats only.
+  - First rows: `--reasoning off`, three runs, on the recording, the 8B
+    then the 27B. A budget row only if off costs accuracy.
+  - The bar, for a launch choice that is Angel's: over three runs on the
+    recording, never more than one good answer below the unrestricted
+    runs' lowest, and never more confidently wrong answers than their
+    highest. On the 8B that is at least 26 of 30 and at most 3.
+  - The server's own timings are recorded per item when the stream
+    carries them and no request changes.
+  - Thinking off is a launch choice, not a harness default. No default,
+    setting or request changes. Stage B (per request) waits on the rows.
+  - Corrected the same day: the config's launch already carries
+    `--reasoning-budget 4096`, so the runs called "unrestricted" above
+    were made under that budget. The bar is measured against them as they
+    are.
+
+D46 — Rows run with thinking off on both models. Angel, 2026-11-19 ("do
+  both with thinking off").
+  - Both models' rows run with `--extra-args "--reasoning off"`.
+  - The 8B met D45's bar: 27, 27, 28 good of 30 against 27, 27, 27, and
+    2, 3, 1 confidently wrong against 1, 3, 3.
+  - The 27B missed it by one confidently wrong answer in one run (2, 3,
+    2 against 2, 1, 1), all of it es-notyet-01; good answers 27, 27, 27
+    against 27, 27, 28. Angel chose thinking off for it knowing this. A
+    27B arm takes about 26 minutes instead of 100 to 120.
+  - This is how rows are launched. It is not a harness default, it edits
+    no config, and it changes no request. Stage B stays unbuilt.
+  - Not decided: the agent's suggestion to confirm a setting with one
+    27B row under the config launch before it is accepted.
+  - Corrected the same day: this entry first said "8B only", from an
+    answer ("not both") that Angel then said was a misreading.
+  - Rows and reading: `docs/tickets/T26.md`, "Rows".
+
+D47 — Pinned notes (T44). Angel, 2026-11-19 ("approve T44 as proposed":
+  the proposed answer to each of the brief's nine decisions).
+  - Stage A is built: a saved note can be pinned, by Angel only, and a
+    pinned note is sent with every turn of every conversation in its
+    scope.
+  - Any saved note can be pinned except an example.
+  - The limits are 1,000 characters of pinned text for General and 1,000
+    per project. A pin or an edit that would pass one is refused.
+  - Pins are required content: counted before evidence, notes and
+    history are fitted, outside `memory_limit_tokens`. A message whose
+    pins cannot fit is refused.
+  - The block goes in the attachment after the message, after any web
+    block and before the saved notes, in the brief's wording.
+  - Memory off for a conversation sends no pin. A hosted binding is sent
+    pins only from a synthetic store, as notes are.
+  - Schema v23: a pin table, and `attempt_memory.pinned`.
+  - Stage B (whether a model follows a pin, exact checks, no judge) is
+    built with Stage A. Angel runs it; nothing is claimed before.
+  - With nothing pinned, every request is what it was. No default or
+    setting changes.
+
+D48 — A pin beside web results is measured on the recording (T45).
+  Angel, 2026-11-19 ("Approve as proposed": the proposed answer to each
+  of the brief's six decisions).
+  - `evaluation pins --replay <recording>` is built: Stage B's two
+    instructions, pinned, on the recording's own questions, the web
+    answered from the recording.
+  - All 30 questions of the recording's set.
+  - The control arm is `none`: memory on, nothing saved.
+  - The sentence rule removes `[S<n>]` source markers before it counts.
+    The two Stage B runs of 2026-11-19 hold no marker; their counts
+    stand.
+  - No judge, and no claim about answer quality.
+  - One repeat by default, `--repeat` as before.
+  - Nothing chat sends changes. No default, setting or schema changes.
+    Angel runs it; nothing is claimed before.
+
+D49 — The sentence rule skips full stops that end no sentence, and
+  removes a list of markers whole (T45). Angel, 2026-11-20 ("Yes, fix
+  and recount", answering "Fix the sentence rule's abbreviation handling
+  and recount both runs from their records?").
+  - In mid-text an initial ("M."), a dotted abbreviation ("U.S.",
+    "EE.UU.", "p.m.") and "No." or "Nos." before a number end no
+    sentence. "No." alone still does.
+  - A list of source markers ("[S4], [S5] and [S2]") is removed with its
+    separators. This was not in the question asked: the recount showed
+    the abbreviation fix alone would have turned one verdict wrong.
+  - A stored report's counts are under the rule its header states. The
+    recount is in `docs/tickets/T45.md`; no run file was rewritten.
+  - Nothing chat sends changes. No default, setting or schema changes.
+
+D50 — Four reading fixes before text is sent (T46). Angel, 2026-11-20
+  ("Approve as proposed": the proposed answer to each of the five
+  decisions in `docs/tickets/T46.md`).
+  - A citation range written for an earlier turn keeps that turn in
+    history, left as the model wrote it (`[t1:S2–S5]`). A `<pre>` after
+    an empty table row keeps its lines. A line that opens with three
+    backticks and holds another backtick after them opens no fence, for
+    the answer check, the page and a local Markdown file.
+  - The D8 rules version moves from 9 to 10. A check stored under 9
+    keeps its number, and a run is rechecked before it is compared with
+    one checked under 10. `row` reuses a harness-arm run only under the
+    rules in force, so a row begun under 9 and resumed now runs those
+    steps again.
+  - A date question that states both directions, or a tense against its
+    direction, is not computed in either language; it goes to the model
+    (D32). A recall topic is quoted as it was written.
+  - No rebuild of the library index is forced: a file gives its new
+    passages when `library index` is next run.
+  - These four only; what was left out is listed in the brief. No
+    schema change, no new setting, no default or prompt wording changed.

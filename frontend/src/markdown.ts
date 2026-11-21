@@ -26,7 +26,7 @@ export interface Marks {
   link: (string | undefined)[];
 }
 
-const FENCE = /^ {0,3}(`{3,}|~{3,})/;
+const FENCE = /^ {0,3}(`{3,}(?=[^`]*$)|~{3,})/; // a backtick fence holds no backtick after its run: "```x``` y" is prose
 const RULE = /^ {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$/;
 const HEADING = /^ {0,3}(#{1,6})[ \t]+/;
 const QUOTE = /^ {0,3}>[ \t]?/;

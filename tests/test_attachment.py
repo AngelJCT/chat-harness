@@ -179,7 +179,7 @@ async def test_the_coverage_trigger_does_not_withhold_an_attached_file(tmp_path,
         missing = [t for t in web_view["coverage"]["terms"] if t["kind"] == "name" and t["hits"] == 0]
         assert any(t["text"] == "Marisol Quintero" for t in missing)  # counted and recorded, not acted on
         sent = h.last_user("local")
-        assert "42 berths" in sent and "none of the" not in sent and "It found no usable source" not in sent
+        assert "42 berths" in sent and "none of the" not in sent and "No source text" not in sent
 
         record = h.store.last_turn(conversation)
         retried = await h.controller._pack(h.controller.adapter("local").binding, conversation, record.user_text,

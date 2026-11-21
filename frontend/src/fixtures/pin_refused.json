@@ -1,0 +1,6 @@
+{
+  "error": {
+    "code": "invalid_memory",
+    "message": "pinning mem_ba671a21 would make project garden's pinned notes 1020 characters, over the limit of 1000 (995 used now). Unpin a note or shorten one first"
+  }
+}

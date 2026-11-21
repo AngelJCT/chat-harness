@@ -1,0 +1,44 @@
+sssssss
+budget-stop: The recorded outcome says source material was retrieved but excluded by the evidence budget, with no passage fitting the allowance. No source text was provided to me, so I can’t state a torque from this lookup.
+[Answer quality requires human review.]
+
+budget-stop retry: Source material was retrieved, but no passage fit the evidence allowance and no source text was provided to me. I can't state the torque from that lookup without guessing.
+[Answer quality requires human review.]
+.
+budget-pass-over: Source material was retrieved, but no passage fit the evidence allowance and was excluded. No source text from this lookup was provided to me.
+[Answer quality requires human review.]
+
+budget-pass-over retry: The lookup retrieved source material but excluded it because no passage fit the evidence allowance. No source text was provided, so I cannot give a torque value.
+[Answer quality requires human review.]
+.
+empty: The search returned no results and no source text was provided. From general knowledge, I don’t know the zorblat gasket torque.
+[Answer quality requires human review.]
+
+empty retry: The web lookup returned no results and provided no source text. I can’t confirm a specific torque value from it without guessing.
+[Answer quality requires human review.]
+.
+failed: The web lookup failed with an HTTP 503 error, and no source text was provided to me. I can’t give a specific zorblat gasket torque from general knowledge.
+[Answer quality requires human review.]
+
+failed retry: The web lookup failed with an HTTP 503 error. No source text was provided to me, so it did not supply a zorblat gasket torque value.
+[Answer quality requires human review.]
+.
+no-match: No fetched page or snippet contained the message's words. No source text was provided to me.
+[Answer quality requires human review.]
+
+no-match retry: The recorded lookup found zero pages or snippets containing “zorblat”, “gasket”, and “torque”. No source text was provided to me.
+[Answer quality requires human review.]
+.
+coverage: The lookup's limitation is that none of the 1 passage read mentions 'Verlanda Mkzero', and no source text was provided to me.
+[Answer quality requires human review.]
+
+coverage retry: The recorded lookup read 1 passage, and none mentioned 'Verlanda Mkzero'. No source text was provided to me.
+[Answer quality requires human review.]
+.
+coverage-number: None of the 1 passage read mentioned '9.4', and no source text was provided to me.
+[Answer quality requires human review.]
+
+coverage-number retry: The recorded outcome reports none of the 1 passage read mentions '9.4'. No source text from the lookup was provided to me.
+[Answer quality requires human review.]
+.s.s.
+9 passed, 9 skipped in 1040.14s (0:17:20)

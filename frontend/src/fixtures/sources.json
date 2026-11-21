@@ -1,5 +1,5 @@
 {
-  "turn_id": "turn_a50b25ad6afe4a54a86be0d375d66927",
+  "turn_id": "turn_1d57352a1d7240519c25d59b6d853b0a",
   "sources": [
     {
       "aliases": [
@@ -10,10 +10,10 @@
       "title": "llama.cpp releases",
       "snippet": false,
       "stale": false,
-      "fetched_at": "2026-11-15T03:39:49+00:00",
+      "fetched_at": "2026-11-19T07:24:50+00:00",
       "published": "2026-10-01T09:00:00Z",
       "modified": null,
-      "dates": "Fetched 2026-11-15 03:39 UTC; published 2026-10-01T09:00:00Z",
+      "dates": "Fetched 2026-11-19 07:24 UTC; published 2026-10-01T09:00:00Z",
       "passages": [
         {
           "alias": "S1",
@@ -58,10 +58,10 @@
       "title": "Release notes digest",
       "snippet": false,
       "stale": false,
-      "fetched_at": "2026-11-15T03:39:49+00:00",
+      "fetched_at": "2026-11-19T07:24:50+00:00",
       "published": "2026-10-02",
       "modified": null,
-      "dates": "Fetched 2026-11-15 03:39 UTC; published 2026-10-02",
+      "dates": "Fetched 2026-11-19 07:24 UTC; published 2026-10-02",
       "passages": [
         {
           "alias": "S3",

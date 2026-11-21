@@ -366,15 +366,6 @@ async def test_reset_cache_needs_a_llama_server_binding(tmp_path):
     assert hosted.status_code == 400
 
 
-async def test_the_thin_client_is_self_contained(tmp_path):
-    async with serving(tmp_path, hosted=fake_chat_server()) as h:
-        page = await h.client.get("/thin")
-
-    assert page.status_code == 200 and "<title>chat-harness</title>" in page.text
-    assert "src=" not in page.text and "<link" not in page.text  # no external scripts or styles
-    assert "innerHTML" not in page.text  # model text is inserted as text
-
-
 async def test_other_origins_and_hosts_are_refused(tmp_path):
     async with serving(tmp_path, hosted=fake_chat_server()) as h:
         foreign = await h.client.post("/api/conversations", json={}, headers={"Origin": "http://evil.example"})

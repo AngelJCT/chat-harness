@@ -20,10 +20,14 @@ Exemplars (T12a) are written by the feedback store (storage/feedback.py)
 through `insert_note`, and edited and forgotten here like notes. Their request
 and phrase are part of every revision and are redacted with the answer. Note
 retrieval never returns one; `exemplars` lists those in scope for matching.
+
+Pins (T44, D47) are kept beside the notes (`memory_pins`), so pinning writes no revision. Pinning, and an edit
+or undo of a pinned note, check the scope's character limit in their own transaction; forgetting unpins.
 """
 
 from __future__ import annotations
 
+import datetime as dt
 import json
 import sqlite3
 from dataclasses import dataclass, replace
@@ -41,6 +45,8 @@ from chat_harness.memory import (
     MemoryOff,
     MemoryRef,
     MemoryRevision,
+    PinRefused,
+    PinUsage,
     UndoRefused,
     UnknownMemory,
     clean_aliases,
@@ -52,6 +58,7 @@ from chat_harness.memory import (
     clean_text,
     distinct,
     match_query,
+    pin_limit,
 )
 from chat_harness.storage.migrations import StoreError
 from chat_harness.storage.store import ConversationStore, _now
@@ -152,6 +159,7 @@ class MemoryStore:
             )
             if updated.payload() == current.payload():
                 return current
+            _check_pinned_change(tx, current, updated.original_text, "this edit")
             updated = replace(updated, revision=current.revision + 1, updated_at=_now())
             _write(tx, current, updated)
         return updated
@@ -204,10 +212,13 @@ class MemoryStore:
                 aliases_derived=previous.get("aliases_derived", False),
                 revision=revision + 1, updated_at=_now(),
             )
+            _check_pinned_change(tx, current, restored.original_text, "this undo")
             _write(tx, current, restored, restores=revision - 1)
         return restored
 
     def forget(self, memory_id: str) -> Forgotten:
+        """Forget a memory. A pinned note is unpinned in the same transaction, by the store's trigger
+        (memory_forget_unpins, v23); nothing brings the pin back."""
         with self._store._tx() as tx:
             current = self._current(tx, memory_id)
             now = _now()
@@ -227,6 +238,69 @@ class MemoryStore:
                 (now, now, revision, memory_id),
             )
         return Forgotten(self.get(memory_id), self._store.checkpoint())
+
+    # --- pins (T44, D47) -------------------------------------------------------------
+    # Only the user's surfaces call pin and unpin: the API's routes and the chat's /pin and /unpin. Maintenance,
+    # suggested notes and anything a model drives never do.
+
+    def pin(self, memory_id: str) -> MemoryItem:
+        """Pin a note, so it is sent with every turn in its scope. Refused for an example, a forgotten note, and
+        past the scope's limit, which is checked in this transaction. Pinning a pinned note changes nothing."""
+        with self._store._tx() as tx:
+            current = self._current(tx, memory_id)
+            if current.is_exemplar:
+                raise PinRefused(f"{memory_id[:SHORT_ID]} is an example; examples are matched to a request, not "
+                                 "pinned")
+            if _is_pinned(tx, memory_id):
+                return current
+            used = _pinned_chars(tx, current.project)
+            limit = pin_limit(current.project)
+            after = used + len(current.original_text)
+            if after > limit:
+                raise PinRefused(
+                    f"pinning {memory_id[:SHORT_ID]} would make {current.scope}'s pinned notes {after} characters, "
+                    f"over the limit of {limit} ({used} used now). Unpin a note or shorten one first")
+            tx.execute(
+                "INSERT INTO memory_pins (memory_id, pinned, changed_at) VALUES (?, 1, ?) "
+                "ON CONFLICT (memory_id) DO UPDATE SET pinned = 1, changed_at = excluded.changed_at",
+                # Microseconds: the time orders the block (oldest pin first), so two pins rarely share it.
+                (memory_id, dt.datetime.now(dt.timezone.utc).isoformat(timespec="microseconds")),
+            )
+        return current
+
+    def unpin(self, memory_id: str) -> MemoryItem:
+        """Unpin a note. A note that is not pinned is left as it is."""
+        with self._store._tx() as tx:
+            current = self._current(tx, memory_id)
+            tx.execute("UPDATE memory_pins SET pinned = 0, changed_at = ? WHERE memory_id = ? AND pinned = 1",
+                       (_now(), memory_id))
+        return current
+
+    def is_pinned(self, memory_id: str) -> bool:
+        return _is_pinned(self._conn, memory_id)
+
+    def pins(self, *, project: str | None) -> list[MemoryItem]:
+        """The pinned notes a conversation of this project is sent: General's, then the project's; within each,
+        the oldest pin first, so the block keeps its order from turn to turn."""
+        rows = self._conn.execute(
+            """SELECT m.* FROM memory_pins p JOIN memory_items m ON m.id = p.memory_id
+               WHERE p.pinned = 1 AND m.status = 'active' AND (m.project IS NULL OR m.project = ?)
+               ORDER BY m.project IS NOT NULL, p.changed_at, p.rowid""",
+            (project,),
+        ).fetchall()
+        return [_item(r) for r in rows]
+
+    def pin_usage(self) -> list[PinUsage]:
+        """Each scope's pinned characters and limit: General, then every project that has an active memory
+        (note or example), by name."""
+        projects = [r["project"] for r in self._conn.execute(
+            "SELECT DISTINCT project FROM memory_items WHERE project IS NOT NULL AND status = 'active' "
+            "ORDER BY project")]
+        return [self.usage(project) for project in (None, *projects)]
+
+    def usage(self, project: str | None) -> PinUsage:
+        rows = _pinned_texts(self._conn, project)
+        return PinUsage(project, sum(len(t) for t in rows), pin_limit(project), len(rows))
 
     def _current(self, conn: sqlite3.Connection, memory_id: str) -> MemoryItem:
         row = conn.execute("SELECT * FROM memory_items WHERE id = ?", (memory_id,)).fetchone()
@@ -312,11 +386,13 @@ class MemoryStore:
         return None if row is None else row["job_id"]
 
     def used(self, attempt_id: str) -> list[MemoryRef]:
-        """The memory revisions an attempt sent."""
+        """The revisions sent to a model, each marked whether it went as a pin (T44; none before v23). Older
+        stores also recorded matches for controller-only attempts."""
         rows = self._conn.execute(
-            "SELECT memory_id, revision FROM attempt_memory WHERE attempt_id = ? ORDER BY rowid", (attempt_id,)
+            """SELECT m.memory_id, m.revision, m.pinned FROM attempt_memory m JOIN attempts a ON a.id = m.attempt_id
+               WHERE m.attempt_id = ? AND a.answered_by IS NULL ORDER BY m.rowid""", (attempt_id,)
         ).fetchall()
-        return [MemoryRef(r["memory_id"], r["revision"]) for r in rows]
+        return [MemoryRef(r["memory_id"], r["revision"], bool(r["pinned"])) for r in rows]
 
 
 def resolve_id(conn: sqlite3.Connection, table: str, noun: str, unknown: type[Exception], given: str) -> str:
@@ -405,6 +481,36 @@ def insert_note(conn: sqlite3.Connection, item: MemoryItem) -> None:
 def current_item(conn: sqlite3.Connection, memory_id: str) -> MemoryItem | None:
     row = conn.execute("SELECT * FROM memory_items WHERE id = ?", (memory_id,)).fetchone()
     return None if row is None else _item(row)
+
+
+def _is_pinned(conn: sqlite3.Connection, memory_id: str) -> bool:
+    return conn.execute("SELECT 1 FROM memory_pins WHERE memory_id = ? AND pinned = 1",
+                        (memory_id,)).fetchone() is not None
+
+
+def _pinned_texts(conn: sqlite3.Connection, project: str | None) -> list[str]:
+    """The own text of each pinned active note in exactly this scope (General when `project` is None)."""
+    return [r["original_text"] for r in conn.execute(
+        """SELECT m.original_text FROM memory_pins p JOIN memory_items m ON m.id = p.memory_id
+           WHERE p.pinned = 1 AND m.status = 'active' AND m.project IS ?""", (project,))]
+
+
+def _pinned_chars(conn: sqlite3.Connection, project: str | None) -> int:
+    return sum(len(t) for t in _pinned_texts(conn, project))
+
+
+def _check_pinned_change(conn: sqlite3.Connection, current: MemoryItem, text: str | None, what: str) -> None:
+    """Refuse a change to a pinned note's text that would take its scope past the limit (T44). A change that
+    does not lengthen the scope's pinned text is allowed, even over a limit lowered since."""
+    if text is None or not _is_pinned(conn, current.id):
+        return
+    used = _pinned_chars(conn, current.project)
+    after = used - len(current.original_text or "") + len(text)
+    limit = pin_limit(current.project)
+    if after > limit and after > used:
+        raise PinRefused(
+            f"{current.id[:SHORT_ID]} is pinned, and {what} would make {current.scope}'s pinned notes {after} "
+            f"characters, over the limit of {limit} ({used} used now). Shorten it, or unpin it first")
 
 
 def _aliases_json(aliases: tuple[str, ...]) -> str | None:

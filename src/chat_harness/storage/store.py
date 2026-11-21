@@ -985,7 +985,13 @@ class ConversationStore:
                 (request.attempt_id, request.turn_id, turn["next_seq"], _now(), socket.gethostname(), os.getpid(), *admitted,
                  *model_columns(request.model_identity), request.model_id, request.answered_by),
             )
-            # Triggers refuse a memory that changed after packing, or that this attempt may not send.
+            # Triggers refuse a memory that changed after packing, or that this attempt may not send, and (T44) a
+            # pin removed since.
+            for ref in () if context is None else context.pins:
+                tx.execute(
+                    "INSERT INTO attempt_memory (attempt_id, memory_id, revision, pinned) VALUES (?, ?, ?, 1)",
+                    (request.attempt_id, ref.id, ref.revision),
+                )
             for ref in () if context is None else (*context.memory, *context.exemplars):
                 tx.execute(
                     "INSERT INTO attempt_memory (attempt_id, memory_id, revision) VALUES (?, ?, ?)",

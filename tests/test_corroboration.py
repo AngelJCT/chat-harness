@@ -133,7 +133,7 @@ SAME_SITE = passage("https://es.encyclo.example/ferry", "El ferry de Zorvale tie
 OTHER = passage("https://herald.example/ferry", "The Zorvale ferry has 42 berths, the herald wrote.")
 
 
-def limits(evidence: int = 2048):
+def limits(evidence: int | None = 2048):
     base = policy(working=4096, soft=None)
     return type(base)(**{**vars(base), "evidence_limit_tokens": evidence})
 
@@ -166,11 +166,13 @@ async def test_instruct_adds_one_sentence_and_names_a_single_site():
 
 
 async def test_the_longer_instruction_is_counted_inside_the_evidence_allowance():
-    long = passage("https://herald.example/ferry", "The Zorvale ferry has 42 berths, the herald wrote. " * 8)
+    long = passage("https://herald.example/ferry", "The Zorvale ferry has 42 berths, the herald wrote. " * 20)
     web = _web_turn(ONE, long)
-    base = (await pack_context(estimate, limits(), system=None, history=[], current=QUESTION_F,
-                               web=_web_turn())).input_count.value
+    # Count the same budget-exclusion baseline that these candidates use, not an empty search result.
+    base = (await pack_context(estimate, limits(None), system=None, history=[], current=QUESTION_F,
+                               web=web)).input_count.value
     plain = await pack_context(estimate, limits(), system=None, history=[], current=QUESTION_F, web=web)
+    assert plain.input_count.value > base
     tight = limits(plain.input_count.value - base)  # fits both passages under the plain instruction, no more
     assert len((await pack_context(estimate, tight, system=None, history=[], current=QUESTION_F,
                                    web=web)).evidence) == 2

@@ -10,7 +10,7 @@ from chat_harness.grounding import Check
 from chat_harness.policy import destination_of
 from chat_harness.providers.base import ChatAdapter
 from chat_harness.search.passages import Passage
-from chat_harness.search.pipeline import WebSearch, source_dates
+from chat_harness.search.pipeline import NO_PASSAGE_FIT, WebSearch, source_dates
 from chat_harness.storage.store import ConversationRecord
 from chat_harness.turn import Turn
 
@@ -101,7 +101,9 @@ def sources_note(pack: Pack | None) -> str | None:
         return f"{pack.trigger.reason}; the passages were sent with that stated (D9 trigger 2)"
     if pack.from_sources:
         return None
-    return f"answer not from sources: the web lookup found nothing usable ({pack.evidence_none})"
+    if pack.evidence_none == NO_PASSAGE_FIT:
+        return f"answer not from sources: retrieved material was excluded by the evidence budget ({pack.evidence_none})"
+    return f"answer not from sources: {pack.evidence_none}"
 
 
 def attempt_summary(result: AttemptResult, turn: Turn) -> str:

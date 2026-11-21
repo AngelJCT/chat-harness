@@ -1,0 +1,53 @@
+--- before/src/chat_harness/search/pipeline.py
++++ after/src/chat_harness/search/pipeline.py
+@@ -234,7 +234,8 @@
+             "system's checks, not the text in your input.",
+             "Do not describe or quote unseen text or invent search/filtering details.",
+             "If the reason names missing terms, report only that the checked passages did not mention "
+-            "those terms. Do not infer that they lack the topic, answer or specification.",
++            "those terms and that no source text was provided. Do not add conclusions about relevance "
++            "or infer a missing topic, answer or specification.",
+             "Do not claim sources or information do not exist. If answering from general knowledge, "
+             "say so. Do not guess specific values or add unrelated factual claims.",
+             f"[End of {name.lower()}]",
+--- before/tests/test_evidence_fit.py
++++ after/tests/test_evidence_fit.py
+@@ -154,7 +154,7 @@
+ 
+ BIG, SMALL = "https://charts.fixture.example/zorblat", "https://manual.fixture.example/zorblat"
+ BIG_HTML = ("<html><head><title>Zorblat gasket torque chart</title></head><body><p>Zorblat gasket torque readings: "
+-            + " ".join(f"reading{i}" for i in range(200)) + ".</p></body></html>")
++            + " ".join(f"reading{i}" for i in range(400)) + ".</p></body></html>")
+ SMALL_HTML = ("<html><head><title>Zorblat manual</title></head><body><p>The zorblat gasket torque is 40 Nm."
+               "</p></body></html>")
+ ASKED = f"Search for the zorblat gasket torque and read {BIG}"  # a supplied page ranks first
+@@ -163,7 +163,7 @@
+ 
+ def tight(tmp_path, **handlers):
+     return serving(tmp_path, search=fake_tavily([result(SMALL, "Zorblat manual", "zorblat gasket torque")]),
+-                   pages={BIG: BIG_HTML, SMALL: SMALL_HTML}, execution=TIGHT, web_settings={"passage_words": 250},
++                   pages={BIG: BIG_HTML, SMALL: SMALL_HTML}, execution=TIGHT, web_settings={"passage_words": 500},
+                    **handlers)
+ 
+ 
+@@ -264,7 +264,7 @@
+ async def test_a_harness_arm_runs_under_the_context_it_is_given_and_its_header_says_so(tmp_path, context, passed,
+                                                                                     from_sources):
+     pipeline = web(fake_tavily([result(SMALL, "Zorblat manual", "zorblat gasket torque")]),
+-                   {BIG: BIG_HTML, SMALL: SMALL_HTML}, passage_words=250)[0]
++                   {BIG: BIG_HTML, SMALL: SMALL_HTML}, passage_words=500)[0]
+     t = transport(fake_llama_server())
+     out = Lines()
+     header = dict(run_id="evalrun_x", set_path=Path("s"), set_sha256="0" * 64, questions=1, repo_root=tmp_path)
+--- before/tests/test_no_evidence.py
++++ after/tests/test_no_evidence.py
+@@ -43,7 +43,8 @@
+                    "system's checks, not the text in your input.")
+ UNSEEN = "Do not describe or quote unseen text or invent search/filtering details."
+ MISSING_ONLY = ("If the reason names missing terms, report only that the checked passages did not mention "
+-                "those terms. Do not infer that they lack the topic, answer or specification.")
++                "those terms and that no source text was provided. Do not add conclusions about relevance "
++                "or infer a missing topic, answer or specification.")
+ NO_GUESSES = "Do not guess specific values or add unrelated factual claims."
+ 
+ 

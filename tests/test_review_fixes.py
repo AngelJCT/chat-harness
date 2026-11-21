@@ -212,6 +212,31 @@ def test_a_folder_taken_out_of_the_roots_is_no_longer_searched(tmp_path):
     assert [s.url for s in narrowed.sources] == ["library:manuals/notes.md"]
 
 
+@pytest.mark.parametrize("exclude_by", ["removed-folder", "minimum-words"])
+def test_ineligible_library_passages_do_not_take_places_in_the_ranked_limit(tmp_path, exclude_by):
+    manuals, archive = tmp_path / "manuals", tmp_path / "archive"
+    manuals.mkdir()
+    archive.mkdir()
+    for i in range(8):
+        term = "gasket" if i % 2 else "spindle"
+        (archive / f"{i}.txt").write_text((term + " ") * 8, encoding="utf-8")
+    for i, padding in enumerate((26, 42, 55)):
+        (manuals / f"{i}.txt").write_text("gasket spindle " + "packing " * padding, encoding="utf-8")
+
+    both = library(tmp_path, [manuals, archive])
+    both.index()
+    query = "gasket spindle"
+    first = both.lookup(query, 2)
+    assert first.passages == 2 and all(s.url.startswith("library:archive/") for s in first.sources)
+
+    if exclude_by == "removed-folder":
+        hits = library(tmp_path, [manuals]).lookup(query, 2)  # same index, no rebuild
+    else:
+        hits = both.lookup(query, 2, min_words=2)  # the higher-ranked passages each match only one term
+    assert hits.passages == 2
+    assert [s.url for s in hits.sources] == ["library:manuals/0.txt", "library:manuals/1.txt"]
+
+
 def test_a_file_that_now_leads_outside_its_root_counts_as_changed(tmp_path):
     root, outside = tmp_path / "manuals", tmp_path / "outside.md"
     root.mkdir()

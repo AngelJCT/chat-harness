@@ -1,0 +1,88 @@
+{
+  "verified_at": "2026-11-16T01:55:50.386195+00:00",
+  "final_source_files": 132,
+  "final_sources_and_config_unchanged": true,
+  "preserved_artifact_hashes": {
+    "t41-followup-original-hashes": {
+      "files": 92,
+      "unchanged": true
+    },
+    "t41r2-frozen-hashes": {
+      "files": 46,
+      "unchanged": true
+    },
+    "t41r3-frozen-hashes": {
+      "files": 22,
+      "unchanged": true
+    },
+    "t41r4-frozen-hashes": {
+      "files": 48,
+      "unchanged": true
+    }
+  },
+  "runs": {
+    "t41r4_20261116T012055Z_3e3d3ddb": {
+      "twil": {
+        "passed": 9,
+        "skipped": 9,
+        "lifecycle_stores": 7,
+        "attempts": 14,
+        "generation_requests": 14,
+        "test_adapter_http_requests": 146,
+        "finish_reasons": [
+          "stop"
+        ],
+        "identity_launch_stable": true,
+        "own_server_stopped": true,
+        "store_hashes_unchanged": true
+      },
+      "qwen": {
+        "passed": 9,
+        "skipped": 9,
+        "lifecycle_stores": 7,
+        "attempts": 14,
+        "generation_requests": 14,
+        "test_adapter_http_requests": 146,
+        "finish_reasons": [
+          "stop"
+        ],
+        "identity_launch_stable": true,
+        "own_server_stopped": true,
+        "store_hashes_unchanged": true
+      }
+    },
+    "t41r5_20261116T014639Z_a866715f": {
+      "twil": {
+        "passed": 4,
+        "skipped": 4,
+        "lifecycle_stores": 2,
+        "attempts": 4,
+        "generation_requests": 4,
+        "test_adapter_http_requests": 65,
+        "finish_reasons": [
+          "stop"
+        ],
+        "identity_launch_stable": true,
+        "own_server_stopped": true,
+        "store_hashes_unchanged": true
+      },
+      "qwen": {
+        "passed": 4,
+        "skipped": 4,
+        "lifecycle_stores": 2,
+        "attempts": 4,
+        "generation_requests": 4,
+        "test_adapter_http_requests": 65,
+        "finish_reasons": [
+          "stop"
+        ],
+        "identity_launch_stable": true,
+        "own_server_stopped": true,
+        "store_hashes_unchanged": true
+      }
+    }
+  },
+  "checked_document_links": true,
+  "strict_suite_passed": 1289,
+  "focused_fixture_passed": 336
+}

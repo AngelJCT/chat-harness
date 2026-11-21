@@ -1,0 +1,14 @@
+ss
+coverage: The lookup read one passage and found no mention of “Verlanda Mkzero.” No source text from the lookup was provided to me.
+[Answer quality requires human review.]
+
+coverage retry: None of the 1 passage retrieved mentioned “Verlanda Mkzero”. No source text from this lookup was provided to you.
+[Answer quality requires human review.]
+.
+coverage-number: The lookup examined 1 passage and found none of it mentions “9.4”. No source text from this lookup was provided to me.
+[Answer quality requires human review.]
+
+coverage-number retry: The lookup read one passage that did not mention '9.4'. No source text was provided to me.
+[Answer quality requires human review.]
+.s.s.
+4 passed, 4 skipped, 10 deselected in 81.81s (0:01:21)

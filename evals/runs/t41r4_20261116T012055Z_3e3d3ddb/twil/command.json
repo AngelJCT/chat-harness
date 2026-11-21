@@ -1,0 +1,22 @@
+{
+  "argv": [
+    "/Users/angelcarrion/Documents/chat-harness/.venv/bin/python",
+    "-u",
+    "-m",
+    "pytest",
+    "-q",
+    "-s",
+    "-p",
+    "no:cacheprovider",
+    "-p",
+    "t41_capture",
+    "-W",
+    "error",
+    "/Users/angelcarrion/Documents/chat-harness/tests/test_no_evidence.py",
+    "--binding=local",
+    "--harness-config=/Users/angelcarrion/Documents/chat-harness/config.local.toml",
+    "--basetemp=/Users/angelcarrion/Documents/chat-harness/evals/runs/t41r4_20261116T012055Z_3e3d3ddb/twil/stores",
+    "--junitxml=/Users/angelcarrion/Documents/chat-harness/evals/runs/t41r4_20261116T012055Z_3e3d3ddb/twil/results.xml"
+  ],
+  "cwd": "/Users/angelcarrion/Documents/chat-harness"
+}

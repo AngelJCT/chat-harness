@@ -41,7 +41,7 @@ from chat_harness.search.passages import SCHEME, FileInfo, Passage, Source, chun
 
 SUFFIXES = frozenset({".md", ".txt", ".html", ".htm", ".pdf"})
 INDEX_FILE = "library-index.db"
-FORMAT = "1"  # the index's own layout; a different value is rebuilt from the files
+FORMAT = "2"  # v1 has no root identity; only an explicit index run can establish one
 _HEADING = re.compile(r"(#{1,6})\s+(.*?)\s*#*\s*$")
 _PARAGRAPH = re.compile(r"\n\s*\n")
 
@@ -50,6 +50,7 @@ CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE files (
     id INTEGER PRIMARY KEY,
     url TEXT NOT NULL UNIQUE,
+    root_id BLOB NOT NULL,
     bytes INTEGER NOT NULL,
     mtime_ns INTEGER NOT NULL,
     sha256 TEXT NOT NULL,
@@ -103,9 +104,14 @@ def _utc(stamp: float) -> str:
     return dt.datetime.fromtimestamp(stamp, dt.timezone.utc).isoformat(timespec="seconds")
 
 
-def name_of(root: Path, path: Path) -> str:
-    """`library:<root folder name>/<path under the root>`, with forward slashes."""
-    return f"{SCHEME}{root.name}/{path.relative_to(root).as_posix()}"
+def name_of(root: Path, path: Path, *, root_name: str | None = None) -> str:
+    """`library:<root folder name>/<path under the root>`, using the configured name even for a symlink."""
+    return f"{SCHEME}{root_name or root.name}/{path.relative_to(root).as_posix()}"
+
+
+def _root_id(root: Path) -> bytes:
+    """Identify the resolved folder without storing its absolute path."""
+    return hashlib.sha256(os.fsencode(os.path.realpath(root))).digest()
 
 
 def files_under(root: Path) -> Iterator[Path | Refused]:
@@ -161,7 +167,8 @@ def _markdown_page(url: str, text: str, fallback: str, keep_code: bool = False) 
             paragraph.clear()
 
     for line in text.splitlines():
-        if line.lstrip().startswith(("```", "~~~")):
+        opens_inline = not fenced and line.lstrip().startswith("```") and "`" in line.lstrip().lstrip("`")
+        if line.lstrip().startswith(("```", "~~~")) and not opens_inline:  # "```x``` y" is prose (T46)
             fenced = not fenced
             if keep_code and fenced:
                 flush()
@@ -319,18 +326,21 @@ class Library:
                 if not root.is_dir():
                     refused.append(Refused(str(root.name), "this root is not a folder"))
                     continue
-                for found in files_under(root):
+                resolved = root.resolve()
+                root_id = _root_id(resolved)
+                for found in files_under(resolved):
                     if isinstance(found, Refused):
                         refused.append(Refused(f"{root.name}/{found.path}", found.reason))
                         continue
-                    url = name_of(root, found)
+                    url = name_of(resolved, found, root_name=root.name)
                     try:
                         stat = found.stat()
                     except OSError as exc:  # gone since the folder was listed
                         refused.append(Refused(url[len(SCHEME):], f"cannot be read: {exc.strerror or exc}"))
                         continue
-                    row = conn.execute("SELECT id, bytes, mtime_ns FROM files WHERE url = ?", (url,)).fetchone()
-                    if row is not None and (row["bytes"], row["mtime_ns"]) == (stat.st_size, stat.st_mtime_ns):
+                    row = conn.execute("SELECT id, root_id, bytes, mtime_ns FROM files WHERE url = ?", (url,)).fetchone()
+                    if (row is not None and row["root_id"] == root_id
+                            and (row["bytes"], row["mtime_ns"]) == (stat.st_size, stat.st_mtime_ns)):
                         kept += 1
                         seen.add(url)
                         continue
@@ -353,9 +363,9 @@ class Library:
                             conn.execute("DELETE FROM passages WHERE file_id = ?", (row["id"],))
                             conn.execute("DELETE FROM files WHERE id = ?", (row["id"],))
                         file_id = conn.execute(
-                            """INSERT INTO files (url, bytes, mtime_ns, sha256, title, indexed_at, passage_count)
-                               VALUES (?, ?, ?, ?, ?, ?, ?)""",
-                            (url, stat.st_size, stat.st_mtime_ns, digest, page.title, now, len(source.passages)),
+                            """INSERT INTO files (url, root_id, bytes, mtime_ns, sha256, title, indexed_at, passage_count)
+                               VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+                            (url, root_id, stat.st_size, stat.st_mtime_ns, digest, page.title, now, len(source.passages)),
                         ).lastrowid
                         conn.executemany("INSERT INTO passages (text, file_id, ordinal) VALUES (?, ?, ?)",
                                          [(p.text, file_id, n) for n, p in enumerate(source.passages, 1)])
@@ -404,27 +414,29 @@ class Library:
         all of them when the message has fewer. Read-only; sends nothing anywhere."""
         built = self.built_at()
         query = match_query(text)
-        if built is None or query is None or limit < 1:
+        if built is None or query is None or limit < 1 or not self.roots:
             return Hits((), built)
-        with closing(self._connect()) as conn:
-            rows = conn.execute(
-                """SELECT passages.text, passages.ordinal, f.id, f.url, f.title, f.bytes, f.mtime_ns, f.sha256,
-                          f.indexed_at
-                   FROM passages JOIN files f ON f.id = passages.file_id
-                   WHERE passages MATCH ? ORDER BY bm25(passages) LIMIT ?""",
-                (query, limit),
-            ).fetchall()
-        # A folder taken out of [web] local_roots is no longer a source, whether or not the index was rebuilt.
-        configured = {root.name for root in self.roots}
+        configured = {root.name: _root_id(root) for root in self.roots}
         words = phrase_words(text)
         need = min(min_words, len(words))
         by_file: dict[int, list[sqlite3.Row]] = {}
-        for row in rows:  # dicts keep insertion order: files in the order of their best passage
-            if row["url"][len(SCHEME):].partition("/")[0] not in configured:
-                continue
-            if need > 1 and len(words & phrase_words(row["text"])) < need:
-                continue  # T33: one shared word is weak evidence for a how-to request
-            by_file.setdefault(row["id"], []).append(row)
+        kept = 0
+        with closing(self._connect()) as conn:
+            # FTS5's rank column streams matches in BM25 order. Count only passages eligible for this lookup.
+            for row in conn.execute(
+                """SELECT passages.text, passages.ordinal, f.id, f.url, f.root_id, f.title, f.bytes, f.mtime_ns,
+                          f.sha256, f.indexed_at
+                   FROM passages JOIN files f ON f.id = passages.file_id
+                   WHERE passages MATCH ? ORDER BY passages.rank""", (query,),
+            ):
+                if row["root_id"] != configured.get(row["url"][len(SCHEME):].partition("/")[0]):
+                    continue
+                if need > 1 and len(words & phrase_words(row["text"])) < need:
+                    continue  # T33: one shared word is weak evidence for a how-to request
+                by_file.setdefault(row["id"], []).append(row)
+                kept += 1
+                if kept == limit:
+                    break
         sources = []
         for found in by_file.values():
             first = found[0]

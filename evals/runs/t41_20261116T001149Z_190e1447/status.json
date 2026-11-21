@@ -1,0 +1,28 @@
+{
+  "finished_at": "2026-11-16T00:39:05.312815+00:00",
+  "results": [
+    {
+      "model": "TwIL-8B-Q8_0-verbose.gguf",
+      "started_at": "2026-11-16T00:12:41.543908+00:00",
+      "status": "passed",
+      "started_own_server": true,
+      "test_exit_code": 0,
+      "identity_stable": true,
+      "launch_stable": true,
+      "finished_at": "2026-11-16T00:19:10.373674+00:00",
+      "own_server_stopped": true
+    },
+    {
+      "model": "Qwen3.8-27B-UD-IQ3_XXS.gguf",
+      "started_at": "2026-11-16T00:19:10.374852+00:00",
+      "status": "passed",
+      "started_own_server": true,
+      "test_exit_code": 0,
+      "identity_stable": true,
+      "launch_stable": true,
+      "finished_at": "2026-11-16T00:39:05.271646+00:00",
+      "own_server_stopped": true
+    }
+  ],
+  "config_and_sources_unchanged": true
+}

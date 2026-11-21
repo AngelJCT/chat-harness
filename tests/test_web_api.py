@@ -140,11 +140,12 @@ async def test_failures_put_no_source_anywhere_and_mark_the_answer_not_from_sour
         label = next(d for k, d in events(response) if k == "turn")["context"]
     web_info = web_event(response)
 
-    assert "[S1]" not in sent and "URL: " not in sent and f"It found no usable source: {reason}" in sent
+    assert "[S1]" not in sent and "URL: " not in sent and f"Recorded retrieval outcome: {reason}" in sent
+    assert "No source text from this lookup was provided to you" in sent
     assert "Current time: " in sent and "(America/Puerto_Rico)" in sent
-    assert "state what was not found" in sent
+    assert "Explain this lookup's limitation" in sent and "Do not claim sources or information do not exist" in sent
     assert (web_info["sources"], web_info["from_sources"], web_info["lines"]) == ([], False, [])
-    assert web_info["note"].startswith("answer not from sources: the web lookup found nothing usable")
+    assert web_info["note"].startswith(f"answer not from sources: {reason}")
     assert reason in web_info["note"] and "answer not from sources" in label
     assert (stored["from_sources"], stored["passages_sent"], stored["searched"]) == (False, 0, True)
     assert stored["no_source_reason"].startswith(reason)
@@ -348,11 +349,21 @@ def policy(evidence: int | None, working: int = 1000):
 
 
 async def test_passages_are_packed_in_rank_order_until_the_first_that_does_not_fit():
-    web_turn = candidates("short one", "a much longer passage " * 30, "tiny")
-    pack = await pack_context(words, policy(evidence=60), system=None, history=(), current="q", web=web_turn)
-    assert [p.text for p in pack.evidence] == ["short one"]  # the third would fit, but selection stops
+    # Make the first source-bearing request larger than T41's required no-evidence block.
+    first = "short one " * 80
+    web_turn = candidates(first, "a much longer passage " * 100, "tiny")
+    async def size(passages):
+        return (await words((Message(Role.USER, "q\n\n" + web_turn.block(
+            passages, why_none="no passage fit the evidence allowance")),))).value
+
+    required = await size(())
+    one_cost = await size(web_turn.candidates[:1]) - required
+    first_and_last = await size((web_turn.candidates[0], web_turn.candidates[-1])) - required
+    assert 1 < one_cost < first_and_last
+    pack = await pack_context(words, policy(evidence=first_and_last), system=None, history=(), current="q", web=web_turn)
+    assert [p.text for p in pack.evidence] == [first]  # the third would fit, but selection stops
     assert "1 passage from 1 source sent (2 more did not fit)" in pack.web_label()
-    nothing = await pack_context(words, policy(evidence=5), system=None, history=(), current="q", web=web_turn)
+    nothing = await pack_context(words, policy(evidence=one_cost - 1), system=None, history=(), current="q", web=web_turn)
     assert (nothing.evidence, nothing.from_sources) == ((), False)
     assert "no passage fit the evidence allowance" in nothing.messages[-1].content
     assert "answer not from sources" in nothing.web_label()
@@ -360,9 +371,9 @@ async def test_passages_are_packed_in_rank_order_until_the_first_that_does_not_f
 
 async def test_history_fills_what_evidence_leaves_and_evidence_comes_first():
     web_turn = candidates("alpha beta gamma")
-    history = [(Message(Role.USER, "old " * 30), Message(Role.ASSISTANT, "reply"))]
-    # Required (the request with the D9 block) is 63 words; one passage makes it 79; the exchange adds 31.
-    tight = await pack_context(words, policy(evidence=200, working=100), system=None, history=history, current="q",
+    history = [(Message(Role.USER, "old " * 200), Message(Role.ASSISTANT, "reply"))]
+    # The tighter fixture limit fits T41's required block and the passage, but not this long exchange.
+    tight = await pack_context(words, policy(evidence=200, working=200), system=None, history=history, current="q",
                                web=web_turn)
     assert (len(tight.evidence), tight.exchanges) == (1, 0)
     roomy = await pack_context(words, policy(evidence=200, working=400), system=None, history=history, current="q",
@@ -372,6 +383,8 @@ async def test_history_fills_what_evidence_leaves_and_evidence_comes_first():
 
 
 async def test_the_memory_allowance_is_measured_after_the_chosen_evidence():
+    from dataclasses import replace
+
     from chat_harness.domain import ContextPolicy
     from chat_harness.memory import MemoryItem
 
@@ -381,9 +394,13 @@ async def test_the_memory_allowance_is_measured_after_the_chosen_evidence():
                            reserve_tokens=0, memory_limit_tokens=30, evidence_limit_tokens=500)
     pack = await pack_context(words, limits, system=None, history=(), current="q", memory=[note],
                               web=candidates("alpha beta gamma delta epsilon zeta eta theta iota kappa"))
-    # The note adds 29 words to the request with its evidence (86 -> 115); measured from the request
-    # without evidence (63) it would look like 52 and not fit.
+    # The note adds 29 fixture words to the source-bearing request (86 -> 115). The longer no-evidence
+    # instruction is not the baseline for memory: a smaller share must refuse this same note.
     assert (len(pack.evidence), len(pack.memory), pack.input_count.value) == (1, 1, 115)
+    too_small = await pack_context(words, replace(limits, memory_limit_tokens=28), system=None, history=(),
+                                   current="q", memory=[note],
+                                   web=candidates("alpha beta gamma delta epsilon zeta eta theta iota kappa"))
+    assert len(too_small.evidence) == 1 and not too_small.memory
     text = pack.messages[-1].content
     assert text.index("[Web sources") < text.index("[Saved notes")
 
@@ -502,7 +519,7 @@ async def test_trigger_no_passages_withholds_the_fitted_passages_and_marks_not_f
         assert (record.web.from_sources, record.web.passages_sent, record.web.no_source_reason) == (
             False, 0, TRIGGER_REASON)
         assert record.web.coverage["passages"] == 1  # counted over what fit, before it was withheld
-        assert record.web.coverage["trigger"] == {"rule": "r1", "form": "no_passages", "reason": TRIGGER_REASON}
+        assert record.web.coverage["trigger"] == {"rule": "r5", "form": "no_passages", "reason": TRIGGER_REASON}
         assert h.store.turn_sources(record.id) == []  # nothing was sent, so nothing is stored as sent
 
         # A retry sends the same request: the stored reason, no new search, no passages.

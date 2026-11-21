@@ -15,7 +15,8 @@ anything is sent:
 6. the context is packed within the binding's limits, with web evidence when
    the turn found some and the binding has an evidence allowance, and with
    retrieved memory when the conversation's switch is on, the binding has a
-   memory allowance, and the destination is local (or the store is synthetic).
+   memory allowance, and the destination is local (or the store is synthetic);
+   the pinned notes of the conversation's scope (T44) go under the same gates.
 
 The turn is then admitted with its web record and its sources (T8), and the
 conversation (and the local pool) stay claimed until its attempt ends. A retry
@@ -101,7 +102,7 @@ from chat_harness.config import (
     check_maintenance,
     choose_binding,
 )
-from chat_harness.context import Pack, pack_context, require_fit
+from chat_harness.context import Pack, pack_context, require_fit, require_fit_pinned
 from chat_harness.counting import utf8_bytes_estimate
 from chat_harness.domain import (
     AttemptCeilingReached,
@@ -118,7 +119,7 @@ from chat_harness.domain import (
 )
 from chat_harness.local_models import LocalModel, LocalModels, LoadRefused
 from chat_harness.maintenance import Maintenance, MaintenanceRefused
-from chat_harness.memory import MemoryItem, MemoryOff, applicable
+from chat_harness.memory import MemoryItem, MemoryOff, applicable, pinned_block
 from chat_harness.policy import LOCAL, Destination, DestinationNotGranted, destination_of
 from chat_harness.pool import Busy, LocalPool
 from chat_harness.providers import make_adapter
@@ -222,12 +223,16 @@ class Controller:
         source_guards: bool = False,
         computed: Sequence[str] = (),
         context: ContextSettings | None = None,
+        now: Callable[[], dt.datetime] | None = None,
     ) -> None:
         """`extraction` without `maintenance`: a process that runs no maintenance (the CLI chat) but queues
         messages for extraction and handles candidates; `serve` or `maintain` runs the jobs. `source_guards`
         (T18, DECISIONS D28): the no-lookup note and the unsent-link rule. `chat`, `serve` and the evaluation
-        arms turn them on (plan 2026-11-08: one turn path); a controller built directly has them off."""
+        arms turn them on (plan 2026-11-08: one turn path); a controller built directly has them off. `now`
+        (T42): the instant a turn takes as its time; None is the wall clock, as before. A replayed
+        evaluation arm passes its recording's time."""
         self.store = store
+        self._now: Callable[[], dt.datetime] = now or (lambda: dt.datetime.now(dt.timezone.utc))
         self.source_guards = source_guards
         # T25: the kinds of answer the controller computes itself (computed.KINDS). Empty: none, as before.
         self.computed = tuple(computed)
@@ -539,7 +544,7 @@ class Controller:
                 mode = self.store.get_conversation(conversation_id).web_mode
                 web = WebTurn(skipped(mode, f"the controller computed the answer ({computed.kind}); nothing was "
                                             "searched" + ("; llama-server was not asked" if unasked else "")),
-                              dt.datetime.now(dt.timezone.utc), None if self.web is None else self.web.settings.timezone)
+                              self._now(), None if self.web is None else self.web.settings.timezone)
             # Pack before admitting, so a message that cannot fit leaves nothing behind.
             try:
                 pack = await self._pack(binding, conversation_id, text, policy, before_seq=None, web=web,
@@ -629,6 +634,10 @@ class Controller:
         history = self.store.exchanges(conversation_id, before_seq=before_seq, as_sent=True)
         memory, excluded = self._memory_for(conversation, binding, text, policy)
         exemplars, exemplars_excluded = self._exemplars_for(conversation, binding, text, policy, excluded)
+        pins, pins_excluded = self._pins_for(conversation, binding, policy)  # T44: read again on every pack
+        if pins:  # a pinned note goes in its own block, never also as a retrieved one
+            pinned = {item.id for item in pins}
+            memory = [item for item in memory if item.id not in pinned]
         adapter = self.adapter(binding.name)
         # T18: a turn with no web block, after an answer that cited a stored source, carries the no-lookup note.
         # A retry repacks under the same rule (its earlier turns are the same).
@@ -638,7 +647,7 @@ class Controller:
         return await pack_context(
             count or adapter.count_input, policy, system=conversation.system_prompt, history=history, current=text,
             memory=memory, memory_excluded=excluded, exemplars=exemplars, exemplars_excluded=exemplars_excluded,
-            web=web, no_lookup_note=note,
+            pins=pins, pins_excluded=pins_excluded, web=web, no_lookup_note=note,
             coverage_trigger="off" if self.web is None else self.web.settings.coverage_trigger,  # D29 (T19)
             corroboration="off" if self.web is None else self.web.settings.corroboration,  # D31 (T22)
             history_window=self.context.history_window, history_step=self.context.history_step,  # T29
@@ -733,7 +742,7 @@ class Controller:
         """Route the message, and run its web work and its library lookup when it has some. The second value
         is whether the local pool was lent meanwhile (T28)."""
         conversation = self.store.get_conversation(conversation_id)
-        as_of = dt.datetime.now(dt.timezone.utc)  # the turn's one instant for its temporal envelope
+        as_of = self._now()  # the turn's one instant for its temporal envelope
         routed = self._route(conversation, binding, text, policy, attachment)
         library = self._library_for(conversation, binding, text, policy, routed)
         if attachment is not None and library is not None:
@@ -756,7 +765,14 @@ class Controller:
         head = (Message(Role.SYSTEM, conversation.system_prompt),) if conversation.system_prompt else ()
         probe = text + "\n\n" + WebTurn(routed, as_of, self.web.settings.timezone,
                                         library=looked, attachment=info).longest_none_block()
-        await require_fit(self.adapter(binding.name).count_input, policy, head + (Message(Role.USER, probe),))
+        count = self.adapter(binding.name).count_input
+        pins, _ = self._pins_for(conversation, binding, policy)  # T44: required with the message, after the web block
+        if pins:
+            with_pins = probe + "\n\n" + pinned_block(pins)
+            await require_fit_pinned(count, policy, head + (Message(Role.USER, with_pins),),
+                                     head + (Message(Role.USER, probe),), len(pins))
+        else:
+            await require_fit(count, policy, head + (Message(Role.USER, probe),))
         # T28: the checks above ran under the pool; only the search and the page reads run without it.
         lend = self.web.settings.release_model and routed.runs and self.pool.answer == conversation_id
         if lend:
@@ -795,6 +811,7 @@ class Controller:
             route, as_of, stored.timezone, provider_host=stored.provider_host, search_status=stored.search_status,
             search_error=stored.search_error, results=stored.results, candidates=tuple(s.passage for s in sent),
             restored=True, none_reason=stored.no_source_reason, library=library, attachment=attachment,
+            stored_trigger=(stored.coverage or {}).get("trigger"),  # T43: the form and rule it was decided under
             attached_whole=had is not None and had.whole,
         )
 
@@ -802,14 +819,32 @@ class Controller:
         self, conversation: ConversationRecord, binding: Binding, text: str, policy: ContextPolicy
     ) -> tuple[list[MemoryItem], str | None]:
         """Retrieved memories for this request, or why there are none."""
+        excluded = self._memory_gate(conversation, binding, policy)
+        if excluded is not None:
+            return [], excluded
+        return self.memory.retrieve(text, project=conversation.project), None
+
+    def _memory_gate(self, conversation: ConversationRecord, binding: Binding, policy: ContextPolicy) -> str | None:
+        """Why this request may carry no saved note or pin, or None: it may. The same gates for both (T44)."""
         if not conversation.memory_enabled:
-            return [], "off for this conversation"
+            return "off for this conversation"
         destination = destination_of(binding)
         if not destination.local and not self.store.synthetic:
-            return [], f"stays on this machine; not sent to {destination.host}"
+            return f"stays on this machine; not sent to {destination.host}"
         if policy.memory_limit_tokens is None:
-            return [], f"{binding.name} has no memory allowance (execution.memory_limit_tokens)"
-        return self.memory.retrieve(text, project=conversation.project), None
+            return f"{binding.name} has no memory allowance (execution.memory_limit_tokens)"
+        return None
+
+    def _pins_for(
+        self, conversation: ConversationRecord, binding: Binding, policy: ContextPolicy
+    ) -> tuple[list[MemoryItem], str | None]:
+        """T44: the pinned notes this request is sent, under the notes' gates, or why none is. ([], None): the
+        scope has no pinned note, so there is nothing to say."""
+        pins = self.memory.pins(project=conversation.project)
+        if not pins:
+            return [], None
+        excluded = self._memory_gate(conversation, binding, policy)
+        return ([], excluded) if excluded is not None else (pins, None)
 
     def _exemplars_for(
         self, conversation: ConversationRecord, binding: Binding, text: str, policy: ContextPolicy,
@@ -828,7 +863,7 @@ class Controller:
         if not self.computed:
             return None
         zone = "UTC" if self.web is None else self.web.settings.timezone
-        now = dt.datetime.now(dt.timezone.utc).astimezone(zoneinfo.ZoneInfo(zone))
+        now = self._now().astimezone(zoneinfo.ZoneInfo(zone))
         return compute(text, self.computed, now=now, zone=zone,
                        earlier=lambda: self.store.user_messages(conversation_id))
 
@@ -838,6 +873,12 @@ class Controller:
         notices = self._notices.pop(binding.name, [])
         self.store.record_notices(record.id, prior_attempts + 1, notices)  # kept past the stream
         adapter = self.adapter(binding.name)
+        if computed is not None:
+            # Admission counted the hypothetical request. Only a model dispatch sends its memory attachments.
+            reason = "nothing sent to a model (controller computed the answer)"
+            pack = dataclasses.replace(pack, memory=(), exemplars=(), memory_excluded=reason, exemplars_excluded=reason)
+            if pack.pins:  # T44: nor its pinned block
+                pack = dataclasses.replace(pack, pins=(), pins_excluded=reason, pins_tokens=None)
         return Turn(
             adapter if computed is None else ComputedAdapter(adapter, computed),
             pack.messages,

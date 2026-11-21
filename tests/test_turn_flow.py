@@ -19,9 +19,10 @@ import pytest
 from chat_harness.context import DIGEST_CHARS, DIGEST_MESSAGES, pack_context
 from chat_harness.controller import Busy
 from chat_harness.counting import utf8_bytes_estimate
-from chat_harness.domain import ContextPolicy, ContextRefused, Message, Role
+from chat_harness.domain import Capability, CapabilityError, ContextPolicy, ContextRefused, Message, Role
 from chat_harness.pool import LocalPool
 from chat_harness.search.routing import WebMode, route, with_subject
+from support import fake_llama_server
 from test_web_api import QUESTION, events, serving
 from web_support import fake_tavily, result
 
@@ -88,6 +89,99 @@ async def test_a_refusal_before_any_stage_is_still_an_http_error(tmp_path):
         assert response.status_code == 409 and response.json()["error"]["code"] == "busy"
         assert not h.searches.requests
         h.controller.release(held)
+
+
+PINNED = "Always answer in short sentences."  # a synthetic pinned note
+
+
+class Unpinning:
+    """A fixture llama-server that unpins the note while the request carrying it is counted: after the pack has
+    read its pins and before the attempt is dispatched, so recording the dispatch is refused by the store's
+    `attempt_memory_pin_current` trigger. With `after_search`, only once the web search has been sent."""
+
+    def __init__(self) -> None:
+        self.inner = fake_llama_server()
+        self.armed: tuple | None = None  # (memory store, note id, harness or None)
+
+    def arm(self, memory, note_id: str, after_search=None) -> None:
+        self.armed = (memory, note_id, after_search)
+
+    async def __call__(self, request: httpx.Request) -> httpx.Response:
+        if self.armed is not None and request.url.path == "/tokenize":
+            memory, note_id, after_search = self.armed
+            if PINNED in json.loads(request.content)["content"] and (
+                    after_search is None or after_search.searches.requests):
+                memory.unpin(note_id)
+                self.armed = None
+        return await self.inner(request)
+
+
+async def pinned_note(h) -> str:
+    note = await h.client.post("/api/memory", json={"text": PINNED})
+    assert note.status_code == 201, note.text
+    assert (await h.client.post(f"/api/memory/{note.json()['id']}/pin")).status_code == 200
+    return note.json()["id"]
+
+
+async def test_a_refusal_at_dispatch_after_the_stages_is_an_event_and_frees_the_conversation(tmp_path):
+    server = Unpinning()
+    async with serving(tmp_path, local=server) as h:
+        note = await pinned_note(h)
+        # The same refusal on a turn without web work is an HTTP error: the body the event must carry.
+        server.arm(h.controller.memory, note)
+        direct = await h.send(await h.conversation(web_mode="off"), QUESTION, "local")
+        assert direct.status_code == 500 and "a pin was removed" in direct.json()["error"]["message"]
+        h.controller.memory.pin(note)
+
+        conversation = await h.conversation()
+        server.arm(h.controller.memory, note, after_search=h)
+        stream = events(await h.send(conversation, QUESTION, "local"))
+        kinds = [k for k, _ in stream]
+        assert server.armed is None and h.searches.requests  # the pin went during the count, after the search
+        assert kinds == ["stage"] * (len(kinds) - 1) + ["refused"] and len(kinds) > 1
+        assert stream[-1][1] == {"status": direct.status_code, "error": direct.json()["error"]}
+        assert h.transports["local"].count == 0  # no attempt reached the model
+        assert h.controller.pool.answer is None
+        assert [k for k, _ in events(await h.send(conversation, QUESTION, "local"))][-1] == "completed"
+
+
+async def test_a_refusal_at_dispatch_releases_the_conversation_exactly_once(tmp_path):
+    server = Unpinning()
+    async with serving(tmp_path, local=server) as h:
+        note = await pinned_note(h)
+        conversation = await h.conversation()
+        released: list[str] = []
+        release = h.controller._release
+
+        def counting(conversation_id: str) -> None:
+            released.append(conversation_id)
+            release(conversation_id)
+
+        h.controller._release = counting
+        server.arm(h.controller.memory, note, after_search=h)
+        stream = events(await h.send(conversation, QUESTION, "local"))
+        assert stream[-1][0] == "refused"
+        # A second release could free a claim another request made while the `refused` event was sent.
+        assert released == [conversation]
+
+
+async def test_a_capability_refusal_at_dispatch_after_the_stages_is_an_event(tmp_path):
+    # A hosted binding counts by estimate, so nothing awaits between its pack and its dispatch and no store
+    # change can fall in between; the adapter's refusal at dispatch is substituted here.
+    async with serving(tmp_path) as h:
+        conversation = await h.conversation()
+        adapter = h.controller.adapter("hosted")
+
+        def refuse(request):
+            raise CapabilityError(Capability.STRUCTURED_OUTPUT, "fixture capability refusal")
+
+        adapter.start, start = refuse, adapter.start
+        stream = events(await h.send(conversation, QUESTION, "hosted"))
+        assert [k for k, _ in stream][-1] == "refused" and "turn" not in [k for k, _ in stream]
+        assert stream[-1][1] == {"status": 400, "error": {"code": "refused", "message": "fixture capability refusal"}}
+        assert h.transports["hosted"].count == 0
+        adapter.start = start
+        assert [k for k, _ in events(await h.send(conversation, QUESTION, "hosted"))][-1] == "completed"
 
 
 # --- T28: the pool is lent during web work -----------------------------------------------------------

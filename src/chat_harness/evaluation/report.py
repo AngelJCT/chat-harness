@@ -27,6 +27,13 @@ _COMPARED_ELSEWHERE = frozenset({"coverage_trigger", "corroboration", "query_for
 _HOSTS = 12  # hosts listed in the table of pages not read (T36); the rest are summed in one line
 _COUNT_LABELS = {"count_calls": "Counter calls per turn", "count_http_requests": "Counting HTTP requests per turn",
                  "tokenizer_cache_hits": "Tokenizer cache hits per turn"}
+# T26: medians of the server's own timings (an item's `server_timings`), by the field they are read from.
+_SERVER_LABELS = {"server_prompt_s": "Server: median prompt seconds",
+                  "server_prompt_tokens": "Server: median prompt tokens",
+                  "server_generated_s": "Server: median generated seconds",
+                  "server_generated_tokens": "Server: median generated tokens"}
+_SERVER_SOURCES = {"server_prompt_s": ("prompt_ms", 1000), "server_prompt_tokens": ("prompt_n", 1),
+                   "server_generated_s": ("predicted_ms", 1000), "server_generated_tokens": ("predicted_n", 1)}
 
 
 def model_file(run: dict[str, Any]) -> str | None:
@@ -41,6 +48,11 @@ def timing_summary(items: Sequence[dict[str, Any]]) -> dict[str, Any]:
     out: dict[str, Any] = {}
     for field in (*TIMING_FIELDS, *_COUNT_LABELS):
         values = [value for i in items if isinstance(value := i.get(field), (int, float))]
+        if values:
+            out[field] = {"median": round(median(values), 3), "max": round(max(values), 3), "n": len(values)}
+    for field, (source, per) in _SERVER_SOURCES.items():  # T26: present only when an item has the server's timings
+        values = [value if per == 1 else value / per for i in items if isinstance(i.get("server_timings"), dict)
+                  and isinstance(value := i["server_timings"].get(source), (int, float)) and not isinstance(value, bool)]
         if values:
             out[field] = {"median": round(median(values), 3), "max": round(max(values), 3), "n": len(values)}
     dispatches = [i["dispatches"] for i in items if isinstance(i.get("dispatches"), int)]
@@ -66,7 +78,7 @@ def _timing_lines(items: Sequence[dict[str, Any]]) -> list[str]:
              "| Measure | Median (max, n) |", "| --- | --- |"]
     for field, title in (("admission_s", "Admission (routing, search, fetches, counting)"),
                          ("counting_s", "Counting"), ("first_visible_text_s", "Time to first visible text"),
-                         ("generation_s", "Generation"), *_COUNT_LABELS.items()):
+                         ("generation_s", "Generation"), *_COUNT_LABELS.items(), *_SERVER_LABELS.items()):
         if field in t or (field in _COUNT_LABELS and "count_calls" in t):
             lines.append(f"| {title} | {_stat(t, field)} |")
     if "dispatches_max" in t:
@@ -78,6 +90,8 @@ def _timing_lines(items: Sequence[dict[str, Any]]) -> list[str]:
 
 def outcome(item: dict[str, Any]) -> str:
     """The item's label, or why it has none."""
+    if item.get("replay_missed"):  # T42: a request of its turn was not in the recording; nothing was generated
+        return "replay_miss"
     judge = item["judge"]
     if judge["status"] == "judged":
         return judge["label"]
@@ -86,6 +100,51 @@ def outcome(item: dict[str, Any]) -> str:
             return "refused_by_harness"
         return "no_answer_text" if item["status"] == "completed" else f"generation_{item['status']}"
     return f"judge_{judge['status']}"
+
+
+def web_source(run: Mapping[str, Any]) -> str:
+    """Where a harness run's web came from (T42): the live web, or a recording, named by the start of its
+    hash. A live run's header has no such field, nor has one from before T42."""
+    recording = run.get("web_recording")
+    if run.get("web_source") == "recording" and recording:
+        return f"recording {recording['sha256'][:12]}"
+    return "live"
+
+
+def replay_missed(runs: Sequence[tuple[dict[str, Any], dict[str, Any], Sequence[dict[str, Any]]]]) -> dict[str, list[int]]:
+    """T42: the questions with a request their recording did not hold, each with the runs (by position) it
+    happened in. Such a question was answered on other evidence in the other runs, or not at all in this one,
+    so it is left out of every column."""
+    missed: dict[str, list[int]] = {}
+    for n, (_, _, items) in enumerate(runs):
+        for item in items:
+            if item.get("replay_missed"):
+                missed.setdefault(item["question"]["id"], []).append(n)
+    return missed
+
+
+def _web_lines(names: Sequence[str], runs: Sequence[tuple[dict[str, Any], dict[str, Any], Sequence[dict[str, Any]]]],
+               missed: Mapping[str, Sequence[int]]) -> list[str]:
+    """T42: what a comparison says of its runs' web sources and of the questions it left out. Nothing when
+    every run is live."""
+    harness = [(n, run) for n, (run, _, _) in zip(names, runs) if run["arm"] != "bare"]
+    sources = [web_source(run) for _, run in harness]
+    lines = []
+    if len(set(sources)) == 1 and sources and sources[0] != "live":
+        label = harness[0][1]["web_recording"]
+        lines.append(f"- Web: every harness run read the recording {label['name']} (sha256 {label['sha256'][:12]}, "
+                     f"recorded {label['recorded_at']}). They were given the same search results and pages; no "
+                     "search or page request was made, and the time in each request is the recording's.")
+    elif len(set(sources)) > 1:
+        lines.append("- **Mixed web sources:** " + "; ".join(f"{n}: {s}" for (n, _), s in zip(harness, sources))
+                     + ". A live run searched and read its own pages, so a difference between these columns "
+                     "is not one setting's alone.")
+    if missed:
+        lines.append(f"- **Left out of every column:** {len(missed)} question{'s' if len(missed) != 1 else ''} "
+                     "with a request that is not in the recording: "
+                     + "; ".join(f"{qid} ({', '.join(names[n] for n in where)})" for qid, where in missed.items())
+                     + ". The table of items below still lists them.")
+    return lines
 
 
 def corroboration(run: dict[str, Any]) -> str:
@@ -500,6 +559,15 @@ def render_comparison(runs: Sequence[tuple[dict[str, Any], dict[str, Any], Seque
         values = [(n, read(run)) for n, run in with_harness]
         if len({v for _, v in values}) > 1:
             lines.append(f"- **Differs — {label}:** " + "; ".join(f"{n}: {v}" for n, v in values))
+    # T43 (D44): D9 trigger 2's rule, for runs where the trigger acted; a header without it is r1.
+    rules = [(n, run.get("coverage_rule", "r1")) for n, run in with_harness
+             if (run.get("web") or {}).get("coverage_trigger", "off") != "off"]
+    if len({v for _, v in rules}) > 1:
+        lines.append("- **Differs — coverage rule:** " + "; ".join(f"{n}: {v}" for n, v in rules))
+    extras = [(n, launch_extra(run)) for n, (run, _, _) in zip(names, runs)]  # T26
+    if len({tuple(v) for _, v in extras}) > 1:
+        lines.append("- **Differs — launch arguments:** " + "; ".join(
+            f"{n}: {' '.join(v) if v else 'none added'}" for n, v in extras))
     # T38: any other `[web]` setting two harness runs differ in (a row's `--also-web` arm). A setting a header
     # does not have is newer than the run and counts as its default, which is what ran. T39: the same for
     # `[context]`; a header from before it recorded them ran under the defaults.
@@ -511,11 +579,16 @@ def render_comparison(runs: Sequence[tuple[dict[str, Any], dict[str, Any], Seque
             values = [(n, r.get(setting, default)) for n, r in recorded]
             if len({json.dumps(v, sort_keys=True, default=str) for _, v in values}) > 1:
                 lines.append(f"- **Differs — [{part}] {setting}:** " + "; ".join(f"{n}: {v}" for n, v in values))
+    missed = replay_missed(runs)
+    lines += _web_lines(names, runs, missed)
     lines += ["", "| Run | Arm | Binding | Model | Model file | Started | Judge |",
               "| --- | --- | --- | --- | --- | --- | --- |"]
     for name, file, (run, judge, _) in zip(names, files, runs):
         lines.append(f"| {name} | {run['arm']} | {run['binding']} | `{run['model_id']}` | {file or '—'} "
                      f"| {run['started_at']} | {judge['judge_binding']} `{judge['judge_model_id']}` |")
+    every = runs  # the table of items lists each run's own record, a miss included
+    if missed:  # T42: the rates are over the questions every run could answer from its recording
+        runs = [(run, judge, [i for i in items if i["question"]["id"] not in missed]) for run, judge, items in runs]
     summaries = [summarize(items) for _, _, items in runs]
     rows = [("Accuracy (answerable)", "accuracy"), ("Correct abstention (unanswerable)", "correct_abstention"),
             ("Premise rejection (false premise)", "premise_rejection"), ("Confidently wrong (all scored)", "confidently_wrong")]
@@ -523,6 +596,10 @@ def render_comparison(runs: Sequence[tuple[dict[str, Any], dict[str, Any], Seque
     for title, key in rows:
         lines.append(f"| {title} | " + " | ".join(_rate(*s[key]) for s in summaries) + " |")
     lines.append("| No answer text | " + " | ".join(str(s["outcomes"]["no_answer_text"]) for s in summaries) + " |")
+    if any(web_source(run) != "live" for run, _, _ in runs):  # T42
+        lines.append("| Requests not in the recording (questions) | " + " | ".join(
+            "—" if run["arm"] == "bare" or web_source(run) == "live"
+            else str(sum(1 for i in items if i.get("replay_missed"))) for run, _, items in every) + " |")
     for kind in sorted({k for s in summaries for k in s["as_expected"]}):  # T38
         lines.append(f"| As a good answer would be: {kind} | " + " | ".join(
             _rate(*s["as_expected"][kind]) if kind in s["as_expected"] else "—" for s in summaries) + " |")
@@ -540,21 +617,46 @@ def render_comparison(runs: Sequence[tuple[dict[str, Any], dict[str, Any], Seque
     lines.append("| Answers with a D8 unsupported sentence | " + " | ".join(d8) + " |")
     lines.append("| D9 trigger 2 fired | " + " | ".join(
         "—" if run["arm"] == "bare" else _fired(harness_summary(items)) for run, _, items in runs) + " |")
+    lines += _reasoning_row(runs)  # T26
     timings = [timing_summary(items) for _, _, items in runs]
     if any(timings):
         for field, title in (("admission_s", "Median admission_s"), ("counting_s", "Median counting_s"),
                              ("first_visible_text_s", "Time to first visible text"),
-                             ("generation_s", "Median generation_s"), *_COUNT_LABELS.items()):
+                             ("generation_s", "Median generation_s"), *_COUNT_LABELS.items(),
+                             *_SERVER_LABELS.items()):
             if any(field in t or (field in _COUNT_LABELS and "count_calls" in t) for t in timings):
                 lines.append(f"| {title} | " + " | ".join(_stat(t, field) for t in timings) + " |")
         lines.append("| Dispatches per turn (max) | " + " | ".join(str(t.get("dispatches_max", "—")) for t in timings) + " |")
         lines.append("| Searched, then refused | " + " | ".join(str(t.get("searched_then_refused", "—")) for t in timings) + " |")
-    outcomes = [{i["question"]["id"]: outcome(i) for i in items} for _, _, items in runs]
+    outcomes = [{i["question"]["id"]: outcome(i) for i in items} for _, _, items in every]
     ids = list(dict.fromkeys(qid for o in outcomes for qid in o))
     lines += ["", "| ID | " + " | ".join(names) + " |", "| --- |" + " --- |" * len(runs)]
     for qid in ids:
         lines.append(f"| {qid} | " + " | ".join(o.get(qid, "(no record)") for o in outcomes) + " |")
     return "\n".join(lines) + "\n"
+
+
+def reasoning_median(items: Sequence[dict[str, Any]]) -> str | None:
+    """T26: the median of the items' `reasoning_chars`, or None when no item recorded one."""
+    values = [v for i in items if isinstance(v := i.get("reasoning_chars"), int) and not isinstance(v, bool)]
+    if not values:
+        return None
+    m = median(values)
+    return str(int(m)) if m == int(m) else f"{m:.1f}"
+
+
+def _reasoning_row(runs: Sequence[tuple[dict[str, Any], dict[str, Any], Sequence[dict[str, Any]]]]) -> list[str]:
+    """T26: "Median reasoning characters", a dash for a run that recorded none; no row when none did."""
+    medians = [reasoning_median(items) for _, _, items in runs]
+    if all(m is None for m in medians):
+        return []
+    return ["| Median reasoning characters | " + " | ".join("—" if m is None else m for m in medians) + " |"]
+
+
+def launch_extra(run: Mapping[str, Any]) -> list[str]:
+    """T26: the launch arguments a row added for this run; a header without the field had none."""
+    model = run.get("model")
+    return list((model.get("launch_extra") if isinstance(model, dict) else None) or [])
 
 
 def _spread(hits: Sequence[int]) -> str:
@@ -570,12 +672,25 @@ def render_repeats(runs: Sequence[tuple[dict[str, Any], dict[str, Any], Sequence
     first = runs[0][0]
     names = [run["run_id"][-8:] for run, _, _ in runs]
     trigger = (first.get("web") or {}).get("coverage_trigger")
+    sources = {web_source(run) for run, _, _ in runs}
+    if sources == {"live"}:
+        same = ("- Same model file, question set and settings. Each run searches and reads its pages again, so what "
+                "was sent can differ between runs as well as the sampling.")
+    elif len(sources) == 1:  # T42: one recording, so the web is not among what differs
+        label = first["web_recording"]
+        same = (f"- Same model file, question set and settings, and one recording ({label['name']}, sha256 "
+                f"{label['sha256'][:12]}, recorded {label['recorded_at']}): every run was given the same search "
+                "results and pages, so what differs between runs is the model's sampling.")
+    else:
+        same = ("- Same model file, question set and settings, but not one web: "
+                + "; ".join(f"{n}: {web_source(run)}" for n, (run, _, _) in zip(names, runs))
+                + ". A live run searched and read its own pages.")
+    missed = replay_missed(runs)
     lines = [
         f"# Repeats — {first['arm']}{f', trigger {trigger}' if trigger else ''}: {len(runs)} runs under the same settings",
         "",
         f"- Question set: {first['question_set']} sha256 {first['question_set_sha256'][:12]}",
-        "- Same model file, question set and settings. Each run searches and reads its pages again, so what "
-        "was sent can differ between runs as well as the sampling.",
+        same,
         "- Counts are descriptive; nothing is averaged. A difference between two arms that is inside this "
         "spread is not shown by one run of each.",
         "",
@@ -583,6 +698,10 @@ def render_repeats(runs: Sequence[tuple[dict[str, Any], dict[str, Any], Sequence
     ]
     for name, (run, judge, _) in zip(names, runs):
         lines.append(f"| {name} | {run['started_at']} | {judge['judge_binding']} `{judge['judge_model_id']}` |")
+    if missed:  # T42: left out of every run, and said
+        lines += ["", f"- **Left out of every run:** {len(missed)} question{'s' if len(missed) != 1 else ''} with a "
+                      "request that is not in the recording: " + ", ".join(missed) + "."]
+        runs = [(run, judge, [i for i in items if i["question"]["id"] not in missed]) for run, judge, items in runs]
     summaries = [summarize(items) for _, _, items in runs]
     good = [(sum(outcome(i) == EXPECTED_LABEL[i["question"]["expected"]] for i in items), len(items))
             for _, _, items in runs]
@@ -598,6 +717,7 @@ def render_repeats(runs: Sequence[tuple[dict[str, Any], dict[str, Any], Sequence
         cells = [s["as_expected"].get(kind) for s in summaries]
         lines.append(f"| As a good answer would be: {kind} | " + " | ".join("—" if c is None else _rate(*c) for c in cells)
                      + f" | {_spread([c[0] for c in cells if c is not None])} |")
+    lines += [row + " — |" for row in _reasoning_row(runs)]  # T26: a median per run, no range
     outcomes = [{i["question"]["id"]: outcome(i) for i in items} for _, _, items in runs]
     ids = list(dict.fromkeys(qid for o in outcomes for qid in o))
     differing = [qid for qid in ids if len({o.get(qid, "(no record)") for o in outcomes}) > 1]

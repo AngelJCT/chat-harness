@@ -70,4 +70,16 @@ describe("Markdown in an answer", () => {
     expect(container.querySelector("em")).toBeNull();
     expect(container.textContent).toContain("snake_case_name");
   });
+
+  it("reads a line that opens with inline code as prose, not as a fence (T46)", () => {
+    const text = "```inline``` works.\nThe cost is 9999 dollars and https://invented.example/x.";
+    const { container } = render(<Answer text={text} />);
+    expect(container.querySelector("pre")).toBeNull();
+    expect(texts(container, "code")).toEqual(["inline"]);
+    expect(container.textContent).toContain("The cost is 9999 dollars");
+    const tilde = render(<Answer text={"~~~ `sh` here\nx = 1\n~~~\nafter"} />).container;
+    expect(texts(tilde, "pre code")).toEqual(["x = 1"]); // a tilde fence may hold backticks after it
+    const fenced = render(<Answer text={"````md\n```inline``` x\n````\nafter"} />).container;
+    expect(texts(fenced, "pre code")).toEqual(["```inline``` x"]); // inside a block, the line is code
+  });
 });

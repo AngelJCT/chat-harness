@@ -167,6 +167,7 @@ class Fetcher:
         self._transport = transport
         self._clock = clock
         self._now = now
+        self.wrap: Callable[[httpx.AsyncBaseTransport], httpx.AsyncBaseTransport] | None = None  # T42: a recorder
         # Expired pages remain eligible for revalidation/stale fallback until
         # LRU eviction. A TTL expiration alone must not destroy that evidence.
         self._cache: BoundedCache[str, tuple[float, Body]] = BoundedCache(
@@ -181,6 +182,8 @@ class Fetcher:
             return [Fetched(url, "refused", "offline ([web] enabled = false)", reason="refused") for url in urls]
         limit = asyncio.Semaphore(self.settings.concurrent_fetches)
         transport = self._transport or PublicOnlyTransport()
+        if self.wrap is not None:
+            transport = self.wrap(transport)
         async with httpx.AsyncClient(
             transport=transport, timeout=httpx.Timeout(self.settings.fetch_timeout_s), follow_redirects=False,
             trust_env=False, headers=_HEADERS,

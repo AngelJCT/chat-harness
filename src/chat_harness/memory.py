@@ -27,6 +27,10 @@ An exemplar is a candidate for a message only when every content word of its
 phrase is in the message; at most two ride in their own block after the
 notes. Maintenance does not derive them, so a phrase matches in its own
 language only.
+
+Pinned notes (T44, D47) are notes the user pinned: sent with every turn in their scope, whatever the
+message says, in their own block after any web block and before the saved notes. Only their own text is
+sent, so the per-scope character limit is exact.
 """
 
 from __future__ import annotations
@@ -44,6 +48,9 @@ PROVENANCE = "explicit_user_statement"  # a note, or a corrected answer: the use
 APPROVAL = "explicit_user_approval"  # an approved answer: the model's text, accepted by the user
 SHORT_ID = 12  # "mem_" plus 8 hex digits: shown to people and to the model
 MAX_EXEMPLARS = 2  # D11: at most two per turn
+# T44 (D47): characters of pinned text per scope, counted over each pinned note's own text. Policy values.
+PIN_LIMIT_GENERAL_CHARS = 1000
+PIN_LIMIT_PROJECT_CHARS = 1000  # each project's own
 
 _LANGUAGE = re.compile(r"^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$")
 _WORD = re.compile(r"\w+")
@@ -86,13 +93,36 @@ class UndoRefused(HarnessError):
     """Undo applies only to a revision written by maintenance."""
 
 
+class PinRefused(InvalidMemory):
+    """T44: a pin, or a change to a pinned note, that the rules refuse (an example, the scope's limit)."""
+
+
 @dataclass(frozen=True)
 class MemoryRef:
     id: str
     revision: int
+    pinned: bool = False  # T44: sent in the pinned block, not retrieved for the message
 
     def label(self) -> str:
         return f"{self.id[:SHORT_ID]} r{self.revision}"
+
+
+@dataclass(frozen=True)
+class PinUsage:
+    """T44: one scope's pinned text, in characters of the notes' own text, and its limit."""
+
+    project: str | None  # None: General
+    used: int
+    limit: int
+    pinned: int  # pinned notes in the scope
+
+    @property
+    def scope(self) -> str:
+        return "General" if self.project is None else f"project {self.project}"
+
+
+def pin_limit(project: str | None) -> int:
+    return PIN_LIMIT_GENERAL_CHARS if project is None else PIN_LIMIT_PROJECT_CHARS
 
 
 @dataclass(frozen=True)
@@ -277,6 +307,14 @@ def distinct(items: Iterable[MemoryItem]) -> list[MemoryItem]:
 
 
 # --- the current-turn attachment ----------------------------------------------------
+
+
+def pinned_block(pins: Sequence[MemoryItem]) -> str:
+    """T44: the pinned notes, each with its short id and date as saved notes are written, its own text only."""
+    lines = ["[Pinned notes: the user set these to apply to every answer. Follow them.]"]
+    lines += [f"- ({item.id[:SHORT_ID]}, saved {item.updated_at[:10]}) {item.original_text}" for item in pins]
+    lines.append("[End of pinned notes]")
+    return "\n".join(lines)
 
 
 def attachment(items: Sequence[MemoryItem], exemplars: Sequence[MemoryItem] = ()) -> str:

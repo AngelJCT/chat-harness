@@ -11,8 +11,10 @@ field; they ran with the guards off.
 
 from __future__ import annotations
 
+import contextlib
+import datetime as dt
 from pathlib import Path
-from typing import Any, Callable, Sequence
+from typing import Any, Callable, Mapping, Sequence
 
 from chat_harness.config import Binding, ContextSettings
 from chat_harness.controller import Controller
@@ -45,13 +47,14 @@ def item_progress(total: int, stopped: list[dict], echo: Echo, warn: Echo) -> Pr
 
 
 async def probe_step(out: JsonlWriter, adapter: ChatAdapter, binding: Binding, *, run_id: str, sizes: Sequence[int],
-                     repo_root: Path, echo: Echo) -> None:
-    """T15: history packing cost on the binding's counter, with no generation and no search."""
+                     repo_root: Path, echo: Echo, model_launch: Mapping[str, Any] | None = None) -> None:
+    """T15: history packing cost on the binding's counter, with no generation and no search. `model_launch`
+    (T26): a row's launch arguments, for the header's `model`."""
     await adapter.prepare()
     identity = adapter.identity if binding.detects else None
     counting = await check_counting(adapter)
     out.write(probe_header(adapter, run_id=run_id, repo_root=repo_root, identity=identity, counting=counting,
-                           sizes=list(sizes)))
+                           sizes=list(sizes), model_launch=model_launch))
     async for record in run_probe(adapter, sizes=list(sizes)):
         out.write(record)
         if record["record"] == "probe":
@@ -81,11 +84,17 @@ async def bare_step(out: JsonlWriter, adapter: ChatAdapter, binding: Binding, qu
 async def harness_step(out: JsonlWriter, store: ConversationStore, binding: Binding, web: WebSearch, arm: str,
                        questions: Sequence[Question], header: dict[str, Any], progress: Progress, *,
                        database: Path, make: Callable[[Binding], ChatAdapter] | None = None,
-                       context: ContextSettings | None = None) -> ModelIdentity | None:
+                       context: ContextSettings | None = None, now: Callable[[], dt.datetime] | None = None,
+                       misses: Callable[[], Sequence[Mapping[str, Any]]] | None = None,
+                       extra: Mapping[str, Any] | None = None) -> ModelIdentity | None:
     """A harness arm through the controller, as chat sends a message (guards on). Returns the model it ran on.
     `context`: the `[context]` settings the arm runs under (T39's row arm); None is the defaults, which is what
-    every arm ran under before. The header records them."""
+    every arm ran under before. The header records them. T42: `now` is the time every turn takes as its own
+    and `misses` the requests its recording lacked (a replayed arm); `extra` is what the header says of the
+    recording the arm wrote or read. Without them the arm and its header are as before."""
     options: dict[str, Any] = {} if make is None else {"make": make}
+    if now is not None:
+        options["now"] = now
     context = context or ContextSettings()
     controller = Controller(store, {binding.name: binding}, web=web, source_guards=True, context=context, **options)
     try:
@@ -96,9 +105,9 @@ async def harness_step(out: JsonlWriter, store: ConversationStore, binding: Bind
         adapter = controller.adapter(binding.name)
         out.write({**run_header(adapter, **header, identity=identity),
                    **harness_header(adapter.binding, web.settings, database, web.library),
-                   "context": context.model_dump(mode="json")})
+                   "context": context.model_dump(mode="json"), **(extra or {})})
         done = 0
-        async for record in run_harness(controller, binding.name, arm, questions, identity=identity):
+        async for record in run_harness(controller, binding.name, arm, questions, identity=identity, misses=misses):
             out.write(record)
             done += record.get("record") == "item"
             progress(done, record)
@@ -116,3 +125,24 @@ async def judge_step(out: JsonlWriter, adapter: ChatAdapter, header: dict[str, A
         out.write(record)
         done += 1
         echo(f"[{done}/{len(items)}] {record['question']['id']} {outcome(record)}")
+
+
+async def rejudge_step(out: JsonlWriter, adapter: ChatAdapter, header: dict[str, Any], items: Sequence[dict[str, Any]],
+                       old: Sequence[dict[str, Any]], redo: set[int], carried_from: Mapping[str, Any],
+                       echo: Echo) -> None:
+    """A judged file again, in the run's order: the items at `redo` judged anew from the run's `items`, one
+    dispatch each; every other item's earlier record (`old`, same order) written as it was. The progress lines
+    count the items judged again."""
+    out.write(header)
+    out.write({**judge_header(adapter, header), "carried_from": dict(carried_from)})
+    todo = [items[i] for i in sorted(redo)]
+    done = 0
+    async with contextlib.aclosing(judge_items(adapter, todo, run_id=header["run_id"])) as judged:
+        for i, item in enumerate(old):
+            if i not in redo:
+                out.write(item)
+                continue
+            record = await anext(judged)
+            out.write(record)
+            done += 1
+            echo(f"[{done}/{len(todo)}] {record['question']['id']} {outcome(record)}")

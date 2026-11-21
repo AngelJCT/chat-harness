@@ -1,0 +1,11 @@
+{
+  "focused": {
+    "passed": 336,
+    "command": "UV_CACHE_DIR=/tmp/chat-harness-uv-cache uv run pytest -q -p no:cacheprovider -W error tests/test_no_evidence.py tests/test_search.py tests/test_coverage.py tests/test_web_api.py tests/test_evidence_fit.py tests/test_attachment.py tests/test_library.py tests/test_library_cue.py tests/test_context.py tests/test_corroboration.py"
+  },
+  "strict_suite": {
+    "passed": 1289,
+    "command": "UV_CACHE_DIR=/tmp/chat-harness-uv-cache uv run pytest -q -p no:cacheprovider -W error"
+  },
+  "environment": "strict suite allowed temporary loopback fixture servers; no live binding or live search in fixture validation"
+}

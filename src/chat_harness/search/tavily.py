@@ -12,7 +12,7 @@ import asyncio
 import json
 import os
 from dataclasses import dataclass
-from typing import Any, Mapping, Sequence
+from typing import Any, Callable, Mapping, Sequence
 from urllib.parse import urlsplit
 
 import httpx
@@ -56,6 +56,7 @@ class TavilyClient:
         self.settings = settings
         self._transport = transport
         self._environ = os.environ if environ is None else environ
+        self.wrap: Callable[[httpx.AsyncBaseTransport], httpx.AsyncBaseTransport] | None = None  # T42: a recorder
 
     @property
     def host(self) -> str:
@@ -93,6 +94,8 @@ class TavilyClient:
             raise SearchFailed(f"environment variable {self.settings.api_key_env} is not set; nothing was sent")
         url = self.settings.base_url.rstrip("/") + _SEARCH_PATH
         transport = self._transport or httpx.AsyncHTTPTransport(retries=0)
+        if self.wrap is not None:
+            transport = self.wrap(transport)
         timeout = httpx.Timeout(self.settings.search_timeout_s)
         try:
             async with asyncio.timeout(self.settings.search_timeout_s):
@@ -108,18 +111,19 @@ class TavilyClient:
         except TimeoutError:
             raise SearchFailed(f"the search did not finish within {self.settings.search_timeout_s:g} s") from None
         except httpx.HTTPError as exc:
-            raise SearchFailed(f"the search request failed: {type(exc).__name__}: {exc}") from None
+            detail = str(exc).replace(key, "[key]")
+            raise SearchFailed(f"the search request failed: {type(exc).__name__}: {detail}") from None
         if response.status_code != 200:
             raise SearchFailed(_http_failure(response, key))
         try:
             body = response.json()
         except (json.JSONDecodeError, UnicodeDecodeError):
             raise SearchFailed("the search provider's response is not JSON") from None
-        return _results(body)
+        return _results(body, key)
 
 
 def _http_failure(response: httpx.Response, key: str) -> str:
-    detail = response.text[:_DETAIL_LIMIT].replace(key, "[key]").strip()
+    detail = response.text.replace(key, "[key]")[:_DETAIL_LIMIT].strip()
     meaning = {401: "the key was refused", 429: "rate limited"}.get(response.status_code)
     text = f"the search provider answered HTTP {response.status_code}"
     if meaning:
@@ -127,7 +131,7 @@ def _http_failure(response: httpx.Response, key: str) -> str:
     return f"{text}: {detail}" if detail else text
 
 
-def _results(body: Any) -> list[SearchResult]:
+def _results(body: Any, key: str) -> list[SearchResult]:
     if not isinstance(body, dict) or not isinstance(body.get("results"), list):
         raise SearchFailed("the search provider's response has no results list")
     results, seen = [], set()
@@ -135,7 +139,10 @@ def _results(body: Any) -> list[SearchResult]:
         if not isinstance(entry, dict):
             raise SearchFailed("the search provider's results list holds something other than results")
         url = entry.get("url")
-        if not isinstance(url, str) or url in seen:
+        if not isinstance(url, str):
+            continue
+        url = url.replace(key, "[key]")  # a provider echo must not send the credential on to a page
+        if url in seen:
             continue  # nothing to cite without a usable, distinct URL
         try:
             parts = urlsplit(url)
@@ -148,16 +155,16 @@ def _results(body: Any) -> list[SearchResult]:
         results.append(
             SearchResult(
                 url=url,
-                title=_text(entry.get("title")),
-                snippet=_text(entry.get("content")),
-                published=_text(entry.get("published_date")),
+                title=_text(entry.get("title"), key),
+                snippet=_text(entry.get("content"), key),
+                published=_text(entry.get("published_date"), key),
             )
         )
     return results
 
 
-def _text(value: Any) -> str | None:
+def _text(value: Any, key: str) -> str | None:
     if not isinstance(value, str):
         return None
-    value = " ".join(value.split())
+    value = " ".join(value.replace(key, "[key]").split())
     return value or None

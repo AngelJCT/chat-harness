@@ -1,0 +1,239 @@
+{
+  "model": {
+    "file": "Qwen3.8-27B-UD-IQ3_XXS.gguf",
+    "path": "/Users/angelcarrion/.cache/lm-studio/models/unsloth/Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-IQ3_XXS.gguf",
+    "size_bytes": 10934860704,
+    "modified": "2026-11-13T11:30:04+00:00",
+    "build": "b11669-620d2225c",
+    "template_sha256": "12827f24b742ea4e80cdc12dbcf9622227056b9f797252a3149263d4f9aaadce",
+    "capacity": 24576,
+    "slots": 1,
+    "read_at": "2026-11-16T01:50:15+00:00"
+  },
+  "checked_stores": 2,
+  "original_store_hashes": {
+    "qwen/stores/test_no_evidence_reason_surviv2/synthetic.db": "3c1d0d269f7717896eadbe9461faa469bff929ba9a9f23341dafeef6cb041b93",
+    "qwen/stores/test_no_evidence_reason_surviv3/synthetic.db": "b824f65295e1c69429749773c910f0dd3f034a281dbd50c72970d8e9b61cdf8f"
+  },
+  "test_http_requests_by_path": {
+    "/props": 7,
+    "/apply-template": 28,
+    "/tokenize": 26,
+    "/v1/chat/completions": 4
+  },
+  "test_http_requests": 65,
+  "generation_dispatches": 4,
+  "generative_attempts": 4,
+  "cases": [
+    {
+      "case": "coverage",
+      "database": "qwen/stores/test_no_evidence_reason_surviv2/synthetic.db",
+      "question": "What is the zorblat gasket torque for \"Verlanda Mkzero\"?",
+      "reason": "none of the 1 passage read mentions 'Verlanda Mkzero'",
+      "model": {
+        "file": "Qwen3.8-27B-UD-IQ3_XXS.gguf",
+        "build": "b11669-620d2225c",
+        "template_sha256": "12827f24b742ea4e80cdc12dbcf9622227056b9f797252a3149263d4f9aaadce"
+      },
+      "context": {
+        "working_limit_tokens": 22528,
+        "soft_limit_tokens": 18432,
+        "safety_margin_tokens": 512,
+        "reserve_tokens": 8192,
+        "memory_limit_tokens": 1024,
+        "evidence_limit_tokens": 2048,
+        "exemplar_limit_tokens": null
+      },
+      "candidate_aliases": [
+        {
+          "rank": 1,
+          "alias": null
+        }
+      ],
+      "attempts": [
+        {
+          "id": "att_8ee46c88132a4571aa62a156b5403a42",
+          "seq": 1,
+          "status": "completed",
+          "finished_at": "2026-11-16T01:51:06.666+00:00",
+          "interrupted": false,
+          "error_kind": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "admitted_input": {
+            "value": 321,
+            "method": "llama_server_tokenize",
+            "exactness": "estimate"
+          },
+          "context_exchanges": 0,
+          "context_left_out": 0,
+          "server_prompt_tokens": 321,
+          "server_cached_tokens": 0,
+          "server_generated_tokens": 638,
+          "started_at": "2026-11-16T01:50:15.770+00:00",
+          "finish_reason": "stop",
+          "error_message": null,
+          "http_status": null,
+          "reported_model": "/Users/angelcarrion/.cache/lm-studio/models/unsloth/Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-IQ3_XXS.gguf",
+          "delivered_chars": 109,
+          "model": {
+            "file": "Qwen3.8-27B-UD-IQ3_XXS.gguf",
+            "build": "b11669-620d2225c",
+            "template_sha256": "12827f24b742ea4e80cdc12dbcf9622227056b9f797252a3149263d4f9aaadce"
+          },
+          "no_lookup_note": false,
+          "answered_by": null,
+          "text": "The one checked passage did not mention 'Verlanda Mkzero'. No source text from the lookup was provided to me.",
+          "check": null
+        },
+        {
+          "id": "att_bb4f816a84a04f319d7cac48b3815b09",
+          "seq": 2,
+          "status": "completed",
+          "finished_at": "2026-11-16T01:52:43.602+00:00",
+          "interrupted": false,
+          "error_kind": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "admitted_input": {
+            "value": 321,
+            "method": "llama_server_tokenize",
+            "exactness": "estimate"
+          },
+          "context_exchanges": 0,
+          "context_left_out": 0,
+          "server_prompt_tokens": 4,
+          "server_cached_tokens": 317,
+          "server_generated_tokens": 1121,
+          "started_at": "2026-11-16T01:51:06.699+00:00",
+          "finish_reason": "stop",
+          "error_message": null,
+          "http_status": null,
+          "reported_model": "/Users/angelcarrion/.cache/lm-studio/models/unsloth/Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-IQ3_XXS.gguf",
+          "delivered_chars": 110,
+          "model": {
+            "file": "Qwen3.8-27B-UD-IQ3_XXS.gguf",
+            "build": "b11669-620d2225c",
+            "template_sha256": "12827f24b742ea4e80cdc12dbcf9622227056b9f797252a3149263d4f9aaadce"
+          },
+          "no_lookup_note": false,
+          "answered_by": null,
+          "text": "The 1 passage read in the web lookup did not mention 'Verlanda Mkzero', and no source text was provided to me.",
+          "check": null
+        }
+      ],
+      "messages": [
+        {
+          "role": "user",
+          "content": "What is the zorblat gasket torque for \"Verlanda Mkzero\"?\n\n[Web lookup for the message above]\nCurrent time: 2026-11-15 21:50 (America/Puerto_Rico), 2026-11-16T01:50:15Z. It is context for dates; it does not make a source current.\nRecorded retrieval outcome: none of the 1 passage read mentions 'Verlanda Mkzero'.\nNo source text from this lookup was provided to you.\nExplain this lookup's limitation in at most two short sentences, using only the recorded outcome and whether source text was provided to you. Preserve any recorded passage count and missing terms; these describe the retrieval system's checks, not the text in your input.\nDo not describe or quote unseen text or invent search/filtering details.\nIf the reason names missing terms, report only that the checked passages did not mention those terms and that no source text was provided. Do not add conclusions about relevance or infer a missing topic, answer or specification.\nDo not claim sources or information do not exist. If answering from general knowledge, say so. Do not guess specific values or add unrelated factual claims.\n[End of web lookup]"
+        }
+      ],
+      "identical_retry_request": true
+    },
+    {
+      "case": "coverage-number",
+      "database": "qwen/stores/test_no_evidence_reason_surviv3/synthetic.db",
+      "question": "What is the zorblat gasket torque for version 9.4?",
+      "reason": "none of the 1 passage read mentions '9.4'",
+      "model": {
+        "file": "Qwen3.8-27B-UD-IQ3_XXS.gguf",
+        "build": "b11669-620d2225c",
+        "template_sha256": "12827f24b742ea4e80cdc12dbcf9622227056b9f797252a3149263d4f9aaadce"
+      },
+      "context": {
+        "working_limit_tokens": 22528,
+        "soft_limit_tokens": 18432,
+        "safety_margin_tokens": 512,
+        "reserve_tokens": 8192,
+        "memory_limit_tokens": 1024,
+        "evidence_limit_tokens": 2048,
+        "exemplar_limit_tokens": null
+      },
+      "candidate_aliases": [
+        {
+          "rank": 1,
+          "alias": null
+        }
+      ],
+      "attempts": [
+        {
+          "id": "att_19c56519b0a349b99dc71b027dd9fb15",
+          "seq": 1,
+          "status": "completed",
+          "finished_at": "2026-11-16T01:53:08.393+00:00",
+          "interrupted": false,
+          "error_kind": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "admitted_input": {
+            "value": 320,
+            "method": "llama_server_tokenize",
+            "exactness": "estimate"
+          },
+          "context_exchanges": 0,
+          "context_left_out": 0,
+          "server_prompt_tokens": 278,
+          "server_cached_tokens": 42,
+          "server_generated_tokens": 236,
+          "started_at": "2026-11-16T01:52:43.713+00:00",
+          "finish_reason": "stop",
+          "error_message": null,
+          "http_status": null,
+          "reported_model": "/Users/angelcarrion/.cache/lm-studio/models/unsloth/Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-IQ3_XXS.gguf",
+          "delivered_chars": 98,
+          "model": {
+            "file": "Qwen3.8-27B-UD-IQ3_XXS.gguf",
+            "build": "b11669-620d2225c",
+            "template_sha256": "12827f24b742ea4e80cdc12dbcf9622227056b9f797252a3149263d4f9aaadce"
+          },
+          "no_lookup_note": false,
+          "answered_by": null,
+          "text": "The single passage read did not mention “9.4”. No source text from this lookup was provided to me.",
+          "check": null
+        },
+        {
+          "id": "att_62abee6c68cc4e93b0c337e68fdb93c1",
+          "seq": 2,
+          "status": "completed",
+          "finished_at": "2026-11-16T01:53:55.995+00:00",
+          "interrupted": false,
+          "error_kind": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "admitted_input": {
+            "value": 320,
+            "method": "llama_server_tokenize",
+            "exactness": "estimate"
+          },
+          "context_exchanges": 0,
+          "context_left_out": 0,
+          "server_prompt_tokens": 4,
+          "server_cached_tokens": 316,
+          "server_generated_tokens": 533,
+          "started_at": "2026-11-16T01:53:08.420+00:00",
+          "finish_reason": "stop",
+          "error_message": null,
+          "http_status": null,
+          "reported_model": "/Users/angelcarrion/.cache/lm-studio/models/unsloth/Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-IQ3_XXS.gguf",
+          "delivered_chars": 93,
+          "model": {
+            "file": "Qwen3.8-27B-UD-IQ3_XXS.gguf",
+            "build": "b11669-620d2225c",
+            "template_sha256": "12827f24b742ea4e80cdc12dbcf9622227056b9f797252a3149263d4f9aaadce"
+          },
+          "no_lookup_note": false,
+          "answered_by": null,
+          "text": "The 1 passage read did not mention '9.4'. No source text from this lookup was provided to me.",
+          "check": null
+        }
+      ],
+      "messages": [
+        {
+          "role": "user",
+          "content": "What is the zorblat gasket torque for version 9.4?\n\n[Web lookup for the message above]\nCurrent time: 2026-11-15 21:52 (America/Puerto_Rico), 2026-11-16T01:52:43Z. It is context for dates; it does not make a source current.\nRecorded retrieval outcome: none of the 1 passage read mentions '9.4'.\nNo source text from this lookup was provided to you.\nExplain this lookup's limitation in at most two short sentences, using only the recorded outcome and whether source text was provided to you. Preserve any recorded passage count and missing terms; these describe the retrieval system's checks, not the text in your input.\nDo not describe or quote unseen text or invent search/filtering details.\nIf the reason names missing terms, report only that the checked passages did not mention those terms and that no source text was provided. Do not add conclusions about relevance or infer a missing topic, answer or specification.\nDo not claim sources or information do not exist. If answering from general knowledge, say so. Do not guess specific values or add unrelated factual claims.\n[End of web lookup]"
+        }
+      ],
+      "identical_retry_request": true
+    }
+  ]
+}

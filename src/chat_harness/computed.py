@@ -268,10 +268,10 @@ _WEEKDAY = (
     (re.compile(rf"^¿?que dia de la semana (?:es|fue|sera|cae|cayo) (?:el |la )?{_DATE}\??$"), "es"),
 )
 _OFFSET = (
-    (re.compile(r"^(?:what|which) (?:is the |will be the |will the |(?P<was>was the ))?date "
-                r"(?:will it be |be |is it |(?P<was_it>was it ))?(?P<ahead>in |after )?"
+    (re.compile(r"^(?:what|which) (?:is the |(?P<will>will be the |will the )|(?P<was>was the ))?date "
+                r"(?:(?P<will_it>will it be )|be |is it |(?P<was_it>was it ))?(?P<ahead>in |after )?"
                 r"(?P<n>\d{1,5}) (?P<unit>days?|weeks?)(?P<ago> ago| from now| from today)?\??$"), "en"),
-    (re.compile(r"^¿?que fecha (?:sera|es|fue) (?P<ago>hace )?(?:en |dentro de )?(?P<n>\d{1,5}) "
+    (re.compile(r"^¿?que fecha (?P<tense>sera|es|fue) (?P<ago>hace )?(?P<ahead>en |dentro de )?(?P<n>\d{1,5}) "
                 r"(?P<unit>dias?|semanas?)\??$"), "es"),
 )
 _TODAY = (
@@ -362,12 +362,13 @@ def dates(text: str, now: dt.datetime, zone: str) -> str | None:
         if match:
             days = int(match["n"]) * (7 if match["unit"].startswith(("week", "semana")) else 1)
             back = (match["ago"] or "").strip() in ("ago", "hace")
-            if language == "en":
-                groups = match.groupdict()
-                past = bool(groups.get("was") or groups.get("was_it"))
-                # "in 5 days ago" says both directions, and "what was the date in 5 days" a past that lies ahead.
-                if (back and groups.get("ahead")) or (past and not back):
-                    return None
+            groups = match.groupdict()
+            past = bool(groups.get("was") or groups.get("was_it")) or groups.get("tense") == "fue"
+            future = bool(groups.get("will") or groups.get("will_it")) or groups.get("tense") == "sera"
+            # "in 5 days ago" says both directions, "what was the date in 5 days" a past that lies ahead, and
+            # "what date will it be 5 days ago" a future that lies back (T46): read two ways, so the model answers.
+            if (back and groups.get("ahead")) or (past and not back) or (future and back):
+                return None
             try:
                 target = today + dt.timedelta(days=-days if back else days)
             except OverflowError:
@@ -403,6 +404,21 @@ def _quote(message: str, words: frozenset[str]) -> str:
     return text if len(text) <= _QUOTE_CHARS else text[: _QUOTE_CHARS - 1].rstrip() + "…"
 
 
+def _as_written(text: str, folded: str, start: int, end: int) -> str:
+    """The stretch of `text` that `folded[start:end]` was folded from (T46). Folding can change length: a
+    combining accent folds to nothing and "ß" to "ss", so positions in the folded text are mapped back."""
+    pieces = [_fold(c) for c in text]
+    # UNVERIFIED: that folding character by character always gives the whole text's folding. Seen equal for
+    # Greek capitals with a final sigma, "ﬁ", "½", "ß", "İ" and stacked combining marks; not proven in general.
+    if "".join(pieces) != folded:
+        return " ".join(folded[start:end].split())
+    origin = [i for i, piece in enumerate(pieces) for _ in piece]
+    first, last = origin[start], origin[end - 1] + 1
+    while last < len(text) and not pieces[last]:  # a mark that folds away belongs to the letter before it
+        last += 1
+    return " ".join(text[first:last].split())
+
+
 def recall(text: str, earlier: Callable[[], Sequence[tuple[int, str]]]) -> str | None:
     folded = _fold(text)
     for pattern, language in _RECALL:
@@ -412,7 +428,7 @@ def recall(text: str, earlier: Callable[[], Sequence[tuple[int, str]]]) -> str |
         words = frozenset(plain(w) for w in content_words(match["topic"]))
         if not words:
             return None
-        topic = " ".join(text.split())[match.start("topic"): match.end("topic")]  # as written: folding keeps length
+        topic = _as_written(text, folded, match.start("topic"), match.end("topic"))
         scored = []
         for turn, message in earlier():
             held = words & {plain(w) for w in content_words(message)}

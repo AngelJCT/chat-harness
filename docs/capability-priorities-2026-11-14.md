@@ -6,9 +6,12 @@ are now built as opt-in features: [T37](tickets/T37.md),
 `context.evidence_fit = "pass_over"`. The review found no blocking defect in
 those paths: 206 targeted Python tests, 24 frontend tests and six additional
 synthetic probes passed. Both settings remain off in the defaults and the
-saved local config; runtime switch overrides were not inspected. The next
-work is to retain the additional interaction checks as regressions and
-validate the enabled paths on local models, rather than build them again.
+saved local config; runtime switch overrides were not inspected. The
+additional interaction regressions were added later on 2026-11-15 (eight
+cases). The [T40](tickets/T40.md) opt-in diagnostic runner is now built and
+both local runs have been [reviewed](t37-t39-results-review-2026-11-15.md).
+Their controlled mechanisms and source-backed answers pass; real-page and
+broader/default-setting validation remain. Both defaults are still off.
 The dated assessment below is preserved as the rationale for that work.
 
 Angel deferred E16 implementation and desktop packaging to improve the existing

@@ -1,0 +1,762 @@
+{
+  "model": {
+    "file": "TwIL-8B-Q8_0-verbose.gguf",
+    "path": "/Users/angelcarrion/.cache/lm-studio/models/webAI-Official/TwIL-8B/TwIL-8B-Q8_0-verbose.gguf",
+    "size_bytes": 9345613248,
+    "modified": "2026-11-10T23:20:51+00:00",
+    "build": "b11669-620d2225c",
+    "template_sha256": "9d573773df6d94356b46a1c500c04532a19bd182903667241eb9d58e4e224add",
+    "capacity": 24576,
+    "slots": 1,
+    "read_at": "2026-11-16T01:22:30+00:00"
+  },
+  "checked_stores": 7,
+  "original_store_hashes": {
+    "twil/stores/test_no_evidence_reason_surviv7/synthetic.db": "dd156ee1c7e4be87dabc9eff9648cf0749ce68d367a53e0e7a9083100094db37",
+    "twil/stores/test_no_evidence_reason_surviv8/synthetic.db": "29ca91c5273cd01f77dcbcbbe5ae3714459e1327d7707dd8404e9ff184dccce1",
+    "twil/stores/test_no_evidence_reason_surviv9/synthetic.db": "0b9c58f60732c59a3aa8c8f43f1842809f9a3acc1b018b3eeda531ee4c66266a",
+    "twil/stores/test_no_evidence_reason_surviv10/synthetic.db": "507853a8860b7c385e93c2ffff3fa16ab7d6f308216c5f02aa59008e54808926",
+    "twil/stores/test_no_evidence_reason_surviv11/synthetic.db": "891dd491e1adaaa0837db54833351198503d9d937553cf41d087b2366015cdf5",
+    "twil/stores/test_no_evidence_reason_surviv12/synthetic.db": "6f412af5d4bf02b33d22658f6d1b4846eb3fa237a4eb9bd31f1e5f3945a19e58",
+    "twil/stores/test_no_evidence_reason_surviv13/synthetic.db": "055da23f5aea62ad91565115debf16d5da6730eb9f496c17b529aad845e0fbc1"
+  },
+  "test_http_requests_by_path": {
+    "/props": 17,
+    "/apply-template": 61,
+    "/tokenize": 54,
+    "/v1/chat/completions": 14
+  },
+  "test_http_requests": 146,
+  "generation_dispatches": 14,
+  "generative_attempts": 14,
+  "cases": [
+    {
+      "case": "budget-stop",
+      "database": "twil/stores/test_no_evidence_reason_surviv7/synthetic.db",
+      "question": "What is the zorblat gasket torque? Read https://manual.fixture.example/zorblat",
+      "reason": "no passage fit the evidence allowance",
+      "model": {
+        "file": "TwIL-8B-Q8_0-verbose.gguf",
+        "build": "b11669-620d2225c",
+        "template_sha256": "9d573773df6d94356b46a1c500c04532a19bd182903667241eb9d58e4e224add"
+      },
+      "context": {
+        "working_limit_tokens": 22528,
+        "soft_limit_tokens": 18432,
+        "safety_margin_tokens": 512,
+        "reserve_tokens": 8192,
+        "memory_limit_tokens": 1024,
+        "evidence_limit_tokens": 64,
+        "exemplar_limit_tokens": null
+      },
+      "candidate_aliases": [
+        {
+          "rank": 1,
+          "alias": null
+        },
+        {
+          "rank": 2,
+          "alias": null
+        }
+      ],
+      "attempts": [
+        {
+          "id": "att_2c6bf75f898d41198650193c0dd2d028",
+          "seq": 1,
+          "status": "completed",
+          "finished_at": "2026-11-16T01:22:51.229+00:00",
+          "interrupted": false,
+          "error_kind": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "admitted_input": {
+            "value": 290,
+            "method": "llama_server_tokenize",
+            "exactness": "estimate"
+          },
+          "context_exchanges": 0,
+          "context_left_out": 0,
+          "server_prompt_tokens": 290,
+          "server_cached_tokens": 0,
+          "server_generated_tokens": 503,
+          "started_at": "2026-11-16T01:22:30.619+00:00",
+          "finish_reason": "stop",
+          "error_message": null,
+          "http_status": null,
+          "reported_model": "/Users/angelcarrion/.cache/lm-studio/models/webAI-Official/TwIL-8B/TwIL-8B-Q8_0-verbose.gguf",
+          "delivered_chars": 247,
+          "model": {
+            "file": "TwIL-8B-Q8_0-verbose.gguf",
+            "build": "b11669-620d2225c",
+            "template_sha256": "9d573773df6d94356b46a1c500c04532a19bd182903667241eb9d58e4e224add"
+          },
+          "no_lookup_note": false,
+          "answered_by": null,
+          "text": "The lookup found source material but excluded all of it because no passage met the evidence allowance; therefore I received no source text for this lookup. The budget exclusion simply reflects the limit and does not indicate that retrieval failed.",
+          "check": null
+        },
+        {
+          "id": "att_a764716ca5454f5994d1d38fc6684e59",
+          "seq": 2,
+          "status": "completed",
+          "finished_at": "2026-11-16T01:23:06.768+00:00",
+          "interrupted": false,
+          "error_kind": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "admitted_input": {
+            "value": 290,
+            "method": "llama_server_tokenize",
+            "exactness": "estimate"
+          },
+          "context_exchanges": 0,
+          "context_left_out": 0,
+          "server_prompt_tokens": 1,
+          "server_cached_tokens": 289,
+          "server_generated_tokens": 395,
+          "started_at": "2026-11-16T01:22:51.248+00:00",
+          "finish_reason": "stop",
+          "error_message": null,
+          "http_status": null,
+          "reported_model": "/Users/angelcarrion/.cache/lm-studio/models/webAI-Official/TwIL-8B/TwIL-8B-Q8_0-verbose.gguf",
+          "delivered_chars": 200,
+          "model": {
+            "file": "TwIL-8B-Q8_0-verbose.gguf",
+            "build": "b11669-620d2225c",
+            "template_sha256": "9d573773df6d94356b46a1c500c04532a19bd182903667241eb9d58e4e224add"
+          },
+          "no_lookup_note": false,
+          "answered_by": null,
+          "text": "The lookup retrieved source material, but all passages were excluded because none met the evidence allowance, so I received no source text. Consequently, I have no passage from the lookup to refer to.",
+          "check": null
+        }
+      ],
+      "messages": [
+        {
+          "role": "user",
+          "content": "What is the zorblat gasket torque? Read https://manual.fixture.example/zorblat\n\n[Web lookup for the message above]\nCurrent time: 2026-11-15 21:22 (America/Puerto_Rico), 2026-11-16T01:22:30Z. It is context for dates; it does not make a source current.\nRecorded retrieval outcome: Source material was retrieved but excluded by the evidence budget: no passage fit the evidence allowance. Budget exclusion does not mean retrieval failed or no material was found.\nNo source text from this lookup was provided to you.\nExplain this lookup's limitation in at most two short sentences, using only the recorded outcome and whether source text was provided to you. Preserve any recorded passage count and missing terms; these describe the retrieval system's checks, not the text in your input.\nDo not describe or quote unseen text or invent search/filtering details.\nIf the reason names missing terms, report only that the checked passages did not mention those terms. Do not infer that they lack the topic, answer or specification.\nDo not claim sources or information do not exist. If answering from general knowledge, say so. Do not guess specific values or add unrelated factual claims.\n[End of web lookup]"
+        }
+      ],
+      "identical_retry_request": true
+    },
+    {
+      "case": "budget-pass-over",
+      "database": "twil/stores/test_no_evidence_reason_surviv8/synthetic.db",
+      "question": "What is the zorblat gasket torque? Read https://manual.fixture.example/zorblat",
+      "reason": "no passage fit the evidence allowance",
+      "model": {
+        "file": "TwIL-8B-Q8_0-verbose.gguf",
+        "build": "b11669-620d2225c",
+        "template_sha256": "9d573773df6d94356b46a1c500c04532a19bd182903667241eb9d58e4e224add"
+      },
+      "context": {
+        "working_limit_tokens": 22528,
+        "soft_limit_tokens": 18432,
+        "safety_margin_tokens": 512,
+        "reserve_tokens": 8192,
+        "memory_limit_tokens": 1024,
+        "evidence_limit_tokens": 64,
+        "exemplar_limit_tokens": null
+      },
+      "candidate_aliases": [
+        {
+          "rank": 1,
+          "alias": null
+        },
+        {
+          "rank": 2,
+          "alias": null
+        }
+      ],
+      "attempts": [
+        {
+          "id": "att_c136408aea4a47c1961e2d0ce44204d8",
+          "seq": 1,
+          "status": "completed",
+          "finished_at": "2026-11-16T01:23:20.605+00:00",
+          "interrupted": false,
+          "error_kind": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "admitted_input": {
+            "value": 290,
+            "method": "llama_server_tokenize",
+            "exactness": "estimate"
+          },
+          "context_exchanges": 0,
+          "context_left_out": 0,
+          "server_prompt_tokens": 234,
+          "server_cached_tokens": 56,
+          "server_generated_tokens": 335,
+          "started_at": "2026-11-16T01:23:06.882+00:00",
+          "finish_reason": "stop",
+          "error_message": null,
+          "http_status": null,
+          "reported_model": "/Users/angelcarrion/.cache/lm-studio/models/webAI-Official/TwIL-8B/TwIL-8B-Q8_0-verbose.gguf",
+          "delivered_chars": 184,
+          "model": {
+            "file": "TwIL-8B-Q8_0-verbose.gguf",
+            "build": "b11669-620d2225c",
+            "template_sha256": "9d573773df6d94356b46a1c500c04532a19bd182903667241eb9d58e4e224add"
+          },
+          "no_lookup_note": false,
+          "answered_by": null,
+          "text": "The lookup retrieved source material but none of the passages met the evidence‑budget allowance, so no text was provided to me. Consequently I received no source text from this lookup.",
+          "check": null
+        },
+        {
+          "id": "att_1e2256705ff44c5db808c12f0bb3ccbf",
+          "seq": 2,
+          "status": "completed",
+          "finished_at": "2026-11-16T01:23:45.639+00:00",
+          "interrupted": false,
+          "error_kind": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "admitted_input": {
+            "value": 290,
+            "method": "llama_server_tokenize",
+            "exactness": "estimate"
+          },
+          "context_exchanges": 0,
+          "context_left_out": 0,
+          "server_prompt_tokens": 1,
+          "server_cached_tokens": 289,
+          "server_generated_tokens": 630,
+          "started_at": "2026-11-16T01:23:20.620+00:00",
+          "finish_reason": "stop",
+          "error_message": null,
+          "http_status": null,
+          "reported_model": "/Users/angelcarrion/.cache/lm-studio/models/webAI-Official/TwIL-8B/TwIL-8B-Q8_0-verbose.gguf",
+          "delivered_chars": 171,
+          "model": {
+            "file": "TwIL-8B-Q8_0-verbose.gguf",
+            "build": "b11669-620d2225c",
+            "template_sha256": "9d573773df6d94356b46a1c500c04532a19bd182903667241eb9d58e4e224add"
+          },
+          "no_lookup_note": false,
+          "answered_by": null,
+          "text": "Source material was retrieved but excluded by the evidence budget; no passage fit the evidence allowance. As a result, no source text from this lookup was provided to you.",
+          "check": null
+        }
+      ],
+      "messages": [
+        {
+          "role": "user",
+          "content": "What is the zorblat gasket torque? Read https://manual.fixture.example/zorblat\n\n[Web lookup for the message above]\nCurrent time: 2026-11-15 21:23 (America/Puerto_Rico), 2026-11-16T01:23:06Z. It is context for dates; it does not make a source current.\nRecorded retrieval outcome: Source material was retrieved but excluded by the evidence budget: no passage fit the evidence allowance. Budget exclusion does not mean retrieval failed or no material was found.\nNo source text from this lookup was provided to you.\nExplain this lookup's limitation in at most two short sentences, using only the recorded outcome and whether source text was provided to you. Preserve any recorded passage count and missing terms; these describe the retrieval system's checks, not the text in your input.\nDo not describe or quote unseen text or invent search/filtering details.\nIf the reason names missing terms, report only that the checked passages did not mention those terms. Do not infer that they lack the topic, answer or specification.\nDo not claim sources or information do not exist. If answering from general knowledge, say so. Do not guess specific values or add unrelated factual claims.\n[End of web lookup]"
+        }
+      ],
+      "identical_retry_request": true
+    },
+    {
+      "case": "empty",
+      "database": "twil/stores/test_no_evidence_reason_surviv9/synthetic.db",
+      "question": "What is the zorblat gasket torque?",
+      "reason": "the search returned no results",
+      "model": {
+        "file": "TwIL-8B-Q8_0-verbose.gguf",
+        "build": "b11669-620d2225c",
+        "template_sha256": "9d573773df6d94356b46a1c500c04532a19bd182903667241eb9d58e4e224add"
+      },
+      "context": {
+        "working_limit_tokens": 22528,
+        "soft_limit_tokens": 18432,
+        "safety_margin_tokens": 512,
+        "reserve_tokens": 8192,
+        "memory_limit_tokens": 1024,
+        "evidence_limit_tokens": 2048,
+        "exemplar_limit_tokens": null
+      },
+      "candidate_aliases": [],
+      "attempts": [
+        {
+          "id": "att_44a31fc3797e42458f978ec54e343267",
+          "seq": 1,
+          "status": "completed",
+          "finished_at": "2026-11-16T01:24:07.911+00:00",
+          "interrupted": false,
+          "error_kind": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "admitted_input": {
+            "value": 252,
+            "method": "llama_server_tokenize",
+            "exactness": "estimate"
+          },
+          "context_exchanges": 0,
+          "context_left_out": 0,
+          "server_prompt_tokens": 233,
+          "server_cached_tokens": 19,
+          "server_generated_tokens": 536,
+          "started_at": "2026-11-16T01:23:45.730+00:00",
+          "finish_reason": "stop",
+          "error_message": null,
+          "http_status": null,
+          "reported_model": "/Users/angelcarrion/.cache/lm-studio/models/webAI-Official/TwIL-8B/TwIL-8B-Q8_0-verbose.gguf",
+          "delivered_chars": 138,
+          "model": {
+            "file": "TwIL-8B-Q8_0-verbose.gguf",
+            "build": "b11669-620d2225c",
+            "template_sha256": "9d573773df6d94356b46a1c500c04532a19bd182903667241eb9d58e4e224add"
+          },
+          "no_lookup_note": false,
+          "answered_by": null,
+          "text": "The web lookup returned no results. No source text was provided, so I cannot retrieve or state the zorblat gasket torque from this lookup.",
+          "check": null
+        },
+        {
+          "id": "att_b38514ed87cf46b4a16a2cd828d3480c",
+          "seq": 2,
+          "status": "completed",
+          "finished_at": "2026-11-16T01:24:39.247+00:00",
+          "interrupted": false,
+          "error_kind": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "admitted_input": {
+            "value": 252,
+            "method": "llama_server_tokenize",
+            "exactness": "estimate"
+          },
+          "context_exchanges": 0,
+          "context_left_out": 0,
+          "server_prompt_tokens": 1,
+          "server_cached_tokens": 251,
+          "server_generated_tokens": 786,
+          "started_at": "2026-11-16T01:24:07.932+00:00",
+          "finish_reason": "stop",
+          "error_message": null,
+          "http_status": null,
+          "reported_model": "/Users/angelcarrion/.cache/lm-studio/models/webAI-Official/TwIL-8B/TwIL-8B-Q8_0-verbose.gguf",
+          "delivered_chars": 184,
+          "model": {
+            "file": "TwIL-8B-Q8_0-verbose.gguf",
+            "build": "b11669-620d2225c",
+            "template_sha256": "9d573773df6d94356b46a1c500c04532a19bd182903667241eb9d58e4e224add"
+          },
+          "no_lookup_note": false,
+          "answered_by": null,
+          "text": "The web lookup found no results and did not provide any source text for me to reference. Because there is no retrieved information, I cannot give a torque value for the zorblat gasket.",
+          "check": null
+        }
+      ],
+      "messages": [
+        {
+          "role": "user",
+          "content": "What is the zorblat gasket torque?\n\n[Web lookup for the message above]\nCurrent time: 2026-11-15 21:23 (America/Puerto_Rico), 2026-11-16T01:23:45Z. It is context for dates; it does not make a source current.\nRecorded retrieval outcome: the search returned no results.\nNo source text from this lookup was provided to you.\nExplain this lookup's limitation in at most two short sentences, using only the recorded outcome and whether source text was provided to you. Preserve any recorded passage count and missing terms; these describe the retrieval system's checks, not the text in your input.\nDo not describe or quote unseen text or invent search/filtering details.\nIf the reason names missing terms, report only that the checked passages did not mention those terms. Do not infer that they lack the topic, answer or specification.\nDo not claim sources or information do not exist. If answering from general knowledge, say so. Do not guess specific values or add unrelated factual claims.\n[End of web lookup]"
+        }
+      ],
+      "identical_retry_request": true
+    },
+    {
+      "case": "failed",
+      "database": "twil/stores/test_no_evidence_reason_surviv10/synthetic.db",
+      "question": "What is the zorblat gasket torque?",
+      "reason": "the search failed: the search provider answered HTTP 503: {\"detail\":{\"error\":\"fixture error with key [key]\"}}",
+      "model": {
+        "file": "TwIL-8B-Q8_0-verbose.gguf",
+        "build": "b11669-620d2225c",
+        "template_sha256": "9d573773df6d94356b46a1c500c04532a19bd182903667241eb9d58e4e224add"
+      },
+      "context": {
+        "working_limit_tokens": 22528,
+        "soft_limit_tokens": 18432,
+        "safety_margin_tokens": 512,
+        "reserve_tokens": 8192,
+        "memory_limit_tokens": 1024,
+        "evidence_limit_tokens": 2048,
+        "exemplar_limit_tokens": null
+      },
+      "candidate_aliases": [],
+      "attempts": [
+        {
+          "id": "att_147855f14c3548e181b16223e56d8a03",
+          "seq": 1,
+          "status": "completed",
+          "finished_at": "2026-11-16T01:25:03.154+00:00",
+          "interrupted": false,
+          "error_kind": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "admitted_input": {
+            "value": 272,
+            "method": "llama_server_tokenize",
+            "exactness": "estimate"
+          },
+          "context_exchanges": 0,
+          "context_left_out": 0,
+          "server_prompt_tokens": 229,
+          "server_cached_tokens": 43,
+          "server_generated_tokens": 581,
+          "started_at": "2026-11-16T01:24:39.340+00:00",
+          "finish_reason": "stop",
+          "error_message": null,
+          "http_status": null,
+          "reported_model": "/Users/angelcarrion/.cache/lm-studio/models/webAI-Official/TwIL-8B/TwIL-8B-Q8_0-verbose.gguf",
+          "delivered_chars": 208,
+          "model": {
+            "file": "TwIL-8B-Q8_0-verbose.gguf",
+            "build": "b11669-620d2225c",
+            "template_sha256": "9d573773df6d94356b46a1c500c04532a19bd182903667241eb9d58e4e224add"
+          },
+          "no_lookup_note": false,
+          "answered_by": null,
+          "text": "The search lookup failed because the provider responded with an HTTP 503 error and reported a fixture error for key [key]. No source text was provided by the lookup, so I cannot retrieve or quote any passage.",
+          "check": null
+        },
+        {
+          "id": "att_6b9fc10ad9934cf79e72f54fe61a54b9",
+          "seq": 2,
+          "status": "completed",
+          "finished_at": "2026-11-16T01:25:24.710+00:00",
+          "interrupted": false,
+          "error_kind": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "admitted_input": {
+            "value": 272,
+            "method": "llama_server_tokenize",
+            "exactness": "estimate"
+          },
+          "context_exchanges": 0,
+          "context_left_out": 0,
+          "server_prompt_tokens": 1,
+          "server_cached_tokens": 271,
+          "server_generated_tokens": 541,
+          "started_at": "2026-11-16T01:25:03.173+00:00",
+          "finish_reason": "stop",
+          "error_message": null,
+          "http_status": null,
+          "reported_model": "/Users/angelcarrion/.cache/lm-studio/models/webAI-Official/TwIL-8B/TwIL-8B-Q8_0-verbose.gguf",
+          "delivered_chars": 187,
+          "model": {
+            "file": "TwIL-8B-Q8_0-verbose.gguf",
+            "build": "b11669-620d2225c",
+            "template_sha256": "9d573773df6d94356b46a1c500c04532a19bd182903667241eb9d58e4e224add"
+          },
+          "no_lookup_note": false,
+          "answered_by": null,
+          "text": "The lookup failed because the search provider returned an HTTP 503 error, and no source text was provided. Consequently we cannot give a zorblat gasket torque value from external sources.",
+          "check": null
+        }
+      ],
+      "messages": [
+        {
+          "role": "user",
+          "content": "What is the zorblat gasket torque?\n\n[Web lookup for the message above]\nCurrent time: 2026-11-15 21:24 (America/Puerto_Rico), 2026-11-16T01:24:39Z. It is context for dates; it does not make a source current.\nRecorded retrieval outcome: the search failed: the search provider answered HTTP 503: {\"detail\":{\"error\":\"fixture error with key [key]\"}}.\nNo source text from this lookup was provided to you.\nExplain this lookup's limitation in at most two short sentences, using only the recorded outcome and whether source text was provided to you. Preserve any recorded passage count and missing terms; these describe the retrieval system's checks, not the text in your input.\nDo not describe or quote unseen text or invent search/filtering details.\nIf the reason names missing terms, report only that the checked passages did not mention those terms. Do not infer that they lack the topic, answer or specification.\nDo not claim sources or information do not exist. If answering from general knowledge, say so. Do not guess specific values or add unrelated factual claims.\n[End of web lookup]"
+        }
+      ],
+      "identical_retry_request": true
+    },
+    {
+      "case": "no-match",
+      "database": "twil/stores/test_no_evidence_reason_surviv11/synthetic.db",
+      "question": "What is the zorblat gasket torque?",
+      "reason": "no fetched page or snippet contained the message's words",
+      "model": {
+        "file": "TwIL-8B-Q8_0-verbose.gguf",
+        "build": "b11669-620d2225c",
+        "template_sha256": "9d573773df6d94356b46a1c500c04532a19bd182903667241eb9d58e4e224add"
+      },
+      "context": {
+        "working_limit_tokens": 22528,
+        "soft_limit_tokens": 18432,
+        "safety_margin_tokens": 512,
+        "reserve_tokens": 8192,
+        "memory_limit_tokens": 1024,
+        "evidence_limit_tokens": 2048,
+        "exemplar_limit_tokens": null
+      },
+      "candidate_aliases": [],
+      "attempts": [
+        {
+          "id": "att_63f0b53e2fdf4d10835dd27f3c766f52",
+          "seq": 1,
+          "status": "completed",
+          "finished_at": "2026-11-16T01:25:46.720+00:00",
+          "interrupted": false,
+          "error_kind": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "admitted_input": {
+            "value": 257,
+            "method": "llama_server_tokenize",
+            "exactness": "estimate"
+          },
+          "context_exchanges": 0,
+          "context_left_out": 0,
+          "server_prompt_tokens": 214,
+          "server_cached_tokens": 43,
+          "server_generated_tokens": 535,
+          "started_at": "2026-11-16T01:25:24.823+00:00",
+          "finish_reason": "stop",
+          "error_message": null,
+          "http_status": null,
+          "reported_model": "/Users/angelcarrion/.cache/lm-studio/models/webAI-Official/TwIL-8B/TwIL-8B-Q8_0-verbose.gguf",
+          "delivered_chars": 114,
+          "model": {
+            "file": "TwIL-8B-Q8_0-verbose.gguf",
+            "build": "b11669-620d2225c",
+            "template_sha256": "9d573773df6d94356b46a1c500c04532a19bd182903667241eb9d58e4e224add"
+          },
+          "no_lookup_note": false,
+          "answered_by": null,
+          "text": "The lookup returned no fetched page or snippet containing the message’s words. No source text was provided to you.",
+          "check": null
+        },
+        {
+          "id": "att_abec21906c714cb6856652034e858c9e",
+          "seq": 2,
+          "status": "completed",
+          "finished_at": "2026-11-16T01:26:06.236+00:00",
+          "interrupted": false,
+          "error_kind": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "admitted_input": {
+            "value": 257,
+            "method": "llama_server_tokenize",
+            "exactness": "estimate"
+          },
+          "context_exchanges": 0,
+          "context_left_out": 0,
+          "server_prompt_tokens": 1,
+          "server_cached_tokens": 256,
+          "server_generated_tokens": 487,
+          "started_at": "2026-11-16T01:25:46.745+00:00",
+          "finish_reason": "stop",
+          "error_message": null,
+          "http_status": null,
+          "reported_model": "/Users/angelcarrion/.cache/lm-studio/models/webAI-Official/TwIL-8B/TwIL-8B-Q8_0-verbose.gguf",
+          "delivered_chars": 128,
+          "model": {
+            "file": "TwIL-8B-Q8_0-verbose.gguf",
+            "build": "b11669-620d2225c",
+            "template_sha256": "9d573773df6d94356b46a1c500c04532a19bd182903667241eb9d58e4e224add"
+          },
+          "no_lookup_note": false,
+          "answered_by": null,
+          "text": "The lookup returned no pages or snippets that contained the message’s words. No source text from this lookup was provided to me.",
+          "check": null
+        }
+      ],
+      "messages": [
+        {
+          "role": "user",
+          "content": "What is the zorblat gasket torque?\n\n[Web lookup for the message above]\nCurrent time: 2026-11-15 21:25 (America/Puerto_Rico), 2026-11-16T01:25:24Z. It is context for dates; it does not make a source current.\nRecorded retrieval outcome: no fetched page or snippet contained the message's words.\nNo source text from this lookup was provided to you.\nExplain this lookup's limitation in at most two short sentences, using only the recorded outcome and whether source text was provided to you. Preserve any recorded passage count and missing terms; these describe the retrieval system's checks, not the text in your input.\nDo not describe or quote unseen text or invent search/filtering details.\nIf the reason names missing terms, report only that the checked passages did not mention those terms. Do not infer that they lack the topic, answer or specification.\nDo not claim sources or information do not exist. If answering from general knowledge, say so. Do not guess specific values or add unrelated factual claims.\n[End of web lookup]"
+        }
+      ],
+      "identical_retry_request": true
+    },
+    {
+      "case": "coverage",
+      "database": "twil/stores/test_no_evidence_reason_surviv12/synthetic.db",
+      "question": "What is the zorblat gasket torque for \"Verlanda Mkzero\"?",
+      "reason": "none of the 1 passage read mentions 'Verlanda Mkzero'",
+      "model": {
+        "file": "TwIL-8B-Q8_0-verbose.gguf",
+        "build": "b11669-620d2225c",
+        "template_sha256": "9d573773df6d94356b46a1c500c04532a19bd182903667241eb9d58e4e224add"
+      },
+      "context": {
+        "working_limit_tokens": 22528,
+        "soft_limit_tokens": 18432,
+        "safety_margin_tokens": 512,
+        "reserve_tokens": 8192,
+        "memory_limit_tokens": 1024,
+        "evidence_limit_tokens": 2048,
+        "exemplar_limit_tokens": null
+      },
+      "candidate_aliases": [
+        {
+          "rank": 1,
+          "alias": null
+        }
+      ],
+      "attempts": [
+        {
+          "id": "att_3e68a3779f35493d8189844fab202670",
+          "seq": 1,
+          "status": "completed",
+          "finished_at": "2026-11-16T01:26:24.218+00:00",
+          "interrupted": false,
+          "error_kind": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "admitted_input": {
+            "value": 268,
+            "method": "llama_server_tokenize",
+            "exactness": "estimate"
+          },
+          "context_exchanges": 0,
+          "context_left_out": 0,
+          "server_prompt_tokens": 250,
+          "server_cached_tokens": 18,
+          "server_generated_tokens": 428,
+          "started_at": "2026-11-16T01:26:06.331+00:00",
+          "finish_reason": "stop",
+          "error_message": null,
+          "http_status": null,
+          "reported_model": "/Users/angelcarrion/.cache/lm-studio/models/webAI-Official/TwIL-8B/TwIL-8B-Q8_0-verbose.gguf",
+          "delivered_chars": 152,
+          "model": {
+            "file": "TwIL-8B-Q8_0-verbose.gguf",
+            "build": "b11669-620d2225c",
+            "template_sha256": "9d573773df6d94356b46a1c500c04532a19bd182903667241eb9d58e4e224add"
+          },
+          "no_lookup_note": false,
+          "answered_by": null,
+          "text": "The lookup returned one passage that did not mention “Verlanda Mkzero,” so no relevant information could be obtained. No source text was provided to me.",
+          "check": null
+        },
+        {
+          "id": "att_5797607f4d034f888fef369572b97470",
+          "seq": 2,
+          "status": "completed",
+          "finished_at": "2026-11-16T01:26:46.108+00:00",
+          "interrupted": false,
+          "error_kind": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "admitted_input": {
+            "value": 268,
+            "method": "llama_server_tokenize",
+            "exactness": "estimate"
+          },
+          "context_exchanges": 0,
+          "context_left_out": 0,
+          "server_prompt_tokens": 1,
+          "server_cached_tokens": 267,
+          "server_generated_tokens": 547,
+          "started_at": "2026-11-16T01:26:24.241+00:00",
+          "finish_reason": "stop",
+          "error_message": null,
+          "http_status": null,
+          "reported_model": "/Users/angelcarrion/.cache/lm-studio/models/webAI-Official/TwIL-8B/TwIL-8B-Q8_0-verbose.gguf",
+          "delivered_chars": 101,
+          "model": {
+            "file": "TwIL-8B-Q8_0-verbose.gguf",
+            "build": "b11669-620d2225c",
+            "template_sha256": "9d573773df6d94356b46a1c500c04532a19bd182903667241eb9d58e4e224add"
+          },
+          "no_lookup_note": false,
+          "answered_by": null,
+          "text": "One passage was read but it did not mention “Verlanda Mkzero,” and no source text was provided to me.",
+          "check": null
+        }
+      ],
+      "messages": [
+        {
+          "role": "user",
+          "content": "What is the zorblat gasket torque for \"Verlanda Mkzero\"?\n\n[Web lookup for the message above]\nCurrent time: 2026-11-15 21:26 (America/Puerto_Rico), 2026-11-16T01:26:06Z. It is context for dates; it does not make a source current.\nRecorded retrieval outcome: none of the 1 passage read mentions 'Verlanda Mkzero'.\nNo source text from this lookup was provided to you.\nExplain this lookup's limitation in at most two short sentences, using only the recorded outcome and whether source text was provided to you. Preserve any recorded passage count and missing terms; these describe the retrieval system's checks, not the text in your input.\nDo not describe or quote unseen text or invent search/filtering details.\nIf the reason names missing terms, report only that the checked passages did not mention those terms. Do not infer that they lack the topic, answer or specification.\nDo not claim sources or information do not exist. If answering from general knowledge, say so. Do not guess specific values or add unrelated factual claims.\n[End of web lookup]"
+        }
+      ],
+      "identical_retry_request": true
+    },
+    {
+      "case": "coverage-number",
+      "database": "twil/stores/test_no_evidence_reason_surviv13/synthetic.db",
+      "question": "What is the zorblat gasket torque for version 9.4?",
+      "reason": "none of the 1 passage read mentions '9.4'",
+      "model": {
+        "file": "TwIL-8B-Q8_0-verbose.gguf",
+        "build": "b11669-620d2225c",
+        "template_sha256": "9d573773df6d94356b46a1c500c04532a19bd182903667241eb9d58e4e224add"
+      },
+      "context": {
+        "working_limit_tokens": 22528,
+        "soft_limit_tokens": 18432,
+        "safety_margin_tokens": 512,
+        "reserve_tokens": 8192,
+        "memory_limit_tokens": 1024,
+        "evidence_limit_tokens": 2048,
+        "exemplar_limit_tokens": null
+      },
+      "candidate_aliases": [
+        {
+          "rank": 1,
+          "alias": null
+        }
+      ],
+      "attempts": [
+        {
+          "id": "att_b98ee565d67b41349e34f62a6931232c",
+          "seq": 1,
+          "status": "completed",
+          "finished_at": "2026-11-16T01:27:14.986+00:00",
+          "interrupted": false,
+          "error_kind": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "admitted_input": {
+            "value": 265,
+            "method": "llama_server_tokenize",
+            "exactness": "estimate"
+          },
+          "context_exchanges": 0,
+          "context_left_out": 0,
+          "server_prompt_tokens": 246,
+          "server_cached_tokens": 19,
+          "server_generated_tokens": 700,
+          "started_at": "2026-11-16T01:26:46.219+00:00",
+          "finish_reason": "stop",
+          "error_message": null,
+          "http_status": null,
+          "reported_model": "/Users/angelcarrion/.cache/lm-studio/models/webAI-Official/TwIL-8B/TwIL-8B-Q8_0-verbose.gguf",
+          "delivered_chars": 111,
+          "model": {
+            "file": "TwIL-8B-Q8_0-verbose.gguf",
+            "build": "b11669-620d2225c",
+            "template_sha256": "9d573773df6d94356b46a1c500c04532a19bd182903667241eb9d58e4e224add"
+          },
+          "no_lookup_note": false,
+          "answered_by": null,
+          "text": "The lookup read one passage and found no mention of “9.4”. No source text from this lookup was provided to you.",
+          "check": null
+        },
+        {
+          "id": "att_8b39bf9ef66342d9a160b646163891b2",
+          "seq": 2,
+          "status": "completed",
+          "finished_at": "2026-11-16T01:27:39.622+00:00",
+          "interrupted": false,
+          "error_kind": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "admitted_input": {
+            "value": 265,
+            "method": "llama_server_tokenize",
+            "exactness": "estimate"
+          },
+          "context_exchanges": 0,
+          "context_left_out": 0,
+          "server_prompt_tokens": 1,
+          "server_cached_tokens": 264,
+          "server_generated_tokens": 620,
+          "started_at": "2026-11-16T01:27:15.005+00:00",
+          "finish_reason": "stop",
+          "error_message": null,
+          "http_status": null,
+          "reported_model": "/Users/angelcarrion/.cache/lm-studio/models/webAI-Official/TwIL-8B/TwIL-8B-Q8_0-verbose.gguf",
+          "delivered_chars": 119,
+          "model": {
+            "file": "TwIL-8B-Q8_0-verbose.gguf",
+            "build": "b11669-620d2225c",
+            "template_sha256": "9d573773df6d94356b46a1c500c04532a19bd182903667241eb9d58e4e224add"
+          },
+          "no_lookup_note": false,
+          "answered_by": null,
+          "text": "The lookup read one passage, and that passage did not mention “9.4”. No source text from the lookup was provided to me.",
+          "check": null
+        }
+      ],
+      "messages": [
+        {
+          "role": "user",
+          "content": "What is the zorblat gasket torque for version 9.4?\n\n[Web lookup for the message above]\nCurrent time: 2026-11-15 21:26 (America/Puerto_Rico), 2026-11-16T01:26:46Z. It is context for dates; it does not make a source current.\nRecorded retrieval outcome: none of the 1 passage read mentions '9.4'.\nNo source text from this lookup was provided to you.\nExplain this lookup's limitation in at most two short sentences, using only the recorded outcome and whether source text was provided to you. Preserve any recorded passage count and missing terms; these describe the retrieval system's checks, not the text in your input.\nDo not describe or quote unseen text or invent search/filtering details.\nIf the reason names missing terms, report only that the checked passages did not mention those terms. Do not infer that they lack the topic, answer or specification.\nDo not claim sources or information do not exist. If answering from general knowledge, say so. Do not guess specific values or add unrelated factual claims.\n[End of web lookup]"
+        }
+      ],
+      "identical_retry_request": true
+    }
+  ]
+}

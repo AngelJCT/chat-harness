@@ -103,7 +103,7 @@ HELP = (
     "Ctrl-C stops a streaming answer.\n"
     "Memory: /remember <text> saves a note, /memory lists notes in scope, /memory on|off switches Remember "
     "across chats, /edit <id> <text> corrects a note, /forget <id> forgets one, /undo <id> undoes a maintenance "
-    "job's revision.\n"
+    "job's revision, /pin <id> sends a note with every turn in its scope, /unpin <id> stops that.\n"
     "Suggestions: /suggest queues this conversation for suggested notes, /candidates lists them, "
     "/accept <id> [text] saves one, /reject <id> rejects one, /erase <id> erases a rejected one's text.\n"
     "Feedback on the last answer: /correct note <text> saves your correction as a note (a fact), "
@@ -458,7 +458,7 @@ def _memory_command(controller: Controller, conversation_id: str, line: str, wri
     """Run a memory command. Returns False when the line is not one."""
     command, _, rest = line.partition(" ")
     rest = rest.strip()
-    if command not in ("/remember", "/memory", "/edit", "/forget", "/undo"):
+    if command not in ("/remember", "/memory", "/edit", "/forget", "/undo", "/pin", "/unpin"):
         return False
     memory = controller.memory
     try:
@@ -493,9 +493,13 @@ def _memory_command(controller: Controller, conversation_id: str, line: str, wri
                           f"applies to: {item.applicability}\n")
                     write(f"    request: {_first_line(item.request_text)}\n    answer: {_first_line(item.original_text)}\n")
                     continue
-                write(f"  {item.id[:SHORT_ID]} r{item.revision} · {item.scope} · {item.kind} · {item.original_text}\n")
+                pin = "pinned · " if memory.is_pinned(item.id) else ""
+                write(f"  {item.id[:SHORT_ID]} r{item.revision} · {item.scope} · {pin}{item.kind} · {item.original_text}\n")
                 for line in _derived_lines(item):
                     write(f"    {line}\n")
+            for usage in (memory.usage(None), *([memory.usage(conversation.project)] if conversation.project else [])):
+                write(f"[pinned in {usage.scope}: {usage.used}/{usage.limit} characters, {usage.pinned} "
+                      f"note{'s' if usage.pinned != 1 else ''}]\n")  # T44
         elif command == "/edit":
             given, _, text = rest.partition(" ")
             if not given or not text.strip():
@@ -509,6 +513,17 @@ def _memory_command(controller: Controller, conversation_id: str, line: str, wri
             write(f"[{edited.id[:SHORT_ID]} is now revision {edited.revision}]\n")
             if (current.canonical_text_en or current.aliases) and not (edited.canonical_text_en or edited.aliases):
                 write("[its canonical English text and aliases were cleared: they belonged to the old text]\n")
+        elif command in ("/pin", "/unpin"):  # T44: only the user pins
+            if not rest:
+                write(f"[usage: {command} <id>]\n")
+                return True
+            memory_id = memory.resolve(rest)
+            was = memory.is_pinned(memory_id)
+            item = memory.pin(memory_id) if command == "/pin" else memory.unpin(memory_id)
+            usage = memory.usage(item.project)
+            done = (("already pinned" if was else "pinned") if command == "/pin"
+                    else ("unpinned" if was else "not pinned"))
+            write(f"[{item.id[:SHORT_ID]} {done} · {item.scope} · pinned: {usage.used}/{usage.limit} characters]\n")
         elif command == "/undo":
             if not rest:
                 write("[usage: /undo <id>]\n")

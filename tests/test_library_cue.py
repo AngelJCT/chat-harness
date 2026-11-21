@@ -174,7 +174,8 @@ async def test_a_how_to_lookup_that_finds_nothing_says_so_and_is_marked_not_from
         sent = h.last_user("local")
 
     assert "\n\n[Library lookup for the message above]\n" in sent and sent.endswith("[End of library lookup]")
-    assert "It found no usable source: no library file contained the message's words." in sent
+    assert "Recorded retrieval outcome: no library file contained the message's words." in sent
+    assert "No source text from this lookup was provided to you" in sent
     assert info["from_sources"] is False and "answer not from sources" in info["label"]
     assert rows(tmp_path, "SELECT status, hits, from_sources FROM turn_library") == [("searched", 0, 0)]
 

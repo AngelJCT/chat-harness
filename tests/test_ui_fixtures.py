@@ -428,6 +428,56 @@ async def record_session(tmp_path: Path) -> dict[str, Any]:
                                      base_url=ORIGIN) as client:
             out["maintenance_problem"] = (await client.get("/api/maintenance")).json()
         await controller.shutdown()
+    out.update(await record_pins(tmp_path))
+    return out
+
+
+# T44: pinned notes, in a store of their own, so the session above records what it did before pins existed.
+PINNED = "Responde siempre en español."
+# 995 characters: within the project's limit of 1,000, with no room for another pin there.
+GARDEN_RULE = ("Garden rule: water the raised beds before eight in the morning, never at noon. " * 13)[:995]
+
+
+async def record_pins(tmp_path: Path) -> dict[str, Any]:
+    out: dict[str, Any] = {}
+    bindings = {"local": make_binding("local", **LOCAL)}
+    transports = {"local": transport(fake_llama_server(reply=local_reply))}
+    with ConversationStore.open(tmp_path / "pins.db", synthetic=True) as store:
+        controller = Controller(store, bindings, make=lambda b: adapter_for(b, transports[b.name], environ={}),
+                                source_guards=True)
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=create_app(controller, port=PORT)),
+                                     base_url=ORIGIN) as client:
+
+            async def call(method: str, path: str, body: Any = None, *, status: int = 200) -> Any:
+                response = await client.request(method, path, json=body)
+                assert response.status_code == status, (path, response.text)
+                streamed = response.headers["content-type"].startswith("text/event-stream")
+                return {"sse": response.text} if streamed else response.json()
+
+            general = await call("POST", "/api/memory", {"text": PINNED, "language": "es"}, status=201)
+            await call("POST", "/api/memory", {"text": "The spare key is under the blue pot"}, status=201)
+            rule = await call("POST", "/api/memory", {"text": GARDEN_RULE, "project": "garden"}, status=201)
+            east = await call("POST", "/api/memory", {"text": "The greenhouse faces east", "project": "garden"},
+                              status=201)
+            out["pin"] = await call("POST", f"/api/memory/{general['id']}/pin")
+            await call("POST", f"/api/memory/{rule['id']}/pin")
+            out["pin_refused"] = await call("POST", f"/api/memory/{east['id']}/pin", status=400)
+            out["unpin"] = await call("POST", f"/api/memory/{rule['id']}/unpin")
+            await call("POST", f"/api/memory/{rule['id']}/pin")
+            out["pins"] = await call("GET", "/api/memory/pins")
+            out["memory_pinned"] = await call("GET", "/api/memory")
+
+            plain = (await call("POST", "/api/conversations", {"web_mode": "off"}, status=201))["id"]
+            out["stream_pinned"] = await call("POST", f"/api/conversations/{plain}/messages",
+                                              {"text": "How do I configure a reverse proxy?", "binding": "local"})
+            out["conversation_pinned"] = await call("GET", f"/api/conversations/{plain}")
+            turn = out["conversation_pinned"]["turns"][0]["id"]
+            out["diagnostics_pinned"] = await call("GET", f"/api/turns/{turn}/diagnostics")
+            off = (await call("POST", "/api/conversations", {"web_mode": "off", "memory_enabled": False},
+                              status=201))["id"]
+            out["stream_pinned_off"] = await call("POST", f"/api/conversations/{off}/messages",
+                                                  {"text": "How do I configure a reverse proxy?", "binding": "local"})
+        await controller.shutdown()
     return out
 
 
@@ -471,6 +521,20 @@ async def test_the_interface_fixtures_match_the_api(tmp_path, request):
     assert [m["loaded"] for m in loaded["local_models"]["models"]] == [False, True]
     detected = next(b for b in recorded["bindings"]["bindings"] if b["name"] == "detected")
     assert detected["model"]["file"] == "Orchard-3B-Q8_0.gguf" and detected["counting_basis"] == "not verified"
+    # T44: a pin, its refusal past a scope's limit, an unpin, and turns that sent a pin or said why none went.
+    assert recorded["pin"]["pinned"] is True and recorded["pin"]["pin_usage"]["used"] == len(PINNED)
+    assert recorded["pin_refused"]["error"]["code"] == "invalid_memory"
+    assert "over the limit of 1000 (995 used now)" in recorded["pin_refused"]["error"]["message"]
+    assert recorded["unpin"]["pinned"] is False and recorded["unpin"]["pin_usage"]["used"] == 0
+    assert [(s["scope"], s["used"]) for s in recorded["pins"]["scopes"]] == [("General", len(PINNED)),
+                                                                             ("project garden", 995)]
+    assert sum(m["pinned"] for m in recorded["memory_pinned"]["memory"]) == 2
+    pinned = next(e["data"] for e in sse_events(recorded["stream_pinned"]["sse"]) if e["event"] == "turn")
+    assert len(pinned["pinned"]["sent"]) == 1 and pinned["pinned"]["tokens"] is not None
+    assert len(recorded["conversation_pinned"]["turns"][0]["pinned_used"]) == 1
+    assert len(recorded["diagnostics_pinned"]["attempts"][0]["pinned_sent"]) == 1
+    off = next(e["data"] for e in sse_events(recorded["stream_pinned_off"]["sse"]) if e["event"] == "turn")
+    assert off["pinned"] == {"sent": [], "label": "off for this conversation", "tokens": None}
     text = json.dumps(recorded)
     assert str(tmp_path) not in text and "/Users/" not in text  # nothing from this machine's file system
     assert socket.gethostname() not in text and f'"{os.getpid()}"' not in text and f": {os.getpid()}," not in text

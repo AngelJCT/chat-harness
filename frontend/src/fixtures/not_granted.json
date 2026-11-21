@@ -1,7 +1,7 @@
 {
   "error": {
     "code": "destination_not_granted",
-    "message": "conversation conv_c858a82bfa3645ad9ac8c7b66bf4d2df has no grant to send its history to fixture.invalid; grant that host for this conversation first",
+    "message": "conversation conv_5363cdbfde894f028e9806a36880d43c has no grant to send its history to fixture.invalid; grant that host for this conversation first",
     "host": "fixture.invalid"
   }
 }

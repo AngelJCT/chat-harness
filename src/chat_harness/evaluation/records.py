@@ -11,6 +11,9 @@ from chat_harness.domain import AttemptError, AttemptResult, ModelIdentity, Toke
 from chat_harness.evaluation.questions import Question
 
 TIMING_FIELDS = ("admission_s", "counting_s", "first_visible_text_s", "generation_s")  # client-side seconds (T15)
+# T26: the fields of llama-server's own `timings` an item keeps, as the stream sent them: prompt tokens processed
+# and their milliseconds, reused prompt tokens, generated tokens and their milliseconds.
+SERVER_TIMING_FIELDS = ("prompt_n", "prompt_ms", "cache_n", "predicted_n", "predicted_ms")
 
 
 def count_to_dict(count: TokenCount | None) -> dict[str, Any] | None:
@@ -49,6 +52,19 @@ def attempt_fields(result: AttemptResult) -> dict[str, Any]:
         "reasoning_chars": result.diagnostics.reasoning_chars,
         "warnings": list(result.diagnostics.warnings),
     }
+
+
+def server_timings(result: AttemptResult | None) -> dict[str, Any] | None:
+    """T26: the server's own timings for the attempt, as its stream's last `timings` object carried them (read
+    only; nothing is asked for). None when the stream carried none. A field the server did not send is None."""
+    # UNVERIFIED: on any build but 11669, and in which chunk. Seen on b11669 (rows of 2026-11-17 and -18, 270
+    # items, both row models): a streamed chat completion carries `timings` with prompt_n, cache_n, predicted_n,
+    # prompt_ms and predicted_ms without being asked.
+    timings = None if result is None else result.diagnostics.extra.get("timings")
+    if not isinstance(timings, Mapping):
+        return None
+    return {name: value if isinstance(value := timings.get(name), (int, float)) and not isinstance(value, bool)
+            else None for name in SERVER_TIMING_FIELDS}
 
 
 def refused_fields(error: Exception) -> dict[str, Any]:

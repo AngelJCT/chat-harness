@@ -180,6 +180,8 @@ function Stored({ d, bindings }: { d: Diagnostics; bindings: Binding[] }) {
                 )}
               </td>
               <td data-label="Memory sent">
+                {/* T44: pins apart from retrieved notes; an attempt with no pin reads as before */}
+                {a.pinned_sent?.length ? `pinned: ${a.pinned_sent.map((r) => r.label).join(", ")} · retrieved: ` : ""}
                 {a.memory_sent.length
                   ? a.memory_sent.map((r) => (r.kind === "exemplar" ? `${r.label} (example)` : r.label)).join(", ")
                   : "none"}

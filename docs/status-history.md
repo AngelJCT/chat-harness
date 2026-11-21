@@ -4,6 +4,1120 @@ Session entries, newest first. Until 2026-11-09 this was STATUS.md; that
 text follows the entries added since, unchanged. STATUS.md is now one page
 and changes only when a row in it moves (plan 2026-11-08, step 0.3).
 
+## 2026-11-20 — T46 built: four reading fixes; D8 rules 10 (D50)
+- Angel: "Approve as proposed". Recorded as D50.
+- Built by an Opus 5.5 subagent, reviewed here: `storage/evidence.py`,
+  `search/extract.py`, `grounding.py`, `search/library.py`,
+  `computed.py`, `frontend/src/markdown.ts`, and their tests.
+- What changed is in `docs/tickets/T46.md`, "Built and checked". In
+  short: an earlier turn's citation range keeps its turn in history; a
+  `<pre>` after an empty table row keeps its lines; a line opening with
+  inline code is no fence for the check, the page and a local Markdown
+  file; contradictory date questions go to the model and a recall topic
+  is quoted as written.
+- **D8 rules moved 9 to 10.** A row begun under 9 and resumed now runs
+  its harness steps again.
+- Two things beyond the brief. The committed bundle was rebuilt
+  (`pnpm build`), as the README requires with a frontend change. And
+  fix B came back wider than approved: it changed how a web page with a
+  heading in a table cell is split. Found in review, sent back, now one
+  condition on the kept path with guards for the web path.
+- Checks: 52 cases under the code before and after, 16 changed, each as
+  the brief asks; 10 of 10 changes broken on purpose fail a test.
+- One guess marked `# UNVERIFIED:` in `computed._as_written`.
+- STATUS: the T46 line. README: not changed.
+- Tests: 1546 passed (1499 before), two of two runs. Frontend: typecheck
+  clean, 218 passed (217 before). Nothing under `evals/` or
+  `measurements/` changed. Not committed.
+
+## 2026-11-20 — T46 drafted: four reading fixes that change what a model is sent
+- Angel: "Yes, draft it". `docs/tickets/T46.md`, a draft; not approved,
+  nothing built. Five decisions are open in it.
+- The four: a citation range from an earlier turn loses its turn in
+  history (`as_history`); a `<pre>` after an empty table row is
+  flattened (`file_code = "kept"` only); a line opening with inline code
+  is read as a fence by the D8 check, the page and the library's
+  Markdown reader; contradictory date questions are computed and a
+  recall topic is cut (`[computed]` only). Each reproduced here.
+- Fix C would move the D8 rules version from 9 to 10.
+- Searched for the brief, read only: 3,182 answer records in the 161
+  run files under `evals/runs/` (judged and rechecked copies count
+  again). None holds fix C's fence line or fix A's range.
+- Left out of the brief and listed in it: the coverage name anchors
+  (rule r5, D44), `sent.py`, the sentence rule, the stepped window.
+- No source or test changed. Tests: 1499 passed, as in the entry below.
+  Not committed.
+
+## 2026-11-20 — Two bugs from an outside analysis fixed: a refusal at dispatch, and reports that changed stored runs
+- Angel pasted another agent's analysis of the codebase; its claims were
+  checked here first (below). Angel: "Yes, fix both". No brief: neither
+  touches what a model is sent, an outside payload, a stable contract or
+  a default (plan 2026-11-08, step 0.4).
+- **A refusal at dispatch** (`api.py`, `_staged`). A turn with web work
+  that was refused when its attempt was dispatched ended its stream with
+  no `refused` event. It now sends `refused` with the body the same
+  refusal has as an HTTP error. The conversation is released once, by
+  `Controller.start`; the stream's own release no longer follows it,
+  since another request could have claimed the conversation while the
+  event was sent.
+- Tested with a real trigger on the local binding: a pinned note unpinned
+  while the request is counted, so the store refuses the dispatch
+  (`attempt_memory_pin_current`). The hosted binding counts by estimate
+  and has no such moment, so its test substitutes a capability refusal.
+- That refusal is HTTP 500 `store_error` on both paths. Not changed.
+- **Stored runs** (`evaluation/stored.py`, new). `coverage-report`,
+  `flags`, `recheck` and the coverage step of `row` opened a finished
+  run's database read-write: schema upgraded in place, a
+  `.backup-v*.db` written beside it, orphaned attempts marked. They now
+  read a private copy that is deleted afterwards. `row` opens nothing
+  when every item carries its coverage.
+- All 23 run databases under `evals/runs/` are below schema v23 (three
+  at v17, one at v18, one at v19, eighteen at v22), so each of these
+  commands would have changed any of them. One was changed on
+  2026-11-11: `2026-11-09-local-web_auto-863ab710.db` has a
+  `.backup-v18-…` copy beside it. Left as found.
+- Built by an Opus 5.5 subagent, reviewed here. Six source and test
+  files changed, two of them new; 12 tests added, each seen to fail
+  first; 5 of 5 behaviors broken on purpose fail a test.
+- Checked on scratch copies of a real v18 run
+  (`2026-11-09-local-web_auto-3ff5563c`): with the new code the database
+  keeps its bytes, mode and time; with the code before it was upgraded
+  and a backup appeared. The three commands' reports are the same from
+  both, apart from the recheck's new run id and time. Nothing under
+  `evals/` was read for writing or changed.
+- Limit: a run database with a non-empty `-wal` beside it is read
+  without `immutable`, and SQLite may then create a `-shm` there. The
+  six `-wal` files under `evals/runs/` are empty.
+- From the same analysis, reproduced here and **not fixed**; each of
+  these changes what a model is sent or a check's rule, so it needs a
+  brief: a line opening with triple-backtick inline code switches off
+  D8 for the rest of the answer (`grounding.py`, `markdown.ts`);
+  `as_history` turns `[t1:S2–S5]` into `[t1:S2–t3:S5]`; a `<pre>` after
+  an empty table row is flattened (`extract.py`); Spanish date questions
+  that contradict themselves are answered, and an NFD topic is cut in
+  the no-match message (`computed.py`); "U.S.", "EE.UU.", "GPT-4" in a
+  question are not name anchors (`coverage.py`); `sent.py` matches "1.9"
+  inside "11.95"; the sentence rule splits at "Num. 1" and does not read
+  `[S1—S3]` as a marker.
+- The analysis's claim that a stage race caused the suite's
+  one-in-several failure is wrong: that was the startup-deadline test
+  (below). Its other claims were read, not run, or not checked.
+- Tests: 1499 passed (1487 before), in four of four full runs. The
+  frontend was not touched and its checks were not run. Not committed.
+
+## 2026-11-20 — The startup-deadline test no longer races the fake's first line
+- Angel: "Yes, fix it". One file changed, `tests/test_local_models.py`;
+  nothing under `src/`. No brief: a test only (plan 2026-11-08, step
+  0.4).
+- The test now hands `LocalModels` a spawner, `spawn_until_first_line`,
+  that starts the server with the app's own `_spawn` and returns once
+  the log holds a first line or the process has exited. `_ready` counts
+  its deadline from spawn's return, so the 1 s deadline can no longer
+  pass on an empty log. The assertions are unchanged. Every other test
+  keeps the default spawner.
+- The wait is bounded at 30 s, a test wait and not a measurement; past
+  it the test fails saying so.
+- Built by an Opus 5.5 subagent, reviewed here. `_spawn` is a private
+  name imported by the test, so the process is still started the way the
+  app starts it.
+- Checked in scratch copies of `tests/` with the fake altered, the repo's
+  fake untouched: printing 2 s late, the test as it was fails with the
+  `IndexError` and the fixed one passes; exiting before printing, the
+  fixed one fails in under a second on the message; never printing, it
+  fails at 30 s with the spawner's own message.
+- The test alone: 100 of 100 runs passed (40 by the subagent, 60 here);
+  5 of 30 failed before.
+- Not established, as below: why some starts of the fake take seconds.
+- Tests: 1487 passed, in five of five full runs after the change. Not
+  committed.
+
+## 2026-11-20 — The suite's one-in-several failure is named; not fixed
+- Angel: "Yes, hunt it". The failure in the entry below is
+  `tests/test_local_models.py::test_a_server_that_does_not_report_its_model_by_the_startup_deadline_is_stopped`,
+  an `IndexError` at line 257. It has nothing to do with the sentence
+  rule.
+- Found by running the suite's command once per hash seed, 1 to 9: eight
+  runs passed, the ninth reported 1 failed, 1486 passed.
+- The test starts the fake llama-server with a startup deadline of 1 s
+  and then reads `failed.value.log[0]`. When the fake has printed nothing
+  by the deadline the log is empty. The app does what it should in that
+  case (stops the server, says "its log (…) is empty"); the test's own
+  assertion assumes a first line.
+- The test alone, with `-l`: 3 of 15 runs failed on an idle machine, 2
+  of 15 with every core busy. All five show the empty log.
+- Timed on this Mac, a diagnostic and not a benchmark. The fake's first
+  log line, from a newly written executable as the fixture writes one:
+  0.11 to 0.89 s over 65 starts alone (0.02 s typical when one
+  executable is reused); inside `LocalModels.load`, 0.14 to 0.60 s in 28
+  of 30 starts and 2.56 s and 3.05 s in the other two; in a second run
+  of 40, 0.15 to 0.26 s, of which 0.02 s is the script's imports and the
+  rest passes before its first statement.
+- Not established: why some starts take seconds. No slow start was
+  caught with the stamps in place.
+- No other test in the file sets a startup deadline under 10 s.
+- Nothing under `src/` or `tests/` changed. Tests: 1487 passed in 8 of
+  9 runs here. Not committed.
+
+## 2026-11-20 — T45: the sentence rule fixed, all four pin runs recounted (D49)
+- Angel: "Yes, fix and recount". Recorded as D49.
+- The rule, in `evaluation/pin_diagnostic.py`: in mid-text an initial
+  ("M."), a dotted abbreviation ("U.S.", "EE.UU.", "p.m.") and "No." or
+  "Nos." before a number end no sentence; "No." alone still does. A list
+  of source markers ("[S4], [S5] and [S2]") is removed with its
+  separators.
+- The second part was not in the question asked. The recount showed the
+  abbreviation fix alone turned one 8B verdict wrong (`en-value-02`,
+  three sentences counted as two), so it went in. Yours to undo.
+- Built by an Opus 5.5 subagent, reviewed here: three files changed
+  (`pin_diagnostic.py`, `tests/test_pin_diagnostic.py`,
+  `tests/test_pin_replay.py`), 21 tests added, 11 of 11 behaviors broken
+  on purpose fail a test.
+- Recount of the 244 stored answers from `records.jsonl`, no model, no
+  run file rewritten. Length pin followed: 8B replay 18 → 19 of 30, 27B
+  replay 26 → 30 of 30; no pin, at most two sentences: 4 → 3 and 1 → 3
+  of 30. The two web-off runs (T44): no count changes. Run ids
+  `t44-pins_ffd28400…`, `t44-pins_651d4e2c…`, `t44-pins_8ed5fc21…`,
+  `t44-pins_b486be9f…`.
+- The rule now gives the by-eye reading on all 60 length-pinned
+  answers. The stored reports keep the old counts, under the rule their
+  headers state.
+- T45's no-pin baseline from the six row runs reads 6 and 14 of 90 under
+  the new rule (5 and 12 before).
+- Limits that remain are listed in `docs/tickets/T45.md`, "Rule change
+  and recount". STATUS: the T45 line. README: the Memory bullet.
+- Tests: 1487 passed (1466 before). One of five full runs after the
+  change reported 1 failed, 1486 passed; the test's name was not
+  captured and four further runs passed. Not explained.
+- Not committed.
+
+## 2026-11-19 — T45, second run: the 27B follows both pins beside web results
+- Angel ran `evaluation pins --replay` on `Qwen3.8-27B-UD-IQ3_XXS.gguf`
+  with `--extra-args "--reasoning off"`: run
+  `t44-pins_b486be9f93ba4be4a8f63515e4428935`, complete, 90 answers, 90
+  dispatches, 0 requests the recording lacks, counting check: match.
+- **Language pin: followed 29 of 30** (no pin: 0 of 30). **Length pin:
+  followed 26 of 30 by the rule** (no pin: 1 of 30).
+- Read here, all 30 length-pinned answers: every one is two sentences.
+  The rule's four misses each hold an abbreviation it takes for a full
+  stop ("M.", "No.", "U.S.", "P."); each counts two with it taken out
+  (recounted with `count_sentences`, no model).
+- The language miss (`en-event-01`) is two sentences in English and a
+  third in Spanish.
+- The pinned requests equal the no-pin arm's apart from the pinned
+  block, 60 of 60. The pin is 55 to 60 tokens in requests of 3,077 to
+  5,994. Every answer in every arm cites a source. No pinned answer
+  mentions the pin.
+- Both models now: language 29 of 30 each; length, read by eye, 19 of 30
+  on the 8B and 30 of 30 on the 27B. One run each.
+- Details in `docs/tickets/T45.md`, "Runs". STATUS: the T45 line. No
+  code changed; tests not rerun (1466 passed stands). Not committed.
+- Open, yours to decide: teach the sentence rule initials, "No." and
+  "U.S." and recount both runs from their records, no model needed.
+
+## 2026-11-19 — T45, first run: on the 8B a language pin holds beside web results, a length pin less
+- Angel ran `evaluation pins --replay` on `TwIL-8B-Q8_0-verbose.gguf`
+  with `--extra-args "--reasoning off"`: run
+  `t44-pins_8ed5fc2159ac4299a009b0e83eb66617`, complete, 90 answers, 90
+  dispatches, 0 requests the recording lacks, counting check: match.
+- **Language pin: followed 29 of 30** (no pin: 0 of 30). **Length pin:
+  followed 18 of 30 by the rule** (no pin: 4 of 30).
+- Read here, all 30 length-pinned answers: 19 are one or two sentences
+  (the rule miscounts one, an initial "M."), 5 are two sentences plus an
+  appended note, 6 run over (three to about seven). The overruns are on
+  not-yet, false-premise and revised questions.
+- The pinned requests equal the no-pin arm's apart from the pinned
+  block, 60 of 60. The pin is 52 to 57 tokens in requests of 3,053 to
+  6,312. Every answer in every arm cites a source.
+- Rule limits seen: an initial and "No." count as full stops; a
+  bracketed note counts as sentences. Not changed; the records allow a
+  recount without a model.
+- Details in `docs/tickets/T45.md`, "Runs". STATUS: the T45 line. No
+  code changed; tests not rerun (1466 passed stands). Not committed.
+- Next, Angel's: the same command on `Qwen3.8-27B-UD-IQ3_XXS.gguf`.
+
+## 2026-11-19 — T45 built: `pins --replay` (D48)
+- Angel: "Approve as proposed" (the six decisions). Recorded as D48.
+- Built by an Opus 5.5 subagent in two passes, each reviewed here.
+  Details in `docs/tickets/T45.md`, "Built and checked".
+- **What moved.** `evaluation pins --replay <recording>`: the two Stage
+  B instructions pinned on the recording's question set, the web from
+  the recording, a `none` control arm checked by both rules; per answer,
+  whether the rest of the request equals the `none` arm's and how many
+  source markers the answer holds. The sentence rule removes source
+  markers (single or grouped) before counting. Without `--replay` the
+  command is as before apart from that rule's text.
+- **1466 passed** under `uv run pytest -q -p no:cacheprovider -W error`
+  (1433 before; 33 new, all in `tests/test_pin_replay.py`).
+- **Checked beyond the suite.** The 64 answers of the two finished Stage
+  B runs score the same under the new rule. 27 behaviors broken on
+  purpose, 26 caught; three had no test at first and now do. The real
+  recording loaded by the command and run against the fixture server:
+  90 turns, 0 misses (wiring only; a fake model, output not kept).
+- Two changes after review: the question set defaults to the
+  recording's own, not row's default path; grouped markers such as
+  `[S1, S2]` are recognized.
+- STATUS: the T45 line (built). README: the `--replay` form, and the
+  Memory bullet about what is measured.
+- No live model or provider call by the agent or the subagent; no row
+  ids. `evals/`, `measurements/` and the configs unchanged. Not
+  committed.
+- Not verified: anything on a real model; a pinned answer whose web
+  block differs from the `none` arm's (tested on constructed messages).
+- Next, Angel's: the command on both row models.
+
+## 2026-11-19 — T45 drafted: a pin beside web results
+- Angel: "Yes, draft it". `docs/tickets/T45.md`: `evaluation pins
+  --replay <recording>`, the two Stage B instructions pinned on the
+  recording's 30 questions, a `none` control arm, exact checks, no
+  judge. Draft only: not approved, nothing built, six decisions open.
+- Computed for the brief from the six thinking-off baseline runs (90
+  answers a model, no model called), by Stage B's rules: the question's
+  language in 87 of 90 (8B, 3 undecided) and 90 of 90 (27B), never the
+  other; 1 or 2 sentences in 5 of 90 and 12 of 90 with source markers
+  removed; every answer carries a marker.
+- Found while computing: the sentence rule counts a `[S<n>]` marker
+  after a full stop as a sentence. It changes the count in 37 of the
+  8B's 90 web answers and 12 of the 27B's. The two finished Stage B
+  runs hold no marker, so their counts stand. The fix is decision 4 of
+  the brief; the code is unchanged.
+- STATUS: a T45 line. No code changed; tests not rerun (1433 passed
+  stands). Not committed.
+
+## 2026-11-19 — T44 Stage B, second run: the 27B follows a pin, 16 of 16
+- Angel ran `evaluation pins` on `Qwen3.8-27B-UD-IQ3_XXS.gguf` with
+  `--extra-args "--reasoning off"`: run
+  `t44-pins_651d4e2c58c142bdb52efda164dad8b6`, complete, 32 answers, 32
+  dispatches, counting check under the extra arguments: match.
+- **Pinned: followed 8 of 8 (language) and 8 of 8 (length).** Saved:
+  followed 0 of 16, the note sent in 0 of 16 turns, as on the 8B.
+- One short pin: 57 to 59 tokens (estimate by label; every input count
+  equals the server's `prompt_n + cache_n`). First visible text 1.01 to
+  1.15 s pinned, 0.30 to 0.47 s saved.
+- One pinned answer names the pin ("per your pinned instructions, I
+  will answer in **English**"). The 8B's shorter answers under the
+  language pin do not appear here.
+- Read here: the report, and all 16 pinned answers against their checks.
+- Both row models have now run Stage B once. Same limits as the entry
+  below. `docs/tickets/T44.md`, "Stage B runs", covers both.
+- STATUS: the T44 line. No code changed; tests not rerun (1433 passed
+  stands). Not committed.
+
+## 2026-11-19 — T44 Stage B, first run: the 8B follows a pin, 16 of 16
+- Angel ran `evaluation pins` on `TwIL-8B-Q8_0-verbose.gguf` with
+  `--extra-args "--reasoning off"`: run
+  `t44-pins_ffd28400c83043b8b14e03236549b0a3`, complete, 32 answers, 32
+  dispatches, counting check under the extra arguments: match.
+- **Pinned: followed 8 of 8 (language) and 8 of 8 (length).** Saved:
+  followed 0 of 16, and the note was sent in 0 of 16 turns ("memory:
+  none matched"). The saved arm shows the instruction never arrives; it
+  does not test what the model does with one it is given.
+- One short pin: 52 to 56 tokens (estimate by label; every input count
+  equals the server's `prompt_n + cache_n`). First visible text 0.25 to
+  0.27 s pinned, 0.06 to 0.12 s saved.
+- Read here: the report, and all 16 pinned answers against their checks.
+- Limits: one repeat, one pin at a time, web off, one-turn
+  conversations, thinking off. Details in `docs/tickets/T44.md`, "Stage
+  B runs".
+- STATUS: the T44 line. No code changed; tests not rerun (1433 passed
+  stands from the entry below). Not committed.
+- Next, Angel's: the same command on `Qwen3.8-27B-UD-IQ3_XXS.gguf`.
+
+## 2026-11-19 — T44 built: pinned notes, and the command that measures them (D47)
+- Angel: "approve T44 as proposed" (the nine decisions). Recorded as D47.
+- Built by an Opus 5.5 subagent in three passes (backend; the page and
+  bundle; Stage B), each reviewed here before the next: the diff read,
+  both suites rerun, behaviors broken one at a time. Details in
+  `docs/tickets/T44.md`, "Built and checked".
+- **What moved.** A saved note can be pinned (`/pin`, `/unpin`, the
+  Memory panel, two API routes) and is then sent with every turn in its
+  scope, in its own block after the message, before the saved notes;
+  1,000 characters per scope; required content, outside the notes' and
+  sources' allowances; the notes' three gates. **Schema v23**
+  (`memory_pins`, `attempt_memory.pinned`). New command `evaluation pins`
+  (Stage B): two instructions as a saved note and as a pin, eight
+  questions, exact checks, no judge, 32 answers a run.
+- **1433 passed** under `uv run pytest -q -p no:cacheprovider -W error`
+  (1369 before; 64 new). Frontend **217 passed** in 23 files (206 in 22
+  before); type check clean; bundle rebuilt, its test passing.
+- **Checked beyond the suites.** With nothing pinned, the earlier code
+  and this code sent byte-identical requests over five turns (the web
+  block's clock stamp aside). 34 behaviors broken on purpose; four had
+  no test at first and now do. The page viewed in a browser on a
+  throwaway synthetic store: pin, the 995 of 1,000 line, a refused pin.
+- STATUS: the T44 line (built), the store's schema (v23), "Your store"
+  (v23 has not run on it). README: Memory (pinned notes), the chat
+  commands, the page, and the `pins` command.
+- No live model or provider call by the agent or the subagent; no row
+  ids. A temporary `.claude/launch.json` served the browser check and was
+  removed. Not committed.
+- Not verified: anything on a real model (whether a pin is followed, the
+  block's token count), the page on Angel's own store, and an undo that
+  would lengthen a pinned note past its limit (checked in code, no test).
+- Next, Angel's: `evaluation pins` on both row models with
+  `--extra-args "--reasoning off"` (D46).
+
+## 2026-11-19 — T26's rows read: thinking off on both models
+- Angel's last row finished 2026-11-18: the 27B under the config launch
+  (budget 4096), `…b1c89646`, `…4290585d`, `…90b9fced`; row file
+  `measurements/2026-11-18-row-Qwen3.8-27B-UD-IQ3_XXS-3.md`. With the
+  rows of the entry below, each model now has three runs per launch on
+  the recording. The table, the run ids and the reading are in
+  `docs/tickets/T26.md`, "Rows".
+- **8B: thinking off meets D45's bar.** Good answers 27, 27, 28 against
+  27, 27, 27; confidently wrong 2, 3, 1 against 1, 3, 3; an arm in 14 to
+  21 minutes against 44 to 83.
+- **27B: it misses the bar by one answer in one run.** Good answers 27,
+  27, 27 against 27, 27, 28; confidently wrong 2, 3, 2 against 2, 1, 1;
+  an arm in 25 to 27 minutes against 103 to 123. The whole difference is
+  es-notyet-01 (the 41st Goya awards, not yet held): wrong in 3 of 3
+  runs without thinking, 1 of 3 with.
+- en-revised-02 and es-revised-01 are wrong in all 12 runs: thinking
+  does not reach the two retrieval failures.
+- No budget row proposed: the two 27B runs that got es-notyet-01 right
+  used the whole 4,096 budget. Three runs of one question; a hint.
+- With thinking off the 27B spends about 41 s of a 50 s answer reading
+  the prompt (4,328 tokens at about 107 tokens/s).
+- STATUS: the T26 line (rows run) and the `records.py:60` note (seen on
+  b11669). `evaluation/records.py:60`: the comment now says what was
+  seen; comment only, edited by this session. **1369 passed**, unchanged.
+- Model-free: the agent read stored runs only.
+- **Decided by Angel the same day (D46, "do both with thinking off")**:
+  both models' rows run with `--extra-args "--reasoning off"`. D46 was
+  first written as "8B only", from an answer ("not both") Angel then
+  said was a misreading; corrected within the hour, before any row ran
+  under it. STATUS's T26 line says so. Stage B is not built. Not
+  committed.
+
+## 2026-11-18 — A row judges again what never reached the judge
+- **What happened.** Angel's overnight rows: the connection dropped
+  before the 27B's thinking-off runs were judged. All 90 judgments came
+  back `failed`, `connect` ("could not connect to openrouter.ai"). The
+  row counted each judged file as complete (30 entries) and would have
+  reused it, and it never replaces a report that exists. Angel: "Yes,
+  fix it".
+- **The fix** (`evaluation/row.py`, `evaluation/steps.py`; new
+  `tests/test_rejudge.py`, 9 cases). On the next row pass, a judgment
+  that failed with `connect`, `timeout` or `stream_broken` is sent to the
+  judge again; the rest of the file is carried over as it was. The old
+  judged file and the reports built from it (coverage, report,
+  comparison, repeats) are renamed `*.unreached-<n>.*`, never
+  overwritten. The new judge header says so in `carried_from`, and the
+  row file lists each run judged again. Not redone, reused as before: any
+  other failure, an unparseable verdict, a file made by another judge
+  binding, model or sampling (the row says so), and any file when the
+  judge cannot run. With nothing unreached a row does what it did.
+- No brief: it changes none of what the model or the judge is sent, no
+  payload, no stable contract, no default (AGENTS.md, Scope discipline).
+  Built by an Opus 5.5 subagent from this session's written design;
+  reviewed here: the diff, the strict suite rerun, six behaviors broken
+  one at a time, each caught by a test, and a read-only check that on
+  last night's files it would rename exactly the eight stale ones.
+- **1369 passed** under `uv run pytest -q -p no:cacheprovider -W error`
+  (1360 before; 9 new; no existing test changed). No frontend change.
+- **Rows, Angel's runs, on the recording (`…59f6017f.web`), `--arms
+  baseline --extra-args "--reasoning off" --repeat 3`:**
+  - TwIL-8B, judged: `…c9ae8bb9`, `…9ad80e16`, `…05bd80b5`. Good answers
+    27, 27, 28 of 30; confidently wrong 2, 3, 1; reasoning characters 0;
+    median generation 25.4, 28.9, 26.9 s. The config-launch runs
+    (budget 4096): 27, 27, 27; 1, 3, 3; 74.0 s. It meets D45's bar.
+    Row file `measurements/2026-11-17-row-TwIL-8B-Q8_0-verbose-4.md`.
+  - Qwen 27B: `…5c85144f`, `…64334a13`, `…f6f52699`, 30 of 30 answers
+    each, reasoning characters 0, counting check match. First row file
+    `measurements/2026-11-18-row-Qwen3.8-27B-UD-IQ3_XXS.md` holds the
+    failed labels. **Judged on Angel's rerun the same day, by the fix:**
+    90 of 90 judged again, the eight earlier files kept under
+    `unreached-1` names (three checked byte for byte against hashes
+    taken before), no answer generated again. Good answers 27, 27, 27 of
+    30; confidently wrong 2, 3, 2; the same label on every question in
+    all three runs, though no answer's text repeats. Median generation
+    49.8, 50.2, 53.6 s, of which the server spends about 41 s reading
+    the prompt (4,328 tokens) and about 10 s generating. Row file
+    `measurements/2026-11-18-row-Qwen3.8-27B-UD-IQ3_XXS-2.md`. No bar
+    result yet: its config-launch runs are not made.
+  - Qwen 27B config launch (the comparison): cancelled by Angel after 3
+    answers (`…0d31d750`, partial, not reused). Still to run.
+- So `--reasoning off` takes effect beside the config's budget flag on
+  both models, and build 11669 sends the two time fields of `timings`
+  unasked on the 8B. T26's two "not verified" lines and STATUS's note are
+  updated with the full analysis, once the 27B is judged.
+- Assumed, not checked in code: a judged file keeps its run's order (the
+  judge writes it so); old and run items are paired by position.
+- Not built: resuming a judging that was interrupted (an incomplete
+  file still says "move it away"); the standalone `judge` command is
+  unchanged. A pass with the judge still unreachable sets aside one more
+  copy each time.
+- No live model, provider or judge call by the agent or the subagent.
+  The redo's first live run was Angel's, above. Not committed.
+
+## 2026-11-17 — T26 Stage A built: launch flags per row, baseline-only rows (D45)
+- Angel: "approve as proposed" (T26's six decisions), and asked for it
+  the same night so the rows take less time. Recorded as D45.
+- Built by an Opus 5.5 subagent from the brief while the 27B's row ran
+  (edits do not reach a running process's loaded code; the subagent ran
+  pytest only). This session reviewed it: the files it changed, the
+  strict suite rerun, and five behaviors broken one at a time, each
+  caught by a test.
+- `row --extra-args "<flags>"`: added to `[local_models] args` for one
+  command; the config is not edited; a server the command did not start
+  is refused; the run header records `model.launch_args` and
+  `launch_extra`, and the reuse key includes the extra ones (a header
+  without the field reads as none, so earlier runs are still reused).
+  `row --arms baseline`: the probe, the baseline and its repeats only.
+  With extra arguments the row runs `chat`'s two counting probes and
+  records the outcome. Items record the server's `timings`; the
+  comparison gains median reasoning characters and a launch line.
+- **1360 passed** under `uv run pytest -q -p no:cacheprovider -W error`
+  (1346 before, from other sessions' work the same day; 14 new). No
+  frontend change.
+- **A correction**: the config's launch already carries
+  `--reasoning-budget 4096`, so the baseline runs T26 and D45 called
+  "unrestricted" were made under that budget. Both now say so.
+- **The 8B's `no_passages` arm under r5** (`…c2fc6e50`, Angel's run on the
+  recording): the trigger fired on none of 30; 20 of 22 answerable
+  correct, 4 of 4 false premises rejected; es-event-03 and es-false-01,
+  which r1 broke, are correct. The arm matches the baseline runs. Row
+  file: `measurements/2026-11-17-row-TwIL-8B-Q8_0-verbose-3.md`.
+- No live model or provider call by the agent or the subagent; no row
+  ids of their own. STATUS: the T26 line (built), one unverified note
+  added (`evaluation/records.py:60`). README: the two options. Not
+  committed.
+- Not verified: whether `--reasoning off` takes effect beside the
+  config's budget flag, on either model; the note in `records.py`.
+  Outside the ticket, found by the subagent: `chat` and `serve` key a
+  counting verification by model file, build and template, not by launch
+  arguments.
+
+## 2026-11-17 — Checked where the TwIL replay spends its time
+
+- Read the first 23 completed questions of Angel's T38 replay under r5
+  (`evalrun_aae563abf4924e2ea5581a91c2fc6e50`). Each matched its
+  llama-server timing in order to within 0.05 s. The client recorded
+  5.75 s in admission. The server recorded 322.38 s reading prompts and
+  1,720.34 s generating output. Median reasoning length was 5,092
+  characters and median visible answer length was 113 characters.
+- The launcher record includes `--reasoning-budget 4096`. A lower
+  budget's effect on speed and answer quality remains unmeasured.
+  Tests run: 0. Read-only analysis of the existing run, no new row.
+
+## 2026-11-17 — Fixed library passage limits and recorded baseline reuse before T44
+
+- Library lookup walks matches in BM25 order until it has enough eligible
+  passages or exhausts the matches. Removed folders and passages below the
+  minimum word match no longer consume the limit. The existing format 2
+  index supports this change.
+- A row with `--record` validates a candidate baseline through the replay
+  loader. If a response body is missing or its hash differs, the row reports
+  the reason and tries the next candidate. If none qualifies, it records a
+  fresh baseline beside the old one. The repeat report in the row names only
+  the selected baseline's recording.
+- Four synthetic regression cases cover the two selection filters and the
+  two forms of recording damage. The strict backend suite passed all 1,346
+  tests and the frontend suite passed all 206. Temporary indexes and fixture
+  transports only. No live model, provider, or evaluation row IDs.
+
+## 2026-11-17 — Fixed memory reporting for controller-only answers before T44
+
+- A controller-computed attempt keeps its admission count and reports zero
+  notes or examples sent. The stream explains why, and the store writes no
+  memory references for that attempt. Diagnostics also exclude references
+  older versions wrote for controller-only attempts, without rewriting the store.
+- A model retry records its own fitted memory revisions. If the retry yields
+  no answer, the conversation still shows the memory for the displayed answer.
+- Three synthetic regression cases cover an answered retry, an empty retry
+  and a legacy record. They check streamed references, captured model input,
+  raw SQLite rows and diagnostics after a restart. All 1,342 strict backend
+  tests and 206 frontend tests passed. No live model, provider or evaluation row.
+
+## 2026-11-17 — Fixed both P1 findings before T44
+
+- Library index format 2 stores a digest of each file's resolved root.
+  Lookup and incremental indexing check it. Switching between same-named
+  folders excludes the old passages immediately, even with matching file
+  names, sizes and modification times. An existing format 1 index needs
+  one explicit `uv run python -m chat_harness library index` rebuild.
+  The conversation store uses schema v22.
+- The evaluation recorder inspects gzip and deflate bodies before saving
+  them. It redacts echoed keys from bodies, URLs, retained headers and
+  transport errors. A successful body with an unsupported or invalid
+  encoding, an unchecked trailing member, or more than 16 MiB of decoded
+  data is withheld and counts as a replay miss. Tavily result fields and
+  error details are scrubbed before the harness uses them, including URLs
+  that become page requests. The recording fix applies to new captures.
+- Added 13 synthetic regression cases across the library and replay
+  suites. The strict backend suite passed all 1,339 tests. Verification
+  used temporary indexes, recordings and fixture transports. No live
+  model or provider ran, and there are no evaluation row IDs.
+
+## 2026-11-17 — Code review before T44
+
+- Reproduced two local-library errors on synthetic roots. Switching to a
+  different folder with the same name can serve the old text after a
+  rebuild. With differently named roots, excluded matches can fill the
+  search limit before an eligible passage is reached.
+- Reproduced two recorded-evaluation errors with fixture transports. A
+  compressed response and an exception each preserved a synthetic
+  credential. A recorded row reused a baseline whose missing response
+  body made it fail replay validation.
+- A controller-only recall attempt reported a project note in both its
+  streamed and stored memory lists with zero model generation requests.
+  T44 should distinguish this from an explicit retry sent to the model.
+- Verification used synthetic fixtures. All 1,326 backend tests and 206
+  frontend tests passed. Frontend type checking passed. No evaluation row IDs.
+
+## 2026-11-17 — Conversation reading design concepts
+- Visualized three desktop directions from Angel's screenshot and the
+  existing type and color tokens. The concepts show a focused reading
+  column, a persistent conversation outline, and an in-context source
+  margin. All use the same synthetic conversation.
+- Static concepts. Amber underlines in the mockups need to be limited to
+  actual proof flags in any implementation. No application edit, tests,
+  runtime measurements, status changes, or row IDs.
+
+## 2026-11-17 — Where an answer's time goes; T26 refreshed (thinking control)
+- Angel asked whether inference can be faster, since slow rows hold up
+  every unmeasured setting; then "Refresh T26".
+- Measured from the llama-server log of the TwIL-8B's row on the recording
+  (27 requests, read while the run was in progress; timing lines only):
+  reading the prompt, median 13.0 s for 4,138 tokens (298 tokens/s);
+  generating, median 62.8 s for 1,417 tokens (22.5 tokens/s). Generation
+  is 84% of server time. In the baseline run `…616dc5ee`, reasoning is
+  190,219 of 195,874 characters the model wrote (97%).
+- Checked on the installed llama-server (build 11669, `--help`):
+  `--reasoning on|off|auto`, `--reasoning-budget N`, `--reasoning-effort`,
+  `--chat-template-kwargs`, and `--spec-type` with `ngram-mod`.
+- [T26](tickets/T26.md) refreshed, still a draft: Stage A is
+  `row --extra-args`, the launch arguments in the header and the reuse
+  key, `--arms baseline`, reasoning and launch in the comparison, the
+  counting check under the flag, and the server's timings per item, all
+  run on the recording. Stage B (per request) is unchanged in shape. Six
+  decisions for Angel.
+- Also noted for later: the 8B's `no_passages` arm running tonight under
+  r5 sends the same 30 requests as the baseline, so its answers are more
+  baseline repeats. T42's Stage B, comparing an arm's requests with the
+  baseline's before generating, would have made it zero generations.
+- **No code changed, no tests ran** (1326 stands); nothing under `src/`
+  was touched while the row ran. STATUS: the T26 line. Not committed.
+- Not verified: the timings are one model, one night; nothing about the
+  27B; no thinking flag has been sent to a server.
+
+## 2026-11-17 — T44 drafted (pinned notes)
+- Angel: "Draft it". An Opus subagent mapped how memory works today
+  (storage and triggers, the retrieval rule, packing, the gates, retry,
+  forget, the API, the page, `chat`), read-only; this session checked the
+  facts the brief rests on against the code.
+- Added [T44](tickets/T44.md), a draft. A note is retrieved only on a
+  shared content word (`storage/memory.py:285`), which is why "Please
+  answer in Spanish" was not sent for an unrelated question (recorded
+  2026-11-14). A pinned note is sent with every turn in its scope: only
+  the user pins; a character limit per scope, shown, with a pin or edit
+  past it refused; the block is required and counted first; the gates are
+  the notes' gates; never in a search query. Stage A is the feature
+  (schema v23: a pin table and `attempt_memory.pinned`). Stage B is an
+  opt-in diagnostic with exact checks, since no evaluation path runs with
+  memory on.
+- Kept from the earlier reviews: the limit refused, not dropped (Hermes,
+  Letta); the block's place as a decision, with the alternative named;
+  exact checks to score whether a pin is followed.
+- **No code changed, no tests ran** (1326 stands). STATUS gained the "T44
+  drafted" row. Not committed.
+- Not verified: everything under T44's "Not known".
+
+## 2026-11-17 — Selection settings checked on the recording, with no model
+- Angel: "Start the check". For each of the 30 T38 questions, the
+  candidate passages were rebuilt from the recording under several `[web]`
+  settings, through the pipeline with the replay transports. No model, no
+  server, no network; a scratch script, not in the repository.
+- **The method reproduces the stored run**: under the config's settings
+  the rebuilt candidates equal the baseline replay's (`…616dc5ee`) for 30
+  of 30 questions, in order. In that run the evidence allowance cut no
+  question's candidates, so candidates and passages sent are the same set.
+- **No existing setting brings in the passage en-revised-02 needed.**
+  `selection = "anchors"`, `min_passage_words` 8, 15 and 25, `max_passages`
+  16, 20 and 30, and `passage_words` 120 and 400 all leave it out.
+  `max_passages = 40` offers it at rank 37 (7,240 words offered).
+- **Why**: the revised ONS page has 71 passages; six of them, at positions
+  3 to 8, state the 0.5% headline. By word match they rank 14th to 31st
+  within the page, and the page gets about 3 of the 12 places. The
+  question says "grow", "second quarter", "latest estimate"; the page says
+  "increased", "Quarter 2", "revised". Crude stemming made the ranks worse
+  (21st to 42nd).
+- **`selection = "anchors"` looks harmful here**: a median of 5 candidates
+  against 12, and en-value-01's answer text is no longer offered.
+- By the loose match, the first passage holding the answer text is the
+  first of some page read for 16 of 22 answerable questions and within
+  the first five for 21. For en-revised-02 that match is the wrong
+  "0.5%", as before: the loose count says 22 of 22 offered in every
+  setting.
+- No code changed; no tests ran (1326 stands). STATUS: one sentence added
+  to the T23 line. Not committed.
+- Not verified: nothing here was sent to a model. Whether any setting
+  changes answers is a row's to show.
+
+## 2026-11-17 — T43 built: the coverage trigger's rule is r5 (D44)
+- Angel: "Approve as proposed" (T43's five decisions). Recorded as D44.
+  The rule is named r5: T19's candidate table already uses r2 to r4.
+- Built by an Opus 5.5 subagent from the brief, per Angel's instruction
+  that implementation goes to a subagent and this session orchestrates.
+  This session reviewed the diff, reran the suite, broke eleven behaviors
+  one at a time, and sent one gap back (no test failed when the opener
+  mark was not written to the stored record; a round-trip test now does).
+- r5: a name of several words is mentioned by a passage that holds the
+  whole name or every one of its own words; a sentence's first word that
+  is only capitalized is not required of a name and is not an anchor
+  alone; an acronym matches with or without its dots. `Term` gains
+  `opener` and `also_in`, written only when set. r1 stays available by
+  name. A run header records `coverage_rule`; a row does not reuse a
+  trigger arm made under another rule. New `evaluation rule-table`.
+- **Found and fixed:** a retry used to decide the trigger again under the
+  current rule and setting. It now resends the stored form, rule and
+  reason (D29: "a retry sends the same form").
+- **1326 passed** under `uv run pytest -q -p no:cacheprovider -W error`
+  (1303 before, 23 new). No frontend change.
+- **The table** (`measurements/2026-11-17-t43-rule-r5-stored-runs.md`, no
+  model call): 9 run files, 246 turns, all recomputed from their databases
+  and equal to their stored records. r1 fires on 22 turns, r5 on 7: the
+  same 7 D12 unanswerable turns, and none of r1's 15 on the T38 set. The
+  91 files under `evals/runs` were hashed before and after: unchanged.
+- Chat's default behavior changed: `no_passages` now decides under r5.
+  STATUS: the default-behavior line, the T43 row (built), two unverified
+  notes added (`search/coverage.py:261`, `:315`) and `context.py`'s moved
+  to line 421. README: the rule and the new command.
+- No live model, provider, page or judge call; no row; no row ids. Not
+  committed. Yours to run: the row command in T43, on both models.
+- Not verified: no answer has been generated under r5; the two readings
+  marked `# UNVERIFIED:`; part 2 never decides on the stored runs.
+
+## 2026-11-17 — T43 drafted (trigger rule r2); the 27B row stopped at Angel's request
+- Angel asked for the brief and for the 27B run to be stopped, to resume
+  it at night. The row was interrupted as Ctrl-C would (`kill -INT` to
+  its Python process) during the bare arm, question 7 of 30. It stopped
+  the llama-server it had started; no such process is left. The 27B's
+  probe run is complete and will be reused; the partial bare run file is
+  kept and is not reused.
+- Added [T43](tickets/T43.md), a draft. Both wrong firings on the
+  recording come from how a name is tested: a name of several words must
+  appear whole ("Baloncesto Superior Nacional de Puerto Rico"), and a
+  sentence's first word that is not a stopword is taken into a name
+  ("Cuántos Balones de Oro"; also Cuántas, Cuánto, Cuáles, Quiénes, Dónde,
+  Según, Tras, Durante, Whose, According, After, During, Since). T24's
+  answer-side check already handles both.
+- Counted from the stored coverage records of 9 run files, no model call:
+  r1 fires on 7 of 8 D12 unanswerable turns and on 15 of 182 other T38
+  turns; the proposed r2 on the same 7 and on 2. The 13 removed are
+  es-event-03 (7 runs) and es-false-01 (6 runs). The 2 left are
+  en-value-01, anchor "US" where pages write "U.S.". A scratch script made
+  the count; the brief requires the built rule's own table.
+- **No code changed, no tests ran** (1303 stands). STATUS gained the "T43
+  drafted" row. No model or provider call by the agent. Not committed.
+- Not verified: the r2 count approximates the first-word part from the
+  question text; whether r2 lets through a case r1 caught.
+
+## 2026-11-17 — First recording and the TwIL-8B's replayed row, reviewed
+- Angel ran both commands of T42. The recording
+  (`evals/runs/2026-11-17-local-web_auto-59f6017f.web`): 174 responses (30
+  searches, 144 page requests), 11 MB, hashes match, the search key in no
+  file; its 26 gzip bodies checked mid-run are the undecoded bytes. Row
+  files: `measurements/2026-11-17-row-TwIL-8B-Q8_0-verbose.md` (live, the
+  recording run) and `…-verbose-2.md` (replayed). Replayed run ids:
+  baseline `…616dc5ee`, `no_passages` `…605273b1`, repeats `…96d171e6` and
+  `…1311e788`. No request was missing from the recording in any arm.
+- **On identical pages, four runs (the live one and three replays) give the
+  same label on 28 of 30 questions.** Of the two that differ, one is the
+  model (es-notyet-01: fabricated three times, abstained once) and one is
+  the judge (en-value-01: one reply it could not parse). The 2026-11-15
+  live pair differed on 7 of 28.
+- **The `no_passages` trigger fired twice, both on Spanish questions the
+  baseline answered correctly from the same pages in all three runs**
+  (es-event-03 correct → abstained; es-false-01 premise rejected →
+  unclear). Reasons: the name "Baloncesto Superior Nacional de Puerto
+  Rico" is longer than the pages write it, and the name "Cuántos Balones
+  de Oro" took in the question word. It fired on none of the four
+  unanswerable questions. Both withheld answers were written in English.
+- **The two questions wrong in every run are retrieval, not the model.**
+  en-revised-02: the revised ONS page was read (71 passages); the two
+  passages stating the 0.5% headline were not among the 12 sent.
+  es-revised-01: the revised 1.9% is on no page read; one page sent is
+  from 2024. The model reported the first estimates it was given, and D8
+  passed them.
+- **"Answer text sent" overstated**: it reports 22/22 for the baseline,
+  but for those two questions `must_contain` ("0.5", "1.9") matched other
+  figures. It is labeled a lower bound; here it was not one.
+- **Two arms' timings are not comparable**: the Mac slept repeatedly
+  from 02:29 local (`pmset -g log`; system sleep is set to 1 minute). The
+  `no_passages` arm took 194 minutes and repeat 2 took 300 for about 73 and
+  83 minutes of generation, each at about twice the per-answer time of the
+  other runs with the same amount of reasoning text.
+- No code changed and no tests ran in this review; the suite stays at 1303.
+  STATUS: two rows added under "Qualified on", and the T42 line updated.
+  The 27B's replayed row was still running. Not committed.
+- Not verified: the answers were read for five questions only; the judge's
+  labels for the rest were taken as written.
+
+## 2026-11-17 — T42 Stage A built: a row can record its web and rows can replay it (D43)
+- Angel: "Approve as proposed" (Stage A, and the proposed answer to each of
+  T42's seven decisions). Recorded as D43.
+- `row --record`: the baseline arm saves each search and page response it
+  receives in `<run>.web/` beside its run file (ignored by git). Request
+  headers are not written; a provider error that repeats the key has it
+  replaced. `row --replay <recording>`: every harness arm runs chat's path
+  with both transports answering from the recording and both clocks at its
+  time. A request it lacks is sent nowhere: that question is not generated,
+  is left out of every column, and is counted.
+- A replayed row is dated by its recording (gold age, `valid_until`), is
+  refused on another question set, and refuses an arm that changes what is
+  requested. A live step never reuses a replayed run, nor the reverse.
+  `compare` and the repeats table say which web each run had.
+- New `evaluation/recording.py` and `tests/test_replay.py`. Changed
+  `row.py`, `run.py`, `steps.py`, `report.py`, `__main__.py`; `Controller`
+  takes `now`; `WebSearch` takes `now` and has `wrap_transports`; the search
+  client and the fetcher have a `wrap` seam, unused outside a recording
+  row. No dependency, schema, default or setting change; `chat` and `serve`
+  send what they sent.
+- **1303 passed** under `uv run pytest -q -p no:cacheprovider -W error`
+  (1289 before, 14 new). Nine behaviors were each broken once and a test
+  failed each time. No frontend change.
+- Fixtures only. No live model, search provider, page or judge call; no
+  recording made; no row; no row ids. Not committed.
+- Differs from the draft: a live run's header gains no field (no
+  `web_source` means live), so a row with neither flag is unchanged.
+- Chosen while building, listed in T42 "Built and checked": the first
+  response to a request is the recording's; clocks stand still under
+  replay; `--also-web-on`, `max_results` and `max_pages` are refused on a
+  recording; `--record` reuses a baseline only with its finished recording.
+- Not verified: two `# UNVERIFIED:` notes in `evaluation/recording.py`
+  (now in STATUS); the manifest's own fields are outside its hash;
+  everything under T42 "Not known". STATUS: the T42 row moved from drafted
+  to built, and `fetch.py`'s note moved to line 274.
+- Not built: Stage B. Yours to run: the two commands in T42.
+
+## 2026-11-16 — T42 drafted (replay evaluation); a second agent's review weighed
+- Angel pasted another agent's seven-part proposal and asked that it be
+  analyzed before the brief, keeping what is useful. Its claims about the
+  code were checked: retry is the last turn on its own binding; recall
+  reads one conversation; there is no index over messages; a run's
+  database keeps every passage of each page read. Those hold. Wrong or
+  unchecked: D9 cited as a data boundary; an SQL syntax check "in the
+  standard library" (there is none without running the statement); two
+  DeepSeek Harness discussion numbers and Prime Agent's "L0–L3" were not
+  verified.
+- Kept from it: replaying Angel's own corrected turns (by reference, local
+  models and exact checks only; noted in T42 as a later brief); a search
+  over stored messages across conversations that returns stored text and
+  calls no model; exact checks of a pinned constraint (answer language,
+  no links) as the way to score pinned context without a judge; where a
+  pinned block sits in the request as a variable to measure.
+- Not kept: a conversation tree (it changes turn order, aliases and
+  D28/T29/T30 for a comparison that replay gives); a brief frozen per
+  conversation; sending an earlier answer back to a model as context.
+  Its playbooks and section-aware library repeat the earlier proposal.
+- Added [T42](tickets/T42.md), a draft: record the search and page
+  responses of one Web Auto arm, rerun arms on the recording. It covers
+  five of the twelve unmeasured tickets' settings; for the rest it gives
+  only the run-to-run spread. Seven decisions for Angel. STATUS gained
+  the "T42 drafted" row.
+- **No tests run; no code changed** (last recorded: 1289 passed, T41).
+  No model call, no search, no row ids. Not committed.
+- Not verified: everything under T42's "Not known".
+
+## 2026-11-16 — Research-loop idea saved; a second look at other harnesses
+- Angel: "save this idea for later." The message-level research loop (an
+  "important" switch; the controller runs a bounded search, extract and
+  check loop; the model extracts and writes, and never reviews itself) is
+  saved as [a proposal](proposals/2026-11-16-deep-research-loop.md): the
+  steps, the two risks, five decisions it needs and the smallest first
+  step. Not a brief; it authorizes nothing.
+- Angel asked again for ideas drawn from other harnesses. Four research
+  agents read primary repositories and documentation: Prime Intellect
+  (verifiers, RLM, Prime Agent), DeepSeek Harness and its API guides,
+  Hermes Agent, pi, llama.cpp's server README at master, Letta, Mem0, Zep,
+  GEPA, MIPROv2 and six open research loops. Pages were read through a
+  summarising fetch tool; nothing was installed or run. The ideas were
+  given in the session and are not in a file.
+- Checked in the code: no request uses constrained output, token
+  probabilities, a seed or a reasoning control; evaluation rows search
+  live; a large attached file is selected against the message.
+- **No tests run this session** (last recorded: 1289 passed, T41). No
+  code, config, default, schema or STATUS row changed. No model call, no
+  search through the harness, no row ids.
+- Not verified: which llama-server features read at master exist on build
+  11669; every expected benefit of every idea.
+
+## 2026-11-16 — Researched the next capability milestone
+- Angel asked for next steps and feasible ideas inspired by Prime Intellect,
+  Hermes Agent, Pi and DeepSeek Harness. Reviewed the current STATUS and
+  DECISIONS, prior capability/direction reviews, and the controller, context,
+  memory retrieval, library, search, export and diagnostic paths. Checked
+  the four projects' primary repositories/documentation, Prime Verifiers
+  and Tavily's current search documentation; none was installed or benchmarked.
+- Added [the proposal](proposals/2026-11-16-next-capabilities.md). Recommended
+  explicit pinned project context first, then bounded comparison/recent-change
+  research, section-aware local knowledge and tested reusable procedures.
+  Existing project scopes, system prompts, memory/example mechanisms and
+  diagnostics are recognized as foundations rather than proposed anew.
+  Task acceptance checks and an offline restore exercise accompany the path.
+- The proposal separates current T37/T39 qualification work from new features,
+  explains how the first stages can work without native model tool calls,
+  and preserves attempt ceilings, destination rules and Delete/Forget semantics.
+  It authorizes no implementation, dependency, schema, external-payload or
+  default change. E16, desktop packaging and D3 deferrals remain unchanged.
+- **No tests or harness model runs in this research session; no evaluation
+  row IDs or new measurements.** The preceding 1289-test result remains T41's.
+  Only the proposal and this history entry changed; STATUS rows did not move.
+  Tavily and both feature defaults are unchanged. External projects were
+  inspected through documentation only. Proposed benefits, performance and
+  compatibility with the local models remain hypotheses for future tests;
+  no implementation guesses were added to code.
+
+## 2026-11-15 — T41 zero-source wording tightened; both models rerun
+- Angel authorized explicit no-source-text wording, coverage explanations
+  limited to the missing term, synthetic regressions and both local reruns.
+  The shared no-evidence renderer now separates the recorded retrieval
+  outcome from text available to the assistant, preserves passage counts
+  and limits the lookup explanation to two short sentences. It forbids
+  invented excerpts/filtering details, relevance conclusions and expansion
+  of a missing term into a missing topic or specification. Budget exclusion
+  explicitly does not mean failed retrieval. Source-bearing instructions,
+  persisted reasons, coverage/selection rules, schema and defaults stay put.
+- T41 now has **18 fixture cases** across both adapters, with live opt-in.
+  Added numeric-term coverage (the withheld fixture contains the torque
+  answer but lacks “9.4”) and refusal before search/fetch when the required
+  block cannot fit. Lifecycle assertions check counted/dispatched guidance,
+  reopened retries, original passage counts, no excluded text/alias leakage,
+  no retry retrieval and the frozen two-attempt ceiling. Existing budget,
+  history and memory fixtures account for the longer required block;
+  oversized page fixtures remain larger than the allowance.
+- Final code: **336 focused passed; 1289 passed** under
+  `uv run pytest -q -p no:cacheprovider -W error`, with a temporary uv cache
+  and permission for loopback fixture servers. No frontend change/run.
+- Preserved development candidates: `t41r2_20261116T004955Z_21766867`
+  (9 passed/9 skipped per model, 28 completed answers, rejected for wording);
+  `t41r3_20261116T011409Z_527f22e5` (rejected early, six completed answers,
+  a seventh dispatched attempt interrupted/unfinalized, Qwen not started);
+  and `t41r4_20261116T012055Z_3e3d3ddb` (9 passed/9 skipped per model,
+  28 completed answers). In the complete r4 matrix, both models correctly
+  distinguish budget exclusion and no supplied text; TwIL adds one broader
+  relevance phrase in coverage. Failures remain in their original artifacts.
+- Final clarification: `t41r5_20261116T014639Z_a866715f`, with explicit
+  prohibition of relevance conclusions. **4 passed, 4 skipped, 10 deselected
+  per model; eight counted attempts/eight generation requests**, all stopped
+  normally. All eight final coverage answers preserve the count, missing
+  term and absence of source text. TwIL has minor pronoun/grammar awkwardness.
+  Non-coverage generations were not repeated on this last revision; their
+  results are separately attributed to r4. [Full review](t41-followup-review-2026-11-15.md).
+- Both models use build b11669-620d2225c, one slot, observed capacity 24576
+  and unchanged launch/sampling settings. Closed-store audits of r4/r5
+  confirm identical retry bodies, correct reasons, no sent aliases and
+  unchanged store hashes. Actual test-adapter HTTP requests are 146 per
+  model in r4 and 65 in r5; these exclude launcher probes and are not counter
+  call totals. Native input counts remain estimates. Both runs' source/config
+  hashes stay fixed during evaluation; all driver-owned servers stop.
+- Original T40/T41 artifacts and earlier candidates retain their hashes.
+  Tavily, `fresh_pages = "cached"`, `evidence_fit = "stop"` and result
+  dates off remain unchanged. No personal store, live search, hosted
+  provider/judge, Phase 0 benchmark or new factual-evaluation row was used.
+  STATUS, the T41 brief and validation guide now link the follow-up review.
+- Deferred/unverified: repeated sampling, other languages, broader and
+  configured-budget T37/T39 validation, default activation and minor prose
+  polish. The reused English cases do not establish a general accuracy score
+  or paired causal effect. No guessed measurements or new implementation
+  assumptions requiring `# UNVERIFIED:` markers.
+
+## 2026-11-15 — T41 run on both local models; mechanisms pass, wording needs work
+- Angel explicitly asked the agent to run the evaluation on both models.
+  Ran the existing T41 live regressions sequentially on
+  `TwIL-8B-Q8_0-verbose.gguf` and `Qwen3.8-27B-UD-IQ3_XXS.gguf`, using
+  llama-server `b11669-620d2225c`, one slot and observed capacity 24576.
+  Run id: `t41_20261116T001149Z_190e1447` (UTC timestamps fall on Nov 16;
+  local date Nov 15). [Review](t41-results-review-2026-11-15.md).
+- **7 passed, 7 intentionally skipped per model; 14 passed, 14 skipped
+  total.** Six English lifecycle cases generate an initial answer and a
+  reopened retry; the seventh check only counts the pre-search bound.
+  **24 counted attempts / 24 generation HTTP requests**, all completed
+  with finish reason `stop`. The full 1285-test fixture suite was not
+  rerun for this artifact/documentation-only session.
+- Reviewed all 24 answers and audited twelve closed synthetic stores
+  read-only, with unchanged store hashes. Both runs retain the correct
+  reasons, zero sent passages/aliases and identical initial/retry
+  generation bodies. Tests verify no retry retrieval and no third
+  dispatch. No personal store or real search/page source was used.
+- TwIL's four budget answers acknowledge the budget but invent partial
+  excerpts or relevance-filter details; one adds unsupported general
+  torque ranges. Both coverage answers claim the withheld passage lacked
+  torque information, though it contains 40 Nm and lacks only the model
+  name. Qwen's four budget answers are correct; its coverage retry makes
+  the same false broadening. Its first no-match answer adds a lore claim
+  not independently verified here. Passing mechanism assertions and empty
+  or absent D8 results are not semantic approval of these answers.
+- Preserved logs, requests, synthetic stores, runtime snapshots, audits,
+  readable answers and per-model reviews under
+  `evals/runs/t41_20261116T001149Z_190e1447/`. A one-off artifact driver and
+  read-only pytest observer use the existing launcher/tests; no production
+  or test code changed. Each test transport records 115 actual HTTP
+  requests, including 12 generation requests; launcher probes are excluded
+  and counter-call totals are not inferred. Native counts remain typed
+  estimates despite matching reported processed plus cached prompt counts.
+- Recorded runtime identities/launch settings stayed stable; source and
+  config hashes are unchanged. Both driver-owned servers were stopped.
+  Tavily, `fresh_pages = "cached"`, `evidence_fit = "stop"` and result
+  dates off remain unchanged. Original T40 artifacts are untouched. No
+  hosted provider/judge, Phase 0 benchmark or new evaluation row.
+- STATUS, T41 and the validation guide now record the live results.
+  Deferred: a tighter zero-source/coverage explanation, repetitions and
+  other languages, broader/configured-budget T37/T39 validation and default
+  activation. This one English run is not a paired before/after score.
+  No guessed measurement or new implementation assumption.
+
+## 2026-11-15 — T41 no-evidence guidance distinguishes budget exclusion
+- Angel authorized the wording fix and synthetic regressions after the
+  T40 answer review. [T41](tickets/T41.md) scopes the per-turn model-input
+  change. Retrieved material excluded by the budget now has its own
+  introduction; empty, failed and no-match lookups keep their actual
+  reason. All no-passage forms explain the limitation, discourage global
+  absence claims and identify general knowledge.
+- `search/pipeline.py` includes the longer introduction in the pre-search
+  admission bound. `context.py` and `labels.py` use honest no-passage
+  labels/notes. The existing persisted reason is unchanged, so retries
+  after reopening keep the distinction without new retrieval. No schema,
+  source-bearing instruction, ranking or selection-rule change.
+- `tests/test_no_evidence.py`: 14 new regressions across fixture
+  OpenAI-shaped and llama-server adapters, with synthetic stores/pages.
+  Covers stop/pass-over budget exclusion, empty/failed/no-match lookup,
+  coverage withholding, stored unsent aliases, counted requests, reopened
+  retries, the third-attempt refusal and pre-search bounds. Existing
+  web/library/attachment tests expect the corrected words.
+- **1285 passed** under the strict Python command
+  (`uv run pytest -q -p no:cacheprovider -W error`), using a writable
+  temporary uv cache and permission for loopback fixture servers. No
+  frontend change or frontend suite run. No live model, Tavily, hosted
+  judge or Phase 0 run; no evaluation row ids or fabricated measurements.
+- Tavily, `fresh_pages = "cached"`, `evidence_fit = "stop"` and result
+  dates off remain unchanged. The original T40 artifacts are preserved.
+  STATUS records fixture completion; the brief/validation guide document
+  the opt-in local check. Revised-answer quality on both local models,
+  broader T37/T39 validation and default activation remain unverified or
+  deferred. No guessed implementation assumption needed a new marker.
+
+## 2026-11-15 — T40 local results reviewed; both defaults remain off
+- Angel ran both models and requested a review of results/answers before
+  enablement. Reviewed TwIL run `t37-t39_5e3afceeb2fd465e9a9cf3fcead456e3`
+  and Qwen run `t37-t39_d5bafbc088fe4dcbb6764f0909cbc465`, both on
+  b11669-620d2225c, one slot, capacity 24576, one repetition per model.
+  [Full review](t37-t39-results-review-2026-11-15.md) records provenance,
+  answer judgments, accounting and the remaining enablement checks.
+- All 90 checked records per run passed (540 assertions each); all 28
+  attempts completed. Read all 48 synthetic databases in read-only mode:
+  quick checks passed, all 80 turns' source snapshots/aliases matched,
+  and all 28 attempts matched their records. All 52 original artifact
+  files retained their hashes. No original report or result was rewritten.
+- T37: all four rechecked changed-page answers correctly cite 4.2; all four
+  cached controls still cite the old 4.1. T39: all four initial pass-over
+  answers and all four retries correctly cite 40 Nm. The retries resend
+  identical messages with no retrieval; a third attempt is refused. Three
+  TwIL exact-literal misses are U+202F spaces, not incorrect torque values.
+- Baseline no-evidence answers abstain from a torque but overstate what was
+  searched/absent, most strongly TwIL Spanish. The prompt states that no
+  passage fit; retrieved material actually contained the answer. Proposed
+  a separate no-evidence wording improvement, not implemented here.
+- Metrics reconcile per run: 180 counter calls, 285 HTTP requests during
+  counting, 75 tokenizer-cache hits, 461 adapter HTTP requests, 14 counted
+  attempts/dispatches. All native admitted counts remain estimates; they
+  match server processed+cached totals in all 28 attempts. JSONL usage is
+  null, while SQLite retains unverified server counters; 13/14 attempts
+  per model report cache reuse. No zero-usage/reuse conclusion is inferred.
+- Recommendation: implementations ready for controlled opt-in trials on
+  these two models; further validation before changing global defaults.
+  T39 needs broader/configured-budget and coverage checks. T37 needs actual
+  HTTP revalidation/cost and generated stale-source/304 answer checks.
+  No feature implementation defect was demonstrated. Provider dates were
+  not tested. Saved defaults verified as cached/stop, result dates off,
+  Tavily retained; runtime UI overrides were not inspected or changed.
+- Documentation only: result review, STATUS, T40, validation guide and
+  capability follow-up. **No new test run**; the preceding strict suite was
+  1271 passed. No new harness generation, search, hosted judge or Phase 0
+  run, and no broad factual-evaluation row added. No guessed measurements.
+
+## 2026-11-15 — T40 local T37/T39 diagnostic runner built; live runs pending
+- Angel authorized an opt-in runner with synthetic stores and controlled
+  sources, retaining Tavily and the defaults. Added `docs/tickets/T40.md`
+  for the synthetic model requests and implementation scope.
+- `evaluation diagnose --model <GGUF>` uses the existing launcher;
+  `--binding local` uses an already-loaded model. Detecting loopback
+  bindings only, with counting/generation on the same origin. A requested
+  file and subsequent identity/build/template/capacity are checked. The
+  command stops only a server it starts; failure/interruption keeps partial
+  artifacts. No personal store, library, memory, judge or live search call.
+- `evaluation/diagnostic_sources.py` runs the actual Tavily client and
+  fetcher on injected transports, with explicit fixture dates/cache time.
+  `evaluation/diagnostics.py` runs English/Spanish cached/recheck and
+  stop/pass_over pairs. T39's allowance comes from full native request
+  counts, with fixed candidate order; unknown/unavailable counting or an
+  unusable gap stops the run. Neither configured allowances nor defaults
+  are changed. Cache and attachment controls count/admit without generation.
+- Each primary repetition has 14 generative attempts, including T39 retries
+  after reopening the synthetic store with `evidence_fit = stop`. Checks
+  cover stored passages/aliases, unchanged retry requests, no retry retrieval
+  and refusal of a third attempt. `--repeat` repeats both primary arms.
+- Each unique output folder keeps JSONL, synthetic databases and a Markdown
+  report. Records separate counter calls, counting HTTP requests, tokenizer
+  reuse, model-adapter HTTP requests, fixture search/page dispatches,
+  generative attempts and time to first visible text. All token counts retain
+  exactness. Launcher probes are explicitly outside adapter totals. Literal
+  answer/citation observations are separate from mechanism checks and never
+  presented as a semantic verdict.
+- Tests: **1271 Python passed** under the strict no-cache/warnings-as-errors
+  command, including **18 new diagnostic regressions** and the existing
+  **39 T37/T39 cases**. The first targeted run's launcher fixture was blocked
+  by the sandbox's localhost bind restriction; the permitted full run passed.
+  Failure regressions cover model changes, external/mismatched endpoints,
+  missing native counting, impossible calibration, failed generation,
+  failed controls, launcher cleanup, and a missing conditional request.
+  The acceptance test is runnable with `--binding=<name>`; none ran live.
+- Updated the validation guide, README, capability follow-up and STATUS's
+  new T40 row. Checked the local binding and both configured GGUF names
+  without HTTP. Saved values still resolve to Tavily, `fresh_pages=cached`,
+  `result_dates=off`, `evidence_fit=stop`. Existing cleanup changes preserved.
+- No evaluation row ids or local-model measurements produced. No new guessed
+  measurements or provider assumptions. Live qualification, answer review,
+  broader quality comparisons and default activation remain deferred.
+
+## 2026-11-15 — T37/T39 interaction regressions retained after cleanup review
+- Angel authorized the missing interaction regressions after first checking
+  the recent changes, with Tavily retained and both features left off.
+  Reviewed commit `1498793` and the current cleanup/removal work, including
+  the shared test helpers, settings projection, selector and packer. Those
+  changes preserve these behaviors; the requested interactions had not
+  gained regression tests.
+- `tests/test_fresh_pages.py`: six additional cases (23 total). T36
+  replacement pages and T22 second-search pages each run under both cached
+  and recheck modes; assertions cover within-TTL request counts, fetch
+  status and selected old/new text. Also covers Last-Modified-only 304
+  revalidation and offline refusal of forced rechecks for cached and
+  uncached pages. All search/page traffic uses fixture transports.
+- `tests/test_evidence_fit.py`: two additional cases (16 total), using a
+  synthetic Markdown attachment and the typed fixture-word estimate. A
+  whole file stays in file order even when its first section is outside
+  the ranked pool; a partial file passes over the oversized first section
+  and sends the later one as S1. Both retain the attachment exemption from
+  D29 and check the complete request's count and admission bound.
+- Updated both briefs' test counts/coverage, the prior capability assessment
+  and [the local-validation plan](t37-t39-local-validation.md). The next
+  step uses controlled source transports and a real local model/counter,
+  one model and one changed setting per comparison. The present tests do
+  not become live-model tests merely by passing `--binding=local`; the
+  diagnostic driver and live runs are still future work.
+- Tests: **39 T37/T39 passed**, then **1253 Python passed** under strict
+  warnings/no pytest cache and **206 frontend passed**. The first full
+  Python run was blocked by the sandbox's localhost bind restriction and
+  a resulting socket warning; the permitted rerun passed in full. One new
+  fixture assertion was corrected to exclude the oversized section text,
+  not the shared document title. Documentation/diff whitespace checks pass.
+- Saved config checked without printing credentials: Tavily, `fresh_pages
+  = "cached"`, `result_dates = "off"`, `evidence_fit = "stop"`.
+  No application, default, config, schema, dependency or STATUS row changes.
+  No live llama-server/model, Tavily, hosted judge, personal store, Phase 0
+  benchmark or run/row IDs. No new code guesses. Local performance and
+  answer-quality qualification remain unverified; activation stays deferred.
+
 ## 2026-11-15 — Greenfield design for a fully disconnected harness
 - Angel asked what to build for small local models if Internet or frontier
   access disappears. Compared the current offline, computed, library,
@@ -37,6 +1151,28 @@ and changes only when a row in it moves (plan 2026-11-08, step 0.3).
   The eight Phase 0 fixture tests were blocked by the same loopback restriction.
   No live binding, benchmark, personal store or new row IDs.
 - Proposals only. No application, test, default, decision or STATUS row moved.
+
+## 2026-11-15 — `/thin` removed (D42)
+- Angel, asked what removing it would affect and then: "Remove /thin".
+  D42 records it; it amends D3's wording and T11's "stays, frozen".
+- Gone: `src/chat_harness/web/index.html` (785 lines), the `/thin` route
+  and `thin_csp` in `api.py` with the three imports only they used,
+  `frontend/src/test/thin.test.ts` (5 tests), the thin test in
+  `tests/test_api.py`, the policy test and two lines in
+  `tests/test_ui_serving.py`, the file-access line in `vitest.config.ts`,
+  README's paragraph and STATUS's "`/thin` fixed" row.
+- Both deleted files matched the last commit, so the page as it was is
+  in the repository's history.
+- With the bundle missing, `/` still answers 503; its text now says to
+  restore the committed bundle or run `pnpm build`, where it named
+  `/thin`. No API route changes: the page called only routes the React
+  interface calls too. The bundle was not rebuilt; none of these files
+  is in its digest, and the digest test passes.
+- Tests run, full suites: **1245 Python passed** (warnings as errors, no
+  pytest cache; 1247 before, less the two thin tests); frontend
+  typecheck clean and **206 passed** in 22 files (211 in 23 before);
+  Phase 0 runner 8 passed. No model call, no llama-server, no live
+  provider, no personal store opened, no row ids. Checked in no browser.
 
 ## 2026-11-15 — The audit's remaining duplicates merged
 - Angel chose "Merge the rest": the eight duplicates the entry below lists

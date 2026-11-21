@@ -1,0 +1,20 @@
+{
+  "scopes": [
+    {
+      "project": null,
+      "scope": "General",
+      "used": 28,
+      "limit": 1000,
+      "pinned": 1,
+      "unit": "characters"
+    },
+    {
+      "project": "garden",
+      "scope": "project garden",
+      "used": 995,
+      "limit": 1000,
+      "pinned": 1,
+      "unit": "characters"
+    }
+  ]
+}

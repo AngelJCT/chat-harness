@@ -3,8 +3,11 @@
 
 import { useEffect, useState } from "react";
 import { get, path } from "../api";
-import type { Binding, Conversation, Coverage, Passage, SourceWithPassages, WebPack, WebRecord } from "../types";
+import type {
+  Binding, Conversation, Coverage, Passage, Ref, SourceWithPassages, TurnEvent, WebPack, WebRecord,
+} from "../types";
 import { cardId } from "./Answer";
+import { CountText } from "./Count";
 import { TurnDiagnostics } from "./Diagnostics";
 import { memorySent, Where, type CiteHover, type Ended, type Live } from "./Log";
 import { SourceList, sourceKey } from "./Sources";
@@ -48,6 +51,31 @@ function CoverageLines({ coverage }: { coverage: Coverage | null | undefined }) 
         </div>
       ))}
     </>
+  );
+}
+
+/** T44: the pinned notes a turn sent and what their block added to the request, or why none went. Nothing when
+ * the scope had no pins, so a store without pins shows what it showed before. `refs`: as stored; `pack`: the
+ * live turn's, which also has the count and the reason. */
+export function PinnedSection({ refs, pack }: { refs: Ref[]; pack: TurnEvent["pinned"] | undefined }) {
+  const sent = pack?.sent.length ? pack.sent : refs;
+  const why = pack && !pack.sent.length ? pack.label : null;
+  if (!sent.length && !why) return null;
+  return (
+    <Section title="Pinned">
+      {sent.length ? (
+        <div className="meta">
+          sent: {sent.map((r) => r.label).join(", ")}
+          {pack?.tokens && (
+            <>
+              {" "}· the block added <CountText count={pack.tokens} /> tokens
+            </>
+          )}
+        </div>
+      ) : (
+        <div className="meta">none sent: {why}</div>
+      )}
+    </Section>
   );
 }
 
@@ -147,6 +175,8 @@ export function TurnPanel({
             <CoverageLines coverage={stored.web?.coverage} />
           </Section>
         )}
+        <PinnedSection refs={stored.pinned_used ?? []}
+          pack={live?.turn && live.turn.turn_id === stored.id ? live.turn.pinned : undefined} />
         <Section title="Memory">
           <div className="meta">{sent}</div>
         </Section>
@@ -195,6 +225,7 @@ export function TurnPanel({
           <CoverageLines coverage={t.web?.coverage} />
         </Section>
       )}
+      <PinnedSection refs={[]} pack={t.pinned} />
       <Section title="Memory">
         <div className="meta">{t.memory?.label ?? "not recorded"}</div>
       </Section>
