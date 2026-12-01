@@ -10,7 +10,9 @@ answer that was sent. It separates two failures that a judged label cannot: the 
 answer, or it was sent and the answer is still wrong.
 
 Compared after folding: case, accents and punctuation other than "." and ":" are ignored, so "1:59:30" and
-"3.15" stay whole.
+"3.15" stay whole. A string is found only where it stands whole: no letter or digit right before or after it,
+and a number does not continue past it through "." or ":" and another digit. So "1.9" is not found in "11.95"
+or "1.9.2", and "4%" is not found in "4.00"; a "." or ":" that ends a sentence or a label does not count.
 """
 
 from __future__ import annotations
@@ -34,12 +36,20 @@ def fold(text: str) -> str:
     return " ".join(_SEPARATORS.sub(" ", plain(text.casefold())).split())
 
 
+def _whole(folded: str, sent: str) -> bool:
+    """`folded` stands in `sent` with no letter or digit beside it; a side where it has a digit also has no
+    digit joined to it by "." or ":"."""
+    before = r"(?<![^\W_])" + (r"(?<!\d[.:])" if folded[0].isdigit() else "")
+    after = r"(?![^\W_])" + (r"(?![.:]\d)" if folded[-1].isdigit() else "")
+    return re.search(before + re.escape(folded) + after, sent) is not None
+
+
 def in_text(question: Mapping[str, Any], sent: str) -> bool:
-    """`sent`: folded text. Every `must_contain` string, or else any gold string."""
+    """`sent`: folded text. Every `must_contain` string, or else any gold string, each standing whole."""
     must = [fold(s) for s in question.get("must_contain") or [] if fold(s)]
     if must:
-        return all(s in sent for s in must)
-    return any(fold(g) and fold(g) in sent for g in question.get("gold") or [])
+        return all(_whole(s, sent) for s in must)
+    return any(fold(g) and _whole(fold(g), sent) for g in question.get("gold") or [])
 
 
 def counted(item: Mapping[str, Any]) -> bool:

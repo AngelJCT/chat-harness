@@ -1,0 +1,57 @@
+{
+  "local_model_endpoint_stopped": true,
+  "defaults": {
+    "fresh_pages": "cached",
+    "result_dates": "off",
+    "evidence_fit": "stop",
+    "web_endpoint": "https://api.tavily.com"
+  },
+  "t37": {
+    "TwIL-8B-Q8_0-verbose/cached": {
+      "items": 42,
+      "search_dispatches": 36,
+      "page_dispatches": 0,
+      "page_statuses": {},
+      "count_calls": 126,
+      "count_http": 252
+    },
+    "TwIL-8B-Q8_0-verbose/recheck": {
+      "items": 42,
+      "search_dispatches": 36,
+      "page_dispatches": 42,
+      "page_statuses": {
+        "200": 24,
+        "304": 6,
+        "503": 12
+      },
+      "count_calls": 132,
+      "count_http": 264
+    },
+    "Qwen3.8-27B-UD-IQ3_XXS/cached": {
+      "items": 42,
+      "search_dispatches": 36,
+      "page_dispatches": 0,
+      "page_statuses": {},
+      "count_calls": 126,
+      "count_http": 252
+    },
+    "Qwen3.8-27B-UD-IQ3_XXS/recheck": {
+      "items": 42,
+      "search_dispatches": 36,
+      "page_dispatches": 42,
+      "page_statuses": {
+        "200": 24,
+        "304": 6,
+        "503": 12
+      },
+      "count_calls": 132,
+      "count_http": 264
+    }
+  },
+  "primary_judge_records": 888,
+  "primary_judge_statuses": {
+    "judged": 885,
+    "unparseable": 3
+  },
+  "distinct_judge_attempts": 891
+}

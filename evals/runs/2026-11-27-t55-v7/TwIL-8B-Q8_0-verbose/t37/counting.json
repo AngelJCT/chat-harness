@@ -1,0 +1,18 @@
+{
+  "outcome": "match",
+  "probes": [
+    {
+      "native": 26,
+      "prompt_n": 26,
+      "cache_n": 0,
+      "matches": true
+    },
+    {
+      "native": 44,
+      "prompt_n": 17,
+      "cache_n": 27,
+      "matches": true
+    }
+  ],
+  "dispatches": 2
+}

@@ -10,13 +10,17 @@ silently ignored.
 from __future__ import annotations
 
 import ipaddress
+import json
+import os
+import re
 import tomllib
 import zoneinfo
+from importlib.resources import files
 from pathlib import Path
 from typing import Any, Literal
 from urllib.parse import urlsplit
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
 from chat_harness.domain import Capability, ConfigError, ContextPolicy, ExecutionBudget, Support
 
@@ -82,12 +86,26 @@ class Capabilities(_Frozen):
         return getattr(self, capability.value)
 
 
+class ContinueQualification(_Frozen):
+    """Operator's attestation of a passing Form A measurement on this exact launch."""
+    form: Literal["A"]
+    adapter: Literal["llama-server"]
+    measurement: str = Field(min_length=1)
+    model_path: str = Field(min_length=1)
+    file_size: int = Field(gt=0)
+    file_mtime: str = Field(min_length=1)
+    build: str = Field(min_length=1)
+    template_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    launch_args_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+
+
 class LlamaServer(_Frozen):
     """llama-server native extension (T2n). Its presence enables it for the binding."""
 
     base_url: str  # native root, e.g. http://127.0.0.1:8080 (not the /v1 path)
     input_counting: Literal["exact", "estimate"] = "estimate"
     input_counting_source: str | None = None
+    continuations: tuple[ContinueQualification, ...] = ()
 
     @model_validator(mode="after")
     def _checked(self) -> LlamaServer:
@@ -98,8 +116,28 @@ class LlamaServer(_Frozen):
         return self
 
 
+class MlxServer(_Frozen):
+    """A local MLX model folder on mlx_lm.server (T47) or a packed Inkling folder on lamq serve (T49)."""
+
+    runtime: Literal["mlx", "lamq"] = "mlx"
+    model_folder: str  # an absolute path; `~` is expanded. Kept as written (normalised), not symlink-resolved.
+    # Sent with every request as `chat_template_kwargs` (D53, decision 5); empty: nothing is sent.
+    chat_template_args: dict[str, bool | int | float | str] = Field(default_factory=dict)
+
+    @field_validator("model_folder")
+    @classmethod
+    def _absolute(cls, value: str) -> str:
+        folder = os.path.expanduser(value)
+        if not os.path.isabs(folder):
+            raise ValueError(f"mlx.model_folder {value!r} is not an absolute path: name the model folder by its "
+                             "full path (or one starting with ~/)")
+        return os.path.normpath(folder)
+
+
 class ExecutionProfile(_Frozen):
+    max_document_attempts_per_job: int = Field(default=0, ge=0, strict=True)
     max_attempts_per_turn: int = Field(ge=1)
+    max_continuations_per_turn: int = Field(default=0, ge=0, strict=True)
     max_output_tokens: int = Field(ge=1)
     attempt_deadline_s: float = Field(gt=0)
     # Context admission (T6): policy totals, not measurements. The output
@@ -145,6 +183,7 @@ class ExecutionProfile(_Frozen):
     def budget(self) -> ExecutionBudget:
         return ExecutionBudget(
             max_attempts=self.max_attempts_per_turn,
+            max_continuations=self.max_continuations_per_turn,
             max_output_tokens=self.max_output_tokens,
             attempt_deadline_s=self.attempt_deadline_s,
         )
@@ -157,6 +196,13 @@ class Binding(_Frozen):
     capabilities: Capabilities = Capabilities()
     execution: ExecutionProfile
     llama_server: LlamaServer | None = None
+    mlx: MlxServer | None = None  # T47a (D53): an MLX model folder on mlx_lm.server
+
+    @property
+    def runtime(self) -> str | None:
+        if self.mlx is not None:
+            return self.mlx.runtime
+        return "llama-server" if self.llama_server is not None else None
 
     @property
     def detects(self) -> bool:
@@ -164,6 +210,8 @@ class Binding(_Frozen):
 
     @model_validator(mode="after")
     def _output_cap_fits(self) -> Binding:
+        if self.mlx is not None:
+            self._check_mlx()
         if self.detects:
             if self.llama_server is None:
                 raise ValueError("model.detect needs a [llama_server] section")
@@ -184,6 +232,30 @@ class Binding(_Frozen):
         if working is not None and context is not None and working > context:
             raise ValueError(f"execution.working_limit_tokens {working} exceeds model.context_limit_tokens {context}")
         return self
+
+    def _check_mlx(self) -> None:
+        """An [mlx] binding (T47a, D53): a loopback server, named model and capacity, and reported usage."""
+        url = urlsplit(self.connection.base_url)
+        host = url.hostname or ""
+        if self.runtime == "lamq" and (url.scheme != "http" or url.path.rstrip("/") != "/v1"
+                                       or url.username is not None or url.query or url.fragment):
+            raise ValueError("lamq requires a plain loopback HTTP /v1 endpoint")
+        if not _loopback(host):
+            raise ValueError(f"an [mlx] binding reaches mlx_lm.server on this Mac only: connection.base_url "
+                             f"{self.connection.base_url} is not a loopback address; use 127.0.0.1, localhost, or "
+                             "[::1]")
+        if self.runtime == "lamq" and self.mlx.chat_template_args:
+            raise ValueError("lamq uses its server chat template; remove mlx.chat_template_args")
+        if self.llama_server is not None:
+            raise ValueError("a binding has [mlx] or [llama_server], not both: remove one of the two sections")
+        if self.detects:
+            raise ValueError("an [mlx] binding names its model folder in mlx.model_folder; remove model.detect = true")
+        if self.model.context_limit_tokens is None:
+            raise ValueError("an [mlx] binding needs model.context_limit_tokens and context_limit_source: "
+                             "mlx_lm.server reports no capacity, so it is configured")
+        if self.capabilities.stream_usage is not Support.SUPPORTED:
+            raise ValueError("an [mlx] binding needs capabilities.stream_usage = \"supported\": its answers are "
+                             "checked against the usage mlx_lm.server reports")
 
     def check_limits(self) -> None:
         """Refuse a binding whose turns could not be admitted, as far as its configuration can tell. A detecting
@@ -373,17 +445,28 @@ class MaintenanceSettings(_Frozen):
     extraction: ExtractionSettings | None = None  # absent: no message is queued for extraction
 
 
-class LocalModelsSettings(_Frozen):
-    """Models `serve` may load (T13b, D15): GGUF files found in `folders`, each started as
-    `executable -m <file> *args`, one at a time, for one detecting llama-server binding. The deadlines are policy
-    values with no default, not measurements."""
+class _LaunchSettings(_Frozen):
+    """Local discovery roots, executable and explicit process deadlines for one managed binding."""
 
-    binding: str  # the detecting binding the server is for
+    binding: str
     folders: list[str] = Field(min_length=1)  # scanned recursively; `~` is expanded
-    executable: str = Field(min_length=1)  # llama-server: a path, or a name looked up on PATH
-    args: list[str]  # the launch flags, without -m; an argument starting with `~/` is expanded
-    startup_deadline_s: float = Field(gt=0)  # from start until /props reports the model
+    executable: str = Field(min_length=1)  # a path, or a name looked up on PATH
+    args: list[str]  # flags in addition to the selected file or folder
+    startup_deadline_s: float = Field(gt=0)  # from start until the runtime reports the selected model
     stop_deadline_s: float = Field(gt=0)  # from the polite signal (SIGTERM) until the forced stop (SIGKILL)
+
+    @property
+    def host(self) -> str:
+        return _flag(self.args, "--host")
+
+    @property
+    def port(self) -> int:
+        return int(_flag(self.args, "--port"))
+
+
+class LocalModelsSettings(_LaunchSettings):
+    # T56: opt-in executable for NariQ/Trellis GGUFs; all other launch settings are shared.
+    nari_executable: str | None = Field(default=None, min_length=1)
 
     @model_validator(mode="after")
     def _checked(self) -> LocalModelsSettings:
@@ -403,13 +486,44 @@ class LocalModelsSettings(_Frozen):
             raise ValueError(f"local_models.args --port {_flag(self.args, '--port')!r} is not a port number")
         return self
 
-    @property
-    def host(self) -> str:
-        return _flag(self.args, "--host")
 
-    @property
-    def port(self) -> int:
-        return int(_flag(self.args, "--port"))
+class _FolderLaunchSettings(_LaunchSettings):
+    def check_flags(self, section: str, allowed: set[str]) -> None:
+        # argparse accepts abbreviations. Only the full, permitted value-taking flags are valid.
+        seen = set()
+        tokens = iter(self.args)
+        for token in tokens:
+            flag, equals, value = token.partition("=")
+            if flag not in allowed or flag in seen:
+                raise ValueError(f"{section}.args: unsupported or repeated flag {flag!r}; the app selects the model")
+            seen.add(flag)
+            if not equals:
+                value = next(tokens, "")
+            if not value or value.startswith("--"):
+                raise ValueError(f"{section}.args: {flag} needs a value")
+        if not {"--host", "--port"} <= seen or not _loopback(self.host):
+            raise ValueError(f"{section}.args requires an explicit loopback --host and --port")
+        if not _flag(self.args, "--port").isdigit() or not 1 <= self.port <= 65535:
+            raise ValueError(f"{section}.args --port must be a valid port number")
+
+
+class MlxModelsSettings(_FolderLaunchSettings):
+    """An offline mlx_lm.server started for the folder selected in the Models panel."""
+
+    @model_validator(mode="after")
+    def _checked(self) -> MlxModelsSettings:
+        allowed = {"--host", "--port", "--log-level", "--temp", "--top-p", "--top-k", "--min-p", "--max-tokens",
+                   "--decode-concurrency", "--prompt-concurrency", "--prefill-step-size", "--prompt-cache-size",
+                   "--prompt-cache-bytes", "--kv-bits", "--kv-group-size", "--quantized-kv-start"}
+        self.check_flags("mlx_models", allowed)
+        return self
+
+
+class LamqModelsSettings(_FolderLaunchSettings):
+    @model_validator(mode="after")
+    def _checked(self) -> LamqModelsSettings:
+        self.check_flags("lamq_models", {"--host", "--port", "--reasoning-effort", "--prefill-chunk"})
+        return self
 
 
 # llama-server's flags that pick or name a model (b11669's --help), and its multi-model router (out of scope).
@@ -484,14 +598,63 @@ class ContextSettings(_Frozen):
     evidence_fit: Literal["stop", "pass_over"] = "stop"
 
 
+class PreviewSettings(_Frozen):
+    """The preview of a model-written HTML block (T51a, DECISIONS D57), offered only on a Step 0 record."""
+
+    step0_record: str  # Absolute path to a completed Chrome preview check; ~ is expanded.
+
+    @field_validator("step0_record")
+    @classmethod
+    def _held(cls, value: str) -> str:
+        path = os.path.expanduser(value)
+        if not os.path.isabs(path):
+            raise ValueError(f"preview.step0_record {value!r} is not an absolute path: name the Step 0 record by "
+                             "its full path (or one starting with ~/)")
+        path = os.path.normpath(path)
+        try:
+            record = json.loads(Path(path).read_text(encoding="utf-8"))
+        except FileNotFoundError:
+            raise ValueError(f"preview.step0_record {path} does not exist") from None
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise ValueError(f"preview.step0_record {path} is not a readable JSON record: {exc}") from None
+        lines = record.get("lines") if isinstance(record, dict) else None
+        if not isinstance(lines, list):
+            raise ValueError(f"preview.step0_record {path} has no list of lines")
+        browser = record.get("browser")
+        product = browser.get("product") if isinstance(browser, dict) else None
+        writer = record.get("written_by")
+        if (not isinstance(writer, str) or not writer.startswith("tools/preview_step0/driver.mjs,")
+                or not isinstance(product, str) or not re.fullmatch(r"Chrome/[0-9]+(?:\.[0-9]+)*", product)):
+            raise ValueError(f"preview.step0_record {path} is not a Chrome T51a Step 0 record")
+        if record.get("errors") != []:
+            raise ValueError(f"preview.step0_record {path} lacks a clean case-error report")
+        names = json.loads(files("chat_harness").joinpath("preview_checks.json").read_text(encoding="utf-8"))
+        required = set(names.values())
+        seen: set[str] = set()
+        for line in lines:
+            name = line.get("line") if isinstance(line, dict) else None
+            if not isinstance(name, str) or name not in required or name in seen:
+                raise ValueError(f"preview.step0_record {path} holds an unknown or duplicate check")
+            seen.add(name)
+            verdict = line.get("verdict")
+            if verdict != "held" and not (name == names["dns_prefetch"] and verdict == "not seen"):
+                raise ValueError(f"preview.step0_record {path} has no passing result for {name}")
+        if seen != required:
+            raise ValueError(f"preview.step0_record {path} is missing required preview checks")
+        return path
+
+
 class HarnessConfig(_Frozen):
     default_binding: str | None = None
     bindings: dict[str, Binding] = Field(min_length=1)
     web: WebSettings | None = None  # absent: no conversation is searched
     maintenance: MaintenanceSettings | None = None  # absent: events are recorded, nothing runs
     local_models: LocalModelsSettings | None = None  # absent: `serve` loads no model (T13b)
+    mlx_models: MlxModelsSettings | None = None
+    lamq_models: LamqModelsSettings | None = None
     computed: ComputedSettings | None = None  # absent: the controller computes no answer (T25)
     context: ContextSettings | None = None  # absent: history is fitted as before (T29)
+    preview: PreviewSettings | None = None  # absent: no block is previewed (T51a)
 
     @model_validator(mode="before")
     @classmethod
@@ -511,6 +674,20 @@ class HarnessConfig(_Frozen):
             check_maintenance(self.maintenance, self.bindings)
         if self.local_models is not None:
             check_local_models(self.local_models, self.bindings)
+        ports = {self.local_models.port} if self.local_models else set()
+        for runtime, launch in (("mlx", self.mlx_models), ("lamq", self.lamq_models)):
+            if launch is None:
+                continue
+            binding = self.bindings.get(launch.binding)
+            if binding is None or binding.runtime != runtime:
+                raise ValueError(f"{runtime}_models.binding must name a configured {runtime.upper()} binding")
+            url = urlsplit(binding.connection.base_url)
+            if (url.scheme, url.hostname, url.port, url.path.rstrip("/")) != (
+                    "http", launch.host.strip("[]"), launch.port, "/v1"):
+                raise ValueError(f"{runtime}_models host and port must match the binding's HTTP /v1 endpoint")
+            if launch.port in ports:
+                raise ValueError(f"{runtime}_models and the other local launcher need separate loopback ports")
+            ports.add(launch.port)
         return self
 
     def binding(self, name: str | None = None) -> Binding:

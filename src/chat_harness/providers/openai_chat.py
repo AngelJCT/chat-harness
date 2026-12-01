@@ -130,11 +130,15 @@ class OpenAIChatAdapter:
                 "yet (T0 is text-only); request refused before dispatch",
             )
 
+    @staticmethod
+    def _messages(messages: Sequence[Message]) -> list[dict[str, str]]:
+        return [{"role": m.role.value, "content": m.content} for m in messages]
+
     def _body(self, request: ChatRequest) -> dict[str, Any]:
         model = self.binding.model
         body: dict[str, Any] = {
             "model": request.model_id,
-            "messages": [{"role": m.role.value, "content": m.content} for m in request.messages],
+            "messages": self._messages(request.messages),
             "stream": True,
             self.binding.connection.output_limit_param: request.budget.max_output_tokens,
         }
@@ -292,6 +296,7 @@ class OpenAIChatAdapter:
             ))
         diag.response_id = diag.response_id or _str_or_none(chunk.get("id"))
         diag.reported_model = diag.reported_model or _str_or_none(chunk.get("model"))
+        self._on_chunk(request, chunk, diag)
         if isinstance(chunk.get("timings"), dict):
             # llama-server b11669 reports per-request `timings` in stream chunks (seen live
             # 2026-10-25). UNVERIFIED for other builds.
@@ -327,6 +332,9 @@ class OpenAIChatAdapter:
                 state.finish_seen = True
                 state.raw_finish = str(choice["finish_reason"])
         return events
+
+    def _on_chunk(self, request: ChatRequest, chunk: Mapping[str, Any], diag: DiagnosticsBuilder) -> None:
+        pass  # a hook for each decoded stream object that is not an error (the MLX adapter reads its identity)
 
     def _before_completion(self, request: ChatRequest, state: _StreamState, diag: DiagnosticsBuilder) -> None:
         """Runs once, before the Completed event: check the admitted count against the report."""

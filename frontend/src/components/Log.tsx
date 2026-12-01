@@ -3,15 +3,17 @@ import { createPortal } from "react-dom";
 import { get, path } from "../api";
 import { shared } from "../lens";
 import { seconds, speed, stretches, summary, watched, type Mark, type Phase } from "../trace";
-import type { AttachmentRecord, Binding, Check, Conversation, EndEvent, HarnessSettings, Ref, SourceView, SourceWithPassages,
-  StageEvent, Turn, TurnEvent, UsageEvent, WebPack, WebRecord } from "../types";
+import type { AttachmentRecord, Binding, Check, Conversation, EndEvent, HarnessSettings, MemoryItem, PinUsage, Ref,
+  SourceView, SourceWithPassages, StageEvent, Turn, TurnEvent, UsageEvent, WebPack, WebRecord, WorkspaceUpdate } from "../types";
 import { Answer } from "./Answer";
+import { CombinedFiles, type FileOpenRequest } from "./CombinedFiles";
 import { Frontispiece, type NextOptions } from "./Chrome";
 import { CopyButton } from "./Copy";
 import { FeedbackActions } from "./Feedback";
 import { IconArrowDown } from "./Icons";
 import { flaggedCount } from "./Minimap";
 import { sizeText } from "./ModelsPanel";
+import { SaveAnswer, usePrintTarget } from "./SaveAnswer";
 
 /** What a hovered citation or cited sentence tells the Turn tab: all cited aliases in that sentence, plus its text. */
 export interface CiteHover {
@@ -25,6 +27,7 @@ export interface CiteHover {
 export interface Live {
   conversationId: string;
   userText: string;
+  continuing?: Turn;
   turn: TurnEvent | null;
   text: string;
   usage: UsageEvent | null;
@@ -76,7 +79,8 @@ const LEDGER_LABELS: Record<Phase, string> = {
   writing: "Writing answer",
 };
 
-/** Collapsible Live Research Ledger: shows each real observed stage and its elapsed time while streaming. */
+/** Collapsible Live Research Ledger: shows each real observed stage and its elapsed time while streaming,
+ * with a calm kinetic hairline sweep (never a fake progress percentage). */
 export function ResearchLedger({ marks, live = false }: { marks: Mark[]; live?: boolean }) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -87,18 +91,21 @@ export function ResearchLedger({ marks, live = false }: { marks: Mark[]; live?: 
   const { parts } = stretches(marks, live ? now : marks[marks.length - 1]?.at ?? now);
   if (parts.length < 2) return null;
   return (
-    <ol className="research-ledger" aria-label="Turn stages">
-      {parts.map((p, i) => {
-        const active = live && i === parts.length - 1;
-        return (
-          <li key={`${p.kind}-${i}`} className={`rl-step${active ? " active" : " done"}`}>
-            <span className="rl-dot" aria-hidden="true" />
-            <span className="rl-name">{LEDGER_LABELS[p.kind] ?? p.kind}</span>
-            {p.ms >= 50 && <span className="rl-time">{seconds(p.ms)}</span>}
-          </li>
-        );
-      })}
-    </ol>
+    <div className={`ledger-wrap${live ? " is-live" : ""}`}>
+      <ol className="research-ledger" aria-label="Turn stages">
+        {parts.map((p, i) => {
+          const active = live && i === parts.length - 1;
+          return (
+            <li key={`${p.kind}-${i}`} className={`rl-step${active ? " active" : " done"}`}>
+              <span className="rl-dot" aria-hidden="true" />
+              <span className="rl-name">{LEDGER_LABELS[p.kind] ?? p.kind}</span>
+              {p.ms >= 50 && <span className="rl-time">{seconds(p.ms)}</span>}
+            </li>
+          );
+        })}
+      </ol>
+      {live && <div className="rl-sweep" aria-hidden="true" />}
+    </div>
   );
 }
 
@@ -138,7 +145,10 @@ export function Trace({ marks, chars, live = false }: { marks: Mark[]; chars: nu
     (rate != null ? ` · ${rate} chars/s` : "") + ` · ${seconds(total)} in all`;
   return (
     <div className="trace" role="img" aria-label={label} title={label}>
-      {parts.map((p, i) => <span key={i} className={`tr tr-${p.kind}`} style={{ flexGrow: Math.max(p.ms, 1) }} />)}
+      {parts.map((p, i) => (
+        <span key={i} className={`tr tr-${p.kind}`} style={{ flexGrow: Math.max(p.ms, 1) }}
+          title={`${LEDGER_LABELS[p.kind] ?? p.kind}: ${seconds(p.ms)}`} />
+      ))}
       {cites.map((at, i) => <span key={`c${i}`} className="tr-cite" style={{ top: `${(at * 100).toFixed(2)}%` }} />)}
     </div>
   );
@@ -162,9 +172,134 @@ export function SitesLine({ web }: { web: WebRecord | WebPack | null }) {
   const sites = web?.coverage?.sites;
   if (!sites || sites.length === 0) return null;
   if (sites.length === 1) {
-    return <span className="sites-line warn" title="Every passage sent came from this one origin">one source only: {sites[0].replace(" = ", ", ")}</span>;
+    return (
+      <span className="sites-line seal warn" title="Every passage sent came from this one origin">
+        <span className="origin-dots single" aria-hidden="true"><i /></span>
+        one source only: {sites[0].replace(" = ", ", ")}
+      </span>
+    );
   }
-  return <span className="sites-line" title={sites.join("; ")}>{sites.length} separate sites</span>;
+  const dots = Math.min(sites.length, 4);
+  return (
+    <span className="sites-line seal" title={sites.join("; ")}>
+      <span className="origin-dots" aria-hidden="true">{Array.from({ length: dots }, (_, i) => <i key={i} />)}</span>
+      {sites.length} separate sites
+    </span>
+  );
+}
+
+function sourceHost(url: string): string {
+  if (url.startsWith("library:") || url.startsWith("attached:")) return url;
+  try {
+    return new URL(url).host.replace(/^www\./, "") || url;
+  } catch {
+    return url;
+  }
+}
+
+/** Compact Evidence Ribbon between the question and answer: each source sent, clickable to open its passage. */
+export function EvidenceRibbon({
+  seq,
+  sources,
+  litCite,
+  onCite,
+  onHoverSource,
+}: {
+  seq: number;
+  sources: SourceView[];
+  litCite?: { seq: number; alias: string } | null;
+  onCite?: (cite: { seq: number; alias: string }) => void;
+  onHoverSource?: (cite: { seq: number; alias: string } | null) => void;
+}) {
+  if (!sources.length) return null;
+  return (
+    <div className="evidence-ribbon" aria-label="Sources sent">
+      <span className="ev-kicker" aria-hidden="true">Sources</span>
+      {sources.map((s) => {
+        const alias = s.aliases[0];
+        const local = s.url.startsWith("library:") || s.url.startsWith("attached:");
+        const lit = Boolean(litCite && litCite.seq === seq && s.aliases.includes(litCite.alias));
+        return (
+          <button key={`${s.url}-${s.snippet}`} type="button"
+            className={`ev-chip${local ? " local" : ""}${lit ? " lit" : ""}`}
+            title={`${s.aliases.join(", ")} · ${s.title ?? s.url} · ${s.dates}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              onCite?.({ seq, alias });
+            }}
+            onMouseEnter={() => onHoverSource?.({ seq, alias })}
+            onMouseLeave={() => onHoverSource?.(null)}>
+            <span className="ev-alias">{s.aliases.join(",")}</span>
+            <span className="ev-host">{sourceHost(s.url)}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Tufte floating marginalia beside a sourced turn on wide screens when the Inspector panel is closed. */
+function TurnMarginalia({
+  turn,
+  hover,
+  onCite,
+  onHoverSource,
+}: {
+  turn: Turn;
+  hover: CiteHover | null;
+  onCite?: (cite: { seq: number; alias: string }) => void;
+  onHoverSource?: (cite: { seq: number; alias: string } | null) => void;
+}) {
+  const [passages, setPassages] = useState<SourceWithPassages[] | null>(null);
+  useEffect(() => {
+    let active = true;
+    passagesOf(turn.id).then((got) => {
+      if (active) setPassages(got);
+    });
+    return () => {
+      active = false;
+    };
+  }, [turn.id]);
+
+  const sentence = hover?.seq === turn.seq ? hover.sentence ?? null : null;
+  const markedAliases = hover?.seq === turn.seq
+    ? new Set(hover.aliases?.length ? hover.aliases : [hover.alias])
+    : null;
+
+  return (
+    <aside className="turn-marginalia" aria-label={`turn ${turn.seq} margin notes`}>
+      {turn.sources.slice(0, 4).map((s) => {
+        const alias = s.aliases[0];
+        const lit = Boolean(markedAliases && s.aliases.some((a) => markedAliases.has(a)));
+        const firstPassage = passages?.find((p) => p.url === s.url && p.snippet === s.snippet)?.passages[0]?.text ?? null;
+        const pieces = firstPassage && lit && sentence ? shared(sentence, firstPassage) : null;
+        return (
+          <button key={`${s.url}-${s.snippet}`} type="button"
+            className={`sidenote${lit ? " lit" : ""}`}
+            data-margin-source={`t${turn.seq}-${alias}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              onCite?.({ seq: turn.seq, alias });
+            }}
+            onMouseEnter={() => onHoverSource?.({ seq: turn.seq, alias })}
+            onMouseLeave={() => onHoverSource?.(null)}>
+            <span className="sn-head">
+              <span className="aliases">{s.aliases.join(", ")}</span>
+              <span className="sn-host">{sourceHost(s.url)}</span>
+            </span>
+            <span className="sn-title">{s.title ?? s.url}</span>
+            {firstPassage && (
+              <span className="sn-body">
+                {pieces
+                  ? pieces.map((p, i) => (p.hit ? <mark key={i} className="lens-hit">{p.text}</mark> : <span key={i}>{p.text}</span>))
+                  : firstPassage}
+              </span>
+            )}
+          </button>
+        );
+      })}
+    </aside>
+  );
 }
 
 export interface Ended {
@@ -234,10 +369,10 @@ export function CheckLine({ check }: { check: Check | null | undefined }) {
   if (!check) return null;
   const n = flaggedCount(check);
   if (n > 0) {
-    return <span className="check-line warn" title={check.label}>check: {n} flagged</span>;
+    return <span className="check-line seal warn" title={check.label}>check: {n} flagged</span>;
   }
   const scope = check.unsent_links == null ? "numbers only" : "numbers and links only";
-  return <span className="check-line" title={check.label}>check: nothing flagged ({scope})</span>;
+  return <span className="check-line seal ok" title={check.label}>check: nothing flagged ({scope})</span>;
 }
 
 /** "controller:arithmetic" as words (T25): the harness computed the answer and called no model. */
@@ -261,10 +396,19 @@ function StoredTurn({
   streaming = false,
   litCite = null,
   activeSentence = null,
+  marginalia = false,
+  hover = null,
+  onCite,
+  onHoverSource,
   onFocus,
   onOpen,
   onFeedback,
   onRetry,
+  onContinue,
+  previewOffered = false,
+  onPromoteBlock,
+  onPrefillComposer,
+  onOpenWorkspaceFile,
 }: TurnActions & {
   turn: Turn;
   ended?: Ended;
@@ -273,8 +417,17 @@ function StoredTurn({
   streaming?: boolean;
   litCite?: { seq: number; alias: string } | null;
   activeSentence?: number | null;
+  marginalia?: boolean;
+  hover?: CiteHover | null;
+  onCite?: (cite: { seq: number; alias: string }) => void;
+  onHoverSource?: (cite: { seq: number; alias: string } | null) => void;
   onFeedback: () => void;
   onRetry?: () => void;
+  onContinue?: (turn: Turn) => void;
+  previewOffered?: boolean; // T51a: the settings say the preview is offered
+  onPromoteBlock?: (turnId: string, answerId: string, blockIndex: number) => void;
+  onPrefillComposer?: (text: string) => void;
+  onOpenWorkspaceFile?: (fileId: string, runInteractive?: boolean) => void;
 }) {
   const last = turn.last_attempt_status === "completed" ? "completed with no answer text" : turn.last_attempt_status ?? "none";
   const state = turn.answer_text !== null ? "answered" : `unanswered (last attempt ${last})`;
@@ -283,22 +436,65 @@ function StoredTurn({
     onRetry && isLast && !streaming && turn.attempts_used < turn.max_attempts &&
     (turn.answer_text === null || Boolean(turn.answered_by)),
   );
+  const showMarginalia = marginalia && turn.sources.length > 0;
+  const saved = turn.answer_text !== null && turn.answer_message_id !== null;
+  const [printing, print] = usePrintTarget(saved ? turn.answer_message_id : null);
+  const cutOff = turn.answer_text !== null && turn.answer_finish_reason === "length";
+  const dateline = [
+    turn.answered_by ? "computed" : turn.destination ?? turn.binding,
+    turn.web ? `web ${turn.web.mode}` : null,
+    turn.pinned_used?.length ? `${turn.pinned_used.length} pin${turn.pinned_used.length === 1 ? "" : "s"}` : null,
+  ].filter(Boolean).join(" · ");
+  const fr = turn.file_revision;
+  const fileLine = fr ? fr.edit_kind === "created" ? `Saved file: ${fr.name} · rev ${fr.revision}`
+    : fr.edit_kind === "ai_patch" ? `Patched file: ${fr.name} → rev ${fr.revision}`
+    : fr.edit_kind === "ai_replace" ? `Updated file: ${fr.name} → rev ${fr.revision}`
+    : `File: ${fr.name} · rev ${fr.revision}` : null;
   return (
-    <section className={`turn${focused ? " focused" : ""}${trace ? " traced" : ""}`} aria-label={`turn ${turn.seq}`} aria-current={focused || undefined}
-      data-turn-id={turn.id} id={turn.answer_message_id ? `answer-${turn.answer_message_id}` : undefined} onClick={onFocus}>
+    <section className={`turn${focused ? " focused" : ""}${trace ? " traced" : ""}${showMarginalia ? " with-margin" : ""}${printing ? " print-target" : ""}`}
+      aria-label={`turn ${turn.seq}`} aria-current={focused || undefined}
+      data-turn-id={turn.id} data-stepping={activeSentence !== null ? "on" : undefined}
+      id={turn.answer_message_id ? `answer-${turn.answer_message_id}` : undefined} onClick={onFocus}>
       {trace && <Trace marks={trace.marks} chars={trace.chars} />}
+      <div className="turn-dateline" aria-hidden="true"><span>{dateline}</span></div>
       <div className="msg user">{turn.user_text}</div>
       {turn.notices.map((n) => (
         <div key={n} className="meta warn">
           {n}
         </div>
       ))}
+      <EvidenceRibbon seq={turn.seq} sources={turn.sources} litCite={litCite} onCite={onCite} onHoverSource={onHoverSource} />
       {turn.answer_text !== null ? (
         <Answer text={turn.answer_text} check={turn.check} citations={turn.citations} sentences={turn.sentences}
-          sourced={turn.sources.length > 0} litCite={litCite} activeSentence={activeSentence} />
+          sourced={turn.sources.length > 0} litCite={litCite} activeSentence={activeSentence}
+          answerId={turn.answer_message_id ?? undefined} turnId={turn.id} previewOffered={previewOffered} paused={streaming} archived={Boolean(conversation.archived_at)}
+          onPromoteBlock={onPromoteBlock} onPrefillComposer={onPrefillComposer} />
       ) : (
         <div className="meta warn">{state}</div>
       )}
+      {fr && fileLine && (
+        <div className="turn-file-badge">
+          <span>{fileLine}</span>
+          <button type="button" onClick={(e) => { e.stopPropagation(); onOpenWorkspaceFile?.(fr.file_id, false); }}>
+            Open in File tab
+          </button>
+          {previewOffered && !conversation.archived_at && (
+            <button type="button" onClick={(e) => { e.stopPropagation(); onOpenWorkspaceFile?.(fr.file_id, true); }}>
+              Run interactive
+            </button>
+          )}
+        </div>
+      )}
+      {cutOff && (
+        <div className="meta warn cutoff">
+          Stopped at the output limit
+          {turn.max_output_tokens !== undefined && ` (configured limit: ${turn.max_output_tokens.toLocaleString("en-US")} tokens)`}
+          {turn.can_continue && !streaming && onContinue && (
+            <button type="button" className="link" onClick={() => onContinue(turn)}>Continue</button>
+          )}
+        </div>
+      )}
+      {Boolean(turn.continued) && <div className="meta">Continued {turn.continued} {turn.continued === 1 ? "time" : "times"}</div>}
       {ended && ended.kind !== "completed" && <div className="meta bad">{ended.summary}</div>}
       {ended?.warnings.map((w) => (
         <div key={w} className="meta warn">
@@ -307,35 +503,43 @@ function StoredTurn({
       ))}
       <WebState web={turn.web} />
       <div className="foot">
-        <Where answer={turn.destination} web={turn.web} by={turn.answered_by} />
-        <div className="foot-row">
+        <div className="foot-seals">
+          {turn.answer_text !== null && <CheckLine check={turn.check} />}
+          {turn.answer_text !== null && <SitesLine web={turn.web} />}
           <span className="turn-line">
             {computedBy(turn.answered_by) ?? `${turn.binding} (${turn.model_id})`} · {state} · attempts {turn.attempts_used}/{turn.max_attempts}
           </span>
-          {turn.answer_text !== null && <CheckLine check={turn.check} />}
-          {turn.answer_text !== null && <SitesLine web={turn.web} />}
-          {trace && <TraceLine marks={trace.marks} chars={trace.chars} />}
-          {turn.sources.length > 0 && (
+          <div className="foot-actions">
+            {turn.sources.length > 0 && (
+              <button type="button" className="link" onClick={onOpen}>
+                Sources ({turn.sources.length})
+              </button>
+            )}
             <button type="button" className="link" onClick={onOpen}>
-              Sources ({turn.sources.length})
+              Details
             </button>
-          )}
-          <button type="button" className="link" onClick={onOpen}>
-            Details
-          </button>
-          {offerTurnRetry && (
-            <button type="button" className="link retry-inline" onClick={(e) => { e.stopPropagation(); onRetry!(); }}
-              title={turn.answered_by ? "Ask the model instead of the harness computation" : "Run another attempt for this turn"}>
-              {turn.answered_by ? "Ask model" : "Retry turn"}
-            </button>
-          )}
-          {turn.answer_text !== null && (
-            <CopyButton text={turn.answer_text} label="Copy answer" title="Copy the answer as it was written (Markdown)" />
-          )}
-          <FeedbackActions turn={turn} project={conversation.project} memoryEnabled={conversation.memory_enabled}
-            onChanged={onFeedback} />
+            {offerTurnRetry && (
+              <button type="button" className="link retry-inline" onClick={(e) => { e.stopPropagation(); onRetry!(); }}
+                title={turn.answered_by ? "Ask the model instead of the harness computation" : "Run another attempt for this turn"}>
+                {turn.answered_by ? "Ask model" : "Retry turn"}
+              </button>
+            )}
+            {turn.answer_text !== null && (
+              <CopyButton text={turn.answer_text} label="Copy answer" title="Copy the answer as it was written (Markdown)" />
+            )}
+            {saved && <SaveAnswer turnId={turn.id} answerId={turn.answer_message_id!} text={turn.answer_text!} onPrint={print} />}
+            <FeedbackActions turn={turn} project={conversation.project} memoryEnabled={conversation.memory_enabled}
+              onChanged={onFeedback} />
+          </div>
+        </div>
+        <div className="foot-meta">
+          <Where answer={turn.destination} web={turn.web} by={turn.answered_by} />
+          {trace && <TraceLine marks={trace.marks} chars={trace.chars} />}
         </div>
       </div>
+      {showMarginalia && (
+        <TurnMarginalia turn={turn} hover={hover} onCite={onCite} onHoverSource={onHoverSource} />
+      )}
     </section>
   );
 }
@@ -449,6 +653,7 @@ export function LiveTurn({
   const partial = (end !== null && end.kind !== "completed" && end.data.interrupted) ||
     (live.interrupted && ["failed", "cancelled", "abandoned"].includes(live.storedStatus ?? ""));
   const uncertain = live.interrupted && !partial;
+  const displayedText = (live.continuing?.answer_text ?? "") + live.text;
   const noAnswer = end?.kind === "completed" && end.data.answer === false; // finished, wrote nothing (T14)
   const open = streaming && end === null && !live.interrupted; // the answer is still arriving: a cursor marks where
   const marks = live.marks?.length ? live.marks : null;
@@ -460,8 +665,16 @@ export function LiveTurn({
     <section className={`turn live${focused ? " focused" : ""}${marks ? " traced" : ""}`} aria-label="current turn" aria-current={focused || undefined}
       data-turn-id={t?.turn_id} onClick={onFocus}>
       {marks && <Trace marks={marks} chars={live.text.length} live={open} />}
+      {t && (
+        <div className="turn-dateline" aria-hidden="true">
+          <span>{[t.answered_by ? "computed" : t.destination, t.web ? `web ${t.web.mode}` : null, open ? "live" : null].filter(Boolean).join(" · ")}</span>
+        </div>
+      )}
       <div className="msg user">{live.userText}</div>
       {open && marks && <ResearchLedger marks={marks} live />}
+      {t?.web && t.web.sources.length > 0 && (
+        <EvidenceRibbon seq={0} sources={t.web.sources} />
+      )}
       {t?.notices?.map((n) => (
         <div key={n} className="meta warn">
           {n}
@@ -473,17 +686,17 @@ export function LiveTurn({
           The turn is unanswered; Retry runs it again.
         </div>
       )}
-      {!noAnswer && (live.text || partial || uncertain) &&
+      {!noAnswer && (displayedText || partial || uncertain) &&
         (end?.kind === "completed" ? (
-          <Answer text={live.text} check={end.data.check} citations={end.data.citations} sentences={end.data.sentences}
+          <Answer text={displayedText} check={end.data.check} citations={end.data.citations} sentences={end.data.sentences}
             sourced={(t?.web?.sources.length ?? 0) > 0} litCite={litCite} />
         ) : (
-          <Answer text={live.text} className={open ? "msg assistant streaming" : "msg assistant"}>
+          <Answer text={displayedText} className={open ? "msg assistant streaming" : "msg assistant"}>
             {partial && <p className="partial gap">[partial: not kept as the answer]</p>}
             {uncertain && <p className="partial gap">[partial: completion not confirmed]</p>}
           </Answer>
         ))}
-      {open && !live.text && <div className="msg assistant streaming" aria-hidden="true" />}
+      {open && !displayedText && <div className="msg assistant streaming" aria-hidden="true" />}
       {open && <LiveStatus live={live} />}
       {end && end.kind !== "completed" && <div className="meta bad">{end.data.summary}</div>}
       {live.storedStatus && <div className="meta">Stored attempt: {live.storedStatus}</div>}
@@ -500,31 +713,35 @@ export function LiveTurn({
       {t?.web && <WebState web={t.web} note={t.web.note} />}
       {t && (
         <div className="foot">
-          <Where answer={t.destination} web={t.web} by={t.answered_by} />
-          <div className="foot-row">
+          <div className="foot-seals">
+            {end?.kind === "completed" && !noAnswer && <CheckLine check={end.data.check} />}
+            {end?.kind === "completed" && !noAnswer && <SitesLine web={t.web} />}
             <span className="turn-line">
               {computedBy(t.answered_by) ?? `${t.binding}${t.model ? ` · ${t.model.file}` : ""}`} · attempt {t.attempt}/{t.max_attempts}
               {t.answered_by ? " · Retry asks the model" : ` · ${t.context ?? "context not admitted"}`}
             </span>
-            {end?.kind === "completed" && !noAnswer && <CheckLine check={end.data.check} />}
-            {end?.kind === "completed" && !noAnswer && <SitesLine web={t.web} />}
-            {end && marks && <TraceLine marks={marks} chars={live.text.length} />}
-            {t.web && t.web.sources.length > 0 && (
+            <div className="foot-actions">
+              {t.web && t.web.sources.length > 0 && (
+                <button type="button" className="link" onClick={onOpen}>
+                  Sources ({t.web.sources.length})
+                </button>
+              )}
               <button type="button" className="link" onClick={onOpen}>
-                Sources ({t.web.sources.length})
+                Details
               </button>
-            )}
-            <button type="button" className="link" onClick={onOpen}>
-              Details
-            </button>
-            {canRetryLive && (
-              <button type="button" className="link retry-inline" onClick={(e) => { e.stopPropagation(); onRetry!(); }}>
-                {t.answered_by ? "Ask model" : "Retry turn"}
-              </button>
-            )}
-            {end?.kind === "completed" && !noAnswer && live.text && (
-              <CopyButton text={live.text} label="Copy answer" title="Copy the answer as it was written (Markdown)" />
-            )}
+              {canRetryLive && (
+                <button type="button" className="link retry-inline" onClick={(e) => { e.stopPropagation(); onRetry!(); }}>
+                  {t.answered_by ? "Ask model" : "Retry turn"}
+                </button>
+              )}
+              {end?.kind === "completed" && !noAnswer && live.text && (
+                <CopyButton text={displayedText} label="Copy answer" title="Copy the answer as it was written (Markdown)" />
+              )}
+            </div>
+          </div>
+          <div className="foot-meta">
+            <Where answer={t.destination} web={t.web} by={t.answered_by} />
+            {end && marks && <TraceLine marks={marks} chars={live.text.length} />}
           </div>
         </div>
       )}
@@ -547,16 +764,35 @@ export function Log({
   onNext,
   onOpenRuntime,
   onRetry,
+  onContinue,
   onFocusTurn = () => {},
   onOpenTurn = () => {},
   onStep = () => {},
   onCite = () => {},
   onCiteHover = () => {},
+  onSourceHover,
   onFeedback = () => {},
   proof = false,
+  marginalia = false,
+  hover = null,
+  activePins = [],
+  pinUsage = [],
+  workspaceNotice = null,
+  onOpenWorkspaceFile,
+  onUndoWorkspaceFile,
+  onPromoteBlock,
+  onActiveFileChange,
+  fileOpenRequest = null,
+  onFileOpenHandled,
+  onPrefillComposer,
 }: {
   /** Proof view: sentences that cite a sent source in full ink, the rest lighter, and a lens on hover. */
   proof?: boolean;
+  /** Tufte marginalia beside sourced turns on wide screens when the right Inspector panel is closed. */
+  marginalia?: boolean;
+  hover?: CiteHover | null;
+  activePins?: MemoryItem[];
+  pinUsage?: PinUsage[];
   conversation: Conversation | null;
   live: Live | null;
   ended: Map<string, Ended>;
@@ -571,15 +807,25 @@ export function Log({
   onNext?: (next: NextOptions) => void;
   onOpenRuntime?: () => void;
   onRetry?: () => void;
+  onContinue?: (turn: Turn) => void;
   onFocusTurn?: (id: string) => void;
   onOpenTurn?: (id: string) => void; // Sources (n) and Details: the Turn tab
   onStep?: (delta: 1 | -1) => void; // ↑/↓ while the thread has focus
   onCite?: (cite: { seq: number; alias: string }) => void;
   onCiteHover?: (cite: CiteHover | null) => void;
+  onSourceHover?: (cite: { seq: number; alias: string } | null) => void;
   onFeedback?: () => void;
+  workspaceNotice?: WorkspaceUpdate | null;
+  onOpenWorkspaceFile?: (fileId: string, runInteractive?: boolean) => void;
+  onUndoWorkspaceFile?: (fileId: string, revision: number) => void;
+  onPromoteBlock?: (turnId: string, answerId: string, blockIndex: number) => void;
+  onActiveFileChange?: () => void;
+  fileOpenRequest?: FileOpenRequest | null;
+  onFileOpenHandled?: () => void;
+  onPrefillComposer?: (text: string) => void;
 }) {
   const turns = conversation?.turns ?? [];
-  const liveId = live?.turn?.turn_id;
+  const liveId = live?.turn?.turn_id ?? live?.continuing?.id;
   const liveIsStored = turns.some((t) => t.id === liveId);
 
   // Following: the thread stays at its end while an answer arrives, until the reader scrolls away from it.
@@ -714,20 +960,51 @@ export function Log({
         </div>
       )}
       {conversation?.system_prompt && <div className="meta">system: {conversation.system_prompt}</div>}
+      {conversation && <CombinedFiles key={conversation.id} conversation={conversation} previewOffered={settings?.preview?.offered ?? false} paused={streaming}
+        activeFileId={conversation.active_file?.id ?? null} onActiveFileChange={onActiveFileChange}
+        openRequest={fileOpenRequest} onOpenRequestHandled={onFileOpenHandled} onPrefillComposer={onPrefillComposer} />}
       {turns.map((t, idx) =>
-        live && t.id === liveId && (t.answer_text === null || live.interrupted) ? (
+        live && t.id === liveId && (live.continuing
+          ? streaming && !live.interrupted && !live.errors.length && (!live.end || (live.end.kind === "completed" && live.end.data.answer))
+          : t.answer_text === null || live.interrupted) ? (
           <LiveTurn key={t.id} live={live} streaming={streaming} litCite={litCite} onRetry={onRetry} {...liveActions(t.id)} />
         ) : (
           <StoredTurn key={t.id} turn={t} ended={ended.get(t.id)} conversation={conversation!} focused={focused === t.id}
             isLast={idx === turns.length - 1 && !live} streaming={streaming} litCite={litCite}
             activeSentence={activeSentence?.turnId === t.id ? activeSentence.index : null}
-            onFocus={() => onFocusTurn(t.id)} onOpen={() => onOpenTurn(t.id)} onFeedback={onFeedback} onRetry={onRetry} />
+            marginalia={marginalia} hover={hover} onCite={onCite} onHoverSource={onSourceHover}
+            onFocus={() => onFocusTurn(t.id)} onOpen={() => onOpenTurn(t.id)} onFeedback={onFeedback} onRetry={onRetry}
+            onContinue={idx === turns.length - 1 ? onContinue : undefined}
+            previewOffered={settings?.preview?.offered ?? false} onPromoteBlock={!conversation?.archived_at ? onPromoteBlock : undefined}
+            onPrefillComposer={onPrefillComposer} onOpenWorkspaceFile={onOpenWorkspaceFile} />
         ),
+      )}
+      {workspaceNotice && (
+        <div className={`workspace-notice ${workspaceNotice.status}`} role="status">
+          {workspaceNotice.status === "applied" && <>
+            <span>Updated {workspaceNotice.file.name} → rev {workspaceNotice.file.revision} ({
+              workspaceNotice.mode === "patch"
+                ? `${workspaceNotice.blocks_applied} patch block${workspaceNotice.blocks_applied === 1 ? "" : "s"}`
+                : "full file"
+            }, +{workspaceNotice.lines_added} / -{workspaceNotice.lines_removed} lines)</span>
+            {(settings?.preview?.offered ?? false) && <button type="button" onClick={() => onOpenWorkspaceFile?.(workspaceNotice.file.id, true)}>Run interactive</button>}
+            {workspaceNotice.previous_revision && <button type="button" onClick={() => onUndoWorkspaceFile?.(workspaceNotice.file.id, workspaceNotice.previous_revision)}>Undo (rev {workspaceNotice.previous_revision})</button>}
+            {workspaceNotice.diff && <details className="workspace-diff"><summary>View diff</summary><pre><code>{workspaceNotice.diff}</code></pre></details>}
+          </>}
+          {workspaceNotice.status === "created" && <>
+            <span>Active file saved: {workspaceNotice.file.name} (rev {workspaceNotice.file.revision}) — follow-up messages will edit this file</span>
+            {(settings?.preview?.offered ?? false) && <button type="button" onClick={() => onOpenWorkspaceFile?.(workspaceNotice.file.id, true)}>Run interactive</button>}
+          </>}
+          {workspaceNotice.status === "failed" && <>
+            <span>Could not apply edit to {workspaceNotice.name ?? "active file"}: {workspaceNotice.error}</span>
+            {onPrefillComposer && <button type="button" onClick={() => onPrefillComposer(`The previous patch did not match (${workspaceNotice.error}). Please reply with one complete \`\`\`html code block for ${workspaceNotice.name ?? "the active file"} incorporating the requested change.`)}>Retry as full file</button>}
+          </>}
+        </div>
       )}
       {live && !liveIsStored && <LiveTurn live={live} streaming={streaming} litCite={litCite} onRetry={onRetry} {...liveActions(liveId)} />}
       {!conversation && !live && (
         <Frontispiece binding={activeBinding} settings={settings} projects={projects} next={next} onNext={onNext}
-          onOpenRuntime={onOpenRuntime} />
+          onOpenRuntime={onOpenRuntime} activePins={activePins} pinUsage={pinUsage} />
       )}
       {away && (conversation || live) && (
         <button type="button" className="to-latest" aria-label={latestLabel} onClick={() => {

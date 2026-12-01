@@ -9,8 +9,10 @@ dependencies = [
     "fastapi>=0.162,<0.163", # T5 API routes and SSE streaming
     "httpcore>=1.0.9,<1.1",  # T7 page fetches: a network backend that connects only to checked public addresses
     "httpx>=0.28.1,<0.29",   # streaming HTTP; MockTransport doubles as the fixture transport
+    "jinja2>=3.1.6,<3.2",    # T47b (D53, Angel 2026-11-22): renders an MLX folder's chat template to count its tokens
     "pydantic>=2.14,<3",     # typed config/contract validation
     "pypdf>=7.0.1,<8",       # T21: text from PDF files in the local library (Angel, 2026-11-10)
+    "tokenizers>=0.23.3,<0.24", # T47b (D53, Angel 2026-11-22): counts with an MLX folder's own tokenizer.json
     "uvicorn>=0.54,<0.55",   # serves the T5 API on loopback
 ]
 
@@ -22,6 +24,11 @@ dev = [
 [build-system]
 requires = ["uv_build>=0.11,<0.12"]
 build-backend = "uv_build"
+
+[tool.uv]
+# tokenizers lists huggingface-hub (a Hub client) as a requirement. The harness reads tokenizer.json from a
+# local folder only (Tokenizer.from_file), so the Hub client and what it pulls in are left out (D53: no download).
+exclude-dependencies = ["huggingface-hub"]
 
 [tool.pytest.ini_options]
 # The Phase 0 runner keeps its own stdlib unittest suite under tools/phase0.

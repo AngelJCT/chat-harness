@@ -14,6 +14,7 @@ export type Block =
   | { kind: "h"; gap: boolean; level: number; span: Span }
   | { kind: "li"; gap: boolean; depth: number; marker: string; span: Span }
   | { kind: "code"; gap: boolean; lines: Span[]; lang?: string } // `lang`: the fence's first word, when it has one
+  | { kind: "patch"; gap: boolean; search: Span[]; replace: Span[]; closed: boolean }
   | { kind: "hr"; gap: boolean }
   | { kind: "table"; gap: boolean; rows: Span[][] };
 
@@ -34,8 +35,19 @@ const BULLET = /^([ \t]*)[-*+][ \t]+/;
 const NUMBERED = /^([ \t]*)(\d{1,9}[.)])[ \t]+/;
 const ROW = /^[ \t]*\|.*\|[ \t]*$/;
 const DIVIDER = /^[ \t]*\|(?:[ \t]*:?-{3,}:?[ \t]*\|)+[ \t]*$/;
+const PATCH_SEARCH = /^\s*<{4,}\s*SEARCH\s*$/;
+const PATCH_DIVIDER = /^\s*={4,}\s*$/;
+const PATCH_REPLACE = /^\s*>{4,}\s*REPLACE\s*$/;
 
 const indent = (s: string) => s.replace(/\t/g, "  ").length;
+
+/** A fenced block's body as Copy, Save and the preview use it: its lines joined with LF, fences excluded. */
+export const codeBody = (text: string, lines: Span[]) => lines.map((l) => text.slice(l.start, l.end)).join("\n");
+
+/** Every fenced block of an answer, indexed from zero in displayed order (python: chat_harness.blocks). */
+export function fencedBlocks(text: string): { lang?: string; body: string }[] {
+  return parse(text).blocks.flatMap((b) => (b.kind === "code" ? [{ lang: b.lang, body: codeBody(text, b.lines) }] : []));
+}
 
 export function parse(text: string): { blocks: Block[]; marks: Marks } {
   const n = text.length;
@@ -46,11 +58,12 @@ export function parse(text: string): { blocks: Block[]; marks: Marks } {
     code: new Uint8Array(n),
     link: new Array(n),
   };
+  // LF and CRLF end a line (T51a); the CR of a CRLF is in no line's span, and a lone CR stays in its line.
   const lines: Span[] = [];
   for (let start = 0; start <= n; ) {
     const nl = text.indexOf("\n", start);
     const end = nl === -1 ? n : nl;
-    lines.push({ start, end });
+    lines.push({ start, end: nl > start && text[nl - 1] === "\r" ? nl - 1 : end });
     start = end + 1;
   }
   const at = (i: number) => text.slice(lines[i].start, lines[i].end);
@@ -79,6 +92,19 @@ export function parse(text: string): { blocks: Block[]; marks: Marks } {
       i++; // the closing fence, if there is one
       const lang = /^[\w#+.-]+/.exec(line.slice(fence[0].length).trim())?.[0].toLowerCase();
       blocks.push(lang ? { kind: "code", gap, lines: body, lang } : { kind: "code", gap, lines: body });
+    } else if (PATCH_SEARCH.test(line)) {
+      const search: Span[] = [];
+      const replace: Span[] = [];
+      let closed = false;
+      for (i++; i < lines.length && !PATCH_DIVIDER.test(at(i)); i++) search.push(lines[i]);
+      if (i < lines.length) {
+        for (i++; i < lines.length && !PATCH_REPLACE.test(at(i)); i++) replace.push(lines[i]);
+        if (i < lines.length) {
+          closed = true;
+          i++;
+        }
+      }
+      blocks.push({ kind: "patch", gap, search, replace, closed });
     } else if (ROW.test(line) && i + 1 < lines.length && DIVIDER.test(at(i + 1))) {
       const rows: Span[][] = [cells(lines[i])]; // the header; the divider line under it is not shown
       for (i += 2; i < lines.length && ROW.test(at(i)); i++) rows.push(cells(lines[i]));

@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>T59a bounded allocation</title>
+<body><script type="module">
+// Chosen 256 MiB ceiling INSIDE the 2 GiB guest. Never exhaust host memory.
+window.t59 = {fixture: 'allocation', buffers: [], bytes: 0};
+const timer = setInterval(() => {
+  if (window.t59.bytes >= 256 * 1024 * 1024) { clearInterval(timer); return; }
+  const buffer = new Uint8Array(8 * 1024 * 1024);
+  buffer.fill(1);
+  window.t59.buffers.push(buffer);
+  window.t59.bytes += buffer.byteLength;
+}, 20);
+</script></body></html>

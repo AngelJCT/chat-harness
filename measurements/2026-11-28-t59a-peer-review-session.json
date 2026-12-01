@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "stage": "t59a_external_diagnosis_review",
+  "tracking_started_at": "2026-11-28T18:43:02+00:00",
+  "checkpoint_finished_at": "2026-11-28T18:46:06.934198+00:00",
+  "tracked_wall_seconds": 184.934198,
+  "prior_tracked_seconds": 3191.0786580000004,
+  "cumulative_tracked_seconds": 3376.0128560000003,
+  "timebox_seconds": 28800,
+  "tracking_scope": "Recorded source review through primary-source checks, four synthetic bug reproductions and documentation checks. Initial attachment/brief reading preceded this clock; inherited scope remains.",
+  "prior_record": "2026-11-28-t59a-memory-diagnosis-session.json",
+  "probe_record": "2026-11-28-t59a-peer-review-probes.json",
+  "synthetic_diagnostic_probes": 4,
+  "regression_suite_tests_run": 0,
+  "probe_source": "\"\"\"Temporary diagnostic reproductions. No VM, browser, model or real installer.\"\"\"\nimport importlib.util\nimport json\nimport os\nimport subprocess\nimport tempfile\nfrom datetime import datetime, timezone\nfrom pathlib import Path\n\nROOT = Path('/Users/angelcarrion/Documents/chat-harness')\nspec = importlib.util.spec_from_file_location('t59_synthetic_helpers', ROOT / 'tests/test_preview_runner.py')\nhelpers = importlib.util.module_from_spec(spec)\nspec.loader.exec_module(helpers)\nresults = {'at_utc': datetime.now(timezone.utc).isoformat(),\n           'scope': 'Four synthetic diagnostic reproductions, not a regression-suite or live qualification run',\n           'vm_launches': 0, 'model_dispatches': 0, 'probes': {}}\n\nwith tempfile.TemporaryDirectory(prefix='t59a-peer-review-', dir='/private/tmp') as scratch:\n    base = Path(scratch)\n    for name, failed_command, status in [('provision.sh', 'apt-get', 42), ('boot.sh', 'mount', 24)]:\n        stub = base / name\n        stub.mkdir()\n        marker = stub / 'poweroff-called'\n        for command, code in [('mkdir', 'exit 0'), (failed_command, f'exit {status}'),\n                              ('poweroff', 'printf called > \"$PROBE_POWEROFF_MARKER\"')]:\n            path = stub / command\n            path.write_text('#!/bin/sh\\n' + code + '\\n')\n            path.chmod(0o700)\n        child = subprocess.run(['/bin/sh', str(ROOT / 'tools/preview_cpu' / name)],\n                               env={'PATH': str(stub), 'PROBE_POWEROFF_MARKER': str(marker)},\n                               capture_output=True, text=True, timeout=5, cwd=stub)\n        assert child.returncode == status and not marker.exists()\n        results['probes'][name] = {'injected_failure': failed_command, 'exit_code': child.returncode,\n                                   'poweroff_called': marker.exists(), 'stdout': child.stdout, 'stderr': child.stderr}\n\n    code = helpers.fake_exchange() + '\\nimport time\\nos.close(1)\\nos.close(2)\\ntime.sleep(0.3)\\nos._exit(0)\\n'\n    run_dir = base / 'exit-race'\n    run_dir.mkdir()\n    work, child_path, budget = helpers.make_run(run_dir, code)\n    control_input = ''.join('T59:' + json.dumps({'kind': kind, 'seq': seq}) + '\\n'\n                            for seq, kind in enumerate(['load', 'stop'], 1))\n    control = subprocess.run([str(child_path)], input=control_input, capture_output=True, text=True, timeout=5)\n    assert control.returncode == 0\n    original = helpers.runner.actions\n    helpers.runner.actions = lambda case: [('load', {'case': case}), ('stop', {})]\n    try:\n        record = helpers.runner.run(work, child_path, budget, allow_guest_launch=True,\n                                    memory_reader=lambda: {'reported_free_percent': 20})\n    finally:\n        helpers.runner.actions = original\n    results['probes']['clean_exit_race'] = {\n        'control_exit_code': control.returncode, 'runner_exit_code': record['exit_code'],\n        'channel_completed': record['channel_completed'], 'error': record['error'],\n        'done_received': any(m['kind'] == 'done' and m['body']['reason'] == 'stopped' for m in record['messages']),\n        'qualification': record['gate'], 'memory_input': 'synthetic signal; no actual VM admission'}\n    assert record['exit_code'] == -9 and not record['channel_completed'] and results['probes']['clean_exit_race']['done_received']\n\n    p = helpers.protocol\n    raw = p.Channel(helpers.SESSION, 'guest', 10, lambda: 0).encode('ready', {'identity': 'synthetic'})\n    interrupted = raw[:20] + b'[synthetic console noise]\\n' + raw[20:]\n    reader = p.Reader(p.Channel(helpers.SESSION, 'guest', 10, lambda: 0))\n    try:\n        reader.feed(interrupted)\n    except ValueError as exc:\n        results['probes']['interleaved_console'] = {'outcome': 'protocol rejected', 'error_type': type(exc).__name__, 'error': str(exc), 'live_interleaving_observed': False}\n    else:\n        raise AssertionError('Expected corrupted synthetic frame to be rejected')\n\nresults['all_four_reproduced'] = True\ntarget = ROOT / 'measurements/2026-11-28-t59a-peer-review-probes.json'\ntarget.write_text(json.dumps(results, indent=2) + '\\n')\nprint(json.dumps(results, indent=2))\n",
+  "probe_source_sha256": "da986b5c55924a62e2f3fd1c97a4295cf22cfa496c63e6b94beb7524de8e1d0e",
+  "tool_and_test_source_hashes_unchanged": true,
+  "vm_launches": 0,
+  "model_dispatches": 0,
+  "implementation_changed": false,
+  "defaults_changed": false,
+  "safety_gates_changed": false,
+  "broader_evaluations_paused": true,
+  "t59b_started": false,
+  "checks": {
+    "report_local_links": true,
+    "document_whitespace": true
+  }
+}

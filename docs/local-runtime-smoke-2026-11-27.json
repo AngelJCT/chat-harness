@@ -1,0 +1,168 @@
+{
+  "kind": "synthetic runtime smoke, not a benchmark or quality evaluation",
+  "runtime": "llama.cpp 1.1.0 / b12774-171527522",
+  "previous_runtime": "llama.cpp 0.7.0 / b11669-620d2225c",
+  "config_sha256_before": "a2ebf93d0400d187ed72daad7e236fe817bdc133c5558bbb2f3829e336363acd",
+  "config_sha256_after": "a2ebf93d0400d187ed72daad7e236fe817bdc133c5558bbb2f3829e336363acd",
+  "synthetic_store": "/tmp/chat-harness-runtime-smoke-2026-11-27/synthetic.db",
+  "store_audit": {
+    "integrity": [
+      [
+        "ok"
+      ]
+    ],
+    "foreign_keys": [],
+    "counts": {
+      "conversations": 2,
+      "turns": 2,
+      "attempts": 2,
+      "attempt_memory": 0,
+      "messages": 4,
+      "document_jobs": 0
+    }
+  },
+  "model_results": [
+    {
+      "path": "/Users/angelcarrion/.cache/lm-studio/models/ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF/Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf",
+      "load_status": 200,
+      "conversation": "conv_61f69bc682664056b1480ae24a8febec",
+      "turn": "turn_15a3afdb1040457ba303ae4e93f94fd3",
+      "answer": "Hello!",
+      "identity": {
+        "model_path": "/Users/angelcarrion/.cache/lm-studio/models/ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF/Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf",
+        "request_model": "/Users/angelcarrion/.cache/lm-studio/models/ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF/Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf",
+        "capacity": 24576,
+        "read_at": "2026-11-27T06:19:15+00:00",
+        "file_size": 11425259648,
+        "file_mtime": "2026-11-27T04:31:24+00:00",
+        "build": "b12774-171527522",
+        "template_sha256": "a04653367fbabaf38e91c426b8572ec18b1342dee6675caa8ce9564b6877da94",
+        "slots": 1,
+        "tokenizer_sha256": null
+      },
+      "attempts": [
+        {
+          "id": "att_7f3d680b6e214fecaf0f86c2306b96e1",
+          "seq": 1,
+          "status": "completed",
+          "finished_at": "2026-11-27T06:19:18.673+00:00",
+          "interrupted": false,
+          "error_kind": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "admitted_input": {
+            "value": 30,
+            "method": "llama_server_tokenize",
+            "exactness": "estimate"
+          },
+          "context_exchanges": 0,
+          "context_left_out": 0,
+          "server_prompt_tokens": 30,
+          "server_cached_tokens": 0,
+          "server_generated_tokens": 75,
+          "started_at": "2026-11-27T06:19:15.505+00:00",
+          "finish_reason": "stop",
+          "error_message": null,
+          "http_status": null,
+          "reported_model": "/Users/angelcarrion/.cache/lm-studio/models/ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF/Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf",
+          "delivered_chars": 6,
+          "model": {
+            "file": "Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf",
+            "build": "b12774-171527522",
+            "template_sha256": "a04653367fbabaf38e91c426b8572ec18b1342dee6675caa8ce9564b6877da94"
+          },
+          "runtime": "llama-server",
+          "continuation_parent_id": null,
+          "base_messages_fingerprint": null,
+          "producing_gguf_fingerprint": null,
+          "no_lookup_note": false,
+          "answered_by": null
+        }
+      ]
+    },
+    {
+      "path": "/Users/angelcarrion/.cache/lm-studio/models/unsloth/Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-IQ3_XXS.gguf",
+      "load_status": 200,
+      "conversation": "conv_4c5d1f3e7fc742ab8fd019493c37a691",
+      "turn": "turn_d79c636e77a8445aa3dc89451db6594b",
+      "answer": "Hello.",
+      "identity": {
+        "model_path": "/Users/angelcarrion/.cache/lm-studio/models/unsloth/Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-IQ3_XXS.gguf",
+        "request_model": "/Users/angelcarrion/.cache/lm-studio/models/unsloth/Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-IQ3_XXS.gguf",
+        "capacity": 24576,
+        "read_at": "2026-11-27T06:19:25+00:00",
+        "file_size": 10934860704,
+        "file_mtime": "2026-11-13T11:30:04+00:00",
+        "build": "b12774-171527522",
+        "template_sha256": "12827f24b742ea4e80cdc12dbcf9622227056b9f797252a3149263d4f9aaadce",
+        "slots": 1,
+        "tokenizer_sha256": null
+      },
+      "attempts": [
+        {
+          "id": "att_e7d60103606c4bdab98f3e85b2ff1c08",
+          "seq": 1,
+          "status": "completed",
+          "finished_at": "2026-11-27T06:19:29.728+00:00",
+          "interrupted": false,
+          "error_kind": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "admitted_input": {
+            "value": 67,
+            "method": "llama_server_tokenize",
+            "exactness": "estimate"
+          },
+          "context_exchanges": 0,
+          "context_left_out": 0,
+          "server_prompt_tokens": 67,
+          "server_cached_tokens": 0,
+          "server_generated_tokens": 49,
+          "started_at": "2026-11-27T06:19:25.089+00:00",
+          "finish_reason": "stop",
+          "error_message": null,
+          "http_status": null,
+          "reported_model": "/Users/angelcarrion/.cache/lm-studio/models/unsloth/Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-IQ3_XXS.gguf",
+          "delivered_chars": 6,
+          "model": {
+            "file": "Qwen3.8-27B-UD-IQ3_XXS.gguf",
+            "build": "b12774-171527522",
+            "template_sha256": "12827f24b742ea4e80cdc12dbcf9622227056b9f797252a3149263d4f9aaadce"
+          },
+          "runtime": "llama-server",
+          "continuation_parent_id": null,
+          "base_messages_fingerprint": null,
+          "producing_gguf_fingerprint": null,
+          "no_lookup_note": false,
+          "answered_by": null
+        }
+      ]
+    }
+  ],
+  "compatibility": [
+    {
+      "file": "Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf",
+      "status": "recognized",
+      "architecture": "inkling2_loop",
+      "message": "Runtime recognizes 'inkling2_loop'; loading is not yet verified."
+    },
+    {
+      "file": "Qwen3.8-27B-UD-IQ3_XXS.gguf",
+      "status": "recognized",
+      "architecture": "qwen35",
+      "message": "Runtime recognizes 'qwen35'; loading is not yet verified."
+    },
+    {
+      "file": "Qwen3.8-27B-NariQ-3.0bpw.gguf",
+      "status": "blocked",
+      "architecture": "qwen35",
+      "message": "This GGUF uses NariQ/Trellis weights. The configured llama-server does not expose NariQ support; it needs the Nari llama.cpp fork. Updating ordinary llama.cpp alone will not load this format."
+    }
+  ],
+  "restored_file": "Qwen3.8-27B-UD-IQ3_XXS.gguf",
+  "restored_pid": 28223,
+  "raw_report": "/tmp/chat-harness-runtime-smoke-2026-11-27/report.json",
+  "synthetic_chat_http_requests": 12,
+  "synthetic_chat_generative_dispatches": 2,
+  "request_count_scope": "Only the isolated synthetic chat controller; owner-app switching and internal control requests are not included."
+}

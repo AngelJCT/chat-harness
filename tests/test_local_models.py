@@ -25,6 +25,7 @@ from chat_harness.api import create_app
 from chat_harness.config import LocalModelsSettings, parse_config
 from chat_harness.controller import Controller
 from chat_harness.domain import ConfigError
+import chat_harness.local_models as local_runtime
 from chat_harness.local_models import RECORD, LoadRefused, LocalModels, StartFailed, _spawn, scan
 from chat_harness.pool import Busy
 from chat_harness.providers.llama_server import LlamaServerError
@@ -300,6 +301,22 @@ async def test_a_loaded_model_whose_context_cannot_take_the_profile_is_loaded_bu
     assert h.models.running() and "cut to the slot context 64, leaves no input room" in problem
 
 
+# --- external runtime command verification ---------------------------------------------------------------
+
+
+def test_matches_runtime_command_only_for_the_configured_runtime():
+    assert local_runtime._matches_runtime_command("llama-server", "/opt/bin/llama-server -m /models/x.gguf")
+    assert not local_runtime._matches_runtime_command("llama-server", "python3 /opt/bin/llama-server -m /models/x.gguf")
+    assert local_runtime._matches_runtime_command("mlx", "/opt/bin/mlx_lm.server --model /models/x")
+    assert local_runtime._matches_runtime_command("mlx", "python3 -m mlx_lm.server --model /models/x")
+    assert local_runtime._matches_runtime_command("mlx", "python3 -m mlx_lm server --model /models/x")
+    assert local_runtime._matches_runtime_command("lamq", "/opt/bin/lamq serve /models/packed --context 8192")
+    assert not local_runtime._matches_runtime_command("lamq", "/opt/bin/lamq inspect /models/packed")
+    for runtime in ("llama-server", "mlx", "lamq"):
+        assert not local_runtime._matches_runtime_command(runtime, "python3 -m http.server 8080")
+        assert not local_runtime._matches_runtime_command(runtime, "nginx -g daemon-off")
+
+
 # --- refusals -------------------------------------------------------------------------------------------------
 
 
@@ -485,6 +502,91 @@ async def test_the_api_lists_loads_and_refuses_with_reasons(harness):
         assert refused.status_code == 409 and refused.json()["error"]["code"] == "load_refused"
         nothing = await c.post("/api/local-models/stop")
         assert nothing.status_code == 409 and "no llama-server recorded" in nothing.json()["error"]["message"]
+
+        unloaded = await c.post("/api/local-models/unload")
+        assert unloaded.status_code == 200, unloaded.text
+        assert unloaded.json()["local_models"]["server"]["started_by"] is None
+        again = await c.post("/api/local-models/unload")
+        assert again.status_code == 409 and "no app-started local model" in again.json()["error"]["message"]
+
+
+async def wait_external(models: LocalModels) -> None:
+    for _ in range(100):
+        if (await models.probe())[0]:
+            return
+        await asyncio.sleep(0.05)
+    pytest.fail("external fixture server did not answer")
+
+
+def patch_verified_external(monkeypatch, process: subprocess.Popen, command: str, *, pids=None, uid=None) -> None:
+    monkeypatch.setattr(local_runtime, "_listening_loopback_pids", lambda port: [process.pid] if pids is None else pids)
+    monkeypatch.setattr(local_runtime, "_uid_of", lambda pid: os.getuid() if uid is None else uid)
+    monkeypatch.setattr(local_runtime, "_command_of",
+                        lambda pid: command if pid == process.pid and process.poll() is None else None)
+
+
+async def test_the_api_stops_a_verified_external_server_only_after_confirmation_path(harness, executable, port,
+                                                                                     monkeypatch):
+    h = harness()
+    yours = subprocess.Popen([str(executable), "-m", "/models/yours/Yours-1B.gguf", "--host", "127.0.0.1", "--port",
+                              str(port)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        await wait_external(h.models)
+        command = f"llama-server -m /models/yours/Yours-1B.gguf --host 127.0.0.1 --port {port}"
+        patch_verified_external(monkeypatch, yours, command)
+        async with client(h.controller) as c:
+            status = (await c.get("/api/local-models")).json()
+            assert status["server"]["started_by"] == "you"
+            assert status["server"]["pid"] == yours.pid and status["server"]["stoppable_external"] is True
+
+            garden = h.path("Garden-7B-Q4_K_M.gguf")
+            refused = await c.post("/api/local-models/load", json={"path": garden})
+            assert refused.status_code == 409 and "stop it yourself first" in refused.json()["error"]["message"]
+            assert yours.poll() is None  # Load never silently stops the external server.
+
+            stopped = await c.post("/api/local-models/stop-external")
+            assert stopped.status_code == 200, stopped.text
+            assert stopped.json()["lines"] == [
+                f"stopped external llama-server (pid {yours.pid}, Yours-1B.gguf) with SIGTERM"]
+            assert stopped.json()["local_models"]["server"]["started_by"] is None
+            assert h.controller.pool.loading is None
+
+            loaded = await c.post("/api/local-models/load", json={"path": garden})
+            assert loaded.status_code == 200, loaded.text  # the stop released the pool and freed the port
+    finally:
+        if yours.poll() is None:
+            yours.terminate()
+        yours.wait(5)
+
+
+@pytest.mark.parametrize("case", ["wrong executable", "other uid", "ambiguous pids"])
+async def test_stop_external_refuses_without_one_verified_user_owned_runtime(harness, executable, port, monkeypatch,
+                                                                             case):
+    h = harness()
+    yours = subprocess.Popen([str(executable), "-m", "/models/yours/Yours-1B.gguf", "--host", "127.0.0.1", "--port",
+                              str(port)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        await wait_external(h.models)
+        command = f"llama-server -m /models/yours/Yours-1B.gguf --host 127.0.0.1 --port {port}"
+        if case == "wrong executable":
+            patch_verified_external(monkeypatch, yours, "python3 -m http.server")
+        elif case == "other uid":
+            patch_verified_external(monkeypatch, yours, command, uid=os.getuid() + 1)
+        else:
+            patch_verified_external(monkeypatch, yours, command, pids=[yours.pid, yours.pid + 1])
+            monkeypatch.setattr(local_runtime, "_command_of", lambda pid: command if process_is_alive_for_test(yours, pid) else None)
+        async with client(h.controller) as c:
+            refused = await c.post("/api/local-models/stop-external")
+        assert refused.status_code == 409
+        assert "cannot verify a single user-owned llama-server" in refused.json()["error"]["message"]
+        assert yours.poll() is None and h.controller.pool.loading is None
+    finally:
+        yours.terminate()
+        yours.wait(5)
+
+
+def process_is_alive_for_test(process: subprocess.Popen, pid: int) -> bool:
+    return pid in (process.pid, process.pid + 1)
 
 
 async def test_the_api_returns_a_failed_start_with_its_exit_status_and_log(harness):

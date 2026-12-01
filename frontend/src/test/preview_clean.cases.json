@@ -1,0 +1,220 @@
+{
+ "about": "Shared cases for the preview's cleaner (T51a, D57), read by tests/test_preview.py and frontend/src/test/previewCheck.test.ts. 'block' is a model-written html block; 'cleaned' is exactly what the cleaner writes for it and 'removed' its counts. Python checks 'cleaned' and 'removed' exactly (invariants only where exact_in_python is false: that case depends on the interpreter reading textarea and title as text). The page's check must pass every 'cleaned', and must refuse 'block' itself where refused_as_written is true. Synthetic. Hand-written from the rule in docs/tickets/T51.md; if a case and the rule disagree, report it instead of changing either.",
+ "cases": [
+  {
+   "name": "a plain page is unchanged but for its doctype's spelling",
+   "block": "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>T</title><style>p { color: red; }</style></head><body><h1 class=\"a\">Hi</h1><p>1 &lt; 2 &amp; 3</p></body></html>",
+   "cleaned": "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>T</title><style>p { color: red; }</style></head><body><h1 class=\"a\">Hi</h1><p>1 &lt; 2 &amp; 3</p></body></html>",
+   "removed": {}
+  },
+  {
+   "name": "scripts and handlers go",
+   "block": "<p onclick=\"x()\">a<script>fetch(\"//e\")</script>b</p><img src=\"data:image/gif;base64,AA==\" onerror=\"y()\" alt=\"\">",
+   "cleaned": "<p>ab</p><img src=\"data:image/gif;base64,AA==\" alt=\"\">",
+   "removed": {
+    "handler": 2,
+    "script": 1
+   },
+   "refused_as_written": true
+  },
+  {
+   "name": "an address survives only as an image in the block or a place in the page",
+   "block": "<a href=\"https://example.org/x\">out</a><a href=\"#top\">in</a><img src=\"https://example.org/i.png\" alt=\"i\"><img src=\"DATA:image/png;base64,AA==\">",
+   "cleaned": "<a>out</a><a href=\"#top\">in</a><img alt=\"i\"><img src=\"DATA:image/png;base64,AA==\">",
+   "removed": {
+    "address": 2
+   },
+   "refused_as_written": true
+  },
+  {
+   "name": "hints and frames go, with what is inside a frame",
+   "block": "<link rel=\"prerender\" href=\"//e/x\"><link rel=\"preconnect\" href=\"//e\"><base href=\"//e/\"><iframe src=\"//e/f\">in</iframe><iframe srcdoc=\"&lt;link rel=preconnect href=//e&gt;\"></iframe><object data=\"//e/o\">alt</object><embed src=\"//e/e\"><p>kept</p>",
+   "cleaned": "<p>kept</p>",
+   "removed": {
+    "tag": 3,
+    "iframe": 2,
+    "object": 1,
+    "embed": 1
+   },
+   "refused_as_written": true
+  },
+  {
+   "name": "meta survives as charset or viewport only",
+   "block": "<meta http-equiv=\"refresh\" content=\"0;url=//e\"><meta name=\"viewport\" content=\"width=device-width\"><meta name=\"referrer\" content=\"unsafe-url\"><meta charset=\"utf-8\" http-equiv=\"x\">",
+   "cleaned": "<meta name=\"viewport\" content=\"width=device-width\"><meta charset=\"utf-8\">",
+   "removed": {
+    "meta": 2,
+    "attribute": 1
+   },
+   "refused_as_written": true
+  },
+  {
+   "name": "a style element holding markup goes: inside svg a browser reads it as markup",
+   "block": "<svg><style><p><link rel=\"prerender\" href=\"//e/x\"></style></svg>",
+   "cleaned": "<svg></svg>",
+   "removed": {
+    "style": 1
+   },
+   "refused_as_written": true
+  },
+  {
+   "name": "an attribute the list does not name, and an animation that would set an address",
+   "block": "<img attributionsrc=\"//e/a\" alt=\"\"><svg><a><animate attributeName=\"href\" to=\"//e/x\"/>x</a></svg>",
+   "cleaned": "<img alt=\"\"><svg><a>x</a></svg>",
+   "removed": {
+    "attribute": 1,
+    "animate": 1
+   },
+   "refused_as_written": true
+  },
+  {
+   "name": "an address is read after its character references",
+   "block": "<a href=\"&#104;ttp://e/x\">x</a><a href=\" #ok\">y</a>",
+   "cleaned": "<a>x</a><a href=\" #ok\">y</a>",
+   "removed": {
+    "address": 1
+   },
+   "refused_as_written": true
+  },
+  {
+   "name": "text keeps its characters and its references",
+   "block": "<p>a &amp b &copy; &#60; & c > d</p>",
+   "cleaned": "<p>a &amp; b &copy; &#60; &amp; c &gt; d</p>",
+   "removed": {}
+  },
+  {
+   "name": "attributes: the first of a name wins, an empty one stays, values are escaped",
+   "block": "<p hidden CLASS=A class=b title='say \"hi\" & <go>'>x</p>",
+   "cleaned": "<p hidden=\"\" class=\"A\" title=\"say &quot;hi&quot; &amp; &lt;go&gt;\">x</p>",
+   "removed": {}
+  },
+  {
+   "name": "svg shapes stay, and a reference stays only when it points into the page",
+   "block": "<svg viewBox=\"0 0 10 10\" width=\"10\" height=\"10\"><defs><linearGradient id=\"g\"><stop offset=\"0\" stop-color=\"red\"/></linearGradient></defs><rect width=\"10\" height=\"10\" fill=\"url(#g)\"/><rect fill=\"url(https://e/p.svg#p)\"/><use href=\"#g\"/><use href=\"//e/s.svg#a\"/><image href=\"//e/i.png\"/></svg>",
+   "cleaned": "<svg viewbox=\"0 0 10 10\" width=\"10\" height=\"10\"><defs><lineargradient id=\"g\"><stop offset=\"0\" stop-color=\"red\"></stop></lineargradient></defs><rect width=\"10\" height=\"10\" fill=\"url(#g)\"></rect><rect></rect><use href=\"#g\"></use><use></use><image></image></svg>",
+   "removed": {
+    "address": 3
+   },
+   "refused_as_written": true
+  },
+  {
+   "name": "a backslash outside a style attribute goes: it can spell url(",
+   "block": "<svg><rect fill=\"\\75rl(//e/p#p)\"/></svg>",
+   "cleaned": "<svg><rect></rect></svg>",
+   "removed": {
+    "address": 1
+   },
+   "refused_as_written": true
+  },
+  {
+   "name": "markup inside a text-only element is text",
+   "block": "<textarea><link rel=preconnect href=//e></textarea><title>a <b>b</b></title>",
+   "cleaned": "<textarea>&lt;link rel=preconnect href=//e&gt;</textarea><title>a &lt;b&gt;b&lt;/b&gt;</title>",
+   "removed": {},
+   "exact_in_python": false
+  },
+  {
+   "name": "comments, processing instructions and other declarations go",
+   "block": "<!-- c --><p>a<!-- <script>x</script> -->b</p><?php x ?><![CDATA[q]]>",
+   "cleaned": "<p>ab</p>",
+   "removed": {
+    "comment": 4
+   }
+  },
+  {
+   "name": "an element not on the list loses its tag and keeps its text",
+   "block": "<marquee>go</marquee><video src=\"//e/v\" controls><source src=\"//e/s\">no video</video><custom-box data-x=\"1\">in</custom-box>",
+   "cleaned": "gono videoin",
+   "removed": {
+    "tag": 4
+   },
+   "refused_as_written": true
+  },
+  {
+   "name": "what goes with its content: nested, and left open",
+   "block": "<p>a</p><template><p>t</p><template>u</template>v</template><p>b</p><noscript><img src=\"//e/n\">",
+   "cleaned": "<p>a</p><p>b</p>",
+   "removed": {
+    "template": 1,
+    "noscript": 1
+   },
+   "refused_as_written": true
+  },
+  {
+   "name": "form controls stay without anywhere to send to",
+   "block": "<form action=\"//e/f\" method=\"post\"><label for=\"n\">N</label><input id=\"n\" name=\"n\" type=\"text\" value=\"v\" formaction=\"//e/g\"><button type=\"submit\" formaction=\"//e/h\">Go</button></form>",
+   "cleaned": "<form><label for=\"n\">N</label><input id=\"n\" name=\"n\" type=\"text\" value=\"v\"><button type=\"submit\">Go</button></form>",
+   "removed": {
+    "attribute": 4
+   },
+   "refused_as_written": true
+  },
+  {
+   "name": "css is left as written, and a style left open is closed at the end",
+   "block": "<style media=\"screen\">a > b::before { content: \"&amp;\"; background: url(#g); }</style><p style=\"color: blue\">x</p><style>p{}",
+   "cleaned": "<style media=\"screen\">a > b::before { content: \"&amp;\"; background: url(#g); }</style><p style=\"color: blue\">x</p><style>p{}</style>",
+   "removed": {}
+  },
+  {
+   "name": "self-closing: nothing for html, a closing tag for an svg shape",
+   "block": "<br/><div/>x<svg><path d=\"M0 0\"/></svg>",
+   "cleaned": "<br><div>x<svg><path d=\"M0 0\"></path></svg>",
+   "removed": {}
+  },
+  {
+   "name": "math and foreignObject go with their content",
+   "block": "<math><mi href=\"//e/m\">x</mi></math><svg><foreignObject><iframe src=\"//e/f\"></iframe><p>f</p></foreignObject><text>t</text></svg>",
+   "cleaned": "<svg><text>t</text></svg>",
+   "removed": {
+    "math": 1,
+    "foreignobject": 1
+   },
+   "refused_as_written": true
+  },
+  {
+   "name": "css fetching constructs go, while fragment and raster-image targets stay",
+   "block": "<style media=\"screen\">\na > b::before { content: \"&amp;\"; background: url(#g); }\n@import url(\"https://e/import.css\");\nexternal { background: url(//e/i.png); list-style-image: \\75rl(//e/l.png); }\nimages { background-image: image-set(\"//e/a.png\" 1x, url(#local) 2x); }\nsafe { background: url(data:image/png;base64,AA==); content: \"@import url(//e/text)\"; }\n</style>",
+   "cleaned": "<style media=\"screen\">\na > b::before { content: \"&amp;\"; background: url(#g); }\n\nexternal { background: none; list-style-image: none; }\nimages { background-image: none; }\nsafe { background: url(data:image/png;base64,AA==); content: \"@import url(//e/text)\"; }\n</style>",
+   "removed": {
+    "address": 4
+   },
+   "refused_as_written": true
+  },
+  {
+   "name": "an unsafe css address in a style attribute drops the attribute, and safe css stays",
+   "block": "<p style=\"color: blue; content: '\\2022'\">safe</p><p style=\"background: url(//e/i.png)\">x</p><p style=\"background: \\75rl(//e/i.png)\">y</p>",
+   "cleaned": "<p style=\"color: blue; content: &#x27;\\2022&#x27;\">safe</p><p>x</p><p>y</p>",
+   "removed": {
+    "address": 2
+   },
+   "refused_as_written": true
+  },
+  {
+   "name": "svg images in data addresses go, while raster data images stay",
+   "block": "<img src=\"data:image/svg+xml,<svg xmlns='x'/>\" alt=\"svg\"><svg><image href=\"DATA:image/svg+xml;base64,AA==\"/><image href=\"data:image/png;base64,AA==\"/></svg>",
+   "cleaned": "<img alt=\"svg\"><svg><image></image><image href=\"data:image/png;base64,AA==\"></image></svg>",
+   "removed": {
+    "address": 2
+   },
+   "refused_as_written": true
+  },
+  {
+   "name": "meta charset keeps its own removal counts",
+   "block": "<meta charset=\"utf-8\" onclick=\"x()\">",
+   "cleaned": "<meta charset=\"utf-8\">",
+   "removed": {
+    "handler": 1
+   },
+   "refused_as_written": true
+  },
+  {
+   "name": "a newline ends an unclosed css string, while an escaped newline stays in one",
+   "block": "<style>\np { content: \"unclosed\n; background: url(//e/i.png); }\nmultiline { content: \"a\\\nb\"; }\n</style>",
+   "cleaned": "<style>\np { content: \"unclosed\n; background: none; }\nmultiline { content: \"a\\\nb\"; }\n</style>",
+   "removed": {
+    "address": 1
+   },
+   "refused_as_written": true
+  }
+ ]
+}

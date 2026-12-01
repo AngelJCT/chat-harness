@@ -1,0 +1,130 @@
+{
+  "query": "Python 3.14.0 release date site:python.org",
+  "search": [
+    {
+      "form": "off",
+      "requests": [
+        {
+          "method": "POST",
+          "url": "https://api.tavily.com/search",
+          "parameters": {
+            "query": "Python 3.14.0 release date site:python.org",
+            "max_results": 3,
+            "search_depth": "basic",
+            "topic": "general",
+            "include_answer": false,
+            "include_raw_content": false,
+            "include_images": false
+          },
+          "status": 200
+        }
+      ],
+      "results": [
+        {
+          "url": "https://peps.python.org/pep-0745",
+          "title": "PEP 745 – Python 3.14 Release Schedule | peps.python.org",
+          "published": null
+        },
+        {
+          "url": "https://www.python.org/downloads/release/python-3140",
+          "title": "Python Release Python 3.14.0 | Python.org",
+          "published": null
+        },
+        {
+          "url": "https://discuss.python.org/t/python-3-14-0rc2-and-3-13-7-are-go/102403",
+          "title": "Python 3.14.0rc2 and 3.13.7 are go! - Core Development - Discussions on Python.org",
+          "published": null
+        }
+      ],
+      "wall_time_s": 2.317
+    },
+    {
+      "form": "snippets",
+      "requests": [
+        {
+          "method": "POST",
+          "url": "https://api.tavily.com/search",
+          "parameters": {
+            "query": "Python 3.14.0 release date site:python.org",
+            "max_results": 3,
+            "search_depth": "basic",
+            "topic": "general",
+            "include_answer": false,
+            "include_raw_content": false,
+            "include_images": false,
+            "include_published_date": true
+          },
+          "status": 200
+        }
+      ],
+      "results": [
+        {
+          "url": "https://peps.python.org/pep-0745",
+          "title": "PEP 745 – Python 3.14 Release Schedule | peps.python.org",
+          "published": "Wed, 24 Apr 2024 00:00:00 GMT"
+        },
+        {
+          "url": "https://www.python.org/downloads/release/python-3140",
+          "title": "Python Release Python 3.14.0 | Python.org",
+          "published": "Mon, 12 May 2025 00:00:00 GMT"
+        },
+        {
+          "url": "https://discuss.python.org/t/python-3-14-0rc2-and-3-13-7-are-go/102403",
+          "title": "Python 3.14.0rc2 and 3.13.7 are go! - Core Development - Discussions on Python.org",
+          "published": "Thu, 14 Aug 2025 18:52:54 GMT"
+        }
+      ],
+      "wall_time_s": 2.152
+    }
+  ],
+  "page": [
+    {
+      "recheck": false,
+      "status": "fetched",
+      "reason": null,
+      "detail": null,
+      "requests": [
+        {
+          "method": "GET",
+          "url": "https://www.python.org/downloads/release/python-3140/",
+          "conditional": {},
+          "status": 200
+        }
+      ],
+      "bytes": 53931,
+      "fetched_at": "2026-11-25T18:45:24+00:00",
+      "checked_at": "2026-11-25T18:45:24+00:00",
+      "wall_time_s": 0.185
+    },
+    {
+      "recheck": false,
+      "status": "cached",
+      "reason": null,
+      "detail": null,
+      "requests": [],
+      "bytes": 53931,
+      "fetched_at": "2026-11-25T18:45:24+00:00",
+      "checked_at": "2026-11-25T18:45:24+00:00",
+      "wall_time_s": 0.015
+    },
+    {
+      "recheck": true,
+      "status": "fetched",
+      "reason": null,
+      "detail": null,
+      "requests": [
+        {
+          "method": "GET",
+          "url": "https://www.python.org/downloads/release/python-3140/",
+          "conditional": {},
+          "status": 200
+        }
+      ],
+      "bytes": 53931,
+      "fetched_at": "2026-11-25T18:45:25+00:00",
+      "checked_at": "2026-11-25T18:45:25+00:00",
+      "wall_time_s": 0.172
+    }
+  ],
+  "note": "Public provider/HTTP compatibility observations, not a gold-answer evaluation. No model or personal store."
+}

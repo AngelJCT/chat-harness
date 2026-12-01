@@ -1,0 +1,48 @@
+import asyncio
+import json
+from dataclasses import asdict
+from pathlib import Path
+
+from chat_harness.config import load_config
+from chat_harness.evaluation.questions import load_question_set
+from chat_harness.evaluation.recording import WebRecording, replayed_web
+from chat_harness.evaluation.sent import fold, in_text
+from chat_harness.search.coverage import coverage, fires
+from chat_harness.search.routing import WebMode, route
+
+ROOT = Path('/Users/angelcarrion/Documents/chat-harness')
+OUT = ROOT / 'evals/runs/2026-11-25-t52/evidence-audit.json'
+
+async def main():
+    cfg = load_config(ROOT / 'config.local.toml')
+    question_set, sha = load_question_set(ROOT / 'evals/current/questions-2026-11.toml')
+    recording = WebRecording.load(ROOT / 'evals/runs/2026-11-17-local-web_auto-59f6017f.web')
+    assert recording.manifest['question_set_sha256'] == sha
+    rows = []
+    for question in question_set.confirmed():
+        settings = cfg.web.model_copy(update={'local_roots': []})
+        pipeline = replayed_web(settings, recording)
+        text = question.question
+        web = await pipeline.run(route(text, WebMode.AUTO, max_query_chars=settings.max_query_chars), text,
+                                 as_of=recording.recorded_at)
+        offered = fold('\n'.join((p.title or '') + '\n' + p.text for p in web.candidates))
+        retrieved = fold('\n'.join((p.title or '') + '\n' + p.text for s in web.sources for p in s.passages))
+        cov = coverage(text, web.candidates)
+        rows.append({'id': question.id, 'expected': question.expected, 'language': question.language,
+                     'searched': web.route.search, 'retrieved_passages': sum(len(s.passages) for s in web.sources),
+                     'candidates': len(web.candidates), 'r1_fires_before_fitting': fires(cov, 'r1'),
+                     'r5_fires_before_fitting': fires(cov, 'r5'),
+                     'answer_literal_retrieved': in_text(question.model_dump(), retrieved) if question.expected == 'answer' else None,
+                     'answer_literal_offered': in_text(question.model_dump(), offered) if question.expected == 'answer' else None,
+                     'fetches': [asdict(f) for f in web.fetches]})
+    out = {'recording': recording.label(), 'question_set_sha256': sha, 'misses': recording.misses,
+           'note': 'No generation or token counting. Candidate text before fitting only; lexical answer presence is a lower bound, not correctness.',
+           'rows': rows}
+    OUT.write_text(json.dumps(out, indent=2, ensure_ascii=False) + '\n')
+    print('questions', len(rows), 'replay misses', len(recording.misses))
+    print('answerable', sum(r['expected']=='answer' for r in rows), 'literal retrieved', sum(r['answer_literal_retrieved'] is True for r in rows),
+          'literal offered', sum(r['answer_literal_offered'] is True for r in rows))
+    print('r1/r5 before fitting', sum(r['r1_fires_before_fitting'] for r in rows), sum(r['r5_fires_before_fitting'] for r in rows))
+    print('offered literal missing', [r['id'] for r in rows if r['answer_literal_offered'] is False])
+
+asyncio.run(main())

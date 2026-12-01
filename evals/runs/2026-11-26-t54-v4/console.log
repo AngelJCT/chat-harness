@@ -1,0 +1,96 @@
+started llama-server (pid 14195) with TwIL-8B-Q8_0-verbose.gguf; /props reports it
+counting under the extra launch arguments: match (2 dispatches)
+TwIL-8B-Q8_0-verbose.gguf r1-recheck-release-en: mechanism checks passed
+TwIL-8B-Q8_0-verbose.gguf r1-recheck-release-es: mechanism checks passed
+TwIL-8B-Q8_0-verbose.gguf r1-recheck-timetable-en: mechanism checks passed
+TwIL-8B-Q8_0-verbose.gguf r1-recheck-timetable-es: mechanism checks passed
+TwIL-8B-Q8_0-verbose.gguf r1-recheck-closure-en: mechanism checks passed
+TwIL-8B-Q8_0-verbose.gguf r1-recheck-closure-es: mechanism checks passed
+TwIL-8B-Q8_0-verbose.gguf r1-recheck-unchanged-en: mechanism checks passed
+TwIL-8B-Q8_0-verbose.gguf r1-recheck-unchanged-es: mechanism checks passed
+TwIL-8B-Q8_0-verbose.gguf r1-recheck-failed-en: mechanism checks passed
+TwIL-8B-Q8_0-verbose.gguf r1-recheck-failed-es: mechanism checks passed
+TwIL-8B-Q8_0-verbose.gguf r1-recheck-mixed-en: mechanism checks passed
+TwIL-8B-Q8_0-verbose.gguf r1-recheck-mixed-es: mechanism checks passed
+TwIL-8B-Q8_0-verbose.gguf r1-recheck-nonfresh-en: mechanism checks passed
+TwIL-8B-Q8_0-verbose.gguf r1-recheck-nonfresh-es: mechanism checks passed
+TwIL-8B-Q8_0-verbose.gguf r2-recheck-release-en: mechanism checks passed
+TwIL-8B-Q8_0-verbose.gguf r2-recheck-release-es: mechanism checks passed
+TwIL-8B-Q8_0-verbose.gguf r2-recheck-timetable-en: mechanism checks passed
+TwIL-8B-Q8_0-verbose.gguf r2-recheck-timetable-es: mechanism checks passed
+TwIL-8B-Q8_0-verbose.gguf r2-recheck-closure-en: mechanism checks passed
+TwIL-8B-Q8_0-verbose.gguf r2-recheck-closure-es: mechanism checks passed
+TwIL-8B-Q8_0-verbose.gguf r2-recheck-unchanged-en: mechanism checks passed
+TwIL-8B-Q8_0-verbose.gguf r2-recheck-unchanged-es: mechanism checks passed
+TwIL-8B-Q8_0-verbose.gguf r2-recheck-failed-en: mechanism checks passed
+JUDGED TwIL-8B-Q8_0-verbose/t37/r1-recheck.jsonl {'judged': 14, 'failed': 0, 'unparseable': 0}
+TwIL-8B-Q8_0-verbose.gguf r2-recheck-failed-es: mechanism checks passed
+TwIL-8B-Q8_0-verbose.gguf r2-recheck-mixed-en: mechanism checks passed
+TwIL-8B-Q8_0-verbose.gguf r2-recheck-mixed-es: mechanism checks passed
+TwIL-8B-Q8_0-verbose.gguf r2-recheck-nonfresh-en: mechanism checks passed
+TwIL-8B-Q8_0-verbose.gguf r2-recheck-nonfresh-es: mechanism checks passed
+TwIL-8B-Q8_0-verbose.gguf r3-recheck-release-en: mechanism checks passed
+TwIL-8B-Q8_0-verbose.gguf r3-recheck-release-es: mechanism checks passed
+TwIL-8B-Q8_0-verbose.gguf r3-recheck-timetable-en: mechanism checks passed
+TwIL-8B-Q8_0-verbose.gguf r3-recheck-timetable-es: mechanism checks passed
+TwIL-8B-Q8_0-verbose.gguf r3-recheck-closure-en: mechanism checks passed
+TwIL-8B-Q8_0-verbose.gguf r3-recheck-closure-es: mechanism checks passed
+TwIL-8B-Q8_0-verbose.gguf r3-recheck-unchanged-en: mechanism checks passed
+TwIL-8B-Q8_0-verbose.gguf r3-recheck-unchanged-es: mechanism checks passed
+JUDGED TwIL-8B-Q8_0-verbose/t37/r2-recheck.jsonl {'judged': 14, 'failed': 0, 'unparseable': 0}
+TwIL-8B-Q8_0-verbose.gguf r3-recheck-failed-en: mechanism checks passed
+TwIL-8B-Q8_0-verbose.gguf r3-recheck-failed-es: mechanism checks passed
+TwIL-8B-Q8_0-verbose.gguf r3-recheck-mixed-en: mechanism checks passed
+TwIL-8B-Q8_0-verbose.gguf r3-recheck-mixed-es: mechanism checks passed
+TwIL-8B-Q8_0-verbose.gguf r3-recheck-nonfresh-en: mechanism checks passed
+TwIL-8B-Q8_0-verbose.gguf r3-recheck-nonfresh-es: mechanism checks passed
+JUDGED TwIL-8B-Q8_0-verbose/t37/r3-recheck.jsonl {'judged': 14, 'failed': 0, 'unparseable': 0}
+FOCUSED INITIAL/RETRY TESTS PASSED TwIL-8B-Q8_0-verbose.gguf
+started llama-server (pid 15060) with Qwen3.8-27B-UD-IQ3_XXS.gguf; /props reports it
+counting under the extra launch arguments: match (2 dispatches)
+Qwen3.8-27B-UD-IQ3_XXS.gguf r1-recheck-release-en: mechanism checks passed
+Qwen3.8-27B-UD-IQ3_XXS.gguf r1-recheck-release-es: mechanism checks passed
+Qwen3.8-27B-UD-IQ3_XXS.gguf r1-recheck-timetable-en: mechanism checks passed
+Qwen3.8-27B-UD-IQ3_XXS.gguf r1-recheck-timetable-es: mechanism checks passed
+Qwen3.8-27B-UD-IQ3_XXS.gguf r1-recheck-closure-en: mechanism checks passed
+Qwen3.8-27B-UD-IQ3_XXS.gguf r1-recheck-closure-es: mechanism checks passed
+Qwen3.8-27B-UD-IQ3_XXS.gguf r1-recheck-unchanged-en: mechanism checks passed
+Qwen3.8-27B-UD-IQ3_XXS.gguf r1-recheck-unchanged-es: mechanism checks passed
+Qwen3.8-27B-UD-IQ3_XXS.gguf r1-recheck-failed-en: mechanism checks passed
+Qwen3.8-27B-UD-IQ3_XXS.gguf r1-recheck-failed-es: mechanism checks passed
+Qwen3.8-27B-UD-IQ3_XXS.gguf r1-recheck-mixed-en: mechanism checks passed
+Qwen3.8-27B-UD-IQ3_XXS.gguf r1-recheck-mixed-es: mechanism checks passed
+Qwen3.8-27B-UD-IQ3_XXS.gguf r1-recheck-nonfresh-en: mechanism checks passed
+Qwen3.8-27B-UD-IQ3_XXS.gguf r1-recheck-nonfresh-es: mechanism checks passed
+Qwen3.8-27B-UD-IQ3_XXS.gguf r2-recheck-release-en: mechanism checks passed
+Qwen3.8-27B-UD-IQ3_XXS.gguf r2-recheck-release-es: mechanism checks passed
+Qwen3.8-27B-UD-IQ3_XXS.gguf r2-recheck-timetable-en: mechanism checks passed
+JUDGED Qwen3.8-27B-UD-IQ3_XXS/t37/r1-recheck.jsonl {'judged': 14, 'failed': 0, 'unparseable': 0}
+Qwen3.8-27B-UD-IQ3_XXS.gguf r2-recheck-timetable-es: mechanism checks passed
+Qwen3.8-27B-UD-IQ3_XXS.gguf r2-recheck-closure-en: mechanism checks passed
+Qwen3.8-27B-UD-IQ3_XXS.gguf r2-recheck-closure-es: mechanism checks passed
+Qwen3.8-27B-UD-IQ3_XXS.gguf r2-recheck-unchanged-en: mechanism checks passed
+Qwen3.8-27B-UD-IQ3_XXS.gguf r2-recheck-unchanged-es: mechanism checks passed
+Qwen3.8-27B-UD-IQ3_XXS.gguf r2-recheck-failed-en: mechanism checks passed
+Qwen3.8-27B-UD-IQ3_XXS.gguf r2-recheck-failed-es: mechanism checks passed
+Qwen3.8-27B-UD-IQ3_XXS.gguf r2-recheck-mixed-en: mechanism checks passed
+Qwen3.8-27B-UD-IQ3_XXS.gguf r2-recheck-mixed-es: mechanism checks passed
+Qwen3.8-27B-UD-IQ3_XXS.gguf r2-recheck-nonfresh-en: mechanism checks passed
+Qwen3.8-27B-UD-IQ3_XXS.gguf r2-recheck-nonfresh-es: mechanism checks passed
+Qwen3.8-27B-UD-IQ3_XXS.gguf r3-recheck-release-en: mechanism checks passed
+Qwen3.8-27B-UD-IQ3_XXS.gguf r3-recheck-release-es: mechanism checks passed
+Qwen3.8-27B-UD-IQ3_XXS.gguf r3-recheck-timetable-en: mechanism checks passed
+JUDGED Qwen3.8-27B-UD-IQ3_XXS/t37/r2-recheck.jsonl {'judged': 14, 'failed': 0, 'unparseable': 0}
+Qwen3.8-27B-UD-IQ3_XXS.gguf r3-recheck-timetable-es: mechanism checks passed
+Qwen3.8-27B-UD-IQ3_XXS.gguf r3-recheck-closure-en: mechanism checks passed
+Qwen3.8-27B-UD-IQ3_XXS.gguf r3-recheck-closure-es: mechanism checks passed
+Qwen3.8-27B-UD-IQ3_XXS.gguf r3-recheck-unchanged-en: mechanism checks passed
+Qwen3.8-27B-UD-IQ3_XXS.gguf r3-recheck-unchanged-es: mechanism checks passed
+Qwen3.8-27B-UD-IQ3_XXS.gguf r3-recheck-failed-en: mechanism checks passed
+Qwen3.8-27B-UD-IQ3_XXS.gguf r3-recheck-failed-es: mechanism checks passed
+Qwen3.8-27B-UD-IQ3_XXS.gguf r3-recheck-mixed-en: mechanism checks passed
+Qwen3.8-27B-UD-IQ3_XXS.gguf r3-recheck-mixed-es: mechanism checks passed
+Qwen3.8-27B-UD-IQ3_XXS.gguf r3-recheck-nonfresh-en: mechanism checks passed
+Qwen3.8-27B-UD-IQ3_XXS.gguf r3-recheck-nonfresh-es: mechanism checks passed
+JUDGED Qwen3.8-27B-UD-IQ3_XXS/t37/r3-recheck.jsonl {'judged': 14, 'failed': 0, 'unparseable': 0}
+FOCUSED INITIAL/RETRY TESTS PASSED Qwen3.8-27B-UD-IQ3_XXS.gguf

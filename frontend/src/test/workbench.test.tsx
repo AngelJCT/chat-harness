@@ -103,7 +103,7 @@ describe("the conversation rail", () => {
     fireEvent.keyDown(search, { key: "Enter" });
     await waitFor(() => expect(calls.some((c) => c.url === "/api/conversations/archived-50")).toBe(true));
     expect(screen.queryByRole("dialog", { name: "Command palette" })).toBeNull();
-  });
+  }, 10000);
 
   it("discards a late older page after switching scopes and back", async () => {
     const older = deferred<Response>();

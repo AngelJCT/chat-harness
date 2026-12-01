@@ -1,0 +1,225 @@
+{
+  "config_unchanged": true,
+  "application_files_unchanged": 77,
+  "arms": [
+    {
+      "file": "Qwen3.8-27B-UD-IQ3_XXS/t37/r1-cached.jsonl",
+      "answers": 14,
+      "databases": 14,
+      "run_id": "t53-Qwen3.8-27B-UD-IQ3_XXS.gguf-t37-r1-cached"
+    },
+    {
+      "file": "Qwen3.8-27B-UD-IQ3_XXS/t37/r1-recheck.jsonl",
+      "answers": 14,
+      "databases": 14,
+      "run_id": "t53-Qwen3.8-27B-UD-IQ3_XXS.gguf-t37-r1-recheck"
+    },
+    {
+      "file": "Qwen3.8-27B-UD-IQ3_XXS/t37/r2-cached.jsonl",
+      "answers": 14,
+      "databases": 14,
+      "run_id": "t53-Qwen3.8-27B-UD-IQ3_XXS.gguf-t37-r2-cached"
+    },
+    {
+      "file": "Qwen3.8-27B-UD-IQ3_XXS/t37/r2-recheck.jsonl",
+      "answers": 14,
+      "databases": 14,
+      "run_id": "t53-Qwen3.8-27B-UD-IQ3_XXS.gguf-t37-r2-recheck"
+    },
+    {
+      "file": "Qwen3.8-27B-UD-IQ3_XXS/t37/r3-cached.jsonl",
+      "answers": 14,
+      "databases": 14,
+      "run_id": "t53-Qwen3.8-27B-UD-IQ3_XXS.gguf-t37-r3-cached"
+    },
+    {
+      "file": "Qwen3.8-27B-UD-IQ3_XXS/t37/r3-recheck.jsonl",
+      "answers": 14,
+      "databases": 14,
+      "run_id": "t53-Qwen3.8-27B-UD-IQ3_XXS.gguf-t37-r3-recheck"
+    },
+    {
+      "file": "Qwen3.8-27B-UD-IQ3_XXS/t39/b512-r1-pass_over.jsonl",
+      "answers": 30,
+      "databases": 1,
+      "run_id": "t53-Qwen3.8-27B-UD-IQ3_XXS-b512-r1-pass_over"
+    },
+    {
+      "file": "Qwen3.8-27B-UD-IQ3_XXS/t39/b512-r1-stop.jsonl",
+      "answers": 30,
+      "databases": 1,
+      "run_id": "t53-Qwen3.8-27B-UD-IQ3_XXS-b512-r1-stop"
+    },
+    {
+      "file": "Qwen3.8-27B-UD-IQ3_XXS/t39/b512-r2-pass_over.jsonl",
+      "answers": 30,
+      "databases": 1,
+      "run_id": "t53-Qwen3.8-27B-UD-IQ3_XXS-b512-r2-pass_over"
+    },
+    {
+      "file": "Qwen3.8-27B-UD-IQ3_XXS/t39/b512-r2-stop.jsonl",
+      "answers": 30,
+      "databases": 1,
+      "run_id": "t53-Qwen3.8-27B-UD-IQ3_XXS-b512-r2-stop"
+    },
+    {
+      "file": "Qwen3.8-27B-UD-IQ3_XXS/t39/b512-r3-pass_over.jsonl",
+      "answers": 30,
+      "databases": 1,
+      "run_id": "t53-Qwen3.8-27B-UD-IQ3_XXS-b512-r3-pass_over"
+    },
+    {
+      "file": "Qwen3.8-27B-UD-IQ3_XXS/t39/b512-r3-stop.jsonl",
+      "answers": 30,
+      "databases": 1,
+      "run_id": "t53-Qwen3.8-27B-UD-IQ3_XXS-b512-r3-stop"
+    },
+    {
+      "file": "Qwen3.8-27B-UD-IQ3_XXS/t39/b6656-r1-pass_over.jsonl",
+      "answers": 30,
+      "databases": 1,
+      "run_id": "t53-Qwen3.8-27B-UD-IQ3_XXS-b6656-r1-pass_over"
+    },
+    {
+      "file": "Qwen3.8-27B-UD-IQ3_XXS/t39/b6656-r1-stop.jsonl",
+      "answers": 30,
+      "databases": 1,
+      "run_id": "t53-Qwen3.8-27B-UD-IQ3_XXS-b6656-r1-stop"
+    },
+    {
+      "file": "Qwen3.8-27B-UD-IQ3_XXS/t39/b6656-r2-pass_over.jsonl",
+      "answers": 30,
+      "databases": 1,
+      "run_id": "t53-Qwen3.8-27B-UD-IQ3_XXS-b6656-r2-pass_over"
+    },
+    {
+      "file": "Qwen3.8-27B-UD-IQ3_XXS/t39/b6656-r2-stop.jsonl",
+      "answers": 30,
+      "databases": 1,
+      "run_id": "t53-Qwen3.8-27B-UD-IQ3_XXS-b6656-r2-stop"
+    },
+    {
+      "file": "Qwen3.8-27B-UD-IQ3_XXS/t39/b6656-r3-pass_over.jsonl",
+      "answers": 30,
+      "databases": 1,
+      "run_id": "t53-Qwen3.8-27B-UD-IQ3_XXS-b6656-r3-pass_over"
+    },
+    {
+      "file": "Qwen3.8-27B-UD-IQ3_XXS/t39/b6656-r3-stop.jsonl",
+      "answers": 30,
+      "databases": 1,
+      "run_id": "t53-Qwen3.8-27B-UD-IQ3_XXS-b6656-r3-stop"
+    },
+    {
+      "file": "TwIL-8B-Q8_0-verbose/t37/r1-cached.jsonl",
+      "answers": 14,
+      "databases": 14,
+      "run_id": "t53-TwIL-8B-Q8_0-verbose.gguf-t37-r1-cached"
+    },
+    {
+      "file": "TwIL-8B-Q8_0-verbose/t37/r1-recheck.jsonl",
+      "answers": 14,
+      "databases": 14,
+      "run_id": "t53-TwIL-8B-Q8_0-verbose.gguf-t37-r1-recheck"
+    },
+    {
+      "file": "TwIL-8B-Q8_0-verbose/t37/r2-cached.jsonl",
+      "answers": 14,
+      "databases": 14,
+      "run_id": "t53-TwIL-8B-Q8_0-verbose.gguf-t37-r2-cached"
+    },
+    {
+      "file": "TwIL-8B-Q8_0-verbose/t37/r2-recheck.jsonl",
+      "answers": 14,
+      "databases": 14,
+      "run_id": "t53-TwIL-8B-Q8_0-verbose.gguf-t37-r2-recheck"
+    },
+    {
+      "file": "TwIL-8B-Q8_0-verbose/t37/r3-cached.jsonl",
+      "answers": 14,
+      "databases": 14,
+      "run_id": "t53-TwIL-8B-Q8_0-verbose.gguf-t37-r3-cached"
+    },
+    {
+      "file": "TwIL-8B-Q8_0-verbose/t37/r3-recheck.jsonl",
+      "answers": 14,
+      "databases": 14,
+      "run_id": "t53-TwIL-8B-Q8_0-verbose.gguf-t37-r3-recheck"
+    },
+    {
+      "file": "TwIL-8B-Q8_0-verbose/t39/b512-r1-pass_over.jsonl",
+      "answers": 30,
+      "databases": 1,
+      "run_id": "t53-TwIL-8B-Q8_0-verbose-b512-r1-pass_over"
+    },
+    {
+      "file": "TwIL-8B-Q8_0-verbose/t39/b512-r1-stop.jsonl",
+      "answers": 30,
+      "databases": 1,
+      "run_id": "t53-TwIL-8B-Q8_0-verbose-b512-r1-stop"
+    },
+    {
+      "file": "TwIL-8B-Q8_0-verbose/t39/b512-r2-pass_over.jsonl",
+      "answers": 30,
+      "databases": 1,
+      "run_id": "t53-TwIL-8B-Q8_0-verbose-b512-r2-pass_over"
+    },
+    {
+      "file": "TwIL-8B-Q8_0-verbose/t39/b512-r2-stop.jsonl",
+      "answers": 30,
+      "databases": 1,
+      "run_id": "t53-TwIL-8B-Q8_0-verbose-b512-r2-stop"
+    },
+    {
+      "file": "TwIL-8B-Q8_0-verbose/t39/b512-r3-pass_over.jsonl",
+      "answers": 30,
+      "databases": 1,
+      "run_id": "t53-TwIL-8B-Q8_0-verbose-b512-r3-pass_over"
+    },
+    {
+      "file": "TwIL-8B-Q8_0-verbose/t39/b512-r3-stop.jsonl",
+      "answers": 30,
+      "databases": 1,
+      "run_id": "t53-TwIL-8B-Q8_0-verbose-b512-r3-stop"
+    },
+    {
+      "file": "TwIL-8B-Q8_0-verbose/t39/b6656-r1-pass_over.jsonl",
+      "answers": 30,
+      "databases": 1,
+      "run_id": "t53-TwIL-8B-Q8_0-verbose-b6656-r1-pass_over"
+    },
+    {
+      "file": "TwIL-8B-Q8_0-verbose/t39/b6656-r1-stop.jsonl",
+      "answers": 30,
+      "databases": 1,
+      "run_id": "t53-TwIL-8B-Q8_0-verbose-b6656-r1-stop"
+    },
+    {
+      "file": "TwIL-8B-Q8_0-verbose/t39/b6656-r2-pass_over.jsonl",
+      "answers": 30,
+      "databases": 1,
+      "run_id": "t53-TwIL-8B-Q8_0-verbose-b6656-r2-pass_over"
+    },
+    {
+      "file": "TwIL-8B-Q8_0-verbose/t39/b6656-r2-stop.jsonl",
+      "answers": 30,
+      "databases": 1,
+      "run_id": "t53-TwIL-8B-Q8_0-verbose-b6656-r2-stop"
+    },
+    {
+      "file": "TwIL-8B-Q8_0-verbose/t39/b6656-r3-pass_over.jsonl",
+      "answers": 30,
+      "databases": 1,
+      "run_id": "t53-TwIL-8B-Q8_0-verbose-b6656-r3-pass_over"
+    },
+    {
+      "file": "TwIL-8B-Q8_0-verbose/t39/b6656-r3-stop.jsonl",
+      "answers": 30,
+      "databases": 1,
+      "run_id": "t53-TwIL-8B-Q8_0-verbose-b6656-r3-stop"
+    }
+  ],
+  "answers": 888,
+  "databases": 192,
+  "complete": true
+}

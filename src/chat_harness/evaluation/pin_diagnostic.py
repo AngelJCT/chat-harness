@@ -103,14 +103,14 @@ LANGUAGE_RULE = ("function words: whole-word counts of the 25 Spanish and 25 Eng
 
 # A token that ends with one of these does not end a sentence, unless it is the text's last token.
 ABBREVIATIONS = frozenset(("e.g.", "i.e.", "etc.", "vs.", "mr.", "mrs.", "ms.", "dr.", "st.", "approx.",
-                           "p.ej.", "ej.", "sr.", "sra.", "dra.", "aprox.", "núm."))
+                           "p.ej.", "ej.", "sr.", "sra.", "dra.", "aprox.", "núm.", "num."))
 _LIST_ITEM = re.compile(r"^\s*(?:[-*•+]|\d{1,3}[.)])\s+\S")
 _ENDS = re.compile(r"[.!?]+[\"'”’)\]»*_]*$")
 # T45 (D48): a source marker as the web block asks for it ("[S1]"), with the spaces or tabs directly before it.
 # Line breaks are kept, so a line that held only markers is left empty and counts as nothing.
-# A group of markers is one marker: "[S1, S2]", "[S1-S3]", "[S1; S4]". A bracket that is not such a group
-# ("[1]", "[...]", "[No source covers the question as asked.]") is not a marker.
-_MARKER = r"\[S\d+(?:\s*[,;–-]\s*S\d+)*\]"
+# A group of markers is one marker: "[S1, S2]", "[S1-S3]", "[S1–S3]", "[S1—S3]", "[S1; S4]". A bracket that is not
+# such a group ("[1]", "[...]", "[S1—]", "[No source covers the question as asked.]") is not a marker.
+_MARKER = r"\[S\d+(?:\s*[,;–—-]\s*S\d+)*\]"
 SOURCE_MARKER = re.compile(_MARKER)
 # A run of markers ("[S4], [S5] and [S2]", "[S1], [S2], y [S3]") is removed whole, separators included, with the
 # spaces or tabs directly before it, so a run written as a sentence's subject leaves no stray ',' or 'and' behind.
@@ -124,9 +124,9 @@ _CLOSERS = re.compile(r"[\"'”’)\]»*_]+$")
 _INITIAL = re.compile(r"[A-ZÁÉÍÓÚÑ]\.")  # case-sensitive: "M.", "P."; "b." is not an initial
 _DOTTED = re.compile(r"(?:[a-záéíóúñ]{1,2}\.){2,}")  # casefolded: "u.s.", "ee.uu.", "p.m.", "ph.d."
 _NUMBER_NEXT = re.compile(r"#?\d")
-SENTENCE_RULE = ("sentences: source markers ('[' then one or more 'S' and a number, separated by ',', ';', '-' or "
-                 "'–' with optional spaces, then ']', e.g. [S1], [S1, S2], [S1-S3]) are removed first, a run of "
-                 "markers joined by ',', ';', '&', 'and', 'y', 'e', 'or', 'o' or a comma and one of those words "
+SENTENCE_RULE = ("sentences: source markers ('[' then one or more 'S' and a number, separated by ',', ';', '-', "
+                 "'–' or '—' with optional spaces, then ']', e.g. [S1], [S1, S2], [S1-S3]) are removed first, a run "
+                 "of markers joined by ',', ';', '&', 'and', 'y', 'e', 'or', 'o' or a comma and one of those words "
                  "(e.g. '[S4], [S5] and [S2]') being removed whole with its separators, with the spaces directly "
                  "before it, so a marker after or before a full stop changes nothing and a line "
                  "of only markers counts as nothing; then a list item on its own line (starting '-', '*', '•', '+' "

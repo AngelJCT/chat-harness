@@ -290,6 +290,9 @@ def test_the_web_block_comparison_says_same_differs_and_not_compared():
     ("The release shipped in 2026 [S1-S3]. It added slot erase [S1; S2].", 2),
     ("The release shipped in 2026 [S1 – S3].", 1),
     ("The release shipped in 2026.\n[S1, S2]\n[S3-S4]", 1),
+    ("Rose [S1—S3]. Fell [S2].", 2),
+    ("It is done. [S1—S3]", 1),
+    ("It is done. [S1 — S3]", 1),
     # A bracket that is not a group of markers is left alone and counted as text.
     ("It is not known. [No source covers the question as asked.]", 2),
     ("It is done. [1]", 2),
@@ -307,6 +310,10 @@ def test_the_sentence_rule_removes_source_markers_first(text, sentences):
     ("It rose [S1]. [S2]; [S3] & [S4] or [S5] agree.", 2),
     # Words between markers make no run: each marker is removed on its own.
     ("A grew [S1], and B fell [S2].", 1),
+    # A run holding an em-dash group is removed whole too.
+    ("It rose [S1]. [S1—S3], [S5] and [S2] agree.", 2),
+    ("It rose [S1]. [S1 — S3] y [S5] lo dicen.", 2),
+    ("It rose. [S5] and [S1—S3].", 1),
 ])
 def test_a_run_of_markers_is_removed_whole(text, sentences):
     assert count_sentences(text)["sentences"] == sentences
@@ -325,6 +332,11 @@ def test_a_run_still_counts_each_marker_as_a_source_marker():
     ("Shipped in 2026 [S1]. Slot erase [S1, S2, S3, S4]. Faster [S1-S3] and [S2; S5].", 4),
     ("[No source covers the question as asked.] See [1] and [...] and [S] and [S1,].", 0),
     ("No marker at all.", 0),
+    # The em dash joins ids as '-' and '–' do; a bracket that is not such a group is none.
+    ("[S1—S3]", 1),
+    ("[S1 — S3]", 1),
+    ("Rose [S1—S3], [S5] and [S2].", 3),
+    ("[S1—] and [—S1] and [1—3]", 0),
 ])
 def test_source_markers_count_groups_and_nothing_else(text, markers):
     assert len(pin_diagnostic.SOURCE_MARKER.findall(text)) == markers
@@ -334,6 +346,11 @@ def test_a_marker_once_made_an_extra_sentence():
     # Before T45 the marker after the stop was a sentence of its own; the rule's text says it is removed.
     assert count_sentences("One. Two. [S1]")["sentences"] == 2
     assert "source markers" in pin_diagnostic.SENTENCE_RULE and "removed first" in pin_diagnostic.SENTENCE_RULE
+
+
+def test_the_sentence_rule_names_every_dash_a_group_accepts():
+    for dash in ("'-'", "'–'", "'—'"):
+        assert dash in pin_diagnostic.SENTENCE_RULE
 
 
 # --- the command ------------------------------------------------------------------------------------------------

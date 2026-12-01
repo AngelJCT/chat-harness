@@ -1,0 +1,42 @@
+import asyncio
+import json
+from pathlib import Path
+
+from chat_harness.config import load_config
+from chat_harness.evaluation.diagnostics import run_diagnostics
+from chat_harness.evaluation.row import counting_check, extra_launch_args, find_model
+from chat_harness.local_models import LocalModels
+from chat_harness.providers import make_adapter
+from chat_harness.storage.store import default_db_path
+
+ROOT = Path('/Users/angelcarrion/Documents/chat-harness')
+OUT = ROOT / 'evals/runs/2026-11-25-t52'
+
+async def main():
+    cfg = load_config(ROOT / 'config.local.toml')
+    extra, settings = extra_launch_args(cfg.local_models, '--reasoning off')
+    binding = cfg.binding(settings.binding)
+    OUT.mkdir(parents=True, exist_ok=True)
+    shared = LocalModels(settings, binding, data_dir=default_db_path().parent)
+    with shared.switch_lock():
+        for name in ('TwIL-8B-Q8_0-verbose.gguf', 'Qwen3.8-27B-UD-IQ3_XXS.gguf'):
+            work = OUT / name.removesuffix('.gguf')
+            work.mkdir(exist_ok=False)
+            launcher = LocalModels(settings, binding, data_dir=work)
+            peers = [LocalModels(s, cfg.binding(s.binding), data_dir=work)
+                     for s in (cfg.mlx_models, cfg.lamq_models) if s]
+            model = find_model(launcher, name)
+            try:
+                for line in await launcher.load(model, peers=peers):
+                    print(line, flush=True)
+                adapter = make_adapter(binding)
+                await adapter.prepare()
+                check = await counting_check(adapter, lambda s: print(s, flush=True))
+                (work / 'counting.json').write_text(json.dumps(check, indent=2) + '\n')
+                report, passed = await run_diagnostics(binding, work, repo_root=ROOT,
+                    expected_model=model.path, echo=lambda s: print(s, flush=True))
+                print(name, 'PASSED' if passed else 'FAILED', report, flush=True)
+            finally:
+                await launcher.shutdown()
+
+asyncio.run(main())

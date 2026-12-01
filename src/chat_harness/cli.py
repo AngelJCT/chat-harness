@@ -32,7 +32,8 @@ your edit, if given), `/reject <id>` keeps it from being suggested again, and
 folders; the chat attaches to whatever llama-server serves.
 
 `verify-counting` (T13a) runs Verify counting on a detecting llama-server
-binding's loaded model and prints each probe's numbers. In the chat, a
+binding's loaded model, or on an MLX binding's folder (T47b), and prints each
+probe's numbers. In the chat, a
 detecting binding's model is read again before each turn, and a change is
 printed before the answer. When llama-server cannot be read then, or serves a
 model too small for the binding's output reserve and margin, the message is
@@ -87,6 +88,7 @@ from chat_harness.policy import DestinationNotGranted
 from chat_harness.providers import make_adapter
 from chat_harness.providers.base import ChatAdapter
 from chat_harness.providers.llama_server import LlamaServerError
+from chat_harness.providers.mlx_server import MlxServerError
 from chat_harness.search.pipeline import WebSearch
 from chat_harness.search.routing import DEFAULT_MODE, InvalidWebMode, WebMode
 from chat_harness.storage.extraction import KIND as EXTRACT, CandidateRefused, UnknownCandidate
@@ -157,7 +159,8 @@ def main(argv: list[str] | None = None) -> int:
     switch.add_argument("--resume", action="store_true", help="resume the worker")
 
     verify = commands.add_parser("verify-counting",
-                                 help="check llama-server's counting on a detecting binding's loaded model (T13a)")
+                                 help="check counting on a detecting llama-server binding's loaded model (T13a) "
+                                      "or a local mlx-lm or lamq model folder")
     verify.add_argument("--config", default="config.local.toml", help=config_help)
     verify.add_argument("--binding", default=None, help="binding name (default: the config's default_binding)")
     verify.add_argument("--db", type=Path, default=None, help=db_help)
@@ -277,16 +280,16 @@ def _serve(args: argparse.Namespace) -> int:
     config = load_config(args.config)
     db = args.db or default_db_path()
     with open_store(db, synthetic=args.synthetic) as store:
-        local_models = None
-        if config.local_models is not None:  # T13b: the server's log and record go next to the database
-            local_models = LocalModels(config.local_models, config.bindings[config.local_models.binding],
-                                       data_dir=Path(db).parent)
-        app = create_app(Controller.from_config(config, store, local_models=local_models), port=args.port)
+        launchers = {section: LocalModels(settings, config.binding(settings.binding), data_dir=Path(db).parent)
+                     for section, settings in (("local_models", config.local_models), ("mlx_models", config.mlx_models),
+                                               ("lamq_models", config.lamq_models))
+                     if settings is not None}
+        app = create_app(Controller.from_config(config, store, **launchers), port=args.port, preview=config.preview)
         print(f"chat-harness: http://127.0.0.1:{args.port}/ (loopback only; Ctrl-C stops)", flush=True)
-        if local_models is not None and local_models.earlier is not None:
-            record = local_models.earlier
-            print(f"a llama-server started by an earlier run still runs {record.file_name} (pid {record.pid}); "
-                  "the Models panel offers Stop", flush=True)
+        for launcher in launchers.values():
+            if record := launcher.earlier:
+                print(f"a {launcher.server_name} started by an earlier run still runs {record.file_name} "
+                      f"(pid {record.pid}); the Models panel offers Stop", flush=True)
         uvicorn.run(app, host="127.0.0.1", port=args.port, log_level="warning")
     return 0
 
@@ -296,20 +299,35 @@ def _verify(args: argparse.Namespace) -> int:
     with open_store(args.db or default_db_path()) as store:
         controller = Controller.from_config(config, store)
         name = config.binding(args.binding).name
-        for line in verification_lines(name, asyncio.run(controller.verify_counting(name))):
+        record = asyncio.run(controller.verify_counting(name))
+        for line in verification_lines(name, record):
             print(line)
     return 0
 
 
 def verification_lines(binding_name: str, record) -> list[str]:
     template = "not reported" if record.template_sha256 is None else f"sha256 {record.template_sha256[:12]}"
+    # T47b: an MLX record's hash covers the template with the binding's template arguments; its build is the
+    # server's version string.
+    what = "chat template and arguments" if record.runtime == "mlx" else "chat template"
     lines = [f"verify counting on {binding_name}: {record.model_file} · build {record.build or 'not reported'} · "
-             f"chat template {template}"]
+             f"{what} {template}"]
     for n, probe in enumerate(record.probes, 1):
-        lines.append(f"  probe {n}: native {probe.native} · prompt_n {probe.prompt_n} + cache_n {probe.cache_n} = "
-                     f"{probe.prompt_n + probe.cache_n} · {'match' if probe.matches else 'MISMATCH'}")
+        verdict = "match" if probe.matches else "MISMATCH"
+        if record.runtime in ("mlx", "lamq"):  # prompt_n is computed here; the server reports total and reused
+            lines.append(f"  probe {n}: own count {probe.native} · server reported {probe.prompt_n + probe.cache_n} "
+                         f"input tokens ({probe.cache_n} reused) · {verdict}")
+            continue
+        if record.runtime == "llama-server":
+            lines.append(f"  probe {n}: native {probe.native} · prompt_n {probe.prompt_n} + cache_n {probe.cache_n} = "
+                         f"{probe.prompt_n + probe.cache_n} · {verdict}")
+        else:
+            lines.append(f"  probe {n}: own count {probe.native} · recorded input total {probe.prompt_n + probe.cache_n}"
+                         f" · runtime unrecorded · {verdict}")
     then = ("counts on this model are labeled exact from now on" if record.outcome == "exact"
             else "counts on this model stay estimate")
+    if record.runtime == "lamq" and record.outcome == "exact":
+        then = "to qualify admission, use Verify counting in the Models session that loaded Inkling"
     lines.append(f"outcome: {record.outcome} ({record.dispatches} dispatches) · recorded {record.verified_at}; {then}")
     return lines
 
@@ -725,9 +743,10 @@ def _prepared(write: Write, preparing) -> Turn | None:
         write(f"[not sent: {exc}]\n")
     except StoreError as exc:  # the store refused (busy, or the conversation was deleted meanwhile)
         write(f"[not sent: {exc}]\n")
-    except (LlamaServerError, ConfigError) as exc:
+    except (LlamaServerError, MlxServerError, ConfigError) as exc:
         # A detecting binding's /props read before the turn (T13a): the server did not answer, or the model it
-        # serves now cannot take this binding's turns. Nothing was stored; the next message reads it again.
+        # serves now cannot take this binding's turns. An MLX binding's server or folder check (T47a) likewise.
+        # Nothing was stored; the next message reads it again.
         write(f"[not sent: {exc}]\n")
     return None
 

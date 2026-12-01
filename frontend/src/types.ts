@@ -50,6 +50,7 @@ export interface LoadedModel {
 }
 
 export interface Binding {
+  documents_enabled?: boolean;
   name: string;
   model_id: string | null;
   ready: boolean;
@@ -62,6 +63,8 @@ export interface Binding {
   detects: boolean;
   model: LoadedModel | null;
   counting_basis: string | null;
+  // T47a: "mlx" for an MLX model folder on mlx_lm.server, "llama-server" with a [llama_server] section, else null.
+  runtime?: string | null;
 }
 
 /** A detected model as a turn or attempt stored it (T13a). */
@@ -94,6 +97,8 @@ export interface Verification {
   contradicted_turn_id: string | null;
   contradicted_attempt_id: string | null;
   basis: string;
+  // T47b: "mlx" when the record's binding is an MLX binding (its prompt_n is computed, not reported).
+  runtime?: "mlx" | "lamq" | "llama-server" | "unknown";
   probes: Probe[];
 }
 
@@ -128,6 +133,7 @@ export interface HarnessSettings {
   context: { history_window: string; history_step: number; history_digest: boolean; evidence_fit: string }; // T29, T39
   changed: string[]; // T31: the values changed since the process started, e.g. "web.corroboration", "computed"
   started?: unknown; // what the process started with; shown nowhere yet
+  preview?: { offered: boolean }; // T51a: true when config names the Step 0 record that allows the preview
 }
 
 /** What a turn with web work is doing before the model is called (T17c): `stage` events, before `turn`. */
@@ -291,6 +297,8 @@ export interface LibraryRecord {
   label?: string;
 }
 
+export type TurnFileRevision = { file_id: string; name: string; revision: number; edit_kind: string };
+
 export interface Turn {
   id: string;
   seq: number;
@@ -305,6 +313,11 @@ export interface Turn {
   max_attempts: number;
   last_attempt_status: string | null;
   answered_by?: string | null; // T25: "controller:<kind>" when the harness computed the answer; null: a model
+  continued?: number;
+  can_continue?: boolean;
+  answer_attempt_id?: string | null;
+  answer_finish_reason?: string | null; // T51a: how the attempt that wrote the kept answer ended; "length": cut off
+  max_output_tokens?: number; // T51a: the output cap frozen with the turn, a configured limit (not a count)
   memory_used: Ref[]; // notes and exemplars, told apart by kind
   pinned_used?: Ref[]; // T44: notes sent as pins; absent in views recorded before T44
   feedback: AnswerFeedback | null; // null: no stored answer
@@ -313,9 +326,37 @@ export interface Turn {
   check: Check | null;
   citations: Citation[];
   sentences?: Sentence[]; // absent in views recorded before the proof view
+  file_revision?: TurnFileRevision;
 }
 
+export type DocumentAction = "resume" | "retry" | "continue";
+export interface DocumentJob {
+  id: string;
+  task: string;
+  state: "outline" | "writing" | "complete";
+  revision: number;
+  draft: string;
+  sections: { position: number; title: string; purpose: string; body: string | null }[];
+  markdown: string;
+  used: number;
+  ceiling: number;
+  position: number | null;
+  actions: DocumentAction[];
+  pending: string | null;
+  running: boolean;
+  blocked: string | null;
+  last_outcome: string | null;
+  problem: string | null;
+}
+
+export interface ActiveFileSummary { id: string; name: string; revision: number; updated_at: string }
+export type WorkspaceUpdate =
+  | { status: "applied"; mode: "patch" | "replace"; file: ActiveFileSummary; previous_revision: number; blocks_applied: number; lines_added: number; lines_removed: number; diff?: string }
+  | { status: "created"; file: ActiveFileSummary }
+  | { status: "failed"; error: string; file_id?: string; name?: string; revision?: number }
+
 export interface Conversation {
+  document?: DocumentJob;
   id: string;
   title: string | null;
   system_prompt: string | null;
@@ -327,6 +368,7 @@ export interface Conversation {
   grants: Grant[];
   turns: Turn[];
   archived_at?: string | null; // T16
+  active_file?: ActiveFileSummary | null;
   attachment?: PendingAttachment | null; // T27: the file waiting for the next message
   deleted_at?: string | null; // T16: a deleted conversation answers 410, so this is null on every one shown
   lines?: string[];
@@ -338,6 +380,7 @@ export interface DeletionPreview {
   notes: number;
   examples: number;
   hosts: string[]; // hosted destinations that received a turn; empty when every turn stayed local
+  combined_files?: number;
 }
 
 /** DELETE /api/conversations/{id}, as the server did it (T16). */
@@ -473,7 +516,19 @@ export interface ApiError {
 }
 
 /** A GGUF file in a configured folder (T13b). */
+export type LocalRuntime = "llama-server" | "mlx" | "lamq";
+export type ThinkingMode = "default" | "off" | "on" | "budget" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max";
+export interface ThinkingChoice { mode: ThinkingMode; tokens?: number }
+
 export interface LocalModel {
+  thinking_modes?: ThinkingMode[];
+  backend?: "nari"; // a separate executable using the llama-server protocol
+  compatibility?: {
+    status: "recognized" | "blocked" | "unknown";
+    architecture: string | null;
+    message: string;
+  };
+  runtime?: LocalRuntime;
   path: string;
   name: string;
   folder: string;
@@ -485,7 +540,10 @@ export interface LocalModel {
 
 /** What answers on the managed binding's port, and who started it. */
 export interface ServerState {
+  thinking?: ThinkingChoice;
+  backend?: "nari";
   started_by: "app" | "earlier" | "other" | "you" | null;
+  stoppable_external?: boolean;
   answering: boolean;
   serving: string | null;
   serving_file: string | null;
@@ -504,14 +562,19 @@ export interface ServerExit {
   note: string;
 }
 
-export interface LocalModels {
-  configured: boolean;
+export interface ManagedServer {
+  runtime?: LocalRuntime;
   binding: string | null;
+  server: ServerState | null;
+  exited: ServerExit | null;
+}
+
+export interface LocalModels extends ManagedServer {
+  servers?: ManagedServer[];
+  configured: boolean;
   folders: string[];
   problems: string[];
   loading: string | null;
-  server: ServerState | null;
-  exited: ServerExit | null;
   models: LocalModel[];
 }
 
@@ -635,7 +698,7 @@ export interface Diagnostics {
   model: ModelOnRecord | null;
   notices: string[];
   destination: string | null;
-  budget: { max_attempts: number; max_output_tokens: number; attempt_deadline_s: number };
+  budget: { max_continuations?: number; max_attempts: number; max_output_tokens: number; attempt_deadline_s: number };
   context: {
     working: number;
     soft: number | null;
@@ -710,6 +773,7 @@ export interface EndEvent {
   check?: Check | null;
   citations?: Citation[];
   sentences?: Sentence[];
+  workspace_update?: WorkspaceUpdate;
 }
 
 export type StreamEvent =

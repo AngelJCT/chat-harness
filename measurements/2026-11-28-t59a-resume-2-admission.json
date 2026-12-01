@@ -1,0 +1,29 @@
+{
+  "started_at": "2026-11-28T17:00:01.660903+00:00",
+  "specification": {
+    "mode": "provision",
+    "disk": "/private/tmp/t59a-resume-20261128/builder.raw",
+    "seed": "/private/tmp/t59a-resume-20261128/provision.iso",
+    "nvram": "/private/tmp/t59a-resume-20261128/provision.nvram",
+    "memoryMiB": 2048,
+    "cpus": 2,
+    "lifetimeSeconds": 1200
+  },
+  "vm_sha256": "e9113f1830c9e87475cc68ad14d924ac2f8baa0440b0aac62f19efac46702211",
+  "memory": [
+    {
+      "at": "2026-11-28T17:00:01.660797+00:00",
+      "reported_free_percent": 18
+    }
+  ],
+  "exit_code": null,
+  "error": "insufficient observed headroom for the bounded builder",
+  "guest_isolation_qualified": false,
+  "fixtures_executed": false,
+  "resource_policy": {
+    "start_minimum_free_percent": 20,
+    "stop_below_free_percent": 10,
+    "output_limit_bytes": 8388608,
+    "poll_seconds": 5
+  }
+}

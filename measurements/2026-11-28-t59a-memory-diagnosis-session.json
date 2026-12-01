@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "stage": "t59a_provisioning_memory_diagnosis",
+  "tracking_started_at": "2026-11-28T17:40:26+00:00",
+  "checkpoint_finished_at": "2026-11-28T17:42:59.287663+00:00",
+  "tracked_wall_seconds": 153.287663,
+  "prior_tracked_seconds": 3037.7909950000003,
+  "cumulative_tracked_seconds": 3191.0786580000004,
+  "timebox_seconds": 28800,
+  "tracking_scope": "Clock captured before fresh host inspection through analysis, primary-source research, report and record checks. Initial brief/log reading preceded this clock; inherited tracking scope remains. No VM launch.",
+  "memory_snapshot": "2026-11-28-t59a-memory-diagnosis.json",
+  "historical_cause": "not conclusively attributable; no guest-stage or process-memory samples from failed run",
+  "vm_launches": 0,
+  "model_dispatches": 0,
+  "tests_run": 0,
+  "previous_focused_tests_passed": 116,
+  "checks": {
+    "prior_tool_and_test_source_hashes_unchanged": true,
+    "report_local_links_exist": true,
+    "record_json_valid": true,
+    "changed_document_whitespace": true
+  },
+  "implementation_changed": false,
+  "defaults_changed": false,
+  "safety_gates_changed": false,
+  "broader_evaluations_paused": true,
+  "t59b_started": false,
+  "prior_record": "2026-11-28-t59a-live-session.json"
+}

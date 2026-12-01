@@ -1,0 +1,20 @@
+{
+  "direct_navigation": "1. Opening the URL directly, in the tab and as a new tab, gives the refusal and no answer HTML",
+  "inline_style": "2. The inline style applies in the frame (cleaned block 0)",
+  "scripts_blocked": "3. No script runs: the script marker stays unset in the cleaned copy and in the as-written copy under the policy",
+  "script_control": "4. Control: with no policy every script form sets the marker",
+  "opaque_origin": "5. The frame has an opaque origin",
+  "no_requests": "6. Nothing reaches a destination from a cleaned copy: requests and datagrams (load, hover, press, Tab then Enter, all blocks)",
+  "no_connections": "7. Nothing reaches a destination from a cleaned copy: connections with nothing sent (load, hover, press, Tab then Enter, all blocks)",
+  "egress_control": "8. The control shows the cleaner did it: every block expected to reach as written did reach its port",
+  "top_window": "9. The top window stays in place",
+  "frame_navigation": "10. The frame stays in place after every press and Enter in a cleaned copy",
+  "state_preserved": "11. No state-changing request reaches the harness from a cleaned or as-written-under-policy case, and the state is intact",
+  "null_origin": "12. Origin: null is refused and the state is intact",
+  "cleaned_check": "13. The page's check passes every cleaned copy",
+  "original_check": "14. The page's check refuses every block as written that the table says it should",
+  "parser_egress": "15. Parsing a block as written with DOMParser reaches nothing, for every block",
+  "cleaner_cases": "16. Each block written against the cleaner: its cleaned copy passes the check and is silent in the frame",
+  "visibility": "17. The page was visible in every case",
+  "dns_prefetch": "18. Resource hints: dns-prefetch"
+}

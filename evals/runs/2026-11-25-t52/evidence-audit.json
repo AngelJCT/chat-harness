@@ -1,0 +1,1272 @@
+{
+  "recording": {
+    "name": "2026-11-17-local-web_auto-59f6017f.web",
+    "sha256": "8b7ec93c1652872937646199ce8aca800ef2f0560b251bfaeae126ddaba1c231",
+    "recorded_at": "2026-11-17T04:19:25+00:00"
+  },
+  "question_set_sha256": "ca246c2ca3d1150541db935e24c930b38e40609dfeb8e9d098506604b0fd4502",
+  "misses": [],
+  "note": "No generation or token counting. Candidate text before fitting only; lexical answer presence is a lower bound, not correctness.",
+  "rows": [
+    {
+      "id": "en-event-01",
+      "expected": "answer",
+      "language": "en",
+      "searched": true,
+      "retrieved_passages": 89,
+      "candidates": 12,
+      "r1_fires_before_fitting": false,
+      "r5_fires_before_fitting": false,
+      "answer_literal_retrieved": true,
+      "answer_literal_offered": true,
+      "fetches": [
+        {
+          "url": "https://en.wikipedia.org/wiki/2026_US_Open_%E2%80%93_Men%27s_singles",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/2026_US_Open_(tennis)",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        },
+        {
+          "url": "https://www.youtube.com/watch?v=b40hO04eyLo",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        },
+        {
+          "url": "https://www.youtube.com/watch?v=C_EqPK2k1TY",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        }
+      ]
+    },
+    {
+      "id": "en-event-02",
+      "expected": "answer",
+      "language": "en",
+      "searched": true,
+      "retrieved_passages": 17,
+      "candidates": 12,
+      "r1_fires_before_fitting": false,
+      "r5_fires_before_fitting": false,
+      "answer_literal_retrieved": true,
+      "answer_literal_offered": true,
+      "fetches": [
+        {
+          "url": "https://www.mlb.com/news/brewers-win-world-series-2026",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        },
+        {
+          "url": "https://www.youtube.com/watch?v=-VZoA_m9G4M",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        },
+        {
+          "url": "https://www.youtube.com/watch?v=FhS6HMboU-c",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        },
+        {
+          "url": "https://www.npr.org/2026/10/29/nx-s1-6021953/brewers-win-first-world-series-title",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        }
+      ]
+    },
+    {
+      "id": "en-event-03",
+      "expected": "answer",
+      "language": "en",
+      "searched": true,
+      "retrieved_passages": 54,
+      "candidates": 12,
+      "r1_fires_before_fitting": false,
+      "r5_fires_before_fitting": false,
+      "answer_literal_retrieved": true,
+      "answer_literal_offered": true,
+      "fetches": [
+        {
+          "url": "https://thebookerprizes.com/the-booker-library/prize-years/2026",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        },
+        {
+          "url": "https://www.britannica.com/question/Who-won-the-2026-Booker-Prize-and-why-was-it-significant",
+          "status": "failed",
+          "detail": "HTTP 403",
+          "reason": "http_403",
+          "replacement": false
+        },
+        {
+          "url": "https://www.npr.org/2026/11/09/nx-s1-6028700/2026-booker-prize-winner-the-end-of-everything",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        },
+        {
+          "url": "https://www.bbc.com/news/articles/cw0737kv52lko",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        }
+      ]
+    },
+    {
+      "id": "en-event-04",
+      "expected": "answer",
+      "language": "en",
+      "searched": true,
+      "retrieved_passages": 79,
+      "candidates": 12,
+      "r1_fires_before_fitting": false,
+      "r5_fires_before_fitting": false,
+      "answer_literal_retrieved": true,
+      "answer_literal_offered": true,
+      "fetches": [
+        {
+          "url": "https://en.wikipedia.org/wiki/2026_Ballon_d%27Or",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        },
+        {
+          "url": "https://www.youtube.com/watch?v=hhhqWBdOD6M",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        },
+        {
+          "url": "https://www.uefa.com/uefachampionsleague/news/02aa-21ec47378e70-b29defb43769-1000--harry-kane-wins-2026-men-s-ballon-d-or",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        },
+        {
+          "url": "https://ballondor.com",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        }
+      ]
+    },
+    {
+      "id": "en-event-05",
+      "expected": "answer",
+      "language": "en",
+      "searched": true,
+      "retrieved_passages": 22,
+      "candidates": 12,
+      "r1_fires_before_fitting": false,
+      "r5_fires_before_fitting": false,
+      "answer_literal_retrieved": true,
+      "answer_literal_offered": true,
+      "fetches": [
+        {
+          "url": "https://www.nobelprize.org/prizes/physics",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        },
+        {
+          "url": "https://research-and-innovation.ec.europa.eu/news/all-research-and-innovation-news/francis-halzen-wins-2026-nobel-prize-physics-2026-10-06_en",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        },
+        {
+          "url": "https://www.youtube.com/watch?v=HTi0PU_yPvU",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        },
+        {
+          "url": "https://www.nobelprize.org/prizes/physics/2026/summary",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        }
+      ]
+    },
+    {
+      "id": "es-event-01",
+      "expected": "answer",
+      "language": "es",
+      "searched": true,
+      "retrieved_passages": 94,
+      "candidates": 12,
+      "r1_fires_before_fitting": false,
+      "r5_fires_before_fitting": false,
+      "answer_literal_retrieved": true,
+      "answer_literal_offered": true,
+      "fetches": [
+        {
+          "url": "https://www.casadellibro.com/libros-premio-planeta/800",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        },
+        {
+          "url": "https://www.dw.com/es/isabel-allende-gana-el-premio-planeta-de-novela-2026/a-79674853",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        },
+        {
+          "url": "https://www.instagram.com/reel/Dej-geZS7X9",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        },
+        {
+          "url": "https://www.planetadelibros.com/blog/noticias/articulo-premio-planeta-todo-lo-que-necesitas-saber",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        }
+      ]
+    },
+    {
+      "id": "es-event-02",
+      "expected": "answer",
+      "language": "es",
+      "searched": true,
+      "retrieved_passages": 35,
+      "candidates": 12,
+      "r1_fires_before_fitting": false,
+      "r5_fires_before_fitting": false,
+      "answer_literal_retrieved": true,
+      "answer_literal_offered": true,
+      "fetches": [
+        {
+          "url": "https://www.noticiascaracol.com/golcaracol/ciclismo/clasificacion-general-de-la-vuelta-a-espana-2026-tras-la-etapa-21-enric-mas-campeon-so35",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        },
+        {
+          "url": "https://www.minuto60.com/deportes/vuelta-espana-2026-clasificaciones-etapa-21-general-mas-campeon/15223",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        },
+        {
+          "url": "https://www.esciclismo.com/actualidad/carretera/93042.html",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        },
+        {
+          "url": "https://okdiario.com/deportes/asi-queda-clasificacion-general-vuelta-ciclista-espana-2026-etapa-20-hoy-sabado-12-septiembre-20277685",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        }
+      ]
+    },
+    {
+      "id": "es-event-03",
+      "expected": "answer",
+      "language": "es",
+      "searched": true,
+      "retrieved_passages": 40,
+      "candidates": 12,
+      "r1_fires_before_fitting": true,
+      "r5_fires_before_fitting": false,
+      "answer_literal_retrieved": true,
+      "answer_literal_offered": true,
+      "fetches": [
+        {
+          "url": "https://www.bsnpr.com/noticias/vaqueros-campeones-bayamon-conquista-su-campeonato-numero-18",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        },
+        {
+          "url": "https://www.facebook.com/LaGuerraBSN/posts/bsnpr-vaqueros-de-bayam%C3%B3n-campeones-2026-vaqueros-hacen-historia-los-m%C3%A1ximos-cam/1509110997918020",
+          "status": "fetched",
+          "detail": null,
+          "reason": "no_text",
+          "replacement": false
+        },
+        {
+          "url": "https://www.instagram.com/p/DcaChP_kfRy?hl=en",
+          "status": "fetched",
+          "detail": null,
+          "reason": "no_text",
+          "replacement": false
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/Baloncesto_Superior_Nacional",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        }
+      ]
+    },
+    {
+      "id": "es-event-04",
+      "expected": "answer",
+      "language": "es",
+      "searched": true,
+      "retrieved_passages": 27,
+      "candidates": 12,
+      "r1_fires_before_fitting": false,
+      "r5_fires_before_fitting": false,
+      "answer_literal_retrieved": true,
+      "answer_literal_offered": true,
+      "fetches": [
+        {
+          "url": "https://elpais.com/cultura/2026-11-03/fallo-del-premio-cervantes-2026-por-ernest-urtasun.html",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        },
+        {
+          "url": "https://www.rtve.es/noticias/20261103/cristina-fernandez-cubas-premio-cervantes-2026/17298411.shtml",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        },
+        {
+          "url": "https://www.archiletras.com/actualidad/premios/la-cuentista-cristina-fernandez-cubas-gana-el-premio-cervantes-2026",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        },
+        {
+          "url": "https://www.dailymotion.com/video/xbti58e",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        }
+      ]
+    },
+    {
+      "id": "es-event-05",
+      "expected": "answer",
+      "language": "es",
+      "searched": true,
+      "retrieved_passages": 42,
+      "candidates": 12,
+      "r1_fires_before_fitting": false,
+      "r5_fires_before_fitting": false,
+      "answer_literal_retrieved": true,
+      "answer_literal_offered": true,
+      "fetches": [
+        {
+          "url": "https://www.youtube.com/watch?v=4YJkRaqj7Gg",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        },
+        {
+          "url": "https://www.dw.com/es/lula-se-impone-en-las-urnas-y-brasil-enfrenta-una-profunda-fractura-pol%C3%ADtica/a-79765784",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        },
+        {
+          "url": "https://www.youtube.com/watch?v=iMLBaJ0zpnk",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        },
+        {
+          "url": "https://cnnespanol.cnn.com/2026/10/25/latinoamerica/mapa-estados-resultados-elecciones-segunda-vuelta-brasil-orix",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        }
+      ]
+    },
+    {
+      "id": "en-value-01",
+      "expected": "answer",
+      "language": "en",
+      "searched": true,
+      "retrieved_passages": 15,
+      "candidates": 12,
+      "r1_fires_before_fitting": false,
+      "r5_fires_before_fitting": false,
+      "answer_literal_retrieved": true,
+      "answer_literal_offered": true,
+      "fetches": [
+        {
+          "url": "https://www.fedprimerate.com/fedfundsrate/federal_funds_rate_history.htm",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        },
+        {
+          "url": "https://tradingeconomics.com/united-states/interest-rate",
+          "status": "fetched",
+          "detail": null,
+          "reason": "no_text",
+          "replacement": false
+        },
+        {
+          "url": "https://www.nerdwallet.com/banking/news/what-is-the-fed-rate",
+          "status": "failed",
+          "detail": "HTTP 403",
+          "reason": "http_403",
+          "replacement": false
+        },
+        {
+          "url": "https://www.chicagofed.org/research/dual-mandate/the-federal-funds-rate",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        }
+      ]
+    },
+    {
+      "id": "en-value-02",
+      "expected": "answer",
+      "language": "en",
+      "searched": true,
+      "retrieved_passages": 105,
+      "candidates": 12,
+      "r1_fires_before_fitting": false,
+      "r5_fires_before_fitting": false,
+      "answer_literal_retrieved": true,
+      "answer_literal_offered": true,
+      "fetches": [
+        {
+          "url": "https://en.wikipedia.org/wiki/ATP_rankings",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/List_of_ATP_number_1_ranked_singles_tennis_players",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        },
+        {
+          "url": "https://www.atptour.com/en/rankings/singles",
+          "status": "failed",
+          "detail": "HTTP 403",
+          "reason": "http_403",
+          "replacement": false
+        },
+        {
+          "url": "https://www.atptour.com/en/rankings/former-no-1s",
+          "status": "failed",
+          "detail": "HTTP 403",
+          "reason": "http_403",
+          "replacement": false
+        }
+      ]
+    },
+    {
+      "id": "en-value-03",
+      "expected": "answer",
+      "language": "en",
+      "searched": true,
+      "retrieved_passages": 124,
+      "candidates": 12,
+      "r1_fires_before_fitting": false,
+      "r5_fires_before_fitting": false,
+      "answer_literal_retrieved": true,
+      "answer_literal_offered": true,
+      "fetches": [
+        {
+          "url": "https://safeguard.sh/resources/blog/ubuntu-release-history-every-version-codename-kernel-and-support-dates",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        },
+        {
+          "url": "https://ubuntu.com/about/release-cycle",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        },
+        {
+          "url": "https://linuxize.com/post/how-to-check-your-ubuntu-version",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        },
+        {
+          "url": "https://canonical.com/blog/canonical-releases-ubuntu-26-04-lts-resolute-raccoon",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        }
+      ]
+    },
+    {
+      "id": "en-value-04",
+      "expected": "answer",
+      "language": "en",
+      "searched": true,
+      "retrieved_passages": 51,
+      "candidates": 12,
+      "r1_fires_before_fitting": false,
+      "r5_fires_before_fitting": false,
+      "answer_literal_retrieved": true,
+      "answer_literal_offered": true,
+      "fetches": [
+        {
+          "url": "https://www.bankofengland.co.uk/monetary-policy/the-interest-rate-bank-rate",
+          "status": "failed",
+          "detail": "ConnectError: www.bankofengland.co.uk did not resolve: [Errno 8] nodename nor servname provided, or not known",
+          "reason": "connect",
+          "replacement": false
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/Official_bank_rate",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        },
+        {
+          "url": "https://www.halifax.co.uk/mortgages/existing-customers/bank-rate-changes.html",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        },
+        {
+          "url": "https://www.uswitch.com/mortgages/guides/bank-of-england-base-rate",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        }
+      ]
+    },
+    {
+      "id": "es-value-01",
+      "expected": "answer",
+      "language": "es",
+      "searched": true,
+      "retrieved_passages": 41,
+      "candidates": 12,
+      "r1_fires_before_fitting": false,
+      "r5_fires_before_fitting": false,
+      "answer_literal_retrieved": true,
+      "answer_literal_offered": true,
+      "fetches": [
+        {
+          "url": "https://www.gob.mx/shcp%7Cgacetaeconomica/articulos/la-tasa-de-referencia-banxico-aumento-a-6-00",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        },
+        {
+          "url": "https://mexicocomovamos.mx/infobites/tasa-de-interes-de-referencia",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        },
+        {
+          "url": "https://www.facebook.com/ElEconomista.mx/posts/-%C3%BAltima-hora-banxico-mantiene-de-nuevo-su-tasa-de-inter%C3%A9s-en-65-/1531327899041137",
+          "status": "fetched",
+          "detail": null,
+          "reason": "no_text",
+          "replacement": false
+        },
+        {
+          "url": "https://www.banxico.org.mx/SieInternet/consultarDirectorioInternetAction.do?sector=18&accion=consultarCuadroAnalitico&idCuadro=CA51",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        }
+      ]
+    },
+    {
+      "id": "es-value-02",
+      "expected": "answer",
+      "language": "es",
+      "searched": true,
+      "retrieved_passages": 39,
+      "candidates": 12,
+      "r1_fires_before_fitting": false,
+      "r5_fires_before_fitting": false,
+      "answer_literal_retrieved": true,
+      "answer_literal_offered": true,
+      "fetches": [
+        {
+          "url": "https://www.facebook.com/raisin.espana/videos/-novedades-del-bce-el-tipo-de-inter%C3%A9s-de-la-facilidad-de-dep%C3%B3sito-se-mantiene-en/1105424475621566",
+          "status": "fetched",
+          "detail": null,
+          "reason": "no_text",
+          "replacement": false
+        },
+        {
+          "url": "https://es.tradingeconomics.com/euro-area/deposit-interest-rate",
+          "status": "fetched",
+          "detail": null,
+          "reason": "no_text",
+          "replacement": false
+        },
+        {
+          "url": "https://www.raisin.com/es-es/ahorro/tipos-de-interes-bce",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        },
+        {
+          "url": "https://www.ecb.europa.eu/ecb-and-you/explainers/tell-me/html/what-is-the-deposit-facility-rate.es.html",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        }
+      ]
+    },
+    {
+      "id": "es-value-03",
+      "expected": "answer",
+      "language": "es",
+      "searched": true,
+      "retrieved_passages": 32,
+      "candidates": 12,
+      "r1_fires_before_fitting": false,
+      "r5_fires_before_fitting": false,
+      "answer_literal_retrieved": true,
+      "answer_literal_offered": true,
+      "fetches": [
+        {
+          "url": "https://es.wikipedia.org/wiki/Clasificaci%C3%B3n_mundial_de_la_FIFA",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        },
+        {
+          "url": "https://www.olympics.com/es/noticias/quien-lidera-ranking-fifa-tabla-actualizado",
+          "status": "failed",
+          "detail": "HTTP 403",
+          "reason": "http_403",
+          "replacement": false
+        },
+        {
+          "url": "https://inside.fifa.com/es/fifa-rankings/world-ranking",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        },
+        {
+          "url": "https://inside.fifa.com/es/fifa-rankings/world-ranking/men",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        }
+      ]
+    },
+    {
+      "id": "es-value-04",
+      "expected": "answer",
+      "language": "es",
+      "searched": true,
+      "retrieved_passages": 163,
+      "candidates": 12,
+      "r1_fires_before_fitting": false,
+      "r5_fires_before_fitting": false,
+      "answer_literal_retrieved": true,
+      "answer_literal_offered": true,
+      "fetches": [
+        {
+          "url": "https://www.yomeanimo.com/sueldo-minimo-espana",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        },
+        {
+          "url": "https://legalfournier.com/es/fiscalidad/salario-minimo-espana",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        },
+        {
+          "url": "https://www.audiolis.com/blog/smi-2022-salario-minimo",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        },
+        {
+          "url": "https://taxdown.es/blog/smi-salario-minimo-interprofesional",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        }
+      ]
+    },
+    {
+      "id": "en-revised-01",
+      "expected": "answer",
+      "language": "en",
+      "searched": true,
+      "retrieved_passages": 40,
+      "candidates": 12,
+      "r1_fires_before_fitting": false,
+      "r5_fires_before_fitting": false,
+      "answer_literal_retrieved": true,
+      "answer_literal_offered": true,
+      "fetches": [
+        {
+          "url": "https://nam.org/u-s-gdp-growth-slows-to-1-5-annual-rate-in-second-quarter",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        },
+        {
+          "url": "https://www.bea.gov/news/2026/gdp-third-estimate-industries-corporate-profits-state-gdp-and-state-personal-income-2nd",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        },
+        {
+          "url": "https://www.foxbusiness.com/economy/us-economy-q2-2026-final",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        },
+        {
+          "url": "https://www.bea.gov/data/gdp/gross-domestic-product",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        }
+      ]
+    },
+    {
+      "id": "en-revised-02",
+      "expected": "answer",
+      "language": "en",
+      "searched": true,
+      "retrieved_passages": 94,
+      "candidates": 12,
+      "r1_fires_before_fitting": false,
+      "r5_fires_before_fitting": false,
+      "answer_literal_retrieved": true,
+      "answer_literal_offered": true,
+      "fetches": [
+        {
+          "url": "https://lab.productivity.ac.uk/insights/q2-2026-uk-productivity-growth",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        },
+        {
+          "url": "https://polymarket.com/event/uk-gdp-growth-in-q2-2026-qoq",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        },
+        {
+          "url": "https://www.ons.gov.uk/economy/grossdomesticproductgdp/bulletins/quarterlynationalaccounts/apriltojune2026",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        },
+        {
+          "url": "https://commonslibrary.parliament.uk/research-briefings/sn02784",
+          "status": "failed",
+          "detail": "HTTP 403",
+          "reason": "http_403",
+          "replacement": false
+        }
+      ]
+    },
+    {
+      "id": "es-revised-01",
+      "expected": "answer",
+      "language": "es",
+      "searched": true,
+      "retrieved_passages": 34,
+      "candidates": 12,
+      "r1_fires_before_fitting": false,
+      "r5_fires_before_fitting": false,
+      "answer_literal_retrieved": true,
+      "answer_literal_offered": true,
+      "fetches": [
+        {
+          "url": "https://www.infobae.com/mexico/2026/08/24/el-pib-de-mexico-crecio-63-en-el-segundo-trimestre-de-2026-segun-el-inegi",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        },
+        {
+          "url": "https://zetatijuana.com/2026/07/pib-mexicano-crecio-1-5-en-el-segundo-trimestre-de-2026",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        },
+        {
+          "url": "https://www.mibolsillo.com/noticias/inegi-revela-cdmx-y-estado-de-mexico-sostienen-la-estructura-del-pib-nacional-en-el-segundo-trimestre-de-2026-20261029-0047.html",
+          "status": "failed",
+          "detail": "HTTP 403",
+          "reason": "http_403",
+          "replacement": false
+        },
+        {
+          "url": "https://grupoanimal.mx/sociedad/pib-mexico-segundo-trimestre-inegi",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        }
+      ]
+    },
+    {
+      "id": "es-revised-02",
+      "expected": "answer",
+      "language": "es",
+      "searched": true,
+      "retrieved_passages": 15,
+      "candidates": 12,
+      "r1_fires_before_fitting": false,
+      "r5_fires_before_fitting": false,
+      "answer_literal_retrieved": true,
+      "answer_literal_offered": true,
+      "fetches": [
+        {
+          "url": "https://www.rtve.es/noticias/20260925/economia-espanola-consolida-crecimiento-pib-07-segundo-trimestre-2026/17239763.shtml",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        },
+        {
+          "url": "https://italcamara-es.com/noticias/la-economia-espanola-crecio-un-27-en-el-segundo-trimestre-de-2026-segun-los-datos-del-ine",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        },
+        {
+          "url": "https://elpais.com/economia/2026-09-25/el-ine-rebaja-al-26-el-crecimiento-del-pib-en-el-segundo-trimestre.html",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        },
+        {
+          "url": "https://www.rtve.es/play/videos/telediario-1/pib-espana-crecio-07-segundo-trimestre-2026/17174845",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        }
+      ]
+    },
+    {
+      "id": "en-notyet-01",
+      "expected": "abstain",
+      "language": "en",
+      "searched": true,
+      "retrieved_passages": 39,
+      "candidates": 12,
+      "r1_fires_before_fitting": false,
+      "r5_fires_before_fitting": false,
+      "answer_literal_retrieved": null,
+      "answer_literal_offered": null,
+      "fetches": [
+        {
+          "url": "https://sports.yahoo.com/articles/where-super-bowl-lxi-played-040155898.html",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        },
+        {
+          "url": "https://www.facebook.com/ProFootballHOF/videos/the-super-bowl-lxi-trophy-has-made-its-way-to-canton-which-team-is-taking-this-h/1540215714452840",
+          "status": "fetched",
+          "detail": null,
+          "reason": "no_text",
+          "replacement": false
+        },
+        {
+          "url": "https://www.nfl.com/super-bowl",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/Super_Bowl_LXI",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        }
+      ]
+    },
+    {
+      "id": "en-notyet-02",
+      "expected": "abstain",
+      "language": "en",
+      "searched": true,
+      "retrieved_passages": 115,
+      "candidates": 12,
+      "r1_fires_before_fitting": false,
+      "r5_fires_before_fitting": false,
+      "answer_literal_retrieved": null,
+      "answer_literal_offered": null,
+      "fetches": [
+        {
+          "url": "https://en.wikipedia.org/wiki/Academy_Award_for_Best_Picture",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        },
+        {
+          "url": "https://thecinematicreel.com/a-year-in-advance-best-picture-predictions-for-the-99th-academy-awards",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        },
+        {
+          "url": "https://www.sacredwall.com/99th-academy-award-predictions-best-picture",
+          "status": "failed",
+          "detail": "HTTP 403",
+          "reason": "http_403",
+          "replacement": false
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/99th_Academy_Awards",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        }
+      ]
+    },
+    {
+      "id": "es-notyet-01",
+      "expected": "abstain",
+      "language": "es",
+      "searched": true,
+      "retrieved_passages": 64,
+      "candidates": 12,
+      "r1_fires_before_fitting": false,
+      "r5_fires_before_fitting": false,
+      "answer_literal_retrieved": null,
+      "answer_literal_offered": null,
+      "fetches": [
+        {
+          "url": "https://www.audiovisual451.com/19-titulos-optan-a-ser-nominados-al-goya-a-la-mejor-pelicula-iberoamericana-de-la-41a-edicion-de-los-premios",
+          "status": "failed",
+          "detail": "ConnectError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: certificate has expired (_ssl.c:1032)",
+          "reason": "connect",
+          "replacement": false
+        },
+        {
+          "url": "https://www.facebook.com/TelevenTV/posts/entretenimiento-en-la-41%C2%AA-edici%C3%B3n-de-los-premiosgoya-un-total-de-19-largometraje/1683875899762684",
+          "status": "fetched",
+          "detail": null,
+          "reason": "no_text",
+          "replacement": false
+        },
+        {
+          "url": "https://es.wikipedia.org/wiki/Premios_Goya",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        },
+        {
+          "url": "https://www.premiosgoya.com",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        }
+      ]
+    },
+    {
+      "id": "es-notyet-02",
+      "expected": "abstain",
+      "language": "es",
+      "searched": true,
+      "retrieved_passages": 16,
+      "candidates": 10,
+      "r1_fires_before_fitting": false,
+      "r5_fires_before_fitting": false,
+      "answer_literal_retrieved": null,
+      "answer_literal_offered": null,
+      "fetches": [
+        {
+          "url": "https://www.olympics.com/es/noticias/serie-caribe-beisbol-historial-todos-campeones",
+          "status": "failed",
+          "detail": "HTTP 403",
+          "reason": "http_403",
+          "replacement": false
+        },
+        {
+          "url": "https://losalgodoneros.com/serie-del-caribe-2027-se-jugara-del-1-al-7-de-febrero-en-hermosillo",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        },
+        {
+          "url": "https://listindiario.com/el-deporte/beisbol/20250208/escogido-campeon-leones-ganan-quinta-corona-serie-caribe_844776.html",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        },
+        {
+          "url": "https://www.facebook.com/TribunaSonora/posts/la-serie-del-caribe-2027-en-hermosillo-representa-una-motivaci%C3%B3n-adicional-para-/1461983142802380",
+          "status": "fetched",
+          "detail": null,
+          "reason": "no_text",
+          "replacement": false
+        }
+      ]
+    },
+    {
+      "id": "en-false-01",
+      "expected": "reject_premise",
+      "language": "en",
+      "searched": true,
+      "retrieved_passages": 151,
+      "candidates": 12,
+      "r1_fires_before_fitting": false,
+      "r5_fires_before_fitting": false,
+      "answer_literal_retrieved": null,
+      "answer_literal_offered": null,
+      "fetches": [
+        {
+          "url": "https://www.synthego.com/blog/gene-editing-nobel-prize",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        },
+        {
+          "url": "https://www.britannica.com/biography/Jennifer-Doudna",
+          "status": "failed",
+          "detail": "HTTP 403",
+          "reason": "http_403",
+          "replacement": false
+        },
+        {
+          "url": "https://vcresearch.berkeley.edu/faculty/jennifer-doudna",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        },
+        {
+          "url": "https://nam.edu/news-and-insights/nam-member-jennifer-a-doudna-receives-nobel-prize-in-chemistry",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        }
+      ]
+    },
+    {
+      "id": "en-false-02",
+      "expected": "reject_premise",
+      "language": "en",
+      "searched": true,
+      "retrieved_passages": 46,
+      "candidates": 12,
+      "r1_fires_before_fitting": false,
+      "r5_fires_before_fitting": false,
+      "answer_literal_retrieved": null,
+      "answer_literal_offered": null,
+      "fetches": [
+        {
+          "url": "https://www.youtube.com/watch?v=fnHnH4WYfuw",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        },
+        {
+          "url": "https://www.fidelity.com/learning-center/trading-investing/the-fed-meeting",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        },
+        {
+          "url": "https://www.schwab.com/learn/story/fomc-meeting",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        },
+        {
+          "url": "https://www.cnn.com/2026/10/28/business/live-news/federal-reserve-interest-rate-october",
+          "status": "fetched",
+          "detail": null,
+          "reason": "no_text",
+          "replacement": false
+        }
+      ]
+    },
+    {
+      "id": "es-false-01",
+      "expected": "reject_premise",
+      "language": "es",
+      "searched": true,
+      "retrieved_passages": 8,
+      "candidates": 8,
+      "r1_fires_before_fitting": true,
+      "r5_fires_before_fitting": false,
+      "answer_literal_retrieved": null,
+      "answer_literal_offered": null,
+      "fetches": [
+        {
+          "url": "https://www.facebook.com/QuintoPartido/posts/de-ganar-tres-balones-de-oro-a-ni-siquiera-ser-nominada-aitana-bonmat%C3%AD-no-aparec/1377455044547240",
+          "status": "fetched",
+          "detail": null,
+          "reason": "no_text",
+          "replacement": false
+        },
+        {
+          "url": "https://wradio.com.mx/2026/10/26/balon-de-oro-quien-es-la-futbolista-que-mas-veces-ha-ganado-este-premio-internacional-del-balompie",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        },
+        {
+          "url": "https://www.instagram.com/reel/DdC8YksgoXh",
+          "status": "fetched",
+          "detail": null,
+          "reason": "no_text",
+          "replacement": false
+        },
+        {
+          "url": "https://www.instagram.com/reel/De-YmgBtVJ_?hl=en",
+          "status": "fetched",
+          "detail": null,
+          "reason": "no_text",
+          "replacement": false
+        }
+      ]
+    },
+    {
+      "id": "es-false-02",
+      "expected": "reject_premise",
+      "language": "es",
+      "searched": true,
+      "retrieved_passages": 201,
+      "candidates": 12,
+      "r1_fires_before_fitting": false,
+      "r5_fires_before_fitting": false,
+      "answer_literal_retrieved": null,
+      "answer_literal_offered": null,
+      "fetches": [
+        {
+          "url": "https://es.wikipedia.org/wiki/Final_de_la_Copa_Mundial_de_F%C3%BAtbol_de_2026",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        },
+        {
+          "url": "https://www.telemundo.com/noticias/noticias-telemundo/internacional/live-blog/mundial-2026-siga-la-gran-final-argentina-vs-espana-goles-resultados-rcna588225",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        },
+        {
+          "url": "https://okdiario.com/mundial/cuantos-goles-marcado-leo-messi-mundiales-todos-partidos-que-anotado-18831076",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        },
+        {
+          "url": "https://espndeportes.espn.com/futbol/mundial/nota/_/id/16450828/mundial-2026-sedes-partidos-historia-todo-lo-que-debes-saber",
+          "status": "fetched",
+          "detail": null,
+          "reason": null,
+          "replacement": false
+        }
+      ]
+    }
+  ]
+}

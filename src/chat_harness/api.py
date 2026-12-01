@@ -54,12 +54,11 @@ stored record. The `turn` event names the model and carries notices (a
 changed model); stored turns and diagnostics keep the notices, and
 diagnostics name each attempt's model.
 
-T13b: `GET /api/local-models` lists the GGUF files in the configured folders
-and says what answers on the managed binding's port and who started it (the
-app, an earlier run, or you). `POST /api/local-models/load` loads one of them
-and returns only after llama-server reports it; `POST /api/local-models/stop`
-stops a server an earlier run left running. A failed start returns its exit
-status and the last lines of its log.
+T13b/T47c: `GET /api/local-models` lists GGUF files and MLX folders with
+the ownership and status of each configured server. `POST /api/local-models/load`
+switches to a listed model and returns the resulting binding after the runtime
+identifies the selection. `POST /api/local-models/stop` stops the recorded
+child of an earlier run. A failed start reports its status and log tail.
 """
 
 from __future__ import annotations
@@ -67,16 +66,23 @@ from __future__ import annotations
 import asyncio
 import datetime as dt
 import json
+import re
+import secrets
 from contextlib import asynccontextmanager
 from importlib.resources import files
-from urllib.parse import unquote
-from typing import Any, AsyncIterator
+from pathlib import Path
+from urllib.parse import quote, unquote
+from typing import Any, AsyncIterator, Literal
 
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel, Field, field_validator
 
 from chat_harness.attachment import AttachmentRefused
+from chat_harness.code_edit import suggest_filename
+from chat_harness.blocks import fenced_blocks
+from chat_harness.storage.combined_files import BODY_LIMIT, SOURCE_LIMIT, FileRefused
+from chat_harness.thinking import ThinkingChoice
 from chat_harness.controller import (
     ATTACHMENT_TTL_S,
     Busy,
@@ -89,7 +95,12 @@ from chat_harness.controller import (
     UnknownConversation,
 )
 from chat_harness.export import conversation_markdown
+from chat_harness.config import PreviewSettings
+from chat_harness import documents
+from chat_harness.storage.documents import DocumentRefused
 from chat_harness.domain import (
+    ContinueRefused,
+    ContinueTarget,
     AttemptCeilingReached,
     AttemptEvent,
     Cancelled,
@@ -107,7 +118,7 @@ from chat_harness.domain import (
 from chat_harness.context import Pack
 from chat_harness.turn import Turn
 from chat_harness.labels import attempt_summary, sent, source_lines, sources_note
-from chat_harness.local_models import LoadRefused, StartFailed
+from chat_harness.local_models import LoadRefused, StartFailed, packed_notice
 from chat_harness.maintenance import MaintenanceRefused
 from chat_harness.memory import (
     SHORT_ID,
@@ -123,7 +134,11 @@ from chat_harness.memory import (
     UnknownMemory,
 )
 from chat_harness.policy import LOCAL, DestinationNotGranted, destination_of
+from chat_harness.preview import ALLOWED as PREVIEW_ALLOWED, clean
+from chat_harness.interactive_preview import InteractivePreviewServer, prepare_interactive
 from chat_harness.providers.llama_server import LlamaServerAdapter, LlamaServerError, VerificationIncomplete
+from chat_harness.providers.lamq import LamqAdapter, LamqServerError
+from chat_harness.providers.mlx_server import MlxServerAdapter, MlxServerError
 from chat_harness.search.routing import DEFAULT_MODE, InvalidWebMode
 from chat_harness.storage.evidence import TurnSource
 from chat_harness.storage.extraction import Candidate, CandidateRefused, UnknownCandidate
@@ -138,10 +153,36 @@ class UnknownTurn(HarnessError):
     pass
 
 
+class AnswerReplaced(HarnessError):
+    """A save named an answer that is no longer the one kept for its turn (T51a: a stale view, e.g. another tab)."""
+
+
+class PreviewOff(HarnessError):
+    """No Step 0 record in config allows the preview (T51a, D57)."""
+
+
+class PreviewBrowser(HarnessError):
+    """The request does not come from the browser the preview is offered to (Chrome, D57)."""
+
+
+class PreviewRefused(HarnessError):
+    """The preview was asked for outside its frame: direct navigation, or missing or unexpected frame headers."""
+
+
+class NoSuchBlock(HarnessError):
+    """The answer has no HTML block at that index."""
+
+
 _ERRORS: tuple[tuple[type[HarnessError], int, str], ...] = (
+    (FileRefused, 409, "file_refused"),
     (UnknownConversation, 404, "unknown_conversation"),
     (ConversationDeleted, 410, "conversation_deleted"),
     (UnknownTurn, 404, "unknown_turn"),
+    (AnswerReplaced, 409, "answer_replaced"),
+    (PreviewOff, 403, "preview_off"),
+    (PreviewBrowser, 403, "preview_browser"),
+    (PreviewRefused, 403, "preview_refused"),
+    (NoSuchBlock, 404, "no_such_block"),
     (UnknownMemory, 404, "unknown_memory"),
     (UnknownCandidate, 404, "unknown_candidate"),
     (CandidateRefused, 409, "candidate_refused"),
@@ -160,29 +201,43 @@ _ERRORS: tuple[tuple[type[HarnessError], int, str], ...] = (
     (AttachmentRefused, 422, "attachment_refused"),
     (AttemptCeilingReached, 409, "attempt_ceiling_reached"),
     (RetryRefused, 409, "retry_refused"),
+    (ContinueRefused, 409, "continue_refused"),
+    (DocumentRefused, 409, "document_refused"),
     (ContextRefused, 422, "context_refused"),
     (VerificationIncomplete, 502, "verification_incomplete"),
     (LoadRefused, 409, "load_refused"),
     (StartFailed, 502, "start_failed"),
     (LlamaServerError, 503, "runtime_unavailable"),
+    (MlxServerError, 503, "runtime_unavailable"),
+    (LamqServerError, 503, "runtime_unavailable"),
     (ConfigError, 400, "binding_not_ready"),
     (StoreError, 500, "store_error"),
 )
 
 # The interface loads nothing from another host; links to sources are ordinary navigation, sent without a referrer.
 APP_CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; "
-           "connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
+           "connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; frame-src 'self'")
 _APP_HEADERS = {"Content-Security-Policy": APP_CSP, "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer",
                 "Cache-Control": "no-cache"}
+# A previewed block (T51a, decision 12a): sandboxed with no allowance, no script, nothing loaded but data: URLs.
+PREVIEW_CSP = ("sandbox; default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; img-src data:; "
+               "font-src data:; media-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; "
+               "frame-ancestors 'self'")
+_PREVIEW_HEADERS = {"Content-Type": "text/html; charset=utf-8", "X-Content-Type-Options": "nosniff",
+                    "Referrer-Policy": "no-referrer", "Cache-Control": "no-store",
+                    "Content-Security-Policy": PREVIEW_CSP}
+_BRAND = re.compile(r'"([^"]*)"\s*;\s*v\s*=\s*"[^"]*"')
 
 
 _ASSET_TYPES = {".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png",
                 ".woff2": "font/woff2", ".map": "application/json"}
 WALL_TIME = "wall seconds between the attempt's stored start and finish, by this machine's clock"
 SERVER_COUNTS = "as llama-server reported them"
+MLX_SERVER_COUNTS = "as the MLX server reported them"  # T47a: only the reused count is reported
 
 
 class NewConversation(BaseModel):
+    attachment_upload: str | None = Field(default=None, min_length=1, max_length=64, pattern=r"^[a-zA-Z0-9-]+$")
     system_prompt: str | None = None
     project: str | None = None
     memory_enabled: bool = True
@@ -198,7 +253,16 @@ class ConversationChange(BaseModel):
 
 
 class ConversationDeletion(BaseModel):
+    model_config = {"extra": "forbid"}
+    failed_upload: str | None = Field(default=None, min_length=1, max_length=64, pattern=r"^[a-zA-Z0-9-]+$")
     forget_memory: bool = False  # also forget the notes and examples saved from it (T16)
+
+    @field_validator("failed_upload")
+    @classmethod
+    def _explicit_owner(cls, value: str | None) -> str:
+        if value is None:
+            raise ValueError("cleanup of a failed upload requires its operation id")
+        return value
 
 
 class NewMemory(BaseModel):
@@ -251,9 +315,31 @@ class CandidateAcceptance(BaseModel):
     project: str | None = None
 
 
+class NewDocument(BaseModel):
+    task: str
+    binding: str | None = None
+
+
+class DocumentOutline(BaseModel):
+    revision: int
+    draft: str
+    approve: bool = False
+
+
+class DocumentStep(BaseModel):
+    revision: int
+    action: Literal["resume", "retry", "continue"]
+
+
+class ContinueAnswer(BaseModel):
+    answer_message_id: str
+    attempt_id: str
+
+
 class NewMessage(BaseModel):
     text: str
     binding: str | None = None
+    edit_file_id: str | None = None
 
     @field_validator("text")
     @classmethod
@@ -275,11 +361,64 @@ class NewGrant(BaseModel):
     host: str = Field(min_length=1)
 
 
+class ServerStop(BaseModel):
+    binding: str
+
+
 class ModelLoad(BaseModel):
     path: str = Field(min_length=1)  # as the model list gives it
+    thinking: ThinkingChoice = Field(default_factory=ThinkingChoice)
 
 
-def create_app(controller: Controller, *, port: int) -> FastAPI:
+class FileSource(BaseModel):
+    model_config = {"extra": "forbid"}
+    turn_id: str = Field(min_length=1, max_length=256)
+    answer_message_id: str = Field(min_length=1, max_length=256)
+    block_index: int = Field(ge=0, strict=True)
+
+
+class CombineFile(BaseModel):
+    model_config = {"extra": "forbid"}
+    name: str = Field(min_length=1, max_length=160)
+    sources: list[FileSource] = Field(min_length=2, max_length=SOURCE_LIMIT)
+    join: Literal["newline", "exact"] = "newline"
+
+
+class EditFile(BaseModel):
+    model_config = {"extra": "forbid"}
+    revision: int = Field(gt=0, strict=True)
+    name: str = Field(min_length=1, max_length=160)
+    body: str = Field(max_length=BODY_LIMIT)
+
+
+class CreateFromBlock(BaseModel):
+    model_config = {"extra": "forbid"}
+    name: str | None = None
+    source: FileSource
+
+
+class SetActiveFile(BaseModel):
+    model_config = {"extra": "forbid"}
+    file_id: str | None = None
+
+
+class RestoreFile(BaseModel):
+    model_config = {"extra": "forbid"}
+    revision: int = Field(gt=0, strict=True)
+
+
+class InteractiveSessionStart(BaseModel):
+    model_config = {"extra": "forbid"}
+    kind: Literal["block", "file"]
+    turn_id: str | None = None
+    answer_message_id: str | None = None
+    block_index: int | None = Field(default=None, ge=0, strict=True)
+    conversation_id: str | None = None
+    file_id: str | None = None
+    revision: int | None = Field(default=None, gt=0, strict=True)
+
+
+def create_app(controller: Controller, *, port: int, preview: PreviewSettings | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         controller.maintenance.start()
@@ -288,8 +427,16 @@ def create_app(controller: Controller, *, port: int) -> FastAPI:
 
     app = FastAPI(title="chat-harness", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     hosts = {f"127.0.0.1:{port}", f"localhost:{port}", f"[::1]:{port}"}
+    origins = {f"http://{h}" for h in hosts}
     app.add_middleware(_LoopbackOnly, hosts=hosts)
     store = controller.store
+    interactive_server = InteractivePreviewServer(hosts) if preview is not None else None
+    if interactive_server is not None:
+        controller.add_preview_revoke_hook(interactive_server.revoke_for_conversation)
+        controller.add_shutdown_hook(interactive_server.close)
+    app_headers = (_APP_HEADERS if interactive_server is None else {
+        **_APP_HEADERS, "Content-Security-Policy": APP_CSP.replace(
+            "frame-src 'self'", f"frame-src 'self' {interactive_server.origin}")})
 
     @app.exception_handler(HarnessError)
     async def _refused(_: Request, exc: HarnessError) -> JSONResponse:
@@ -308,7 +455,7 @@ def create_app(controller: Controller, *, port: int) -> FastAPI:
         if index_html is None:
             return HTMLResponse("The interface bundle is missing (web/app). Restore the committed one, or run "
                                 "`pnpm build` in frontend/, then start serve again.", 503)
-        return HTMLResponse(index_html, headers=_APP_HEADERS)
+        return HTMLResponse(index_html, headers=app_headers)
 
     @app.get("/assets/{name}")
     async def asset(name: str) -> Response:
@@ -316,20 +463,23 @@ def create_app(controller: Controller, *, port: int) -> FastAPI:
             return JSONResponse({"error": {"code": "not_found", "message": f"no asset {name!r}"}}, status_code=404)
         suffix = name[name.rfind("."):] if "." in name else ""
         return Response(bundle[name], media_type=_ASSET_TYPES.get(suffix, "application/octet-stream"),
-                        headers=_APP_HEADERS)
+                        headers=app_headers)
+
+    # T51a: whether the page may show a Preview action; true exactly when config named a Step 0 record.
+    offered = {"preview": {"offered": preview is not None}}
 
     @app.get("/api/settings")
     async def settings() -> dict[str, Any]:
         """What this process runs under that the page cannot see otherwise: offline, the library, the optional
         checks. Read-only; the settings themselves are in the config file."""
-        return await _settings_view(controller)
+        return {**await _settings_view(controller), **offered}
 
     @app.patch("/api/settings")
     async def change_settings(body: SettingsChange) -> dict[str, Any]:
         """Change switchable values for this process only (T31); the config file is not written. Refused
         while an answer is in progress."""
         controller.change_settings(web=body.web, computed=body.computed, context=body.context)
-        return await _settings_view(controller)
+        return {**await _settings_view(controller), **offered}
 
     @app.get("/api/bindings")
     async def bindings() -> dict[str, Any]:
@@ -347,19 +497,56 @@ def create_app(controller: Controller, *, port: int) -> FastAPI:
 
     @app.post("/api/local-models/load")
     async def load_model(body: ModelLoad) -> dict[str, Any]:
-        model, lines, problem = await controller.load_model(body.path)
-        name = controller.local_models.binding_name
+        model, lines, problem = await controller.load_model(body.path, thinking=body.thinking)
+        name = controller.launchers[model.runtime].binding_name
         return {"loaded": model.path, "lines": lines, "binding": _binding(controller, name, problem),
                 "local_models": await _local_models(controller)}
 
+    @app.post("/api/local-models/unload")
+    async def unload_model(body: ServerStop | None = None) -> dict[str, Any]:
+        lines = await controller.unload_model(body.binding if body else None)
+        return {"lines": lines, "local_models": await _local_models(controller)}
+
     @app.post("/api/local-models/stop")
-    async def stop_earlier_server() -> dict[str, Any]:
-        lines = await controller.stop_earlier_server()
+    async def stop_earlier_server(body: ServerStop | None = None) -> dict[str, Any]:
+        lines = await controller.stop_earlier_server(body.binding if body else None)
+        return {"lines": lines, "local_models": await _local_models(controller)}
+
+    @app.post("/api/local-models/stop-external")
+    async def stop_external_server(body: ServerStop | None = None) -> dict[str, Any]:
+        lines = await controller.stop_external_server(body.binding if body else None)
         return {"lines": lines, "local_models": await _local_models(controller)}
 
     @app.post("/api/bindings/{name}/reset-cache")
     async def reset_cache(name: str) -> dict[str, Any]:
         return {"lines": await controller.reset_cache(name)}
+
+    @app.post("/api/documents", status_code=201)
+    async def new_document(body: NewDocument) -> dict:
+        cid = await documents.create(controller, body.binding, body.task)
+        return documents.view(controller, cid)
+
+    @app.get("/api/documents/{cid}")
+    async def document(cid: str) -> dict:
+        return documents.view(controller, cid)
+
+    @app.put("/api/documents/{cid}/outline")
+    async def edit_outline(cid: str, body: DocumentOutline) -> dict:
+        store.documents.edit(cid, body.revision, body.draft, body.approve)
+        return documents.view(controller, cid)
+
+    @app.post("/api/documents/{cid}/step")
+    async def document_step(cid: str, body: DocumentStep) -> StreamingResponse:
+        part = await documents.prepare_part(controller, cid, body.revision, body.action)
+        return _stream(controller, controller.start(part))
+
+    @app.get("/api/documents/{cid}/export/{revision}")
+    async def export_document(cid: str, revision: int) -> Response:
+        doc = documents.view(controller, cid)
+        if doc["state"] != "complete" or doc["revision"] != revision:
+            raise DocumentRefused("Open the completed revision to export this document.")
+        return Response(doc["markdown"], media_type="text/markdown", headers={
+            "Content-Disposition": f'attachment; filename="document-{cid}-r{revision}.md"', "Cache-Control": "no-store"})
 
     @app.get("/api/conversations")
     async def conversations(limit: int = 50, archived: bool = False, cursor: str | None = None) -> dict[str, Any]:
@@ -382,7 +569,8 @@ def create_app(controller: Controller, *, port: int) -> FastAPI:
     @app.post("/api/conversations", status_code=201)
     async def create_conversation(body: NewConversation) -> dict[str, Any]:
         record = store.create_conversation(body.system_prompt or None, project=body.project,
-                                           memory_enabled=body.memory_enabled, web_mode=body.web_mode)
+                                           memory_enabled=body.memory_enabled, web_mode=body.web_mode,
+                                           cleanup_upload=body.attachment_upload)
         return _conversation(controller, record.id)
 
     @app.get("/api/conversations/{conversation_id}")
@@ -406,6 +594,7 @@ def create_app(controller: Controller, *, port: int) -> FastAPI:
         if body.memory_enabled is not None:
             _, lines = await controller.set_memory_enabled(conversation_id, body.memory_enabled)
         if body.web_mode is not None:
+            store.require_regular_chat(conversation_id)
             store.set_web_mode(conversation_id, body.web_mode)
         if body.archived is not None:
             controller.set_archived(conversation_id, body.archived)
@@ -418,7 +607,8 @@ def create_app(controller: Controller, *, port: int) -> FastAPI:
     @app.delete("/api/conversations/{conversation_id}")
     async def delete_conversation(conversation_id: str, body: ConversationDeletion | None = None) -> dict[str, Any]:
         result = await controller.delete_conversation(
-            conversation_id, forget_memory=body is not None and body.forget_memory)
+            conversation_id, forget_memory=body is not None and body.forget_memory,
+            failed_upload=None if body is None else body.failed_upload)
         return _deletion(result)
 
     @app.post("/api/conversations/{conversation_id}/suggest", status_code=202)
@@ -431,22 +621,30 @@ def create_app(controller: Controller, *, port: int) -> FastAPI:
         """Read a file for the conversation's next message (T27). The body is the file's bytes; its name is
         the percent-encoded `X-Attachment-Name` header, so it is in no URL. The bytes are read into memory,
         up to `[web] local_max_file_bytes`, and not written anywhere; the passages wait in memory."""
-        _require(controller, conversation_id)
-        name = unquote(request.headers.get("x-attachment-name", ""))
-        if controller.web is None:  # refused before a byte of the body is read: there is no bound to read it under
-            raise AttachmentRefused("attaching a file needs a [web] section: its passage size and file size bound "
-                                    "are set there")
-        limit = controller.web.settings.local_max_file_bytes
-        declared = request.headers.get("content-length", "")
-        if declared.isdigit() and int(declared) > limit:
-            raise AttachmentRefused(f"the file is over local_max_file_bytes ({limit}); nothing was attached")
-        data = bytearray()
-        async for part in request.stream():
-            data += part
-            if len(data) > limit:
+        owner = request.headers.get("x-attachment-upload", "")
+        token = controller.begin_upload(conversation_id, owner)
+        try:
+            name = unquote(request.headers.get("x-attachment-name", ""))
+            if controller.web is None:  # refused before a byte of the body is read: there is no bound to read it under
+                raise AttachmentRefused("attaching a file needs a [web] section: its passage size and file size bound "
+                                        "are set there")
+            limit = controller.web.settings.local_max_file_bytes
+            declared = request.headers.get("content-length", "")
+            if declared.isdigit() and int(declared) > limit:
                 raise AttachmentRefused(f"the file is over local_max_file_bytes ({limit}); nothing was attached")
-        attachment = await asyncio.to_thread(controller.read_file, name, bytes(data))
-        return {"attachment": _attachment(controller.hold(conversation_id, attachment))}
+            data = bytearray()
+            async for part in request.stream():
+                data += part
+                if len(data) > limit:
+                    raise AttachmentRefused(f"the file is over local_max_file_bytes ({limit}); nothing was attached")
+            attachment = await asyncio.to_thread(controller.read_file, name, bytes(data))
+            return {"attachment": _attachment(controller.hold(conversation_id, attachment, token))}
+        except AttachmentRefused:
+            if owner:
+                store.mark_upload_refused(conversation_id, owner)
+            raise
+        finally:
+            controller.finish_upload(conversation_id, token)
 
     @app.delete("/api/conversations/{conversation_id}/attachment")
     async def detach(conversation_id: str) -> dict[str, Any]:
@@ -460,7 +658,7 @@ def create_app(controller: Controller, *, port: int) -> FastAPI:
         each, then `turn`; a refusal after that point is a `refused` event carrying the same error body."""
         stages: asyncio.Queue[tuple[str, dict]] = asyncio.Queue()
         preparing = asyncio.create_task(controller.new_turn(
-            conversation_id, body.text, body.binding, on_stage=lambda name, detail: stages.put_nowait((name, detail)),
+            conversation_id, body.text, body.binding, on_stage=lambda name, detail: stages.put_nowait((name, detail)), edit_file_id=body.edit_file_id, auto_workspace=body.edit_file_id is None,
             attachment=None if store.get_conversation(conversation_id) is None else controller.attachment(conversation_id)))
         first = asyncio.create_task(stages.get())
         try:
@@ -479,6 +677,12 @@ def create_app(controller: Controller, *, port: int) -> FastAPI:
         turn = await controller.retry_turn(conversation_id)
         return _stream(controller, controller.start(turn))
 
+    @app.post("/api/conversations/{conversation_id}/continue")
+    async def continue_answer(conversation_id: str, body: ContinueAnswer) -> StreamingResponse:
+        target = ContinueTarget(body.answer_message_id, body.attempt_id)
+        turn = await controller.retry_turn(conversation_id, continuation=target)
+        return _stream(controller, controller.start(turn))
+
     @app.get("/api/turns/{turn_id}/diagnostics")
     async def diagnostics(turn_id: str) -> dict[str, Any]:
         return _diagnostics(controller, turn_id)
@@ -487,6 +691,157 @@ def create_app(controller: Controller, *, port: int) -> FastAPI:
     async def turn_sources(turn_id: str) -> dict[str, Any]:
         _stored_turn(controller, turn_id)
         return {"turn_id": turn_id, "sources": _sources_with_passages(store.turn_sources(turn_id))}
+
+    @app.get("/api/turns/{turn_id}/answers/{answer_message_id}/export")
+    async def answer_export(turn_id: str, answer_message_id: str) -> Response:
+        """The kept answer's stored text, byte for byte, as a Markdown download (T51a). Only the answer the view
+        names: a turn whose kept answer has since changed refuses, so a stale view cannot save the new one."""
+        turn = _stored_turn(controller, turn_id)
+        if turn.answer_message_id is None or turn.answer_message_id != answer_message_id or turn.answer_text is None:
+            raise AnswerReplaced("this answer is no longer the one kept for its turn; reload the conversation")
+        return Response(turn.answer_text.encode("utf-8"), media_type="text/markdown; charset=utf-8", headers={
+            "Content-Disposition": f'attachment; filename="answer-{turn.answer_message_id}.md"',
+            "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})
+
+    def require_preview(request: Request, *, framed: bool) -> None:
+        if preview is None:
+            raise PreviewOff("the preview is off: no Step 0 record in config allows it")
+        if "Google Chrome" not in _BRAND.findall(request.headers.get("sec-ch-ua", "")):
+            raise PreviewBrowser("the preview is offered to Google Chrome only")
+        if framed and (request.headers.get("sec-fetch-dest"), request.headers.get("sec-fetch-site")) != (
+                "iframe", "same-origin"):
+            raise PreviewRefused("a preview is shown only in the page's own frame")
+
+    def preview_block(request: Request, turn_id: str, answer_message_id: str, n: int, *, framed: bool) -> str:
+        """Only a current kept HTML block, behind the unchanged T51a preview gate."""
+        require_preview(request, framed=framed)
+        turn = _stored_turn(controller, turn_id)
+        if turn.answer_message_id is None or turn.answer_message_id != answer_message_id or turn.answer_text is None:
+            raise AnswerReplaced("this answer is no longer the one kept for its turn; reload the conversation")
+        blocks = fenced_blocks(turn.answer_text)
+        if not 0 <= n < len(blocks) or blocks[n].lang != "html":
+            raise NoSuchBlock(f"the answer has no HTML block {n}")
+        return blocks[n].body
+
+    @app.get("/api/turns/{turn_id}/answers/{answer_message_id}/blocks/{n}/preview")
+    async def block_preview(request: Request, turn_id: str, answer_message_id: str, n: int) -> Response:
+        body = preview_block(request, turn_id, answer_message_id, n, framed=True)
+        return Response(clean(body).html.encode("utf-8"), headers=_PREVIEW_HEADERS)
+
+    @app.get("/api/turns/{turn_id}/answers/{answer_message_id}/blocks/{n}/preview/check")
+    async def block_preview_check(request: Request, turn_id: str, answer_message_id: str, n: int) -> JSONResponse:
+        """What the preview route would draw, as text for the page's own check (decision 16a). Never HTML."""
+        cleaned = clean(preview_block(request, turn_id, answer_message_id, n, framed=False))
+        return JSONResponse({"cleaned": cleaned.html, "removed": cleaned.removed, "allowed": PREVIEW_ALLOWED},
+                            headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})
+
+    @app.get("/api/conversations/{cid}/files")
+    async def combined_files(cid: str) -> dict:
+        return {"files": store.combined_files.list(cid)}
+
+    @app.post("/api/conversations/{cid}/files", status_code=201)
+    async def combine_file(cid: str, body: CombineFile) -> dict:
+        store.require_regular_chat(cid)
+        return store.combined_files.create(cid, body.name, [s.model_dump() for s in body.sources], body.join)
+
+    @app.get("/api/conversations/{cid}/files/{fid}")
+    async def combined_file(cid: str, fid: str) -> dict:
+        return store.combined_files.get(cid, fid)
+
+    @app.put("/api/conversations/{cid}/files/{fid}")
+    async def edit_combined_file(cid: str, fid: str, body: EditFile) -> dict:
+        edited = store.combined_files.edit(cid, fid, body.revision, body.name, body.body)
+        if interactive_server is not None:
+            interactive_server.revoke(conversation_id=cid, file_id=fid)
+        return edited
+
+    @app.post("/api/conversations/{cid}/files/from-block", status_code=201)
+    async def create_file_from_block(cid: str, body: CreateFromBlock) -> dict:
+        store.require_regular_chat(cid)
+        name = body.name.strip() if body.name and body.name.strip() else None
+        if name is None:
+            row = store.get_turn(body.source.turn_id)
+            blocks = fenced_blocks(row.answer_text or "")
+            body_text = blocks[body.source.block_index].body if 0 <= body.source.block_index < len(blocks) else ""
+            name = suggest_filename(body_text)
+        return store.combined_files.create_from_block(cid, name, body.source.model_dump())
+
+    @app.put("/api/conversations/{cid}/active-file")
+    async def set_active_file(cid: str, body: SetActiveFile) -> dict:
+        store.require_regular_chat(cid)
+        return {"active_file": store.combined_files.set_active_file(cid, body.file_id)}
+
+    @app.get("/api/conversations/{cid}/files/{fid}/revisions")
+    async def file_revisions(cid: str, fid: str) -> dict:
+        return {"revisions": store.combined_files.revisions(cid, fid)}
+
+    @app.post("/api/conversations/{cid}/files/{fid}/restore")
+    async def restore_file(cid: str, fid: str, body: RestoreFile) -> dict:
+        restored = store.combined_files.restore(cid, fid, body.revision)
+        if interactive_server is not None:
+            interactive_server.revoke(conversation_id=cid, file_id=fid)
+        return restored
+
+    @app.get("/api/conversations/{cid}/files/{fid}/revisions/{revision}/download")
+    async def download_combined_file(cid: str, fid: str, revision: int) -> Response:
+        file = store.combined_files.get(cid, fid, revision)
+        return Response(file['body'].encode('utf-8'), media_type='application/octet-stream', headers={
+            'Content-Disposition': "attachment; filename=\"combined.html\"; filename*=UTF-8''" + quote(file['name'], safe=''),
+            'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff',
+            'Content-Security-Policy': "sandbox; default-src 'none'"})
+
+    @app.get("/api/conversations/{cid}/files/{fid}/revisions/{revision}/preview/check")
+    async def check_combined_file(request: Request, cid: str, fid: str, revision: int) -> JSONResponse:
+        require_preview(request, framed=False)
+        cleaned = clean(store.combined_files.get(cid, fid, revision)['body'])
+        return JSONResponse({'cleaned': cleaned.html, 'removed': cleaned.removed, 'allowed': PREVIEW_ALLOWED},
+                            headers={'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff'})
+
+    @app.get("/api/conversations/{cid}/files/{fid}/revisions/{revision}/preview")
+    async def preview_combined_file(request: Request, cid: str, fid: str, revision: int) -> Response:
+        require_preview(request, framed=True)
+        cleaned = clean(store.combined_files.get(cid, fid, revision)['body'])
+        return Response(cleaned.html.encode('utf-8'), headers=_PREVIEW_HEADERS)
+
+    @app.post("/api/interactive-preview/sessions")
+    async def start_interactive_preview(request: Request, body: InteractiveSessionStart) -> JSONResponse:
+        require_preview(request, framed=False)
+        assert interactive_server is not None
+        archived_refusal = "Interactive preview requires an active conversation; archived files keep static preview and download."
+        if body.kind == "block":
+            if body.turn_id is None or body.answer_message_id is None or body.block_index is None:
+                raise PreviewRefused("an interactive block target needs turn, answer and block identifiers")
+            source = preview_block(request, body.turn_id, body.answer_message_id, body.block_index, framed=False)
+            turn = _stored_turn(controller, body.turn_id); cid = turn.conversation_id; fid = None
+        else:
+            if body.conversation_id is None or body.file_id is None or body.revision is None:
+                raise PreviewRefused("an interactive file target needs conversation, file and revision identifiers")
+            cid, fid = body.conversation_id, body.file_id
+            source = store.combined_files.get(cid, fid, body.revision)["body"]
+            controller._require_conversation(cid)
+        conv = store.get_conversation(cid)
+        if conv is None or conv.archived_at is not None:
+            raise PreviewRefused(archived_refusal)
+        host = request.headers.get("host", "")
+        origin_header = request.headers.get("origin")
+        parent_origin = origin_header if origin_header in origins else f"http://{host}"
+        token = secrets.token_urlsafe(24)
+        prepared = prepare_interactive(source, origin=interactive_server.origin, token=token, parent_origin=parent_origin, available_assets=interactive_server.assets.keys())
+        headers={"Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}
+        if not prepared.ok:
+            return JSONResponse({"allowed":False,"issues":prepared.issues,"mappings":prepared.mappings},headers=headers)
+        assert prepared.html is not None
+        real_token,url=interactive_server.start_session(prepared.html,conversation_id=cid,file_id=fid,token=token)
+        return JSONResponse({"allowed":True,"token":real_token,"url":url,"origin":interactive_server.origin,
+                             "mappings":prepared.mappings,"line_count":prepared.line_count,
+                             "source_sha256":prepared.source_sha256},status_code=201,headers=headers)
+
+    @app.delete("/api/interactive-preview/sessions/{token}")
+    async def stop_interactive_preview(request: Request, token: str) -> dict:
+        require_preview(request, framed=False)
+        if interactive_server is not None:
+            interactive_server.revoke(token=token)
+        return {"stopped": True}
 
     @app.post("/api/attempts/{attempt_id}/cancel")
     async def cancel(attempt_id: str) -> JSONResponse:
@@ -666,16 +1021,31 @@ def _deletion(result: DeletionResult) -> dict[str, Any]:
 
 
 async def _local_models(controller: Controller) -> dict[str, Any]:
-    if controller.local_models is None:
+    if not controller.launchers:
         return {"configured": False, "binding": None, "folders": [], "problems": [], "loading": None, "server": None,
                 "exited": None, "models": []}
-    return await controller.local_models.status(loading=controller.pool.loading)
+    if controller.folder_launcher is None:
+        return await controller.local_models.status(loading=controller.pool.loading)
+    states = await asyncio.gather(*(m.status(loading=controller.pool.loading) for m in controller.launchers.values()))
+    servers, models = [], []
+    for launcher, state in zip(controller.launchers.values(), states):
+        servers.append({k: state[k] for k in ("binding", "server", "exited")} | {"runtime": launcher.runtime})
+        models.extend({**m, "runtime": launcher.runtime} for m in state["models"])
+    packed_paths = {m["path"] for m in models if m["runtime"] == "lamq"}
+    available_packs = {packed_notice(Path(path)) for path in packed_paths}
+    models = [m for m in models if m["runtime"] != "mlx" or m["path"] not in packed_paths]
+    active = next((s for s in states if s["server"]["started_by"]), states[0])
+    return {**active, "servers": servers, "models": sorted(models, key=lambda m: (m["name"].casefold(), m["path"])),
+            "folders": list(dict.fromkeys(f for s in states for f in s["folders"])),
+            "problems": [p for s in states for p in s["problems"] if p not in available_packs]}
 
 
 async def _read_binding(controller: Controller, name: str) -> dict[str, Any]:
-    """A binding's view; a detecting binding's loaded model is read from llama-server first (T13a)."""
+    """A binding's view; a detecting binding's loaded model is read from llama-server first (T13a), and an MLX
+    binding's server and folder are checked first (T47a)."""
     problem = None
-    if controller.bindings[name].detects:
+    configured = controller.bindings[name]
+    if configured.detects or configured.mlx is not None:
         try:
             await controller.prepare(name)
         except HarnessError as exc:
@@ -687,7 +1057,8 @@ def _binding(controller: Controller, name: str, problem: str | None = None) -> d
     configured = controller.bindings[name]
     info: dict[str, Any] = {"name": name, "model_id": configured.model.model_id, "ready": False, "problem": None,
                             "destination": None, "input_counting": None, "context": None, "notes": controller.notes(name),
-                            "detects": configured.detects, "model": None, "counting_basis": None}
+                            "detects": configured.detects, "model": None, "counting_basis": None,
+                            "runtime": configured.runtime}
     try:
         info["destination"] = destination_of(configured).label
         adapter = controller.adapter(name)
@@ -696,6 +1067,11 @@ def _binding(controller: Controller, name: str, problem: str | None = None) -> d
             info["model"] = _identity(detecting.identity)
             if problem is not None or detecting.unfit is not None or detecting.identity is None:
                 raise ConfigError(problem or detecting.unfit or "the loaded model has not been read")
+        mlx = adapter if isinstance(adapter, (MlxServerAdapter, LamqAdapter)) else None
+        if mlx is not None:
+            info["model"] = _identity(mlx.identity)
+            if problem is not None or mlx.identity is None:
+                raise ConfigError(problem or "the MLX server and model folder have not been checked yet")
         binding = adapter.binding  # fitted to the loaded model, for a detecting binding
         policy = binding.context_policy()
         report = adapter.capabilities()
@@ -724,6 +1100,12 @@ def _binding(controller: Controller, name: str, problem: str | None = None) -> d
             profile_working=profile.working_limit_tokens, profile_soft=profile.soft_limit_tokens,
             cut=policy.working_limit_tokens < profile.working_limit_tokens,
         )
+    if configured.runtime == "lamq":
+        info["context"]["capacity_source"] = "lamq /v1/models context_length"
+    elif mlx is not None:
+        info["context"]["capacity_source"] = f"config: {configured.model.context_limit_source}"
+    if configured.execution.max_document_attempts_per_job and documents.launch_id(controller, name):
+        info["documents_enabled"] = True
     return info
 
 
@@ -783,6 +1165,8 @@ def _counting_basis(binding, adapter) -> str | None:
         if native.input_counting == "exact":
             return f"qualified in config: {native.input_counting_source}"
         return "configured as estimate"
+    if isinstance(adapter, (MlxServerAdapter, LamqAdapter)):
+        return adapter.counting_basis  # T47b
     return None
 
 
@@ -801,7 +1185,9 @@ def _model_on_record(model: ModelOnRecord | None) -> dict[str, Any] | None:
 
 def _verification(record: VerificationRecord) -> dict[str, Any]:
     fields = {k: v for k, v in vars(record).items() if k != "probes"}
-    return {**fields, "basis": record.basis,
+    # On MLX, prompt_n was derived from the total and the reused count. Keep the recorded origin.
+    runtime = record.runtime or "unknown"
+    return {**fields, "basis": record.basis, "runtime": runtime,
             "probes": [{"native": p.native, "prompt_n": p.prompt_n, "cache_n": p.cache_n, "matches": p.matches}
                        for p in record.probes]}
 
@@ -811,20 +1197,35 @@ def _conversation(controller: Controller, conversation_id: str) -> dict[str, Any
     record = controller._require_conversation(conversation_id)
     turns = []
     known = store.aliases(conversation_id)
-    for t in store.turns(conversation_id):
+    records = store.turns(conversation_id)
+    turn_files = store.combined_files.turn_revisions(conversation_id)
+    for t in records:
         attempts = store.attempts(t.id)
         # An empty or failed retry leaves the earlier answer on display, with that attempt's notes.
         memory_attempt = t.answer_attempt_id or (attempts[-1].id if attempts else None)
         used = controller.memory.used(memory_attempt) if memory_attempt else []
+        continuation = {}
+        if t.budget.max_continuations:
+            parents = {a.id: a.continuation_parent_id for a in attempts}
+            ancestor = t.answer_attempt_id
+            joins = 0
+            while ancestor := parents.get(ancestor):
+                joins += 1
+            continuation = {"continued": joins, "answer_attempt_id": t.answer_attempt_id,
+                            "can_continue": t.id == records[-1].id and controller.can_continue(t, attempts)}
         turns.append({
             "id": t.id, "seq": t.seq, "binding": t.binding_name, "model_id": t.model_id,
+            **({"file_revision": turn_files[t.id]} if t.id in turn_files else {}),
             "notices": list(t.notices),
             "destination": t.destination, "user_text": t.user_text, "answer_text": t.answer_text,
-            "answer_message_id": t.answer_message_id,
+            "answer_message_id": t.answer_message_id, **continuation,
             "attempts_used": t.attempts, "max_attempts": t.budget.max_attempts,
             "last_attempt_status": attempts[-1].status if attempts else None,
             # T25: "controller:<kind>" when the controller computed the stored answer; null: a model wrote it.
             "answered_by": next((x.answered_by for x in attempts if x.id == t.answer_attempt_id), None),
+            # T51a: how the attempt that wrote the kept answer ended ("length": cut off), not the last attempt.
+            "answer_finish_reason": next((x.finish_reason for x in attempts if x.id == t.answer_attempt_id), None),
+            "max_output_tokens": t.budget.max_output_tokens,  # the cap frozen with the turn: configured, not counted
             "memory_used": [_ref(r, controller) for r in used if not r.pinned],
             "pinned_used": [_ref(r, controller) for r in used if r.pinned],  # T44: the notes that went as pins
             "feedback": None if t.answer_message_id is None else _answer_feedback(controller, t.answer_message_id),
@@ -835,7 +1236,8 @@ def _conversation(controller: Controller, conversation_id: str) -> dict[str, Any
             # The answer's sentences and what each cites, for the page's proof view. What is cited, not what is true.
             "sentences": [] if t.answer_text is None else sentence_views(t.answer_text, t.seq, known),
         })
-    return {**vars(record), "grants": [vars(g) for g in store.grants(conversation_id)], "turns": turns,
+    document = {"document": documents.view(controller, conversation_id)} if store.documents.exists(conversation_id) else {}
+    return {**vars(record), **document, "active_file": store.combined_files.active_file(conversation_id), "grants": [vars(g) for g in store.grants(conversation_id)], "turns": turns,
             # T27: the file waiting for the next message, so a reloaded page still shows it.
             "attachment": _attachment(controller.attachment(conversation_id))}
 
@@ -854,6 +1256,7 @@ def _diagnostics(controller: Controller, turn_id: str) -> dict[str, Any]:
     store = controller.store
     t = _stored_turn(controller, turn_id)
     policy = t.context
+    labels = {"mlx": MLX_SERVER_COUNTS, "lamq": "as reported by lamq", "llama-server": SERVER_COUNTS}
     attempts = []
     for a in store.attempts(t.id):
         wall = None
@@ -871,7 +1274,8 @@ def _diagnostics(controller: Controller, turn_id: str) -> dict[str, Any]:
             "output": _count(a.output_tokens),
             "context_exchanges": a.context_exchanges, "context_left_out": a.context_left_out,
             "server": None if all(v is None for v in server) else {
-                "prompt": server[0], "cached": server[1], "generated": server[2], "label": SERVER_COUNTS},
+                "prompt": server[0], "cached": server[1], "generated": server[2],
+                "label": labels.get(a.runtime, "as reported by the server (runtime unrecorded)")},
             "memory_sent": [_ref(r, controller) for r in used if not r.pinned],
             "pinned_sent": [_ref(r, controller) for r in used if r.pinned],  # T44
             "model": _model_on_record(a.model),
@@ -1021,6 +1425,7 @@ def _payload(event: AttemptEvent, running: Running, controller: Controller) -> d
             "interrupted": result.interrupted,
             "answer": result.has_answer,  # False for a completion with no text (T14): the turn stays unanswered
             "error": None if error is None else {"kind": str(error.kind), "message": error.message},
+            **({"workspace_update": running.workspace_update} if getattr(running, "workspace_update", None) is not None else {}),
             **(_checked(controller, running) if result.has_answer else {}),
         }
     return {"attempt_id": event.attempt_id}
@@ -1029,11 +1434,13 @@ def _payload(event: AttemptEvent, running: Running, controller: Controller) -> d
 def _checked(controller: Controller, running: Running) -> dict[str, Any]:
     """The completed attempt's D8 check and citations, as recorded with its answer."""
     store, result = controller.store, running.stream.result
-    seq = store.get_turn(running.turn.turn_id).seq
+    record = store.get_turn(running.turn.turn_id)
+    seq = record.seq
+    text = (running.turn.messages[-1].content + result.text) if running.turn.continuation else result.text
     known = store.aliases(running.turn.conversation_id)
     return {"check": check_view(store.answer_check(result.attempt_id)),
-            "citations": citation_views(result.text, seq, known),
-            "sentences": sentence_views(result.text, seq, known)}
+            "citations": citation_views(text, seq, known),
+            "sentences": sentence_views(text, seq, known)}
 
 
 def _staged(controller: Controller, preparing: asyncio.Task[Turn], first: tuple[str, dict],

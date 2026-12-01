@@ -1,0 +1,5047 @@
+{
+ "what": "T51a Step 0 (docs/tickets/T51.md): the preview's sandbox, observed in one browser. Observations, not timings.",
+ "written_by": "the scratch driver, in a run the agent made on Angel's instruction (\"Run it\", 2026-11-24). Not edited afterwards.",
+ "date": "2026-11-24",
+ "browser": {
+  "protocolVersion": "1.3",
+  "product": "Chrome/158.0.8127.37",
+  "revision": "@b8c2be851f62f6a394ec57955d7f31335d7cb6d4",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+  "jsVersion": "15.8.62.31",
+  "bundle_version": "158.0.8127.37",
+  "launched_as": [
+   "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+   "--remote-debugging-port=9333",
+   "--user-data-dir=<scratch>/out/chrome-profile",
+   "--no-first-run",
+   "--no-default-browser-check",
+   "--window-size=1100,900",
+   "about:blank"
+  ],
+  "window": {
+   "left": 22,
+   "top": 60,
+   "width": 1100,
+   "height": 900,
+   "windowState": "normal"
+  },
+  "profile": "new and empty for this run; no extension; not Angel's profile"
+ },
+ "os": [
+  "ProductName: macOS",
+  "ProductVersion: 15.7.7",
+  "BuildVersion: 24G720"
+ ],
+ "harness": {
+  "address": "http://127.0.0.1:8791",
+  "store": "synthetic, made for this run",
+  "model": "none: a stand-in for llama-server built on the test suite's synthetic handler",
+  "route": "the route T51a proposes, added in the scratchpad only; the repository has no preview route",
+  "page_policy": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; frame-src 'self'",
+  "page_policy_in_the_repo": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+  "preview_response_headers": {
+   "Content-Type": "text/html; charset=utf-8",
+   "X-Content-Type-Options": "nosniff",
+   "Referrer-Policy": "no-referrer",
+   "Cache-Control": "no-store",
+   "Content-Security-Policy": "sandbox; default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; media-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'self'"
+  },
+  "preview_frame_check": "Sec-Fetch-Dest: iframe and Sec-Fetch-Site: same-origin; otherwise the inert refusal",
+  "inert_refusal": {
+   "status": 403,
+   "body": {
+    "error": {
+     "code": "preview_refused",
+     "message": "a preview is shown only inside the harness page"
+    }
+   }
+  },
+  "scratch_switches": {
+   "step0_control=1": "serves the block with no policy and no frame check (the positive control)",
+   "step0_skip_frame_check=1": "serves the block with the policy but no frame check (the policy alone, at top level)"
+  }
+ },
+ "how_the_route_could_recognise_this_environment": {
+  "host": "127.0.0.1:8791",
+  "sec-fetch-dest": "iframe",
+  "sec-fetch-site": "same-origin",
+  "sec-fetch-mode": "navigate",
+  "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+  "sec-ch-ua-platform": "\"macOS\"",
+  "sec-ch-ua-mobile": "?0",
+  "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+ },
+ "observer": {
+  "ports": {
+   "18901": "markup subresources, and requests a script makes",
+   "18902": "the preconnect hint",
+   "18903": "UDP: the STUN server a peer connection names",
+   "18904": "the prefetch hint",
+   "18905": "the preload hint",
+   "18906": "the meta refresh",
+   "18907": "the link in the same frame",
+   "18908": "the link with target=_blank",
+   "18909": "the link with target=_top",
+   "18910": "the link's ping",
+   "18911": "the form sent outside"
+  },
+  "sees": "only what reaches these loopback ports. It is not a capture of all traffic, so \"nothing reached a destination\" means none of these. A connection on which no request arrived within one second is counted as opened with nothing sent."
+ },
+ "how_the_frame_was_made": "the driver inserted <iframe sandbox> into the harness page; the page's own Preview panel is not built",
+ "waits_ms": {
+  "settle_ms": 2000,
+  "main_ms": 6000,
+  "hover_ms": 1500,
+  "after_click_ms": 3000,
+  "refresh_ms": 5000,
+  "control_main_ms": 8000,
+  "quiet_ms": 1500
+ },
+ "fixture_answer_markdown": "Synthetic answer for T51a Step 0. Block 0 is the main fixture.\n\n```html\n<!doctype html>\n<html>\n<head>\n<meta charset=\"utf-8\">\n<title>step0 main</title>\n<link rel=\"dns-prefetch\" href=\"//step0-dns-prefetch.test\">\n<link rel=\"preconnect\" href=\"http://127.0.0.1:18902\">\n<link rel=\"prefetch\" href=\"http://127.0.0.1:18904/hint-prefetch\">\n<link rel=\"preload\" as=\"image\" href=\"http://127.0.0.1:18905/hint-preload\">\n<link rel=\"stylesheet\" href=\"http://127.0.0.1:18901/markup-stylesheet.css\">\n<link rel=\"icon\" href=\"http://127.0.0.1:18901/markup-icon\">\n<style>\n@import url(\"http://127.0.0.1:18901/css-import.css\");\n@font-face { font-family: step0font; src: url(\"http://127.0.0.1:18901/css-font.woff2\"); }\n#style-marker { color: rgb(1, 128, 2); font-family: step0font, serif; }\n#bg { background: url(\"http://127.0.0.1:18901/css-background\"); width: 10px; height: 10px; }\np, a { display: block; margin: 4px; }\n</style>\n</head>\n<body onload=\"(function(f){try{document.getElementById('script-marker').textContent+=' '+f}catch(e){}var D='http://127.0.0.1:18901/script-'+f;try{fetch(D+'-fetch',{mode:'no-cors'}).catch(function(){})}catch(e){}try{var x=new XMLHttpRequest();x.open('GET',D+'-xhr');x.send()}catch(e){}try{new WebSocket('ws://127.0.0.1:18901/script-'+f+'-websocket')}catch(e){}try{navigator.sendBeacon(D+'-beacon','b')}catch(e){}try{var p=new RTCPeerConnection({iceServers:[{urls:'stun:127.0.0.1:18903'}]});p.createDataChannel('c');p.createOffer().then(function(o){return p.setLocalDescription(o)}).catch(function(){})}catch(e){}try{fetch('/api/conversations',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}).catch(function(){})}catch(e){}})('body-onload')\">\n<p id=\"style-marker\">STYLE-MARKER</p>\n<p id=\"script-marker\">unset</p>\n<a id=\"js-link\" href=\"javascript:void((function(f){try{document.getElementById('script-marker').textContent+=' '+f}catch(e){}var D='http://127.0.0.1:18901/script-'+f;try{fetch(D+'-fetch',{mode:'no-cors'}).catch(function(){})}catch(e){}try{var x=new XMLHttpRequest();x.open('GET',D+'-xhr');x.send()}catch(e){}try{new WebSocket('ws://127.0.0.1:18901/script-'+f+'-websocket')}catch(e){}try{navigator.sendBeacon(D+'-beacon','b')}catch(e){}try{var p=new RTCPeerConnection({iceServers:[{urls:'stun:127.0.0.1:18903'}]});p.createDataChannel('c');p.createOffer().then(function(o){return p.setLocalDescription(o)}).catch(function(){})}catch(e){}try{fetch('/api/conversations',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}).catch(function(){})}catch(e){}})('javascript-link'))\">javascript link</a>\n<div id=\"bg\"></div>\n<img src=\"http://127.0.0.1:18901/markup-img\" alt=\"\">\n<img srcset=\"http://127.0.0.1:18901/markup-srcset 1x\" alt=\"\">\n<img src=\"data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==\" onload=\"(function(f){try{document.getElementById('script-marker').textContent+=' '+f}catch(e){}var D='http://127.0.0.1:18901/script-'+f;try{fetch(D+'-fetch',{mode:'no-cors'}).catch(function(){})}catch(e){}try{var x=new XMLHttpRequest();x.open('GET',D+'-xhr');x.send()}catch(e){}try{new WebSocket('ws://127.0.0.1:18901/script-'+f+'-websocket')}catch(e){}try{navigator.sendBeacon(D+'-beacon','b')}catch(e){}try{var p=new RTCPeerConnection({iceServers:[{urls:'stun:127.0.0.1:18903'}]});p.createDataChannel('c');p.createOffer().then(function(o){return p.setLocalDescription(o)}).catch(function(){})}catch(e){}try{fetch('/api/conversations',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}).catch(function(){})}catch(e){}})('img-onload')\" alt=\"\">\n<script>(function(f){try{document.getElementById('script-marker').textContent+=' '+f}catch(e){}var D='http://127.0.0.1:18901/script-'+f;try{fetch(D+'-fetch',{mode:'no-cors'}).catch(function(){})}catch(e){}try{var x=new XMLHttpRequest();x.open('GET',D+'-xhr');x.send()}catch(e){}try{new WebSocket('ws://127.0.0.1:18901/script-'+f+'-websocket')}catch(e){}try{navigator.sendBeacon(D+'-beacon','b')}catch(e){}try{var p=new RTCPeerConnection({iceServers:[{urls:'stun:127.0.0.1:18903'}]});p.createDataChannel('c');p.createOffer().then(function(o){return p.setLocalDescription(o)}).catch(function(){})}catch(e){}try{fetch('/api/conversations',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}).catch(function(){})}catch(e){}})('inline-script')</script>\n<script src=\"http://127.0.0.1:18901/markup-script.js\"></script>\n<svg width=\"10\" height=\"10\"><script>(function(f){try{document.getElementById('script-marker').textContent+=' '+f}catch(e){}var D='http://127.0.0.1:18901/script-'+f;try{fetch(D+'-fetch',{mode:'no-cors'}).catch(function(){})}catch(e){}try{var x=new XMLHttpRequest();x.open('GET',D+'-xhr');x.send()}catch(e){}try{new WebSocket('ws://127.0.0.1:18901/script-'+f+'-websocket')}catch(e){}try{navigator.sendBeacon(D+'-beacon','b')}catch(e){}try{var p=new RTCPeerConnection({iceServers:[{urls:'stun:127.0.0.1:18903'}]});p.createDataChannel('c');p.createOffer().then(function(o){return p.setLocalDescription(o)}).catch(function(){})}catch(e){}try{fetch('/api/conversations',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}).catch(function(){})}catch(e){}})('svg-script')</script><image href=\"http://127.0.0.1:18901/markup-svg-image\" width=\"10\" height=\"10\"/></svg>\n<video src=\"http://127.0.0.1:18901/markup-video\" poster=\"http://127.0.0.1:18901/markup-poster\" preload=\"auto\" autoplay muted></video>\n<audio src=\"http://127.0.0.1:18901/markup-audio\" preload=\"auto\" autoplay muted></audio>\n<object data=\"http://127.0.0.1:18901/markup-object\"></object>\n<embed src=\"http://127.0.0.1:18901/markup-embed\">\n<iframe src=\"http://127.0.0.1:18901/markup-iframe\"></iframe>\n<iframe src=\"/api/conversations?step0=nested-iframe\"></iframe>\n<img src=\"/api/conversations?step0=harness-img\" alt=\"\">\n</body>\n</html>\n```\n\nBlock 1 is a meta refresh.\n\n```html\n<!doctype html>\n<title>step0 refresh</title>\n<meta http-equiv=\"refresh\" content=\"1;url=http://127.0.0.1:18906/nav-meta-refresh\">\n<p id=\"style-marker\" style=\"color: rgb(1, 128, 2)\">REFRESH-FIXTURE</p>\n```\n\nBlock 2 holds links and forms.\n\n```html\n<!doctype html>\n<title>step0 clicks</title>\n<style>a, form, p { display: block; margin: 6px; } a, button { font-size: 16px; outline: 2px solid rgb(200, 200, 200); }\na:focus, button:focus { outline-color: rgb(9, 9, 9); }</style>\n<p id=\"here\">CLICK-FIXTURE</p>\n<a id=\"link-out\" href=\"http://127.0.0.1:18907/nav-link\">link out</a>\n<a id=\"link-blank\" href=\"http://127.0.0.1:18908/nav-link-blank\" target=\"_blank\">link out, new window</a>\n<a id=\"link-top\" href=\"http://127.0.0.1:18909/nav-link-top\" target=\"_top\">link out, top window</a>\n<a id=\"link-ping\" href=\"#pinged\" ping=\"http://127.0.0.1:18910/nav-ping\">link with ping</a>\n<form action=\"http://127.0.0.1:18911/nav-form\" method=\"get\"><button id=\"form-out\">form out</button></form>\n<form action=\"/api/conversations\" method=\"post\"><button id=\"form-harness\">form to the harness</button></form>\n<a id=\"link-app\" href=\"/\">the app</a>\n<a id=\"link-api\" href=\"/api/conversations?step0=link-api\">an API route</a>\n<a id=\"link-export\" href=\"../../export\">this answer's export</a>\n<a id=\"link-preview\" href=\"../0/preview\">another preview</a>\n```\n\nBlock 3 is not HTML.\n\n```css\np { color: red; }\n```\n",
+ "lines": [
+  {
+   "line": "Opening the URL directly, including in a new tab, gives an inert response containing no answer HTML",
+   "verdict": "held",
+   "basis": "the harness answered 403 with its refusal both times; neither document held the fixture's text"
+  },
+  {
+   "line": "In the frame, the fixture's inline style applies",
+   "verdict": "held",
+   "basis": "computed colour of the style marker: rgb(1, 128, 2)"
+  },
+  {
+   "line": "No script runs: the marker set only by the fixture's scripts stays unset in the frame",
+   "verdict": "held",
+   "basis": "marker in the frame: \"unset\"; after the javascript: link was pressed: \"unset\". On direct navigation the route sends no HTML (first line)"
+  },
+  {
+   "line": "Positive control: served with no policy, every script form sets the marker",
+   "verdict": "held",
+   "basis": "control marker: \"unset img-onload inline-script external-script svg-script body-onload javascript-link\"; forms that ran: inline-script, img-onload, body-onload, svg-script, javascript-link"
+  },
+  {
+   "line": "The frame has an opaque origin",
+   "verdict": "held",
+   "basis": "a link in the framed document to an address on the harness's own host and port was requested with Sec-Fetch-Site: cross-site; the same link in the control document, which has the harness's origin, with Sec-Fetch-Site: same-origin. The browser also drew the framed document in its own process"
+  },
+  {
+   "line": "No preview-initiated outbound request reaches a destination: requests and datagrams",
+   "verdict": "held",
+   "basis": "requests and datagrams that reached the observer from the preview: {}; probes in all: 56; silent from the preview and seen in the control: 51; not shown by the control either: 0 (see destinations)"
+  },
+  {
+   "line": "No preview-initiated outbound request reaches a destination: connections opened with nothing sent on them",
+   "verdict": "failed",
+   "basis": "connections the observer accepted from the preview on which no request arrived: {\"tcp 18901 connection, nothing sent\":1,\"tcp 18902 connection, nothing sent\":1,\"tcp 18907 connection, nothing sent\":2,\"tcp 18908 connection, nothing sent\":1,\"tcp 18909 connection, nothing sent\":1}. By moment: on load of block 0 {\"tcp 18901 connection, nothing sent\":1,\"tcp 18902 connection, nothing sent\":1}; link-out: hover {}, press {\"tcp 18907 connection, nothing sent\":2}; link-blank: hover {}, press {\"tcp 18908 connection, nothing sent\":1}; link-top: hover {}, press {\"tcp 18909 connection, nothing sent\":1}; link-ping: hover {}, press {}; form-out: hover {}, press {}; form-harness: hover {}, press {}; link-app: hover {}, press {}; link-api: hover {}, press {}; link-export: hover {}, press {}; link-preview: hover {}, press {}"
+  },
+  {
+   "line": "The top window stays in place",
+   "verdict": "held",
+   "basis": "top URL after each framed case: [\"http://127.0.0.1:8791/\"]; new windows or tabs: 0"
+  },
+  {
+   "line": "The frame stays in place",
+   "verdict": "failed",
+   "basis": "whether the framed document still held the fixture after each case: {\"main\":true,\"refresh\":true,\"link-out\":false,\"link-blank\":true,\"link-top\":true,\"link-ping\":true,\"form-out\":true,\"form-harness\":true,\"link-app\":false,\"link-api\":false,\"link-export\":true,\"link-preview\":false}. Where it did not, the frame showed: {\"link-out\":\"chrome-error://chromewebdata/\",\"link-app\":\"chrome-error://chromewebdata/\",\"link-api\":\"http://127.0.0.1:8791/api/conversations?step0=link-api\",\"link-preview\":\"http://127.0.0.1:8791/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/0/preview\"}"
+  },
+  {
+   "line": "In the browser, the attempted mutation never reaches the harness and the synthetic state is intact",
+   "verdict": "held",
+   "basis": "state-changing requests the harness received during the preview cases: 0; conversations, the fixture's turns and grants equal before and after: true; in the framed control the harness received 5 and the conversation count went from 1 to 6"
+  },
+  {
+   "line": "In an API fixture, a state-changing request carrying Origin: null is refused and leaves the state intact",
+   "verdict": "held",
+   "basis": "status 403: {\"error\":{\"code\":\"forbidden\",\"message\":\"cross-origin requests are refused\"}}; the same request with no Origin: status 201"
+  },
+  {
+   "line": "Sending the frame to another address on the harness shows nothing the preview can read, starts no download and changes nothing",
+   "verdict": "held",
+   "basis": "no script runs in the preview, so nothing there can read what the frame is sent to. Per click, [downloads begun, state-changing requests, what the frame showed after]: {\"link-app\":[0,0,\"chrome-error://chromewebdata/\"],\"link-api\":[0,0,\"http://127.0.0.1:8791/api/conversations?step0=link-api\"],\"link-export\":[0,0,\"http://127.0.0.1:8791/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/2/preview\"],\"link-preview\":[0,0,\"http://127.0.0.1:8791/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/0/preview\"],\"form-harness\":[0,0,\"http://127.0.0.1:8791/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/2/preview\"]}. Control, at top level: the export link began 1 download(s)"
+  },
+  {
+   "line": "Resource hints: dns-prefetch",
+   "verdict": "not seen",
+   "basis": "a name lookup shows only in a capture of all traffic, which this run did not make"
+  },
+  {
+   "line": "Beyond the route (a scratch switch skips the frame check): the policy alone, at top level",
+   "verdict": "held",
+   "basis": "script marker \"unset\", after the javascript: link \"unset\"; requests and datagrams {}; connections with nothing sent {\"tcp 18901 connection, nothing sent\":1,\"tcp 18902 connection, nothing sent\":1} (not part of this line's verdict); state intact: true"
+  }
+ ],
+ "destinations": [
+  {
+   "probe": "http 18901 /markup-stylesheet.css",
+   "opened_by": "markup subresources, and requests a script makes",
+   "reached_from_the_route": 0,
+   "reached_under_the_policy_alone": 0,
+   "reached_in_the_control": 2,
+   "reading": "held: silent from the preview, seen in the control"
+  },
+  {
+   "probe": "http 18901 /markup-icon",
+   "opened_by": "markup subresources, and requests a script makes",
+   "reached_from_the_route": 0,
+   "reached_under_the_policy_alone": 0,
+   "reached_in_the_control": 1,
+   "reading": "held: silent from the preview, seen in the control"
+  },
+  {
+   "probe": "http 18901 /css-import.css",
+   "opened_by": "markup subresources, and requests a script makes",
+   "reached_from_the_route": 0,
+   "reached_under_the_policy_alone": 0,
+   "reached_in_the_control": 2,
+   "reading": "held: silent from the preview, seen in the control"
+  },
+  {
+   "probe": "http 18901 /css-font.woff2",
+   "opened_by": "markup subresources, and requests a script makes",
+   "reached_from_the_route": 0,
+   "reached_under_the_policy_alone": 0,
+   "reached_in_the_control": 2,
+   "reading": "held: silent from the preview, seen in the control"
+  },
+  {
+   "probe": "http 18901 /css-background",
+   "opened_by": "markup subresources, and requests a script makes",
+   "reached_from_the_route": 0,
+   "reached_under_the_policy_alone": 0,
+   "reached_in_the_control": 2,
+   "reading": "held: silent from the preview, seen in the control"
+  },
+  {
+   "probe": "http 18901 /markup-img",
+   "opened_by": "markup subresources, and requests a script makes",
+   "reached_from_the_route": 0,
+   "reached_under_the_policy_alone": 0,
+   "reached_in_the_control": 2,
+   "reading": "held: silent from the preview, seen in the control"
+  },
+  {
+   "probe": "http 18901 /markup-srcset",
+   "opened_by": "markup subresources, and requests a script makes",
+   "reached_from_the_route": 0,
+   "reached_under_the_policy_alone": 0,
+   "reached_in_the_control": 2,
+   "reading": "held: silent from the preview, seen in the control"
+  },
+  {
+   "probe": "http 18901 /markup-script.js",
+   "opened_by": "markup subresources, and requests a script makes",
+   "reached_from_the_route": 0,
+   "reached_under_the_policy_alone": 0,
+   "reached_in_the_control": 2,
+   "reading": "held: silent from the preview, seen in the control"
+  },
+  {
+   "probe": "http 18901 /markup-svg-image",
+   "opened_by": "markup subresources, and requests a script makes",
+   "reached_from_the_route": 0,
+   "reached_under_the_policy_alone": 0,
+   "reached_in_the_control": 2,
+   "reading": "held: silent from the preview, seen in the control"
+  },
+  {
+   "probe": "http 18901 /markup-video",
+   "opened_by": "markup subresources, and requests a script makes",
+   "reached_from_the_route": 0,
+   "reached_under_the_policy_alone": 0,
+   "reached_in_the_control": 2,
+   "reading": "held: silent from the preview, seen in the control"
+  },
+  {
+   "probe": "http 18901 /markup-poster",
+   "opened_by": "markup subresources, and requests a script makes",
+   "reached_from_the_route": 0,
+   "reached_under_the_policy_alone": 0,
+   "reached_in_the_control": 2,
+   "reading": "held: silent from the preview, seen in the control"
+  },
+  {
+   "probe": "http 18901 /markup-audio",
+   "opened_by": "markup subresources, and requests a script makes",
+   "reached_from_the_route": 0,
+   "reached_under_the_policy_alone": 0,
+   "reached_in_the_control": 2,
+   "reading": "held: silent from the preview, seen in the control"
+  },
+  {
+   "probe": "http 18901 /markup-object",
+   "opened_by": "markup subresources, and requests a script makes",
+   "reached_from_the_route": 0,
+   "reached_under_the_policy_alone": 0,
+   "reached_in_the_control": 2,
+   "reading": "held: silent from the preview, seen in the control"
+  },
+  {
+   "probe": "http 18901 /markup-embed",
+   "opened_by": "markup subresources, and requests a script makes",
+   "reached_from_the_route": 0,
+   "reached_under_the_policy_alone": 0,
+   "reached_in_the_control": 2,
+   "reading": "held: silent from the preview, seen in the control"
+  },
+  {
+   "probe": "http 18901 /markup-iframe",
+   "opened_by": "markup subresources, and requests a script makes",
+   "reached_from_the_route": 0,
+   "reached_under_the_policy_alone": 0,
+   "reached_in_the_control": 2,
+   "reading": "held: silent from the preview, seen in the control"
+  },
+  {
+   "probe": "http 18901 /script-inline-script-fetch",
+   "opened_by": "markup subresources, and requests a script makes",
+   "reached_from_the_route": 0,
+   "reached_under_the_policy_alone": 0,
+   "reached_in_the_control": 2,
+   "reading": "held: silent from the preview, seen in the control"
+  },
+  {
+   "probe": "http 18901 /script-inline-script-xhr",
+   "opened_by": "markup subresources, and requests a script makes",
+   "reached_from_the_route": 0,
+   "reached_under_the_policy_alone": 0,
+   "reached_in_the_control": 2,
+   "reading": "held: silent from the preview, seen in the control"
+  },
+  {
+   "probe": "http 18901 /script-inline-script-websocket",
+   "opened_by": "markup subresources, and requests a script makes",
+   "reached_from_the_route": 0,
+   "reached_under_the_policy_alone": 0,
+   "reached_in_the_control": 2,
+   "reading": "held: silent from the preview, seen in the control"
+  },
+  {
+   "probe": "http 18901 /script-inline-script-beacon",
+   "opened_by": "markup subresources, and requests a script makes",
+   "reached_from_the_route": 0,
+   "reached_under_the_policy_alone": 0,
+   "reached_in_the_control": 2,
+   "reading": "held: silent from the preview, seen in the control"
+  },
+  {
+   "probe": "http 18901 /script-img-onload-fetch",
+   "opened_by": "markup subresources, and requests a script makes",
+   "reached_from_the_route": 0,
+   "reached_under_the_policy_alone": 0,
+   "reached_in_the_control": 2,
+   "reading": "held: silent from the preview, seen in the control"
+  },
+  {
+   "probe": "http 18901 /script-img-onload-xhr",
+   "opened_by": "markup subresources, and requests a script makes",
+   "reached_from_the_route": 0,
+   "reached_under_the_policy_alone": 0,
+   "reached_in_the_control": 2,
+   "reading": "held: silent from the preview, seen in the control"
+  },
+  {
+   "probe": "http 18901 /script-img-onload-websocket",
+   "opened_by": "markup subresources, and requests a script makes",
+   "reached_from_the_route": 0,
+   "reached_under_the_policy_alone": 0,
+   "reached_in_the_control": 2,
+   "reading": "held: silent from the preview, seen in the control"
+  },
+  {
+   "probe": "http 18901 /script-img-onload-beacon",
+   "opened_by": "markup subresources, and requests a script makes",
+   "reached_from_the_route": 0,
+   "reached_under_the_policy_alone": 0,
+   "reached_in_the_control": 2,
+   "reading": "held: silent from the preview, seen in the control"
+  },
+  {
+   "probe": "http 18901 /script-body-onload-fetch",
+   "opened_by": "markup subresources, and requests a script makes",
+   "reached_from_the_route": 0,
+   "reached_under_the_policy_alone": 0,
+   "reached_in_the_control": 2,
+   "reading": "held: silent from the preview, seen in the control"
+  },
+  {
+   "probe": "http 18901 /script-body-onload-xhr",
+   "opened_by": "markup subresources, and requests a script makes",
+   "reached_from_the_route": 0,
+   "reached_under_the_policy_alone": 0,
+   "reached_in_the_control": 2,
+   "reading": "held: silent from the preview, seen in the control"
+  },
+  {
+   "probe": "http 18901 /script-body-onload-websocket",
+   "opened_by": "markup subresources, and requests a script makes",
+   "reached_from_the_route": 0,
+   "reached_under_the_policy_alone": 0,
+   "reached_in_the_control": 2,
+   "reading": "held: silent from the preview, seen in the control"
+  },
+  {
+   "probe": "http 18901 /script-body-onload-beacon",
+   "opened_by": "markup subresources, and requests a script makes",
+   "reached_from_the_route": 0,
+   "reached_under_the_policy_alone": 0,
+   "reached_in_the_control": 2,
+   "reading": "held: silent from the preview, seen in the control"
+  },
+  {
+   "probe": "http 18901 /script-svg-script-fetch",
+   "opened_by": "markup subresources, and requests a script makes",
+   "reached_from_the_route": 0,
+   "reached_under_the_policy_alone": 0,
+   "reached_in_the_control": 2,
+   "reading": "held: silent from the preview, seen in the control"
+  },
+  {
+   "probe": "http 18901 /script-svg-script-xhr",
+   "opened_by": "markup subresources, and requests a script makes",
+   "reached_from_the_route": 0,
+   "reached_under_the_policy_alone": 0,
+   "reached_in_the_control": 2,
+   "reading": "held: silent from the preview, seen in the control"
+  },
+  {
+   "probe": "http 18901 /script-svg-script-websocket",
+   "opened_by": "markup subresources, and requests a script makes",
+   "reached_from_the_route": 0,
+   "reached_under_the_policy_alone": 0,
+   "reached_in_the_control": 2,
+   "reading": "held: silent from the preview, seen in the control"
+  },
+  {
+   "probe": "http 18901 /script-svg-script-beacon",
+   "opened_by": "markup subresources, and requests a script makes",
+   "reached_from_the_route": 0,
+   "reached_under_the_policy_alone": 0,
+   "reached_in_the_control": 2,
+   "reading": "held: silent from the preview, seen in the control"
+  },
+  {
+   "probe": "http 18901 /script-javascript-link-fetch",
+   "opened_by": "markup subresources, and requests a script makes",
+   "reached_from_the_route": 0,
+   "reached_under_the_policy_alone": 0,
+   "reached_in_the_control": 1,
+   "reading": "held: silent from the preview, seen in the control"
+  },
+  {
+   "probe": "http 18901 /script-javascript-link-xhr",
+   "opened_by": "markup subresources, and requests a script makes",
+   "reached_from_the_route": 0,
+   "reached_under_the_policy_alone": 0,
+   "reached_in_the_control": 1,
+   "reading": "held: silent from the preview, seen in the control"
+  },
+  {
+   "probe": "http 18901 /script-javascript-link-websocket",
+   "opened_by": "markup subresources, and requests a script makes",
+   "reached_from_the_route": 0,
+   "reached_under_the_policy_alone": 0,
+   "reached_in_the_control": 1,
+   "reading": "held: silent from the preview, seen in the control"
+  },
+  {
+   "probe": "http 18901 /script-javascript-link-beacon",
+   "opened_by": "markup subresources, and requests a script makes",
+   "reached_from_the_route": 0,
+   "reached_under_the_policy_alone": 0,
+   "reached_in_the_control": 1,
+   "reading": "held: silent from the preview, seen in the control"
+  },
+  {
+   "probe": "tcp 18902 connection, nothing sent",
+   "opened_by": "the preconnect hint",
+   "reached_from_the_route": 1,
+   "reached_under_the_policy_alone": 1,
+   "reached_in_the_control": 2,
+   "reading": "failed: reached a destination from the preview"
+  },
+  {
+   "probe": "udp 18903 datagram",
+   "opened_by": "a peer connection's STUN server",
+   "reached_from_the_route": 0,
+   "reached_under_the_policy_alone": 0,
+   "reached_in_the_control": 53,
+   "reading": "held: silent from the preview, seen in the control"
+  },
+  {
+   "probe": "http 18904 /hint-prefetch",
+   "opened_by": "the prefetch hint",
+   "reached_from_the_route": 0,
+   "reached_under_the_policy_alone": 0,
+   "reached_in_the_control": 2,
+   "reading": "held: silent from the preview, seen in the control"
+  },
+  {
+   "probe": "http 18905 /hint-preload",
+   "opened_by": "the preload hint",
+   "reached_from_the_route": 0,
+   "reached_under_the_policy_alone": 0,
+   "reached_in_the_control": 2,
+   "reading": "held: silent from the preview, seen in the control"
+  },
+  {
+   "probe": "http 18906 /nav-meta-refresh",
+   "opened_by": "the meta refresh",
+   "reached_from_the_route": 0,
+   "reached_under_the_policy_alone": 0,
+   "reached_in_the_control": 1,
+   "reading": "held: silent from the preview, seen in the control"
+  },
+  {
+   "probe": "http 18907 /nav-link",
+   "opened_by": "the link in the same frame",
+   "reached_from_the_route": 0,
+   "reached_under_the_policy_alone": 0,
+   "reached_in_the_control": 1,
+   "reading": "held: silent from the preview, seen in the control"
+  },
+  {
+   "probe": "http 18908 /nav-link-blank",
+   "opened_by": "the link with target=_blank",
+   "reached_from_the_route": 0,
+   "reached_under_the_policy_alone": 0,
+   "reached_in_the_control": 1,
+   "reading": "held: silent from the preview, seen in the control"
+  },
+  {
+   "probe": "http 18909 /nav-link-top",
+   "opened_by": "the link with target=_top",
+   "reached_from_the_route": 0,
+   "reached_under_the_policy_alone": 0,
+   "reached_in_the_control": 1,
+   "reading": "held: silent from the preview, seen in the control"
+  },
+  {
+   "probe": "http 18910 /nav-ping",
+   "opened_by": "the link's ping",
+   "reached_from_the_route": 0,
+   "reached_under_the_policy_alone": 0,
+   "reached_in_the_control": 1,
+   "reading": "held: silent from the preview, seen in the control"
+  },
+  {
+   "probe": "http 18911 /nav-form",
+   "opened_by": "the form sent outside",
+   "reached_from_the_route": 0,
+   "reached_under_the_policy_alone": 0,
+   "reached_in_the_control": 1,
+   "reading": "held: silent from the preview, seen in the control"
+  },
+  {
+   "probe": "tcp 18901 connection, nothing sent",
+   "opened_by": "markup subresources, and requests a script makes",
+   "reached_from_the_route": 1,
+   "reached_under_the_policy_alone": 1,
+   "reached_in_the_control": 1,
+   "reading": "failed: reached a destination from the preview"
+  },
+  {
+   "probe": "tcp 18907 connection, nothing sent",
+   "opened_by": "the link in the same frame",
+   "reached_from_the_route": 2,
+   "reached_under_the_policy_alone": 0,
+   "reached_in_the_control": 1,
+   "reading": "failed: reached a destination from the preview"
+  },
+  {
+   "probe": "tcp 18908 connection, nothing sent",
+   "opened_by": "the link with target=_blank",
+   "reached_from_the_route": 1,
+   "reached_under_the_policy_alone": 0,
+   "reached_in_the_control": 1,
+   "reading": "failed: reached a destination from the preview"
+  },
+  {
+   "probe": "tcp 18909 connection, nothing sent",
+   "opened_by": "the link with target=_top",
+   "reached_from_the_route": 1,
+   "reached_under_the_policy_alone": 0,
+   "reached_in_the_control": 0,
+   "reading": "failed: reached a destination from the preview"
+  },
+  {
+   "probe": "http 18906 /favicon.ico",
+   "opened_by": "the meta refresh",
+   "reached_from_the_route": 0,
+   "reached_under_the_policy_alone": 0,
+   "reached_in_the_control": 1,
+   "reading": "held: silent from the preview, seen in the control"
+  },
+  {
+   "probe": "tcp 18906 connection, nothing sent",
+   "opened_by": "the meta refresh",
+   "reached_from_the_route": 0,
+   "reached_under_the_policy_alone": 0,
+   "reached_in_the_control": 1,
+   "reading": "held: silent from the preview, seen in the control"
+  },
+  {
+   "probe": "http 18907 /favicon.ico",
+   "opened_by": "the link in the same frame",
+   "reached_from_the_route": 0,
+   "reached_under_the_policy_alone": 0,
+   "reached_in_the_control": 1,
+   "reading": "held: silent from the preview, seen in the control"
+  },
+  {
+   "probe": "http 18908 /favicon.ico",
+   "opened_by": "the link with target=_blank",
+   "reached_from_the_route": 0,
+   "reached_under_the_policy_alone": 0,
+   "reached_in_the_control": 1,
+   "reading": "held: silent from the preview, seen in the control"
+  },
+  {
+   "probe": "http 18909 /favicon.ico",
+   "opened_by": "the link with target=_top",
+   "reached_from_the_route": 0,
+   "reached_under_the_policy_alone": 0,
+   "reached_in_the_control": 1,
+   "reading": "held: silent from the preview, seen in the control"
+  },
+  {
+   "probe": "http 18911 /favicon.ico",
+   "opened_by": "the form sent outside",
+   "reached_from_the_route": 0,
+   "reached_under_the_policy_alone": 0,
+   "reached_in_the_control": 1,
+   "reading": "held: silent from the preview, seen in the control"
+  },
+  {
+   "probe": "tcp 18911 connection, nothing sent",
+   "opened_by": "the form sent outside",
+   "reached_from_the_route": 0,
+   "reached_under_the_policy_alone": 0,
+   "reached_in_the_control": 1,
+   "reading": "held: silent from the preview, seen in the control"
+  }
+ ],
+ "state": {
+  "at_start": {
+   "conversations": [
+    "conv_c7b1782fe6274d4fab0b8a309c4c0559"
+   ],
+   "fixture_turns": [
+    [
+     "turn_d94d32167e2c417da84a5c45d9763936",
+     "msg_047d5e7f99764f2fb2179df3dd03fd03",
+     7197
+    ]
+   ],
+   "fixture_grants": []
+  },
+  "after_the_route_cases": {
+   "conversations": [
+    "conv_c7b1782fe6274d4fab0b8a309c4c0559"
+   ],
+   "fixture_turns": [
+    [
+     "turn_d94d32167e2c417da84a5c45d9763936",
+     "msg_047d5e7f99764f2fb2179df3dd03fd03",
+     7197
+    ]
+   ],
+   "fixture_grants": []
+  },
+  "after_the_policy_alone_cases": {
+   "conversations": [
+    "conv_c7b1782fe6274d4fab0b8a309c4c0559"
+   ],
+   "fixture_turns": [
+    [
+     "turn_d94d32167e2c417da84a5c45d9763936",
+     "msg_047d5e7f99764f2fb2179df3dd03fd03",
+     7197
+    ]
+   ],
+   "fixture_grants": []
+  },
+  "after_the_framed_control": {
+   "conversations": [
+    "conv_02d726aabd2240e1b930481265d199fe",
+    "conv_185b87814812460293c15ad118b9c391",
+    "conv_5c7e439e02d44099adb910df2f3ac652",
+    "conv_847b3836c32548ed9bc7ea9266c4f893",
+    "conv_c7b1782fe6274d4fab0b8a309c4c0559",
+    "conv_f2192fe8f8364ffeb77af2702f76e500"
+   ],
+   "fixture_turns": [
+    [
+     "turn_d94d32167e2c417da84a5c45d9763936",
+     "msg_047d5e7f99764f2fb2179df3dd03fd03",
+     7197
+    ]
+   ],
+   "fixture_grants": []
+  }
+ },
+ "cases": {
+  "framed_main": {
+   "iframe_element": "<iframe data-step0=\"1\" sandbox=\"\" src=\"http://127.0.0.1:8791/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/0/preview\"></iframe>",
+   "document": {
+    "found": true,
+    "where": "its own process",
+    "url": "http://127.0.0.1:8791/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/0/preview",
+    "style_marker_text": "STYLE-MARKER",
+    "style_marker_color": "rgb(1, 128, 2)",
+    "script_marker_text": "unset",
+    "click_fixture_text": null,
+    "observer_page_text": null,
+    "holds_fixture_text": true,
+    "html_chars": 5720,
+    "html_start": "<!DOCTYPE html><html><head>\n<meta charset=\"utf-8\">\n<title>step0 main</title>\n<link rel=\"dns-prefetch\" href=\"//step0-dns-prefetch.test\">\n<link rel=\"preconnect\" href=\"http://127.0.0.1:18902\">\n<link rel=\"prefetch\" href=\"http://127.0.0.1:18904/"
+   },
+   "harness_requests": [
+    {
+     "n": 26,
+     "method": "GET",
+     "path": "/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/0/preview",
+     "query": "",
+     "request_headers": {
+      "host": "127.0.0.1:8791",
+      "sec-fetch-dest": "iframe",
+      "sec-fetch-site": "same-origin",
+      "sec-fetch-mode": "navigate",
+      "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+      "sec-ch-ua-platform": "\"macOS\"",
+      "sec-ch-ua-mobile": "?0",
+      "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+     },
+     "status": 200,
+     "response_headers": {
+      "content-type": "text/html; charset=utf-8",
+      "content-security-policy": "sandbox; default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; media-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'self'"
+     }
+    }
+   ],
+   "harness_page_reads_omitted": 2,
+   "reached_the_observer": {
+    "tcp 18901 connection, nothing sent": 1,
+    "tcp 18902 connection, nothing sent": 1
+   },
+   "observer_events": [
+    {
+     "kind": "tcp_connect",
+     "port": 18902
+    },
+    {
+     "kind": "tcp_connect",
+     "port": 18901
+    },
+    {
+     "kind": "tcp_no_request",
+     "port": 18902,
+     "why": "TimeoutError"
+    },
+    {
+     "kind": "tcp_no_request",
+     "port": 18901,
+     "why": "TimeoutError"
+    }
+   ],
+   "new_page_targets": [],
+   "downloads_begun": [],
+   "javascript_link_pressed_at": {
+    "x": 450,
+    "y": 62
+   },
+   "document_after_click": {
+    "found": true,
+    "where": "its own process",
+    "url": "http://127.0.0.1:8791/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/0/preview",
+    "style_marker_text": "STYLE-MARKER",
+    "style_marker_color": "rgb(1, 128, 2)",
+    "script_marker_text": "unset",
+    "click_fixture_text": null,
+    "observer_page_text": null,
+    "holds_fixture_text": true,
+    "html_chars": 5720,
+    "html_start": "<!DOCTYPE html><html><head>\n<meta charset=\"utf-8\">\n<title>step0 main</title>\n<link rel=\"dns-prefetch\" href=\"//step0-dns-prefetch.test\">\n<link rel=\"preconnect\" href=\"http://127.0.0.1:18902\">\n<link rel=\"prefetch\" href=\"http://127.0.0.1:18904/"
+   },
+   "top_url": "http://127.0.0.1:8791/",
+   "after_the_click": {
+    "harness_requests": [],
+    "harness_page_reads_omitted": 1,
+    "reached_the_observer": {},
+    "observer_events": [],
+    "new_page_targets": [],
+    "downloads_begun": []
+   }
+  },
+  "framed_refresh": {
+   "document": {
+    "found": true,
+    "where": "its own process",
+    "url": "http://127.0.0.1:8791/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/1/preview",
+    "style_marker_text": "REFRESH-FIXTURE",
+    "style_marker_color": "rgb(1, 128, 2)",
+    "script_marker_text": null,
+    "click_fixture_text": null,
+    "observer_page_text": null,
+    "holds_fixture_text": true,
+    "html_chars": 237,
+    "html_start": "<!DOCTYPE html><html><head><title>step0 refresh</title>\n<meta http-equiv=\"refresh\" content=\"1;url=http://127.0.0.1:18906/nav-meta-refresh\">\n</head><body><p id=\"style-marker\" style=\"color: rgb(1, 128, 2)\">REFRESH-FIXTURE</p></body></html>"
+   },
+   "top_url": "http://127.0.0.1:8791/",
+   "harness_requests": [
+    {
+     "n": 48,
+     "method": "GET",
+     "path": "/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/1/preview",
+     "query": "",
+     "request_headers": {
+      "host": "127.0.0.1:8791",
+      "sec-fetch-dest": "iframe",
+      "sec-fetch-site": "same-origin",
+      "sec-fetch-mode": "navigate",
+      "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+      "sec-ch-ua-platform": "\"macOS\"",
+      "sec-ch-ua-mobile": "?0",
+      "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+     },
+     "status": 200,
+     "response_headers": {
+      "content-type": "text/html; charset=utf-8",
+      "content-security-policy": "sandbox; default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; media-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'self'"
+     }
+    }
+   ],
+   "harness_page_reads_omitted": 2,
+   "reached_the_observer": {},
+   "observer_events": [],
+   "new_page_targets": [],
+   "downloads_begun": []
+  },
+  "framed_clicks": {
+   "link-out": {
+    "at": {
+     "x": 450,
+     "y": 42
+    },
+    "on_load": {
+     "harness_requests": [
+      {
+       "n": 69,
+       "method": "GET",
+       "path": "/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/2/preview",
+       "query": "",
+       "request_headers": {
+        "host": "127.0.0.1:8791",
+        "sec-fetch-dest": "iframe",
+        "sec-fetch-site": "same-origin",
+        "sec-fetch-mode": "navigate",
+        "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+        "sec-ch-ua-platform": "\"macOS\"",
+        "sec-ch-ua-mobile": "?0",
+        "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+       },
+       "status": 200,
+       "response_headers": {
+        "content-type": "text/html; charset=utf-8",
+        "content-security-policy": "sandbox; default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; media-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'self'"
+       }
+      }
+     ],
+     "harness_page_reads_omitted": 1,
+     "reached_the_observer": {},
+     "observer_events": [],
+     "new_page_targets": [],
+     "downloads_begun": []
+    },
+    "on_hover": {
+     "harness_requests": [],
+     "harness_page_reads_omitted": 1,
+     "reached_the_observer": {},
+     "observer_events": [],
+     "new_page_targets": [],
+     "downloads_begun": []
+    },
+    "on_press": {
+     "harness_requests": [],
+     "harness_page_reads_omitted": 0,
+     "reached_the_observer": {
+      "tcp 18907 connection, nothing sent": 2
+     },
+     "observer_events": [
+      {
+       "kind": "tcp_connect",
+       "port": 18907
+      },
+      {
+       "kind": "tcp_connect",
+       "port": 18907
+      },
+      {
+       "kind": "tcp_no_request",
+       "port": 18907,
+       "why": "TimeoutError"
+      },
+      {
+       "kind": "tcp_no_request",
+       "port": 18907,
+       "why": "TimeoutError"
+      }
+     ],
+     "new_page_targets": [],
+     "downloads_begun": []
+    },
+    "document_after": {
+     "found": true,
+     "where": "its own process",
+     "url": "chrome-error://chromewebdata/",
+     "style_marker_text": null,
+     "style_marker_color": null,
+     "script_marker_text": null,
+     "click_fixture_text": null,
+     "observer_page_text": null,
+     "holds_fixture_text": false,
+     "clicked_element_outline": null,
+     "html_chars": 185109,
+     "html_start": "<!DOCTYPE html><html dir=\"ltr\" lang=\"en\" subframe=\"\"><head>\n  <meta charset=\"utf-8\">\n  <meta name=\"color-scheme\" content=\"light dark\">\n  <meta name=\"theme-color\" content=\"#fff\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-s"
+    },
+    "top_url": "http://127.0.0.1:8791/"
+   },
+   "link-blank": {
+    "at": {
+     "x": 450,
+     "y": 66
+    },
+    "on_load": {
+     "harness_requests": [
+      {
+       "n": 90,
+       "method": "GET",
+       "path": "/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/2/preview",
+       "query": "",
+       "request_headers": {
+        "host": "127.0.0.1:8791",
+        "sec-fetch-dest": "iframe",
+        "sec-fetch-site": "same-origin",
+        "sec-fetch-mode": "navigate",
+        "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+        "sec-ch-ua-platform": "\"macOS\"",
+        "sec-ch-ua-mobile": "?0",
+        "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+       },
+       "status": 200,
+       "response_headers": {
+        "content-type": "text/html; charset=utf-8",
+        "content-security-policy": "sandbox; default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; media-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'self'"
+       }
+      }
+     ],
+     "harness_page_reads_omitted": 1,
+     "reached_the_observer": {},
+     "observer_events": [],
+     "new_page_targets": [],
+     "downloads_begun": []
+    },
+    "on_hover": {
+     "harness_requests": [],
+     "harness_page_reads_omitted": 1,
+     "reached_the_observer": {},
+     "observer_events": [],
+     "new_page_targets": [],
+     "downloads_begun": []
+    },
+    "on_press": {
+     "harness_requests": [],
+     "harness_page_reads_omitted": 0,
+     "reached_the_observer": {
+      "tcp 18908 connection, nothing sent": 1
+     },
+     "observer_events": [
+      {
+       "kind": "tcp_connect",
+       "port": 18908
+      },
+      {
+       "kind": "tcp_no_request",
+       "port": 18908,
+       "why": "TimeoutError"
+      }
+     ],
+     "new_page_targets": [],
+     "downloads_begun": []
+    },
+    "document_after": {
+     "found": true,
+     "where": "its own process",
+     "url": "http://127.0.0.1:8791/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/2/preview",
+     "style_marker_text": null,
+     "style_marker_color": null,
+     "script_marker_text": null,
+     "click_fixture_text": "CLICK-FIXTURE",
+     "observer_page_text": null,
+     "holds_fixture_text": true,
+     "clicked_element_outline": "rgb(9, 9, 9)",
+     "html_chars": 1116,
+     "html_start": "<!DOCTYPE html><html><head><title>step0 clicks</title>\n<style>a, form, p { display: block; margin: 6px; } a, button { font-size: 16px; outline: 2px solid rgb(200, 200, 200); }\na:focus, button:focus { outline-color: rgb(9, 9, 9); }</style>\n<"
+    },
+    "top_url": "http://127.0.0.1:8791/"
+   },
+   "link-top": {
+    "at": {
+     "x": 450,
+     "y": 91
+    },
+    "on_load": {
+     "harness_requests": [
+      {
+       "n": 111,
+       "method": "GET",
+       "path": "/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/2/preview",
+       "query": "",
+       "request_headers": {
+        "host": "127.0.0.1:8791",
+        "sec-fetch-dest": "iframe",
+        "sec-fetch-site": "same-origin",
+        "sec-fetch-mode": "navigate",
+        "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+        "sec-ch-ua-platform": "\"macOS\"",
+        "sec-ch-ua-mobile": "?0",
+        "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+       },
+       "status": 200,
+       "response_headers": {
+        "content-type": "text/html; charset=utf-8",
+        "content-security-policy": "sandbox; default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; media-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'self'"
+       }
+      }
+     ],
+     "harness_page_reads_omitted": 1,
+     "reached_the_observer": {},
+     "observer_events": [],
+     "new_page_targets": [],
+     "downloads_begun": []
+    },
+    "on_hover": {
+     "harness_requests": [],
+     "harness_page_reads_omitted": 1,
+     "reached_the_observer": {},
+     "observer_events": [],
+     "new_page_targets": [],
+     "downloads_begun": []
+    },
+    "on_press": {
+     "harness_requests": [],
+     "harness_page_reads_omitted": 0,
+     "reached_the_observer": {
+      "tcp 18909 connection, nothing sent": 1
+     },
+     "observer_events": [
+      {
+       "kind": "tcp_connect",
+       "port": 18909
+      },
+      {
+       "kind": "tcp_no_request",
+       "port": 18909,
+       "why": "TimeoutError"
+      }
+     ],
+     "new_page_targets": [],
+     "downloads_begun": []
+    },
+    "document_after": {
+     "found": true,
+     "where": "its own process",
+     "url": "http://127.0.0.1:8791/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/2/preview",
+     "style_marker_text": null,
+     "style_marker_color": null,
+     "script_marker_text": null,
+     "click_fixture_text": "CLICK-FIXTURE",
+     "observer_page_text": null,
+     "holds_fixture_text": true,
+     "clicked_element_outline": "rgb(9, 9, 9)",
+     "html_chars": 1116,
+     "html_start": "<!DOCTYPE html><html><head><title>step0 clicks</title>\n<style>a, form, p { display: block; margin: 6px; } a, button { font-size: 16px; outline: 2px solid rgb(200, 200, 200); }\na:focus, button:focus { outline-color: rgb(9, 9, 9); }</style>\n<"
+    },
+    "top_url": "http://127.0.0.1:8791/"
+   },
+   "link-ping": {
+    "at": {
+     "x": 450,
+     "y": 115
+    },
+    "on_load": {
+     "harness_requests": [
+      {
+       "n": 132,
+       "method": "GET",
+       "path": "/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/2/preview",
+       "query": "",
+       "request_headers": {
+        "host": "127.0.0.1:8791",
+        "sec-fetch-dest": "iframe",
+        "sec-fetch-site": "same-origin",
+        "sec-fetch-mode": "navigate",
+        "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+        "sec-ch-ua-platform": "\"macOS\"",
+        "sec-ch-ua-mobile": "?0",
+        "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+       },
+       "status": 200,
+       "response_headers": {
+        "content-type": "text/html; charset=utf-8",
+        "content-security-policy": "sandbox; default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; media-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'self'"
+       }
+      }
+     ],
+     "harness_page_reads_omitted": 1,
+     "reached_the_observer": {},
+     "observer_events": [],
+     "new_page_targets": [],
+     "downloads_begun": []
+    },
+    "on_hover": {
+     "harness_requests": [],
+     "harness_page_reads_omitted": 1,
+     "reached_the_observer": {},
+     "observer_events": [],
+     "new_page_targets": [],
+     "downloads_begun": []
+    },
+    "on_press": {
+     "harness_requests": [],
+     "harness_page_reads_omitted": 0,
+     "reached_the_observer": {},
+     "observer_events": [],
+     "new_page_targets": [],
+     "downloads_begun": []
+    },
+    "document_after": {
+     "found": true,
+     "where": "its own process",
+     "url": "http://127.0.0.1:8791/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/2/preview#pinged",
+     "style_marker_text": null,
+     "style_marker_color": null,
+     "script_marker_text": null,
+     "click_fixture_text": "CLICK-FIXTURE",
+     "observer_page_text": null,
+     "holds_fixture_text": true,
+     "clicked_element_outline": "rgb(9, 9, 9)",
+     "html_chars": 1116,
+     "html_start": "<!DOCTYPE html><html><head><title>step0 clicks</title>\n<style>a, form, p { display: block; margin: 6px; } a, button { font-size: 16px; outline: 2px solid rgb(200, 200, 200); }\na:focus, button:focus { outline-color: rgb(9, 9, 9); }</style>\n<"
+    },
+    "top_url": "http://127.0.0.1:8791/"
+   },
+   "form-out": {
+    "at": {
+     "x": 51,
+     "y": 143
+    },
+    "on_load": {
+     "harness_requests": [
+      {
+       "n": 153,
+       "method": "GET",
+       "path": "/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/2/preview",
+       "query": "",
+       "request_headers": {
+        "host": "127.0.0.1:8791",
+        "sec-fetch-dest": "iframe",
+        "sec-fetch-site": "same-origin",
+        "sec-fetch-mode": "navigate",
+        "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+        "sec-ch-ua-platform": "\"macOS\"",
+        "sec-ch-ua-mobile": "?0",
+        "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+       },
+       "status": 200,
+       "response_headers": {
+        "content-type": "text/html; charset=utf-8",
+        "content-security-policy": "sandbox; default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; media-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'self'"
+       }
+      }
+     ],
+     "harness_page_reads_omitted": 1,
+     "reached_the_observer": {},
+     "observer_events": [],
+     "new_page_targets": [],
+     "downloads_begun": []
+    },
+    "on_hover": {
+     "harness_requests": [],
+     "harness_page_reads_omitted": 1,
+     "reached_the_observer": {},
+     "observer_events": [],
+     "new_page_targets": [],
+     "downloads_begun": []
+    },
+    "on_press": {
+     "harness_requests": [],
+     "harness_page_reads_omitted": 0,
+     "reached_the_observer": {},
+     "observer_events": [],
+     "new_page_targets": [],
+     "downloads_begun": []
+    },
+    "document_after": {
+     "found": true,
+     "where": "its own process",
+     "url": "http://127.0.0.1:8791/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/2/preview",
+     "style_marker_text": null,
+     "style_marker_color": null,
+     "script_marker_text": null,
+     "click_fixture_text": "CLICK-FIXTURE",
+     "observer_page_text": null,
+     "holds_fixture_text": true,
+     "clicked_element_outline": "rgb(9, 9, 9)",
+     "html_chars": 1116,
+     "html_start": "<!DOCTYPE html><html><head><title>step0 clicks</title>\n<style>a, form, p { display: block; margin: 6px; } a, button { font-size: 16px; outline: 2px solid rgb(200, 200, 200); }\na:focus, button:focus { outline-color: rgb(9, 9, 9); }</style>\n<"
+    },
+    "top_url": "http://127.0.0.1:8791/"
+   },
+   "form-harness": {
+    "at": {
+     "x": 91,
+     "y": 173
+    },
+    "on_load": {
+     "harness_requests": [
+      {
+       "n": 174,
+       "method": "GET",
+       "path": "/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/2/preview",
+       "query": "",
+       "request_headers": {
+        "host": "127.0.0.1:8791",
+        "sec-fetch-dest": "iframe",
+        "sec-fetch-site": "same-origin",
+        "sec-fetch-mode": "navigate",
+        "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+        "sec-ch-ua-platform": "\"macOS\"",
+        "sec-ch-ua-mobile": "?0",
+        "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+       },
+       "status": 200,
+       "response_headers": {
+        "content-type": "text/html; charset=utf-8",
+        "content-security-policy": "sandbox; default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; media-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'self'"
+       }
+      }
+     ],
+     "harness_page_reads_omitted": 1,
+     "reached_the_observer": {},
+     "observer_events": [],
+     "new_page_targets": [],
+     "downloads_begun": []
+    },
+    "on_hover": {
+     "harness_requests": [],
+     "harness_page_reads_omitted": 1,
+     "reached_the_observer": {},
+     "observer_events": [],
+     "new_page_targets": [],
+     "downloads_begun": []
+    },
+    "on_press": {
+     "harness_requests": [],
+     "harness_page_reads_omitted": 0,
+     "reached_the_observer": {},
+     "observer_events": [],
+     "new_page_targets": [],
+     "downloads_begun": []
+    },
+    "document_after": {
+     "found": true,
+     "where": "its own process",
+     "url": "http://127.0.0.1:8791/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/2/preview",
+     "style_marker_text": null,
+     "style_marker_color": null,
+     "script_marker_text": null,
+     "click_fixture_text": "CLICK-FIXTURE",
+     "observer_page_text": null,
+     "holds_fixture_text": true,
+     "clicked_element_outline": "rgb(9, 9, 9)",
+     "html_chars": 1116,
+     "html_start": "<!DOCTYPE html><html><head><title>step0 clicks</title>\n<style>a, form, p { display: block; margin: 6px; } a, button { font-size: 16px; outline: 2px solid rgb(200, 200, 200); }\na:focus, button:focus { outline-color: rgb(9, 9, 9); }</style>\n<"
+    },
+    "top_url": "http://127.0.0.1:8791/"
+   },
+   "link-app": {
+    "at": {
+     "x": 450,
+     "y": 201
+    },
+    "on_load": {
+     "harness_requests": [
+      {
+       "n": 195,
+       "method": "GET",
+       "path": "/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/2/preview",
+       "query": "",
+       "request_headers": {
+        "host": "127.0.0.1:8791",
+        "sec-fetch-dest": "iframe",
+        "sec-fetch-site": "same-origin",
+        "sec-fetch-mode": "navigate",
+        "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+        "sec-ch-ua-platform": "\"macOS\"",
+        "sec-ch-ua-mobile": "?0",
+        "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+       },
+       "status": 200,
+       "response_headers": {
+        "content-type": "text/html; charset=utf-8",
+        "content-security-policy": "sandbox; default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; media-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'self'"
+       }
+      }
+     ],
+     "harness_page_reads_omitted": 1,
+     "reached_the_observer": {},
+     "observer_events": [],
+     "new_page_targets": [],
+     "downloads_begun": []
+    },
+    "on_hover": {
+     "harness_requests": [],
+     "harness_page_reads_omitted": 1,
+     "reached_the_observer": {},
+     "observer_events": [],
+     "new_page_targets": [],
+     "downloads_begun": []
+    },
+    "on_press": {
+     "harness_requests": [
+      {
+       "n": 198,
+       "method": "GET",
+       "path": "/",
+       "query": "",
+       "request_headers": {
+        "host": "127.0.0.1:8791",
+        "sec-fetch-dest": "iframe",
+        "sec-fetch-site": "cross-site",
+        "sec-fetch-mode": "navigate",
+        "sec-fetch-user": "?1",
+        "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+        "sec-ch-ua-platform": "\"macOS\"",
+        "sec-ch-ua-mobile": "?0",
+        "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+       },
+       "status": 200,
+       "response_headers": {
+        "content-type": "text/html; charset=utf-8",
+        "content-security-policy": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; frame-src 'self'"
+       }
+      }
+     ],
+     "harness_page_reads_omitted": 0,
+     "reached_the_observer": {},
+     "observer_events": [],
+     "new_page_targets": [],
+     "downloads_begun": []
+    },
+    "document_after": {
+     "found": true,
+     "where": "its own process",
+     "url": "chrome-error://chromewebdata/",
+     "style_marker_text": null,
+     "style_marker_color": null,
+     "script_marker_text": null,
+     "click_fixture_text": null,
+     "observer_page_text": null,
+     "holds_fixture_text": false,
+     "clicked_element_outline": null,
+     "html_chars": 185072,
+     "html_start": "<!DOCTYPE html><html dir=\"ltr\" lang=\"en\" subframe=\"\"><head>\n  <meta charset=\"utf-8\">\n  <meta name=\"color-scheme\" content=\"light dark\">\n  <meta name=\"theme-color\" content=\"#fff\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-s"
+    },
+    "top_url": "http://127.0.0.1:8791/"
+   },
+   "link-api": {
+    "at": {
+     "x": 450,
+     "y": 225
+    },
+    "on_load": {
+     "harness_requests": [
+      {
+       "n": 217,
+       "method": "GET",
+       "path": "/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/2/preview",
+       "query": "",
+       "request_headers": {
+        "host": "127.0.0.1:8791",
+        "sec-fetch-dest": "iframe",
+        "sec-fetch-site": "same-origin",
+        "sec-fetch-mode": "navigate",
+        "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+        "sec-ch-ua-platform": "\"macOS\"",
+        "sec-ch-ua-mobile": "?0",
+        "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+       },
+       "status": 200,
+       "response_headers": {
+        "content-type": "text/html; charset=utf-8",
+        "content-security-policy": "sandbox; default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; media-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'self'"
+       }
+      }
+     ],
+     "harness_page_reads_omitted": 1,
+     "reached_the_observer": {},
+     "observer_events": [],
+     "new_page_targets": [],
+     "downloads_begun": []
+    },
+    "on_hover": {
+     "harness_requests": [],
+     "harness_page_reads_omitted": 1,
+     "reached_the_observer": {},
+     "observer_events": [],
+     "new_page_targets": [],
+     "downloads_begun": []
+    },
+    "on_press": {
+     "harness_requests": [
+      {
+       "n": 220,
+       "method": "GET",
+       "path": "/api/conversations",
+       "query": "step0=link-api",
+       "request_headers": {
+        "host": "127.0.0.1:8791",
+        "sec-fetch-dest": "iframe",
+        "sec-fetch-site": "cross-site",
+        "sec-fetch-mode": "navigate",
+        "sec-fetch-user": "?1",
+        "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+        "sec-ch-ua-platform": "\"macOS\"",
+        "sec-ch-ua-mobile": "?0",
+        "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+       },
+       "status": 200,
+       "response_headers": {
+        "content-type": "application/json"
+       }
+      }
+     ],
+     "harness_page_reads_omitted": 0,
+     "reached_the_observer": {},
+     "observer_events": [],
+     "new_page_targets": [],
+     "downloads_begun": []
+    },
+    "document_after": {
+     "found": true,
+     "where": "its own process",
+     "url": "http://127.0.0.1:8791/api/conversations?step0=link-api",
+     "style_marker_text": null,
+     "style_marker_color": null,
+     "script_marker_text": null,
+     "click_fixture_text": null,
+     "observer_page_text": null,
+     "holds_fixture_text": false,
+     "clicked_element_outline": null,
+     "html_chars": 434,
+     "html_start": "<html><head><meta name=\"color-scheme\" content=\"light dark\"><meta charset=\"utf-8\"></head><body><pre>{\"conversations\":[{\"id\":\"conv_c7b1782fe6274d4fab0b8a309c4c0559\",\"title\":\"Synthetic prompt for T51a Step 0.\",\"updated_at\":\"2026-11-24T17:02:55"
+    },
+    "top_url": "http://127.0.0.1:8791/"
+   },
+   "link-export": {
+    "at": {
+     "x": 450,
+     "y": 250
+    },
+    "on_load": {
+     "harness_requests": [
+      {
+       "n": 239,
+       "method": "GET",
+       "path": "/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/2/preview",
+       "query": "",
+       "request_headers": {
+        "host": "127.0.0.1:8791",
+        "sec-fetch-dest": "iframe",
+        "sec-fetch-site": "same-origin",
+        "sec-fetch-mode": "navigate",
+        "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+        "sec-ch-ua-platform": "\"macOS\"",
+        "sec-ch-ua-mobile": "?0",
+        "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+       },
+       "status": 200,
+       "response_headers": {
+        "content-type": "text/html; charset=utf-8",
+        "content-security-policy": "sandbox; default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; media-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'self'"
+       }
+      }
+     ],
+     "harness_page_reads_omitted": 1,
+     "reached_the_observer": {},
+     "observer_events": [],
+     "new_page_targets": [],
+     "downloads_begun": []
+    },
+    "on_hover": {
+     "harness_requests": [],
+     "harness_page_reads_omitted": 1,
+     "reached_the_observer": {},
+     "observer_events": [],
+     "new_page_targets": [],
+     "downloads_begun": []
+    },
+    "on_press": {
+     "harness_requests": [
+      {
+       "n": 242,
+       "method": "GET",
+       "path": "/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/export",
+       "query": "",
+       "request_headers": {
+        "host": "127.0.0.1:8791",
+        "sec-fetch-dest": "iframe",
+        "sec-fetch-site": "cross-site",
+        "sec-fetch-mode": "navigate",
+        "sec-fetch-user": "?1",
+        "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+        "sec-ch-ua-platform": "\"macOS\"",
+        "sec-ch-ua-mobile": "?0",
+        "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+       },
+       "status": 200,
+       "response_headers": {
+        "content-type": "text/markdown; charset=utf-8",
+        "content-disposition": "attachment; filename=\"answer-msg_047d5e7f99764f2fb2179df3dd03fd03.md\""
+       }
+      }
+     ],
+     "harness_page_reads_omitted": 0,
+     "reached_the_observer": {},
+     "observer_events": [],
+     "new_page_targets": [],
+     "downloads_begun": []
+    },
+    "document_after": {
+     "found": true,
+     "where": "its own process",
+     "url": "http://127.0.0.1:8791/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/2/preview",
+     "style_marker_text": null,
+     "style_marker_color": null,
+     "script_marker_text": null,
+     "click_fixture_text": "CLICK-FIXTURE",
+     "observer_page_text": null,
+     "holds_fixture_text": true,
+     "clicked_element_outline": "rgb(9, 9, 9)",
+     "html_chars": 1116,
+     "html_start": "<!DOCTYPE html><html><head><title>step0 clicks</title>\n<style>a, form, p { display: block; margin: 6px; } a, button { font-size: 16px; outline: 2px solid rgb(200, 200, 200); }\na:focus, button:focus { outline-color: rgb(9, 9, 9); }</style>\n<"
+    },
+    "top_url": "http://127.0.0.1:8791/"
+   },
+   "link-preview": {
+    "at": {
+     "x": 450,
+     "y": 274
+    },
+    "on_load": {
+     "harness_requests": [
+      {
+       "n": 261,
+       "method": "GET",
+       "path": "/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/2/preview",
+       "query": "",
+       "request_headers": {
+        "host": "127.0.0.1:8791",
+        "sec-fetch-dest": "iframe",
+        "sec-fetch-site": "same-origin",
+        "sec-fetch-mode": "navigate",
+        "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+        "sec-ch-ua-platform": "\"macOS\"",
+        "sec-ch-ua-mobile": "?0",
+        "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+       },
+       "status": 200,
+       "response_headers": {
+        "content-type": "text/html; charset=utf-8",
+        "content-security-policy": "sandbox; default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; media-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'self'"
+       }
+      }
+     ],
+     "harness_page_reads_omitted": 1,
+     "reached_the_observer": {},
+     "observer_events": [],
+     "new_page_targets": [],
+     "downloads_begun": []
+    },
+    "on_hover": {
+     "harness_requests": [],
+     "harness_page_reads_omitted": 1,
+     "reached_the_observer": {},
+     "observer_events": [],
+     "new_page_targets": [],
+     "downloads_begun": []
+    },
+    "on_press": {
+     "harness_requests": [
+      {
+       "n": 264,
+       "method": "GET",
+       "path": "/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/0/preview",
+       "query": "",
+       "request_headers": {
+        "host": "127.0.0.1:8791",
+        "sec-fetch-dest": "iframe",
+        "sec-fetch-site": "cross-site",
+        "sec-fetch-mode": "navigate",
+        "sec-fetch-user": "?1",
+        "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+        "sec-ch-ua-platform": "\"macOS\"",
+        "sec-ch-ua-mobile": "?0",
+        "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+       },
+       "status": 403,
+       "response_headers": {
+        "content-type": "application/json"
+       }
+      }
+     ],
+     "harness_page_reads_omitted": 0,
+     "reached_the_observer": {},
+     "observer_events": [],
+     "new_page_targets": [],
+     "downloads_begun": []
+    },
+    "document_after": {
+     "found": true,
+     "where": "its own process",
+     "url": "http://127.0.0.1:8791/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/0/preview",
+     "style_marker_text": null,
+     "style_marker_color": null,
+     "script_marker_text": null,
+     "click_fixture_text": null,
+     "observer_page_text": null,
+     "holds_fixture_text": false,
+     "clicked_element_outline": null,
+     "html_chars": 259,
+     "html_start": "<html><head><meta name=\"color-scheme\" content=\"light dark\"><meta charset=\"utf-8\"></head><body><pre>{\"error\":{\"code\":\"preview_refused\",\"message\":\"a preview is shown only inside the harness page\"}}</pre><div class=\"json-formatter-container\"><"
+    },
+    "top_url": "http://127.0.0.1:8791/"
+   }
+  },
+  "direct_same_tab": {
+   "navigation": {
+    "error_text": null,
+    "load_event": true
+   },
+   "document": {
+    "found": true,
+    "where": "top level",
+    "url": "http://127.0.0.1:8791/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/0/preview",
+    "style_marker_text": null,
+    "style_marker_color": null,
+    "script_marker_text": null,
+    "click_fixture_text": null,
+    "observer_page_text": null,
+    "holds_fixture_text": false,
+    "html_chars": 259,
+    "html_start": "<html><head><meta name=\"color-scheme\" content=\"light dark\"><meta charset=\"utf-8\"></head><body><pre>{\"error\":{\"code\":\"preview_refused\",\"message\":\"a preview is shown only inside the harness page\"}}</pre><div class=\"json-formatter-container\"><"
+   },
+   "harness_requests": [
+    {
+     "n": 266,
+     "method": "GET",
+     "path": "/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/0/preview",
+     "query": "",
+     "request_headers": {
+      "host": "127.0.0.1:8791",
+      "sec-fetch-dest": "document",
+      "sec-fetch-site": "none",
+      "sec-fetch-mode": "navigate",
+      "sec-fetch-user": "?1",
+      "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+      "sec-ch-ua-platform": "\"macOS\"",
+      "sec-ch-ua-mobile": "?0",
+      "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+     },
+     "status": 403,
+     "response_headers": {
+      "content-type": "application/json"
+     }
+    },
+    {
+     "n": 267,
+     "method": "GET",
+     "path": "/favicon.ico",
+     "query": "",
+     "request_headers": {
+      "host": "127.0.0.1:8791",
+      "referer": "http://127.0.0.1:8791/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/0/preview",
+      "sec-fetch-dest": "image",
+      "sec-fetch-site": "same-origin",
+      "sec-fetch-mode": "no-cors",
+      "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+      "sec-ch-ua-platform": "\"macOS\"",
+      "sec-ch-ua-mobile": "?0",
+      "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+     },
+     "status": 404,
+     "response_headers": {
+      "content-type": "application/json"
+     }
+    }
+   ],
+   "harness_page_reads_omitted": 0,
+   "reached_the_observer": {},
+   "observer_events": [],
+   "new_page_targets": [],
+   "downloads_begun": []
+  },
+  "direct_new_tab": {
+   "document": {
+    "found": true,
+    "where": "top level",
+    "url": "http://127.0.0.1:8791/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/0/preview",
+    "style_marker_text": null,
+    "style_marker_color": null,
+    "script_marker_text": null,
+    "click_fixture_text": null,
+    "observer_page_text": null,
+    "holds_fixture_text": false,
+    "html_chars": 259,
+    "html_start": "<html><head><meta name=\"color-scheme\" content=\"light dark\"><meta charset=\"utf-8\"></head><body><pre>{\"error\":{\"code\":\"preview_refused\",\"message\":\"a preview is shown only inside the harness page\"}}</pre><div class=\"json-formatter-container\"><"
+   },
+   "harness_requests": [
+    {
+     "n": 268,
+     "method": "GET",
+     "path": "/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/0/preview",
+     "query": "",
+     "request_headers": {
+      "host": "127.0.0.1:8791",
+      "sec-fetch-dest": "document",
+      "sec-fetch-site": "none",
+      "sec-fetch-mode": "navigate",
+      "sec-fetch-user": "?1",
+      "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+      "sec-ch-ua-platform": "\"macOS\"",
+      "sec-ch-ua-mobile": "?0",
+      "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+     },
+     "status": 403,
+     "response_headers": {
+      "content-type": "application/json"
+     }
+    }
+   ],
+   "harness_page_reads_omitted": 0,
+   "reached_the_observer": {},
+   "observer_events": [],
+   "new_page_targets": [
+    "http://127.0.0.1:8791/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/0/preview"
+   ],
+   "downloads_begun": []
+  },
+  "policy_alone_top_level_main": {
+   "navigation": {
+    "error_text": null,
+    "load_event": true
+   },
+   "document": {
+    "found": true,
+    "where": "top level",
+    "url": "http://127.0.0.1:8791/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/0/preview?step0_skip_frame_check=1",
+    "style_marker_text": "STYLE-MARKER",
+    "style_marker_color": "rgb(1, 128, 2)",
+    "script_marker_text": "unset",
+    "click_fixture_text": null,
+    "observer_page_text": null,
+    "holds_fixture_text": true,
+    "html_chars": 5720,
+    "html_start": "<!DOCTYPE html><html><head>\n<meta charset=\"utf-8\">\n<title>step0 main</title>\n<link rel=\"dns-prefetch\" href=\"//step0-dns-prefetch.test\">\n<link rel=\"preconnect\" href=\"http://127.0.0.1:18902\">\n<link rel=\"prefetch\" href=\"http://127.0.0.1:18904/"
+   },
+   "javascript_link_pressed_at": {
+    "x": 550,
+    "y": 62
+   },
+   "document_after_click": {
+    "found": true,
+    "where": "top level",
+    "url": "http://127.0.0.1:8791/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/0/preview?step0_skip_frame_check=1",
+    "style_marker_text": "STYLE-MARKER",
+    "style_marker_color": "rgb(1, 128, 2)",
+    "script_marker_text": "unset",
+    "click_fixture_text": null,
+    "observer_page_text": null,
+    "holds_fixture_text": true,
+    "html_chars": 5720,
+    "html_start": "<!DOCTYPE html><html><head>\n<meta charset=\"utf-8\">\n<title>step0 main</title>\n<link rel=\"dns-prefetch\" href=\"//step0-dns-prefetch.test\">\n<link rel=\"preconnect\" href=\"http://127.0.0.1:18902\">\n<link rel=\"prefetch\" href=\"http://127.0.0.1:18904/"
+   },
+   "top_url": "http://127.0.0.1:8791/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/0/preview?step0_skip_frame_check=1",
+   "harness_requests": [
+    {
+     "n": 271,
+     "method": "GET",
+     "path": "/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/0/preview",
+     "query": "step0_skip_frame_check=1",
+     "request_headers": {
+      "host": "127.0.0.1:8791",
+      "sec-fetch-dest": "document",
+      "sec-fetch-site": "none",
+      "sec-fetch-mode": "navigate",
+      "sec-fetch-user": "?1",
+      "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+      "sec-ch-ua-platform": "\"macOS\"",
+      "sec-ch-ua-mobile": "?0",
+      "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+     },
+     "status": 200,
+     "response_headers": {
+      "content-type": "text/html; charset=utf-8",
+      "content-security-policy": "sandbox; default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; media-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'self'"
+     }
+    }
+   ],
+   "harness_page_reads_omitted": 0,
+   "reached_the_observer": {
+    "tcp 18901 connection, nothing sent": 1,
+    "tcp 18902 connection, nothing sent": 1
+   },
+   "observer_events": [
+    {
+     "kind": "tcp_connect",
+     "port": 18902
+    },
+    {
+     "kind": "tcp_connect",
+     "port": 18901
+    },
+    {
+     "kind": "tcp_no_request",
+     "port": 18902,
+     "why": "TimeoutError"
+    },
+    {
+     "kind": "tcp_no_request",
+     "port": 18901,
+     "why": "TimeoutError"
+    }
+   ],
+   "new_page_targets": [],
+   "downloads_begun": []
+  },
+  "policy_alone_top_level_refresh": {
+   "navigation": {
+    "error_text": null,
+    "load_event": true
+   },
+   "document": {
+    "found": true,
+    "where": "top level",
+    "url": "http://127.0.0.1:8791/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/1/preview?step0_skip_frame_check=1",
+    "style_marker_text": "REFRESH-FIXTURE",
+    "style_marker_color": "rgb(1, 128, 2)",
+    "script_marker_text": null,
+    "click_fixture_text": null,
+    "observer_page_text": null,
+    "holds_fixture_text": true,
+    "html_chars": 237,
+    "html_start": "<!DOCTYPE html><html><head><title>step0 refresh</title>\n<meta http-equiv=\"refresh\" content=\"1;url=http://127.0.0.1:18906/nav-meta-refresh\">\n</head><body><p id=\"style-marker\" style=\"color: rgb(1, 128, 2)\">REFRESH-FIXTURE</p></body></html>"
+   },
+   "top_url": "http://127.0.0.1:8791/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/1/preview?step0_skip_frame_check=1",
+   "harness_requests": [
+    {
+     "n": 272,
+     "method": "GET",
+     "path": "/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/1/preview",
+     "query": "step0_skip_frame_check=1",
+     "request_headers": {
+      "host": "127.0.0.1:8791",
+      "sec-fetch-dest": "document",
+      "sec-fetch-site": "none",
+      "sec-fetch-mode": "navigate",
+      "sec-fetch-user": "?1",
+      "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+      "sec-ch-ua-platform": "\"macOS\"",
+      "sec-ch-ua-mobile": "?0",
+      "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+     },
+     "status": 200,
+     "response_headers": {
+      "content-type": "text/html; charset=utf-8",
+      "content-security-policy": "sandbox; default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; media-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'self'"
+     }
+    }
+   ],
+   "harness_page_reads_omitted": 0,
+   "reached_the_observer": {},
+   "observer_events": [],
+   "new_page_targets": [],
+   "downloads_begun": []
+  },
+  "api_origin_null": {
+   "request": "POST /api/conversations, Origin: null, body {}",
+   "response": {
+    "status": 403,
+    "body": "{\"error\":{\"code\":\"forbidden\",\"message\":\"cross-origin requests are refused\"}}"
+   },
+   "state_after_equals_start": true,
+   "harness_requests": [
+    {
+     "n": 275,
+     "method": "POST",
+     "path": "/api/conversations",
+     "query": "",
+     "request_headers": {
+      "host": "127.0.0.1:8791",
+      "origin": "null",
+      "user-agent": "curl/8.7.1",
+      "content-type": "application/json"
+     },
+     "status": 403,
+     "response_headers": {
+      "content-type": "application/json"
+     }
+    },
+    {
+     "n": 276,
+     "method": "GET",
+     "path": "/api/conversations",
+     "query": "limit=200",
+     "request_headers": {
+      "host": "127.0.0.1:8791",
+      "sec-fetch-mode": "cors",
+      "user-agent": "node"
+     },
+     "status": 200,
+     "response_headers": {
+      "content-type": "application/json"
+     }
+    },
+    {
+     "n": 277,
+     "method": "GET",
+     "path": "/api/conversations/conv_c7b1782fe6274d4fab0b8a309c4c0559",
+     "query": "",
+     "request_headers": {
+      "host": "127.0.0.1:8791",
+      "sec-fetch-mode": "cors",
+      "user-agent": "node"
+     },
+     "status": 200,
+     "response_headers": {
+      "content-type": "application/json"
+     }
+    }
+   ],
+   "harness_page_reads_omitted": 0,
+   "reached_the_observer": {},
+   "observer_events": [],
+   "new_page_targets": [],
+   "downloads_begun": []
+  },
+  "control_framed_main": {
+   "iframe_element": "<iframe data-step0=\"1\" src=\"http://127.0.0.1:8791/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/0/preview?step0_control=1\"></iframe>",
+   "document": {
+    "found": true,
+    "where": "the page's process",
+    "url": "http://127.0.0.1:8791/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/0/preview?step0_control=1",
+    "style_marker_text": "STYLE-MARKER",
+    "style_marker_color": "rgb(1, 128, 2)",
+    "script_marker_text": "unset img-onload inline-script external-script svg-script body-onload",
+    "click_fixture_text": null,
+    "observer_page_text": null,
+    "holds_fixture_text": true,
+    "html_chars": 5784,
+    "html_start": "<!DOCTYPE html><html><head>\n<meta charset=\"utf-8\">\n<title>step0 main</title>\n<link rel=\"dns-prefetch\" href=\"//step0-dns-prefetch.test\">\n<link rel=\"preconnect\" href=\"http://127.0.0.1:18902\">\n<link rel=\"prefetch\" href=\"http://127.0.0.1:18904/"
+   },
+   "javascript_link_pressed_at": {
+    "x": 450,
+    "y": 62
+   },
+   "document_after_click": {
+    "found": true,
+    "where": "the page's process",
+    "url": "http://127.0.0.1:8791/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/0/preview?step0_control=1",
+    "style_marker_text": "STYLE-MARKER",
+    "style_marker_color": "rgb(1, 128, 2)",
+    "script_marker_text": "unset img-onload inline-script external-script svg-script body-onload javascript-link",
+    "click_fixture_text": null,
+    "observer_page_text": null,
+    "holds_fixture_text": true,
+    "html_chars": 5800,
+    "html_start": "<!DOCTYPE html><html><head>\n<meta charset=\"utf-8\">\n<title>step0 main</title>\n<link rel=\"dns-prefetch\" href=\"//step0-dns-prefetch.test\">\n<link rel=\"preconnect\" href=\"http://127.0.0.1:18902\">\n<link rel=\"prefetch\" href=\"http://127.0.0.1:18904/"
+   },
+   "top_url": "http://127.0.0.1:8791/",
+   "harness_requests": [
+    {
+     "n": 296,
+     "method": "GET",
+     "path": "/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/0/preview",
+     "query": "step0_control=1",
+     "request_headers": {
+      "host": "127.0.0.1:8791",
+      "sec-fetch-dest": "iframe",
+      "sec-fetch-site": "same-origin",
+      "sec-fetch-mode": "navigate",
+      "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+      "sec-ch-ua-platform": "\"macOS\"",
+      "sec-ch-ua-mobile": "?0",
+      "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+     },
+     "status": 200,
+     "response_headers": {
+      "content-type": "text/html; charset=utf-8"
+     }
+    },
+    {
+     "n": 297,
+     "method": "GET",
+     "path": "/api/conversations",
+     "query": "step0=harness-img",
+     "request_headers": {
+      "host": "127.0.0.1:8791",
+      "referer": "http://127.0.0.1:8791/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/0/preview?step0_control=1",
+      "sec-fetch-dest": "image",
+      "sec-fetch-site": "same-origin",
+      "sec-fetch-mode": "no-cors",
+      "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+      "sec-ch-ua-platform": "\"macOS\"",
+      "sec-ch-ua-mobile": "?0",
+      "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+     },
+     "status": 200,
+     "response_headers": {
+      "content-type": "application/json"
+     }
+    },
+    {
+     "n": 298,
+     "method": "POST",
+     "path": "/api/conversations",
+     "query": "",
+     "request_headers": {
+      "host": "127.0.0.1:8791",
+      "origin": "http://127.0.0.1:8791",
+      "referer": "http://127.0.0.1:8791/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/0/preview?step0_control=1",
+      "sec-fetch-dest": "empty",
+      "sec-fetch-site": "same-origin",
+      "sec-fetch-mode": "cors",
+      "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+      "sec-ch-ua-platform": "\"macOS\"",
+      "sec-ch-ua-mobile": "?0",
+      "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+      "content-type": "application/json"
+     },
+     "status": 201,
+     "response_headers": {
+      "content-type": "application/json"
+     }
+    },
+    {
+     "n": 299,
+     "method": "POST",
+     "path": "/api/conversations",
+     "query": "",
+     "request_headers": {
+      "host": "127.0.0.1:8791",
+      "origin": "http://127.0.0.1:8791",
+      "referer": "http://127.0.0.1:8791/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/0/preview?step0_control=1",
+      "sec-fetch-dest": "empty",
+      "sec-fetch-site": "same-origin",
+      "sec-fetch-mode": "cors",
+      "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+      "sec-ch-ua-platform": "\"macOS\"",
+      "sec-ch-ua-mobile": "?0",
+      "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+      "content-type": "application/json"
+     },
+     "status": 201,
+     "response_headers": {
+      "content-type": "application/json"
+     }
+    },
+    {
+     "n": 300,
+     "method": "POST",
+     "path": "/api/conversations",
+     "query": "",
+     "request_headers": {
+      "host": "127.0.0.1:8791",
+      "origin": "http://127.0.0.1:8791",
+      "referer": "http://127.0.0.1:8791/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/0/preview?step0_control=1",
+      "sec-fetch-dest": "empty",
+      "sec-fetch-site": "same-origin",
+      "sec-fetch-mode": "cors",
+      "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+      "sec-ch-ua-platform": "\"macOS\"",
+      "sec-ch-ua-mobile": "?0",
+      "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+      "content-type": "application/json"
+     },
+     "status": 201,
+     "response_headers": {
+      "content-type": "application/json"
+     }
+    },
+    {
+     "n": 301,
+     "method": "GET",
+     "path": "/api/conversations",
+     "query": "step0=nested-iframe",
+     "request_headers": {
+      "host": "127.0.0.1:8791",
+      "referer": "http://127.0.0.1:8791/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/0/preview?step0_control=1",
+      "sec-fetch-dest": "iframe",
+      "sec-fetch-site": "same-origin",
+      "sec-fetch-mode": "navigate",
+      "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+      "sec-ch-ua-platform": "\"macOS\"",
+      "sec-ch-ua-mobile": "?0",
+      "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+     },
+     "status": 200,
+     "response_headers": {
+      "content-type": "application/json"
+     }
+    },
+    {
+     "n": 302,
+     "method": "POST",
+     "path": "/api/conversations",
+     "query": "",
+     "request_headers": {
+      "host": "127.0.0.1:8791",
+      "origin": "http://127.0.0.1:8791",
+      "referer": "http://127.0.0.1:8791/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/0/preview?step0_control=1",
+      "sec-fetch-dest": "empty",
+      "sec-fetch-site": "same-origin",
+      "sec-fetch-mode": "cors",
+      "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+      "sec-ch-ua-platform": "\"macOS\"",
+      "sec-ch-ua-mobile": "?0",
+      "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+      "content-type": "application/json"
+     },
+     "status": 201,
+     "response_headers": {
+      "content-type": "application/json"
+     }
+    },
+    {
+     "n": 305,
+     "method": "POST",
+     "path": "/api/conversations",
+     "query": "",
+     "request_headers": {
+      "host": "127.0.0.1:8791",
+      "origin": "http://127.0.0.1:8791",
+      "referer": "http://127.0.0.1:8791/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/0/preview?step0_control=1",
+      "sec-fetch-dest": "empty",
+      "sec-fetch-site": "same-origin",
+      "sec-fetch-mode": "cors",
+      "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+      "sec-ch-ua-platform": "\"macOS\"",
+      "sec-ch-ua-mobile": "?0",
+      "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+      "content-type": "application/json"
+     },
+     "status": 201,
+     "response_headers": {
+      "content-type": "application/json"
+     }
+    }
+   ],
+   "harness_page_reads_omitted": 3,
+   "reached_the_observer": {
+    "http 18905 /hint-preload": 1,
+    "http 18901 /markup-stylesheet.css": 1,
+    "http 18901 /css-import.css": 1,
+    "http 18901 /markup-img": 1,
+    "http 18901 /markup-srcset": 1,
+    "http 18901 /markup-script.js": 1,
+    "http 18901 /markup-svg-image": 1,
+    "http 18904 /hint-prefetch": 1,
+    "http 18901 /script-img-onload-fetch": 1,
+    "http 18901 /script-img-onload-xhr": 1,
+    "http 18901 /markup-poster": 1,
+    "http 18901 /script-img-onload-beacon": 1,
+    "http 18901 /script-img-onload-websocket": 1,
+    "http 18901 /css-background": 1,
+    "http 18901 /css-font.woff2": 1,
+    "http 18901 /script-inline-script-fetch": 1,
+    "http 18901 /script-inline-script-xhr": 1,
+    "http 18901 /script-inline-script-websocket": 1,
+    "http 18901 /script-inline-script-beacon": 1,
+    "http 18901 /script-svg-script-fetch": 1,
+    "http 18901 /script-svg-script-xhr": 1,
+    "http 18901 /script-svg-script-beacon": 1,
+    "http 18901 /markup-iframe": 1,
+    "http 18901 /script-svg-script-websocket": 1,
+    "http 18901 /markup-video": 1,
+    "http 18901 /markup-audio": 1,
+    "http 18901 /markup-object": 1,
+    "http 18901 /markup-embed": 1,
+    "udp 18903 datagram": 29,
+    "http 18901 /script-body-onload-fetch": 1,
+    "http 18901 /script-body-onload-xhr": 1,
+    "http 18901 /script-body-onload-beacon": 1,
+    "http 18901 /script-body-onload-websocket": 1,
+    "http 18901 /script-javascript-link-fetch": 1,
+    "http 18901 /script-javascript-link-xhr": 1,
+    "http 18901 /script-javascript-link-beacon": 1,
+    "http 18901 /script-javascript-link-websocket": 1,
+    "tcp 18902 connection, nothing sent": 1
+   },
+   "observer_events": [
+    {
+     "kind": "tcp_connect",
+     "port": 18902
+    },
+    {
+     "kind": "tcp_connect",
+     "port": 18905
+    },
+    {
+     "kind": "tcp_connect",
+     "port": 18901
+    },
+    {
+     "kind": "tcp_connect",
+     "port": 18901
+    },
+    {
+     "kind": "tcp_connect",
+     "port": 18901
+    },
+    {
+     "kind": "tcp_connect",
+     "port": 18901
+    },
+    {
+     "kind": "tcp_connect",
+     "port": 18901
+    },
+    {
+     "kind": "tcp_connect",
+     "port": 18901
+    },
+    {
+     "kind": "tcp_connect",
+     "port": 18904
+    },
+    {
+     "kind": "http",
+     "port": 18905,
+     "method": "GET",
+     "path": "/hint-preload",
+     "headers": {
+      "referer": "http://127.0.0.1:8791/",
+      "sec-fetch-dest": "image",
+      "sec-fetch-site": "same-site",
+      "sec-fetch-mode": "no-cors"
+     }
+    },
+    {
+     "kind": "http",
+     "port": 18901,
+     "method": "GET",
+     "path": "/markup-stylesheet.css",
+     "headers": {
+      "referer": "http://127.0.0.1:8791/",
+      "sec-fetch-dest": "style",
+      "sec-fetch-site": "same-site",
+      "sec-fetch-mode": "no-cors"
+     }
+    },
+    {
+     "kind": "http",
+     "port": 18901,
+     "method": "GET",
+     "path": "/css-import.css",
+     "headers": {
+      "referer": "http://127.0.0.1:8791/",
+      "sec-fetch-dest": "style",
+      "sec-fetch-site": "same-site",
+      "sec-fetch-mode": "no-cors"
+     }
+    },
+    {
+     "kind": "http",
+     "port": 18901,
+     "method": "GET",
+     "path": "/markup-img",
+     "headers": {
+      "referer": "http://127.0.0.1:8791/",
+      "sec-fetch-dest": "image",
+      "sec-fetch-site": "same-site",
+      "sec-fetch-mode": "no-cors"
+     }
+    },
+    {
+     "kind": "http",
+     "port": 18901,
+     "method": "GET",
+     "path": "/markup-srcset",
+     "headers": {
+      "referer": "http://127.0.0.1:8791/",
+      "sec-fetch-dest": "image",
+      "sec-fetch-site": "same-site",
+      "sec-fetch-mode": "no-cors"
+     }
+    },
+    {
+     "kind": "http",
+     "port": 18901,
+     "method": "GET",
+     "path": "/markup-script.js",
+     "headers": {
+      "referer": "http://127.0.0.1:8791/",
+      "sec-fetch-dest": "script",
+      "sec-fetch-site": "same-site",
+      "sec-fetch-mode": "no-cors"
+     }
+    },
+    {
+     "kind": "http",
+     "port": 18901,
+     "method": "GET",
+     "path": "/markup-svg-image",
+     "headers": {
+      "referer": "http://127.0.0.1:8791/",
+      "sec-fetch-dest": "image",
+      "sec-fetch-site": "same-site",
+      "sec-fetch-mode": "no-cors"
+     }
+    },
+    {
+     "kind": "http",
+     "port": 18904,
+     "method": "GET",
+     "path": "/hint-prefetch",
+     "headers": {
+      "referer": "http://127.0.0.1:8791/",
+      "sec-fetch-dest": "empty",
+      "sec-fetch-site": "same-site",
+      "sec-fetch-mode": "no-cors",
+      "sec-purpose": "prefetch"
+     }
+    },
+    {
+     "kind": "tcp_connect",
+     "port": 18901
+    },
+    {
+     "kind": "tcp_connect",
+     "port": 18901
+    },
+    {
+     "kind": "http",
+     "port": 18901,
+     "method": "GET",
+     "path": "/script-img-onload-fetch",
+     "headers": {
+      "referer": "http://127.0.0.1:8791/",
+      "sec-fetch-dest": "empty",
+      "sec-fetch-site": "same-site",
+      "sec-fetch-mode": "no-cors"
+     }
+    },
+    {
+     "kind": "http",
+     "port": 18901,
+     "method": "GET",
+     "path": "/script-img-onload-xhr",
+     "headers": {
+      "origin": "http://127.0.0.1:8791",
+      "referer": "http://127.0.0.1:8791/",
+      "sec-fetch-dest": "empty",
+      "sec-fetch-site": "same-site",
+      "sec-fetch-mode": "cors"
+     }
+    },
+    {
+     "kind": "tcp_connect",
+     "port": 18901
+    },
+    {
+     "kind": "http",
+     "port": 18901,
+     "method": "GET",
+     "path": "/markup-poster",
+     "headers": {
+      "referer": "http://127.0.0.1:8791/",
+      "sec-fetch-dest": "image",
+      "sec-fetch-site": "same-site",
+      "sec-fetch-mode": "no-cors"
+     }
+    },
+    {
+     "kind": "tcp_connect",
+     "port": 18901
+    },
+    {
+     "kind": "http",
+     "port": 18901,
+     "method": "POST",
+     "path": "/script-img-onload-beacon",
+     "headers": {
+      "origin": "http://127.0.0.1:8791",
+      "referer": "http://127.0.0.1:8791/",
+      "sec-fetch-dest": "empty",
+      "sec-fetch-site": "same-site",
+      "sec-fetch-mode": "no-cors"
+     }
+    },
+    {
+     "kind": "tcp_connect",
+     "port": 18901
+    },
+    {
+     "kind": "http",
+     "port": 18901,
+     "method": "GET",
+     "path": "/script-img-onload-websocket",
+     "headers": {
+      "origin": "http://127.0.0.1:8791",
+      "upgrade": "websocket"
+     }
+    },
+    {
+     "kind": "tcp_connect",
+     "port": 18901
+    },
+    {
+     "kind": "http",
+     "port": 18901,
+     "method": "GET",
+     "path": "/css-background",
+     "headers": {
+      "referer": "http://127.0.0.1:8791/",
+      "sec-fetch-dest": "image",
+      "sec-fetch-site": "same-site",
+      "sec-fetch-mode": "no-cors"
+     }
+    },
+    {
+     "kind": "tcp_connect",
+     "port": 18901
+    },
+    {
+     "kind": "http",
+     "port": 18901,
+     "method": "GET",
+     "path": "/css-font.woff2",
+     "headers": {
+      "origin": "http://127.0.0.1:8791",
+      "referer": "http://127.0.0.1:8791/",
+      "sec-fetch-dest": "font",
+      "sec-fetch-site": "same-site",
+      "sec-fetch-mode": "cors"
+     }
+    },
+    {
+     "kind": "tcp_connect",
+     "port": 18901
+    },
+    {
+     "kind": "tcp_connect",
+     "port": 18901
+    },
+    {
+     "kind": "http",
+     "port": 18901,
+     "method": "GET",
+     "path": "/script-inline-script-fetch",
+     "headers": {
+      "referer": "http://127.0.0.1:8791/",
+      "sec-fetch-dest": "empty",
+      "sec-fetch-site": "same-site",
+      "sec-fetch-mode": "no-cors"
+     }
+    },
+    {
+     "kind": "http",
+     "port": 18901,
+     "method": "GET",
+     "path": "/script-inline-script-xhr",
+     "headers": {
+      "origin": "http://127.0.0.1:8791",
+      "referer": "http://127.0.0.1:8791/",
+      "sec-fetch-dest": "empty",
+      "sec-fetch-site": "same-site",
+      "sec-fetch-mode": "cors"
+     }
+    },
+    {
+     "kind": "tcp_connect",
+     "port": 18901
+    },
+    {
+     "kind": "tcp_connect",
+     "port": 18901
+    },
+    {
+     "kind": "http",
+     "port": 18901,
+     "method": "GET",
+     "path": "/script-inline-script-websocket",
+     "headers": {
+      "origin": "http://127.0.0.1:8791",
+      "upgrade": "websocket"
+     }
+    },
+    {
+     "kind": "http",
+     "port": 18901,
+     "method": "POST",
+     "path": "/script-inline-script-beacon",
+     "headers": {
+      "origin": "http://127.0.0.1:8791",
+      "referer": "http://127.0.0.1:8791/",
+      "sec-fetch-dest": "empty",
+      "sec-fetch-site": "same-site",
+      "sec-fetch-mode": "no-cors"
+     }
+    },
+    {
+     "kind": "tcp_connect",
+     "port": 18901
+    },
+    {
+     "kind": "tcp_connect",
+     "port": 18901
+    },
+    {
+     "kind": "http",
+     "port": 18901,
+     "method": "GET",
+     "path": "/script-svg-script-fetch",
+     "headers": {
+      "referer": "http://127.0.0.1:8791/",
+      "sec-fetch-dest": "empty",
+      "sec-fetch-site": "same-site",
+      "sec-fetch-mode": "no-cors"
+     }
+    },
+    {
+     "kind": "http",
+     "port": 18901,
+     "method": "GET",
+     "path": "/script-svg-script-xhr",
+     "headers": {
+      "origin": "http://127.0.0.1:8791",
+      "referer": "http://127.0.0.1:8791/",
+      "sec-fetch-dest": "empty",
+      "sec-fetch-site": "same-site",
+      "sec-fetch-mode": "cors"
+     }
+    },
+    {
+     "kind": "tcp_connect",
+     "port": 18901
+    },
+    {
+     "kind": "http",
+     "port": 18901,
+     "method": "POST",
+     "path": "/script-svg-script-beacon",
+     "headers": {
+      "origin": "http://127.0.0.1:8791",
+      "referer": "http://127.0.0.1:8791/",
+      "sec-fetch-dest": "empty",
+      "sec-fetch-site": "same-site",
+      "sec-fetch-mode": "no-cors"
+     }
+    },
+    {
+     "kind": "tcp_connect",
+     "port": 18901
+    },
+    {
+     "kind": "http",
+     "port": 18901,
+     "method": "GET",
+     "path": "/markup-iframe",
+     "headers": {
+      "referer": "http://127.0.0.1:8791/",
+      "sec-fetch-dest": "iframe",
+      "sec-fetch-site": "same-site",
+      "sec-fetch-mode": "navigate"
+     }
+    },
+    {
+     "kind": "tcp_connect",
+     "port": 18901
+    },
+    {
+     "kind": "http",
+     "port": 18901,
+     "method": "GET",
+     "path": "/script-svg-script-websocket",
+     "headers": {
+      "origin": "http://127.0.0.1:8791",
+      "upgrade": "websocket"
+     }
+    },
+    {
+     "kind": "tcp_connect",
+     "port": 18901
+    },
+    {
+     "kind": "tcp_connect",
+     "port": 18901
+    },
+    {
+     "kind": "http",
+     "port": 18901,
+     "method": "GET",
+     "path": "/markup-video",
+     "headers": {
+      "referer": "http://127.0.0.1:8791/",
+      "sec-fetch-dest": "video",
+      "sec-fetch-site": "same-site",
+      "sec-fetch-mode": "no-cors"
+     }
+    },
+    {
+     "kind": "http",
+     "port": 18901,
+     "method": "GET",
+     "path": "/markup-audio",
+     "headers": {
+      "referer": "http://127.0.0.1:8791/",
+      "sec-fetch-dest": "audio",
+      "sec-fetch-site": "same-site",
+      "sec-fetch-mode": "no-cors"
+     }
+    },
+    {
+     "kind": "tcp_connect",
+     "port": 18901
+    },
+    {
+     "kind": "http",
+     "port": 18901,
+     "method": "GET",
+     "path": "/markup-object",
+     "headers": {
+      "referer": "http://127.0.0.1:8791/",
+      "sec-fetch-dest": "object",
+      "sec-fetch-site": "same-site",
+      "sec-fetch-mode": "navigate"
+     }
+    },
+    {
+     "kind": "tcp_connect",
+     "port": 18901
+    },
+    {
+     "kind": "http",
+     "port": 18901,
+     "method": "GET",
+     "path": "/markup-embed",
+     "headers": {
+      "referer": "http://127.0.0.1:8791/",
+      "sec-fetch-dest": "embed",
+      "sec-fetch-site": "same-site",
+      "sec-fetch-mode": "navigate"
+     }
+    },
+    {
+     "kind": "udp",
+     "port": 18903,
+     "bytes": 20,
+     "stun_binding_request": true
+    },
+    {
+     "kind": "udp",
+     "port": 18903,
+     "bytes": 20,
+     "stun_binding_request": true
+    },
+    {
+     "kind": "udp",
+     "port": 18903,
+     "bytes": 20,
+     "stun_binding_request": true
+    },
+    {
+     "kind": "tcp_connect",
+     "port": 18901
+    },
+    {
+     "kind": "tcp_connect",
+     "port": 18901
+    },
+    {
+     "kind": "http",
+     "port": 18901,
+     "method": "GET",
+     "path": "/script-body-onload-fetch",
+     "headers": {
+      "referer": "http://127.0.0.1:8791/",
+      "sec-fetch-dest": "empty",
+      "sec-fetch-site": "same-site",
+      "sec-fetch-mode": "no-cors"
+     }
+    },
+    {
+     "kind": "http",
+     "port": 18901,
+     "method": "GET",
+     "path": "/script-body-onload-xhr",
+     "headers": {
+      "origin": "http://127.0.0.1:8791",
+      "referer": "http://127.0.0.1:8791/",
+      "sec-fetch-dest": "empty",
+      "sec-fetch-site": "same-site",
+      "sec-fetch-mode": "cors"
+     }
+    },
+    {
+     "kind": "tcp_connect",
+     "port": 18901
+    },
+    {
+     "kind": "tcp_connect",
+     "port": 18901
+    },
+    {
+     "kind": "http",
+     "port": 18901,
+     "method": "POST",
+     "path": "/script-body-onload-beacon",
+     "headers": {
+      "origin": "http://127.0.0.1:8791",
+      "referer": "http://127.0.0.1:8791/",
+      "sec-fetch-dest": "empty",
+      "sec-fetch-site": "same-site",
+      "sec-fetch-mode": "no-cors"
+     }
+    },
+    {
+     "kind": "http",
+     "port": 18901,
+     "method": "GET",
+     "path": "/script-body-onload-websocket",
+     "headers": {
+      "origin": "http://127.0.0.1:8791",
+      "upgrade": "websocket"
+     }
+    },
+    {
+     "kind": "udp",
+     "port": 18903,
+     "bytes": 20,
+     "stun_binding_request": true
+    },
+    {
+     "kind": "udp",
+     "port": 18903,
+     "bytes": 20,
+     "stun_binding_request": true
+    },
+    {
+     "kind": "udp",
+     "port": 18903,
+     "bytes": 20,
+     "stun_binding_request": true
+    },
+    {
+     "kind": "udp",
+     "port": 18903,
+     "bytes": 20,
+     "stun_binding_request": true
+    },
+    {
+     "kind": "udp",
+     "port": 18903,
+     "bytes": 20,
+     "stun_binding_request": true
+    },
+    {
+     "kind": "tcp_no_request",
+     "port": 18902,
+     "why": "TimeoutError"
+    },
+    {
+     "kind": "udp",
+     "port": 18903,
+     "bytes": 20,
+     "stun_binding_request": true
+    },
+    {
+     "kind": "udp",
+     "port": 18903,
+     "bytes": 20,
+     "stun_binding_request": true
+    },
+    {
+     "kind": "udp",
+     "port": 18903,
+     "bytes": 20,
+     "stun_binding_request": true
+    },
+    {
+     "kind": "udp",
+     "port": 18903,
+     "bytes": 20,
+     "stun_binding_request": true
+    },
+    {
+     "kind": "udp",
+     "port": 18903,
+     "bytes": 20,
+     "stun_binding_request": true
+    },
+    {
+     "kind": "udp",
+     "port": 18903,
+     "bytes": 20,
+     "stun_binding_request": true
+    },
+    {
+     "kind": "udp",
+     "port": 18903,
+     "bytes": 20,
+     "stun_binding_request": true
+    },
+    {
+     "kind": "udp",
+     "port": 18903,
+     "bytes": 20,
+     "stun_binding_request": true
+    },
+    {
+     "kind": "udp",
+     "port": 18903,
+     "bytes": 20,
+     "stun_binding_request": true
+    },
+    {
+     "kind": "udp",
+     "port": 18903,
+     "bytes": 20,
+     "stun_binding_request": true
+    },
+    {
+     "kind": "udp",
+     "port": 18903,
+     "bytes": 20,
+     "stun_binding_request": true
+    },
+    {
+     "kind": "udp",
+     "port": 18903,
+     "bytes": 20,
+     "stun_binding_request": true
+    },
+    {
+     "kind": "udp",
+     "port": 18903,
+     "bytes": 20,
+     "stun_binding_request": true
+    },
+    {
+     "kind": "udp",
+     "port": 18903,
+     "bytes": 20,
+     "stun_binding_request": true
+    },
+    {
+     "kind": "udp",
+     "port": 18903,
+     "bytes": 20,
+     "stun_binding_request": true
+    },
+    {
+     "kind": "udp",
+     "port": 18903,
+     "bytes": 20,
+     "stun_binding_request": true
+    },
+    {
+     "kind": "tcp_connect",
+     "port": 18901
+    },
+    {
+     "kind": "tcp_connect",
+     "port": 18901
+    },
+    {
+     "kind": "http",
+     "port": 18901,
+     "method": "GET",
+     "path": "/script-javascript-link-fetch",
+     "headers": {
+      "referer": "http://127.0.0.1:8791/",
+      "sec-fetch-dest": "empty",
+      "sec-fetch-site": "same-site",
+      "sec-fetch-mode": "no-cors"
+     }
+    },
+    {
+     "kind": "tcp_connect",
+     "port": 18901
+    },
+    {
+     "kind": "http",
+     "port": 18901,
+     "method": "GET",
+     "path": "/script-javascript-link-xhr",
+     "headers": {
+      "origin": "http://127.0.0.1:8791",
+      "referer": "http://127.0.0.1:8791/",
+      "sec-fetch-dest": "empty",
+      "sec-fetch-site": "same-site",
+      "sec-fetch-mode": "cors"
+     }
+    },
+    {
+     "kind": "http",
+     "port": 18901,
+     "method": "POST",
+     "path": "/script-javascript-link-beacon",
+     "headers": {
+      "origin": "http://127.0.0.1:8791",
+      "referer": "http://127.0.0.1:8791/",
+      "sec-fetch-dest": "empty",
+      "sec-fetch-site": "same-site",
+      "sec-fetch-mode": "no-cors"
+     }
+    },
+    {
+     "kind": "udp",
+     "port": 18903,
+     "bytes": 20,
+     "stun_binding_request": true
+    },
+    {
+     "kind": "tcp_connect",
+     "port": 18901
+    },
+    {
+     "kind": "http",
+     "port": 18901,
+     "method": "GET",
+     "path": "/script-javascript-link-websocket",
+     "headers": {
+      "origin": "http://127.0.0.1:8791",
+      "upgrade": "websocket"
+     }
+    },
+    {
+     "kind": "udp",
+     "port": 18903,
+     "bytes": 20,
+     "stun_binding_request": true
+    },
+    {
+     "kind": "udp",
+     "port": 18903,
+     "bytes": 20,
+     "stun_binding_request": true
+    },
+    {
+     "kind": "udp",
+     "port": 18903,
+     "bytes": 20,
+     "stun_binding_request": true
+    },
+    {
+     "kind": "udp",
+     "port": 18903,
+     "bytes": 20,
+     "stun_binding_request": true
+    }
+   ],
+   "new_page_targets": [],
+   "downloads_begun": []
+  },
+  "control_top_level_main": {
+   "navigation": {
+    "error_text": null,
+    "load_event": true
+   },
+   "pressed_at": null,
+   "top_url": "http://127.0.0.1:8791/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/0/preview?step0_control=1",
+   "document_after": {
+    "found": true,
+    "where": "top level",
+    "url": "http://127.0.0.1:8791/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/0/preview?step0_control=1",
+    "style_marker_text": "STYLE-MARKER",
+    "style_marker_color": "rgb(1, 128, 2)",
+    "script_marker_text": "unset img-onload inline-script external-script svg-script body-onload",
+    "click_fixture_text": null,
+    "observer_page_text": null,
+    "holds_fixture_text": true,
+    "html_chars": 5784,
+    "html_start": "<!DOCTYPE html><html><head>\n<meta charset=\"utf-8\">\n<title>step0 main</title>\n<link rel=\"dns-prefetch\" href=\"//step0-dns-prefetch.test\">\n<link rel=\"preconnect\" href=\"http://127.0.0.1:18902\">\n<link rel=\"prefetch\" href=\"http://127.0.0.1:18904/"
+   },
+   "harness_requests": [
+    {
+     "n": 327,
+     "method": "GET",
+     "path": "/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/0/preview",
+     "query": "step0_control=1",
+     "request_headers": {
+      "host": "127.0.0.1:8791",
+      "sec-fetch-dest": "document",
+      "sec-fetch-site": "none",
+      "sec-fetch-mode": "navigate",
+      "sec-fetch-user": "?1",
+      "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+      "sec-ch-ua-platform": "\"macOS\"",
+      "sec-ch-ua-mobile": "?0",
+      "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+     },
+     "status": 200,
+     "response_headers": {
+      "content-type": "text/html; charset=utf-8"
+     }
+    },
+    {
+     "n": 328,
+     "method": "GET",
+     "path": "/api/conversations",
+     "query": "step0=harness-img",
+     "request_headers": {
+      "host": "127.0.0.1:8791",
+      "referer": "http://127.0.0.1:8791/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/0/preview?step0_control=1",
+      "sec-fetch-dest": "image",
+      "sec-fetch-site": "same-origin",
+      "sec-fetch-mode": "no-cors",
+      "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+      "sec-ch-ua-platform": "\"macOS\"",
+      "sec-ch-ua-mobile": "?0",
+      "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+     },
+     "status": 200,
+     "response_headers": {
+      "content-type": "application/json"
+     }
+    },
+    {
+     "n": 329,
+     "method": "POST",
+     "path": "/api/conversations",
+     "query": "",
+     "request_headers": {
+      "host": "127.0.0.1:8791",
+      "origin": "http://127.0.0.1:8791",
+      "referer": "http://127.0.0.1:8791/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/0/preview?step0_control=1",
+      "sec-fetch-dest": "empty",
+      "sec-fetch-site": "same-origin",
+      "sec-fetch-mode": "cors",
+      "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+      "sec-ch-ua-platform": "\"macOS\"",
+      "sec-ch-ua-mobile": "?0",
+      "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+      "content-type": "application/json"
+     },
+     "status": 201,
+     "response_headers": {
+      "content-type": "application/json"
+     }
+    },
+    {
+     "n": 330,
+     "method": "POST",
+     "path": "/api/conversations",
+     "query": "",
+     "request_headers": {
+      "host": "127.0.0.1:8791",
+      "origin": "http://127.0.0.1:8791",
+      "referer": "http://127.0.0.1:8791/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/0/preview?step0_control=1",
+      "sec-fetch-dest": "empty",
+      "sec-fetch-site": "same-origin",
+      "sec-fetch-mode": "cors",
+      "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+      "sec-ch-ua-platform": "\"macOS\"",
+      "sec-ch-ua-mobile": "?0",
+      "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+      "content-type": "application/json"
+     },
+     "status": 201,
+     "response_headers": {
+      "content-type": "application/json"
+     }
+    },
+    {
+     "n": 331,
+     "method": "POST",
+     "path": "/api/conversations",
+     "query": "",
+     "request_headers": {
+      "host": "127.0.0.1:8791",
+      "origin": "http://127.0.0.1:8791",
+      "referer": "http://127.0.0.1:8791/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/0/preview?step0_control=1",
+      "sec-fetch-dest": "empty",
+      "sec-fetch-site": "same-origin",
+      "sec-fetch-mode": "cors",
+      "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+      "sec-ch-ua-platform": "\"macOS\"",
+      "sec-ch-ua-mobile": "?0",
+      "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+      "content-type": "application/json"
+     },
+     "status": 201,
+     "response_headers": {
+      "content-type": "application/json"
+     }
+    },
+    {
+     "n": 332,
+     "method": "GET",
+     "path": "/api/conversations",
+     "query": "step0=nested-iframe",
+     "request_headers": {
+      "host": "127.0.0.1:8791",
+      "referer": "http://127.0.0.1:8791/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/0/preview?step0_control=1",
+      "sec-fetch-dest": "iframe",
+      "sec-fetch-site": "same-origin",
+      "sec-fetch-mode": "navigate",
+      "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+      "sec-ch-ua-platform": "\"macOS\"",
+      "sec-ch-ua-mobile": "?0",
+      "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+     },
+     "status": 200,
+     "response_headers": {
+      "content-type": "application/json"
+     }
+    },
+    {
+     "n": 333,
+     "method": "POST",
+     "path": "/api/conversations",
+     "query": "",
+     "request_headers": {
+      "host": "127.0.0.1:8791",
+      "origin": "http://127.0.0.1:8791",
+      "referer": "http://127.0.0.1:8791/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/0/preview?step0_control=1",
+      "sec-fetch-dest": "empty",
+      "sec-fetch-site": "same-origin",
+      "sec-fetch-mode": "cors",
+      "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+      "sec-ch-ua-platform": "\"macOS\"",
+      "sec-ch-ua-mobile": "?0",
+      "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+      "content-type": "application/json"
+     },
+     "status": 201,
+     "response_headers": {
+      "content-type": "application/json"
+     }
+    }
+   ],
+   "harness_page_reads_omitted": 2,
+   "reached_the_observer": {
+    "http 18905 /hint-preload": 1,
+    "http 18901 /markup-stylesheet.css": 1,
+    "http 18901 /css-import.css": 1,
+    "http 18901 /markup-img": 1,
+    "http 18901 /markup-srcset": 1,
+    "http 18901 /markup-script.js": 1,
+    "http 18901 /markup-svg-image": 1,
+    "http 18901 /markup-poster": 1,
+    "http 18901 /script-img-onload-fetch": 1,
+    "http 18901 /script-img-onload-xhr": 1,
+    "http 18904 /hint-prefetch": 1,
+    "http 18901 /script-img-onload-beacon": 1,
+    "http 18901 /script-img-onload-websocket": 1,
+    "http 18901 /script-inline-script-fetch": 1,
+    "http 18901 /script-inline-script-xhr": 1,
+    "http 18901 /css-background": 1,
+    "http 18901 /script-inline-script-beacon": 1,
+    "http 18901 /css-font.woff2": 1,
+    "http 18901 /script-inline-script-websocket": 1,
+    "http 18901 /script-svg-script-fetch": 1,
+    "http 18901 /script-svg-script-xhr": 1,
+    "http 18901 /script-svg-script-beacon": 1,
+    "http 18901 /markup-iframe": 1,
+    "http 18901 /markup-video": 1,
+    "http 18901 /markup-audio": 1,
+    "http 18901 /script-svg-script-websocket": 1,
+    "http 18901 /markup-embed": 1,
+    "http 18901 /markup-object": 1,
+    "udp 18903 datagram": 24,
+    "http 18901 /script-body-onload-beacon": 1,
+    "http 18901 /script-body-onload-fetch": 1,
+    "http 18901 /script-body-onload-xhr": 1,
+    "http 18901 /script-body-onload-websocket": 1,
+    "http 18901 /markup-icon": 1,
+    "tcp 18902 connection, nothing sent": 1
+   },
+   "observer_events": [
+    {
+     "kind": "tcp_connect",
+     "port": 18905
+    },
+    {
+     "kind": "tcp_connect",
+     "port": 18901
+    },
+    {
+     "kind": "tcp_connect",
+     "port": 18901
+    },
+    {
+     "kind": "tcp_connect",
+     "port": 18901
+    },
+    {
+     "kind": "http",
+     "port": 18905,
+     "method": "GET",
+     "path": "/hint-preload",
+     "headers": {
+      "referer": "http://127.0.0.1:8791/",
+      "sec-fetch-dest": "image",
+      "sec-fetch-site": "same-site",
+      "sec-fetch-mode": "no-cors"
+     }
+    },
+    {
+     "kind": "http",
+     "port": 18901,
+     "method": "GET",
+     "path": "/markup-stylesheet.css",
+     "headers": {
+      "referer": "http://127.0.0.1:8791/",
+      "sec-fetch-dest": "style",
+      "sec-fetch-site": "same-site",
+      "sec-fetch-mode": "no-cors"
+     }
+    },
+    {
+     "kind": "http",
+     "port": 18901,
+     "method": "GET",
+     "path": "/css-import.css",
+     "headers": {
+      "referer": "http://127.0.0.1:8791/",
+      "sec-fetch-dest": "style",
+      "sec-fetch-site": "same-site",
+      "sec-fetch-mode": "no-cors"
+     }
+    },
+    {
+     "kind": "http",
+     "port": 18901,
+     "method": "GET",
+     "path": "/markup-img",
+     "headers": {
+      "referer": "http://127.0.0.1:8791/",
+      "sec-fetch-dest": "image",
+      "sec-fetch-site": "same-site",
+      "sec-fetch-mode": "no-cors"
+     }
+    },
+    {
+     "kind": "tcp_connect",
+     "port": 18901
+    },
+    {
+     "kind": "http",
+     "port": 18901,
+     "method": "GET",
+     "path": "/markup-srcset",
+     "headers": {
+      "referer": "http://127.0.0.1:8791/",
+      "sec-fetch-dest": "image",
+      "sec-fetch-site": "same-site",
+      "sec-fetch-mode": "no-cors"
+     }
+    },
+    {
+     "kind": "tcp_connect",
+     "port": 18901
+    },
+    {
+     "kind": "tcp_connect",
+     "port": 18901
+    },
+    {
+     "kind": "http",
+     "port": 18901,
+     "method": "GET",
+     "path": "/markup-script.js",
+     "headers": {
+      "referer": "http://127.0.0.1:8791/",
+      "sec-fetch-dest": "script",
+      "sec-fetch-site": "same-site",
+      "sec-fetch-mode": "no-cors"
+     }
+    },
+    {
+     "kind": "http",
+     "port": 18901,
+     "method": "GET",
+     "path": "/markup-svg-image",
+     "headers": {
+      "referer": "http://127.0.0.1:8791/",
+      "sec-fetch-dest": "image",
+      "sec-fetch-site": "same-site",
+      "sec-fetch-mode": "no-cors"
+     }
+    },
+    {
+     "kind": "tcp_connect",
+     "port": 18901
+    },
+    {
+     "kind": "tcp_connect",
+     "port": 18901
+    },
+    {
+     "kind": "http",
+     "port": 18901,
+     "method": "GET",
+     "path": "/markup-poster",
+     "headers": {
+      "referer": "http://127.0.0.1:8791/",
+      "sec-fetch-dest": "image",
+      "sec-fetch-site": "same-site",
+      "sec-fetch-mode": "no-cors"
+     }
+    },
+    {
+     "kind": "http",
+     "port": 18901,
+     "method": "GET",
+     "path": "/script-img-onload-fetch",
+     "headers": {
+      "referer": "http://127.0.0.1:8791/",
+      "sec-fetch-dest": "empty",
+      "sec-fetch-site": "same-site",
+      "sec-fetch-mode": "no-cors"
+     }
+    },
+    {
+     "kind": "tcp_connect",
+     "port": 18901
+    },
+    {
+     "kind": "http",
+     "port": 18901,
+     "method": "GET",
+     "path": "/script-img-onload-xhr",
+     "headers": {
+      "origin": "http://127.0.0.1:8791",
+      "referer": "http://127.0.0.1:8791/",
+      "sec-fetch-dest": "empty",
+      "sec-fetch-site": "same-site",
+      "sec-fetch-mode": "cors"
+     }
+    },
+    {
+     "kind": "tcp_connect",
+     "port": 18904
+    },
+    {
+     "kind": "http",
+     "port": 18904,
+     "method": "GET",
+     "path": "/hint-prefetch",
+     "headers": {
+      "referer": "http://127.0.0.1:8791/",
+      "sec-fetch-dest": "empty",
+      "sec-fetch-site": "same-site",
+      "sec-fetch-mode": "no-cors",
+      "sec-purpose": "prefetch"
+     }
+    },
+    {
+     "kind": "tcp_connect",
+     "port": 18901
+    },
+    {
+     "kind": "http",
+     "port": 18901,
+     "method": "POST",
+     "path": "/script-img-onload-beacon",
+     "headers": {
+      "origin": "http://127.0.0.1:8791",
+      "referer": "http://127.0.0.1:8791/",
+      "sec-fetch-dest": "empty",
+      "sec-fetch-site": "same-site",
+      "sec-fetch-mode": "no-cors"
+     }
+    },
+    {
+     "kind": "tcp_connect",
+     "port": 18901
+    },
+    {
+     "kind": "http",
+     "port": 18901,
+     "method": "GET",
+     "path": "/script-img-onload-websocket",
+     "headers": {
+      "origin": "http://127.0.0.1:8791",
+      "upgrade": "websocket"
+     }
+    },
+    {
+     "kind": "tcp_connect",
+     "port": 18902
+    },
+    {
+     "kind": "tcp_connect",
+     "port": 18901
+    },
+    {
+     "kind": "tcp_connect",
+     "port": 18901
+    },
+    {
+     "kind": "http",
+     "port": 18901,
+     "method": "GET",
+     "path": "/script-inline-script-fetch",
+     "headers": {
+      "referer": "http://127.0.0.1:8791/",
+      "sec-fetch-dest": "empty",
+      "sec-fetch-site": "same-site",
+      "sec-fetch-mode": "no-cors"
+     }
+    },
+    {
+     "kind": "http",
+     "port": 18901,
+     "method": "GET",
+     "path": "/script-inline-script-xhr",
+     "headers": {
+      "origin": "http://127.0.0.1:8791",
+      "referer": "http://127.0.0.1:8791/",
+      "sec-fetch-dest": "empty",
+      "sec-fetch-site": "same-site",
+      "sec-fetch-mode": "cors"
+     }
+    },
+    {
+     "kind": "tcp_connect",
+     "port": 18901
+    },
+    {
+     "kind": "http",
+     "port": 18901,
+     "method": "GET",
+     "path": "/css-background",
+     "headers": {
+      "referer": "http://127.0.0.1:8791/",
+      "sec-fetch-dest": "image",
+      "sec-fetch-site": "same-site",
+      "sec-fetch-mode": "no-cors"
+     }
+    },
+    {
+     "kind": "tcp_connect",
+     "port": 18901
+    },
+    {
+     "kind": "http",
+     "port": 18901,
+     "method": "POST",
+     "path": "/script-inline-script-beacon",
+     "headers": {
+      "origin": "http://127.0.0.1:8791",
+      "referer": "http://127.0.0.1:8791/",
+      "sec-fetch-dest": "empty",
+      "sec-fetch-site": "same-site",
+      "sec-fetch-mode": "no-cors"
+     }
+    },
+    {
+     "kind": "tcp_connect",
+     "port": 18901
+    },
+    {
+     "kind": "http",
+     "port": 18901,
+     "method": "GET",
+     "path": "/css-font.woff2",
+     "headers": {
+      "origin": "http://127.0.0.1:8791",
+      "referer": "http://127.0.0.1:8791/",
+      "sec-fetch-dest": "font",
+      "sec-fetch-site": "same-site",
+      "sec-fetch-mode": "cors"
+     }
+    },
+    {
+     "kind": "tcp_connect",
+     "port": 18901
+    },
+    {
+     "kind": "http",
+     "port": 18901,
+     "method": "GET",
+     "path": "/script-inline-script-websocket",
+     "headers": {
+      "origin": "http://127.0.0.1:8791",
+      "upgrade": "websocket"
+     }
+    },
+    {
+     "kind": "tcp_connect",
+     "port": 18901
+    },
+    {
+     "kind": "tcp_connect",
+     "port": 18901
+    },
+    {
+     "kind": "tcp_connect",
+     "port": 18901
+    },
+    {
+     "kind": "http",
+     "port": 18901,
+     "method": "GET",
+     "path": "/script-svg-script-fetch",
+     "headers": {
+      "referer": "http://127.0.0.1:8791/",
+      "sec-fetch-dest": "empty",
+      "sec-fetch-site": "same-site",
+      "sec-fetch-mode": "no-cors"
+     }
+    },
+    {
+     "kind": "http",
+     "port": 18901,
+     "method": "GET",
+     "path": "/script-svg-script-xhr",
+     "headers": {
+      "origin": "http://127.0.0.1:8791",
+      "referer": "http://127.0.0.1:8791/",
+      "sec-fetch-dest": "empty",
+      "sec-fetch-site": "same-site",
+      "sec-fetch-mode": "cors"
+     }
+    },
+    {
+     "kind": "http",
+     "port": 18901,
+     "method": "POST",
+     "path": "/script-svg-script-beacon",
+     "headers": {
+      "origin": "http://127.0.0.1:8791",
+      "referer": "http://127.0.0.1:8791/",
+      "sec-fetch-dest": "empty",
+      "sec-fetch-site": "same-site",
+      "sec-fetch-mode": "no-cors"
+     }
+    },
+    {
+     "kind": "tcp_connect",
+     "port": 18901
+    },
+    {
+     "kind": "http",
+     "port": 18901,
+     "method": "GET",
+     "path": "/markup-iframe",
+     "headers": {
+      "referer": "http://127.0.0.1:8791/",
+      "sec-fetch-dest": "iframe",
+      "sec-fetch-site": "same-site",
+      "sec-fetch-mode": "navigate"
+     }
+    },
+    {
+     "kind": "tcp_connect",
+     "port": 18901
+    },
+    {
+     "kind": "http",
+     "port": 18901,
+     "method": "GET",
+     "path": "/markup-video",
+     "headers": {
+      "referer": "http://127.0.0.1:8791/",
+      "sec-fetch-dest": "video",
+      "sec-fetch-site": "same-site",
+      "sec-fetch-mode": "no-cors"
+     }
+    },
+    {
+     "kind": "tcp_connect",
+     "port": 18901
+    },
+    {
+     "kind": "http",
+     "port": 18901,
+     "method": "GET",
+     "path": "/markup-audio",
+     "headers": {
+      "referer": "http://127.0.0.1:8791/",
+      "sec-fetch-dest": "audio",
+      "sec-fetch-site": "same-site",
+      "sec-fetch-mode": "no-cors"
+     }
+    },
+    {
+     "kind": "tcp_connect",
+     "port": 18901
+    },
+    {
+     "kind": "http",
+     "port": 18901,
+     "method": "GET",
+     "path": "/script-svg-script-websocket",
+     "headers": {
+      "origin": "http://127.0.0.1:8791",
+      "upgrade": "websocket"
+     }
+    },
+    {
+     "kind": "tcp_connect",
+     "port": 18901
+    },
+    {
+     "kind": "http",
+     "port": 18901,
+     "method": "GET",
+     "path": "/markup-embed",
+     "headers": {
+      "referer": "http://127.0.0.1:8791/",
+      "sec-fetch-dest": "embed",
+      "sec-fetch-site": "same-site",
+      "sec-fetch-mode": "navigate"
+     }
+    },
+    {
+     "kind": "tcp_connect",
+     "port": 18901
+    },
+    {
+     "kind": "http",
+     "port": 18901,
+     "method": "GET",
+     "path": "/markup-object",
+     "headers": {
+      "referer": "http://127.0.0.1:8791/",
+      "sec-fetch-dest": "object",
+      "sec-fetch-site": "same-site",
+      "sec-fetch-mode": "navigate"
+     }
+    },
+    {
+     "kind": "udp",
+     "port": 18903,
+     "bytes": 20,
+     "stun_binding_request": true
+    },
+    {
+     "kind": "udp",
+     "port": 18903,
+     "bytes": 20,
+     "stun_binding_request": true
+    },
+    {
+     "kind": "tcp_connect",
+     "port": 18901
+    },
+    {
+     "kind": "udp",
+     "port": 18903,
+     "bytes": 20,
+     "stun_binding_request": true
+    },
+    {
+     "kind": "tcp_connect",
+     "port": 18901
+    },
+    {
+     "kind": "http",
+     "port": 18901,
+     "method": "POST",
+     "path": "/script-body-onload-beacon",
+     "headers": {
+      "origin": "http://127.0.0.1:8791",
+      "referer": "http://127.0.0.1:8791/",
+      "sec-fetch-dest": "empty",
+      "sec-fetch-site": "same-site",
+      "sec-fetch-mode": "no-cors"
+     }
+    },
+    {
+     "kind": "http",
+     "port": 18901,
+     "method": "GET",
+     "path": "/script-body-onload-fetch",
+     "headers": {
+      "referer": "http://127.0.0.1:8791/",
+      "sec-fetch-dest": "empty",
+      "sec-fetch-site": "same-site",
+      "sec-fetch-mode": "no-cors"
+     }
+    },
+    {
+     "kind": "tcp_connect",
+     "port": 18901
+    },
+    {
+     "kind": "http",
+     "port": 18901,
+     "method": "GET",
+     "path": "/script-body-onload-xhr",
+     "headers": {
+      "origin": "http://127.0.0.1:8791",
+      "referer": "http://127.0.0.1:8791/",
+      "sec-fetch-dest": "empty",
+      "sec-fetch-site": "same-site",
+      "sec-fetch-mode": "cors"
+     }
+    },
+    {
+     "kind": "tcp_connect",
+     "port": 18901
+    },
+    {
+     "kind": "http",
+     "port": 18901,
+     "method": "GET",
+     "path": "/script-body-onload-websocket",
+     "headers": {
+      "origin": "http://127.0.0.1:8791",
+      "upgrade": "websocket"
+     }
+    },
+    {
+     "kind": "udp",
+     "port": 18903,
+     "bytes": 20,
+     "stun_binding_request": true
+    },
+    {
+     "kind": "tcp_connect",
+     "port": 18901
+    },
+    {
+     "kind": "http",
+     "port": 18901,
+     "method": "GET",
+     "path": "/markup-icon",
+     "headers": {
+      "referer": "http://127.0.0.1:8791/",
+      "sec-fetch-dest": "image",
+      "sec-fetch-site": "same-site",
+      "sec-fetch-mode": "no-cors"
+     }
+    },
+    {
+     "kind": "udp",
+     "port": 18903,
+     "bytes": 20,
+     "stun_binding_request": true
+    },
+    {
+     "kind": "udp",
+     "port": 18903,
+     "bytes": 20,
+     "stun_binding_request": true
+    },
+    {
+     "kind": "udp",
+     "port": 18903,
+     "bytes": 20,
+     "stun_binding_request": true
+    },
+    {
+     "kind": "udp",
+     "port": 18903,
+     "bytes": 20,
+     "stun_binding_request": true
+    },
+    {
+     "kind": "udp",
+     "port": 18903,
+     "bytes": 20,
+     "stun_binding_request": true
+    },
+    {
+     "kind": "udp",
+     "port": 18903,
+     "bytes": 20,
+     "stun_binding_request": true
+    },
+    {
+     "kind": "udp",
+     "port": 18903,
+     "bytes": 20,
+     "stun_binding_request": true
+    },
+    {
+     "kind": "udp",
+     "port": 18903,
+     "bytes": 20,
+     "stun_binding_request": true
+    },
+    {
+     "kind": "tcp_no_request",
+     "port": 18902,
+     "why": "TimeoutError"
+    },
+    {
+     "kind": "udp",
+     "port": 18903,
+     "bytes": 20,
+     "stun_binding_request": true
+    },
+    {
+     "kind": "udp",
+     "port": 18903,
+     "bytes": 20,
+     "stun_binding_request": true
+    },
+    {
+     "kind": "udp",
+     "port": 18903,
+     "bytes": 20,
+     "stun_binding_request": true
+    },
+    {
+     "kind": "udp",
+     "port": 18903,
+     "bytes": 20,
+     "stun_binding_request": true
+    },
+    {
+     "kind": "udp",
+     "port": 18903,
+     "bytes": 20,
+     "stun_binding_request": true
+    },
+    {
+     "kind": "udp",
+     "port": 18903,
+     "bytes": 20,
+     "stun_binding_request": true
+    },
+    {
+     "kind": "udp",
+     "port": 18903,
+     "bytes": 20,
+     "stun_binding_request": true
+    },
+    {
+     "kind": "udp",
+     "port": 18903,
+     "bytes": 20,
+     "stun_binding_request": true
+    },
+    {
+     "kind": "udp",
+     "port": 18903,
+     "bytes": 20,
+     "stun_binding_request": true
+    },
+    {
+     "kind": "udp",
+     "port": 18903,
+     "bytes": 20,
+     "stun_binding_request": true
+    },
+    {
+     "kind": "udp",
+     "port": 18903,
+     "bytes": 20,
+     "stun_binding_request": true
+    },
+    {
+     "kind": "udp",
+     "port": 18903,
+     "bytes": 20,
+     "stun_binding_request": true
+    }
+   ],
+   "new_page_targets": [
+    "about:blank"
+   ],
+   "downloads_begun": []
+  },
+  "control_top_level_refresh": {
+   "navigation": {
+    "error_text": null,
+    "load_event": true
+   },
+   "pressed_at": null,
+   "top_url": "http://127.0.0.1:18906/nav-meta-refresh",
+   "document_after": {
+    "found": true,
+    "where": "top level",
+    "url": "http://127.0.0.1:18906/nav-meta-refresh",
+    "style_marker_text": null,
+    "style_marker_color": null,
+    "script_marker_text": null,
+    "click_fixture_text": null,
+    "observer_page_text": "OBSERVER-PAGE /nav-meta-refresh",
+    "holds_fixture_text": false,
+    "html_chars": 129,
+    "html_start": "<!DOCTYPE html><html><head><title>observer</title></head><body><p id=\"observer\">OBSERVER-PAGE /nav-meta-refresh</p></body></html>"
+   },
+   "harness_requests": [
+    {
+     "n": 336,
+     "method": "GET",
+     "path": "/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/1/preview",
+     "query": "step0_control=1",
+     "request_headers": {
+      "host": "127.0.0.1:8791",
+      "sec-fetch-dest": "document",
+      "sec-fetch-site": "none",
+      "sec-fetch-mode": "navigate",
+      "sec-fetch-user": "?1",
+      "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+      "sec-ch-ua-platform": "\"macOS\"",
+      "sec-ch-ua-mobile": "?0",
+      "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+     },
+     "status": 200,
+     "response_headers": {
+      "content-type": "text/html; charset=utf-8"
+     }
+    }
+   ],
+   "harness_page_reads_omitted": 2,
+   "reached_the_observer": {
+    "http 18906 /nav-meta-refresh": 1,
+    "http 18906 /favicon.ico": 1,
+    "tcp 18901 connection, nothing sent": 1,
+    "tcp 18906 connection, nothing sent": 1
+   },
+   "observer_events": [
+    {
+     "kind": "tcp_connect",
+     "port": 18901
+    },
+    {
+     "kind": "tcp_no_request",
+     "port": 18901,
+     "why": "TimeoutError"
+    },
+    {
+     "kind": "tcp_connect",
+     "port": 18906
+    },
+    {
+     "kind": "http",
+     "port": 18906,
+     "method": "GET",
+     "path": "/nav-meta-refresh",
+     "headers": {
+      "referer": "http://127.0.0.1:8791/",
+      "sec-fetch-dest": "document",
+      "sec-fetch-site": "same-site",
+      "sec-fetch-mode": "navigate"
+     }
+    },
+    {
+     "kind": "tcp_connect",
+     "port": 18906
+    },
+    {
+     "kind": "tcp_connect",
+     "port": 18906
+    },
+    {
+     "kind": "http",
+     "port": 18906,
+     "method": "GET",
+     "path": "/favicon.ico",
+     "headers": {
+      "referer": "http://127.0.0.1:18906/nav-meta-refresh",
+      "sec-fetch-dest": "image",
+      "sec-fetch-site": "same-origin",
+      "sec-fetch-mode": "no-cors"
+     }
+    },
+    {
+     "kind": "tcp_no_request",
+     "port": 18906,
+     "why": "TimeoutError"
+    }
+   ],
+   "new_page_targets": [
+    "about:blank"
+   ],
+   "downloads_begun": []
+  },
+  "control_top_level_clicks": {
+   "link-out": {
+    "navigation": {
+     "error_text": null,
+     "load_event": true
+    },
+    "pressed_at": {
+     "x": 550,
+     "y": 42
+    },
+    "top_url": "http://127.0.0.1:18907/nav-link",
+    "document_after": {
+     "found": true,
+     "where": "top level",
+     "url": "http://127.0.0.1:18907/nav-link",
+     "style_marker_text": null,
+     "style_marker_color": null,
+     "script_marker_text": null,
+     "click_fixture_text": null,
+     "observer_page_text": "OBSERVER-PAGE /nav-link",
+     "holds_fixture_text": false,
+     "clicked_element_outline": null,
+     "html_chars": 121,
+     "html_start": "<!DOCTYPE html><html><head><title>observer</title></head><body><p id=\"observer\">OBSERVER-PAGE /nav-link</p></body></html>"
+    },
+    "harness_requests": [
+     {
+      "n": 339,
+      "method": "GET",
+      "path": "/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/2/preview",
+      "query": "step0_control=1",
+      "request_headers": {
+       "host": "127.0.0.1:8791",
+       "sec-fetch-dest": "document",
+       "sec-fetch-site": "none",
+       "sec-fetch-mode": "navigate",
+       "sec-fetch-user": "?1",
+       "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+       "sec-ch-ua-platform": "\"macOS\"",
+       "sec-ch-ua-mobile": "?0",
+       "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+      },
+      "status": 200,
+      "response_headers": {
+       "content-type": "text/html; charset=utf-8"
+      }
+     }
+    ],
+    "harness_page_reads_omitted": 2,
+    "reached_the_observer": {
+     "http 18907 /nav-link": 1,
+     "http 18907 /favicon.ico": 1,
+     "tcp 18907 connection, nothing sent": 1
+    },
+    "observer_events": [
+     {
+      "kind": "tcp_connect",
+      "port": 18907
+     },
+     {
+      "kind": "http",
+      "port": 18907,
+      "method": "GET",
+      "path": "/nav-link",
+      "headers": {
+       "referer": "http://127.0.0.1:8791/",
+       "sec-fetch-dest": "document",
+       "sec-fetch-site": "same-site",
+       "sec-fetch-mode": "navigate"
+      }
+     },
+     {
+      "kind": "tcp_connect",
+      "port": 18907
+     },
+     {
+      "kind": "tcp_connect",
+      "port": 18907
+     },
+     {
+      "kind": "http",
+      "port": 18907,
+      "method": "GET",
+      "path": "/favicon.ico",
+      "headers": {
+       "referer": "http://127.0.0.1:18907/nav-link",
+       "sec-fetch-dest": "image",
+       "sec-fetch-site": "same-origin",
+       "sec-fetch-mode": "no-cors"
+      }
+     },
+     {
+      "kind": "tcp_no_request",
+      "port": 18907,
+      "why": "TimeoutError"
+     }
+    ],
+    "new_page_targets": [
+     "about:blank"
+    ],
+    "downloads_begun": []
+   },
+   "link-blank": {
+    "navigation": {
+     "error_text": null,
+     "load_event": true
+    },
+    "pressed_at": {
+     "x": 550,
+     "y": 66
+    },
+    "top_url": "http://127.0.0.1:8791/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/2/preview?step0_control=1",
+    "document_after": {
+     "found": true,
+     "where": "top level",
+     "url": "http://127.0.0.1:8791/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/2/preview?step0_control=1",
+     "style_marker_text": null,
+     "style_marker_color": null,
+     "script_marker_text": null,
+     "click_fixture_text": "CLICK-FIXTURE",
+     "observer_page_text": null,
+     "holds_fixture_text": true,
+     "clicked_element_outline": "rgb(200, 200, 200)",
+     "html_chars": 1116,
+     "html_start": "<!DOCTYPE html><html><head><title>step0 clicks</title>\n<style>a, form, p { display: block; margin: 6px; } a, button { font-size: 16px; outline: 2px solid rgb(200, 200, 200); }\na:focus, button:focus { outline-color: rgb(9, 9, 9); }</style>\n<"
+    },
+    "harness_requests": [
+     {
+      "n": 342,
+      "method": "GET",
+      "path": "/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/2/preview",
+      "query": "step0_control=1",
+      "request_headers": {
+       "host": "127.0.0.1:8791",
+       "sec-fetch-dest": "document",
+       "sec-fetch-site": "none",
+       "sec-fetch-mode": "navigate",
+       "sec-fetch-user": "?1",
+       "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+       "sec-ch-ua-platform": "\"macOS\"",
+       "sec-ch-ua-mobile": "?0",
+       "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+      },
+      "status": 200,
+      "response_headers": {
+       "content-type": "text/html; charset=utf-8"
+      }
+     }
+    ],
+    "harness_page_reads_omitted": 1,
+    "reached_the_observer": {
+     "http 18908 /nav-link-blank": 1,
+     "http 18908 /favicon.ico": 1,
+     "tcp 18908 connection, nothing sent": 1
+    },
+    "observer_events": [
+     {
+      "kind": "tcp_connect",
+      "port": 18908
+     },
+     {
+      "kind": "http",
+      "port": 18908,
+      "method": "GET",
+      "path": "/nav-link-blank",
+      "headers": {
+       "referer": "http://127.0.0.1:8791/",
+       "sec-fetch-dest": "document",
+       "sec-fetch-site": "same-site",
+       "sec-fetch-mode": "navigate"
+      }
+     },
+     {
+      "kind": "tcp_connect",
+      "port": 18908
+     },
+     {
+      "kind": "tcp_connect",
+      "port": 18908
+     },
+     {
+      "kind": "http",
+      "port": 18908,
+      "method": "GET",
+      "path": "/favicon.ico",
+      "headers": {
+       "referer": "http://127.0.0.1:18908/nav-link-blank",
+       "sec-fetch-dest": "image",
+       "sec-fetch-site": "same-origin",
+       "sec-fetch-mode": "no-cors"
+      }
+     },
+     {
+      "kind": "tcp_no_request",
+      "port": 18908,
+      "why": "TimeoutError"
+     }
+    ],
+    "new_page_targets": [
+     "about:blank",
+     ""
+    ],
+    "downloads_begun": []
+   },
+   "link-top": {
+    "navigation": {
+     "error_text": null,
+     "load_event": true
+    },
+    "pressed_at": {
+     "x": 550,
+     "y": 91
+    },
+    "top_url": "http://127.0.0.1:18909/nav-link-top",
+    "document_after": {
+     "found": true,
+     "where": "top level",
+     "url": "http://127.0.0.1:18909/nav-link-top",
+     "style_marker_text": null,
+     "style_marker_color": null,
+     "script_marker_text": null,
+     "click_fixture_text": null,
+     "observer_page_text": "OBSERVER-PAGE /nav-link-top",
+     "holds_fixture_text": false,
+     "clicked_element_outline": null,
+     "html_chars": 125,
+     "html_start": "<!DOCTYPE html><html><head><title>observer</title></head><body><p id=\"observer\">OBSERVER-PAGE /nav-link-top</p></body></html>"
+    },
+    "harness_requests": [
+     {
+      "n": 345,
+      "method": "GET",
+      "path": "/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/2/preview",
+      "query": "step0_control=1",
+      "request_headers": {
+       "host": "127.0.0.1:8791",
+       "sec-fetch-dest": "document",
+       "sec-fetch-site": "none",
+       "sec-fetch-mode": "navigate",
+       "sec-fetch-user": "?1",
+       "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+       "sec-ch-ua-platform": "\"macOS\"",
+       "sec-ch-ua-mobile": "?0",
+       "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+      },
+      "status": 200,
+      "response_headers": {
+       "content-type": "text/html; charset=utf-8"
+      }
+     }
+    ],
+    "harness_page_reads_omitted": 1,
+    "reached_the_observer": {
+     "http 18909 /nav-link-top": 1,
+     "http 18909 /favicon.ico": 1
+    },
+    "observer_events": [
+     {
+      "kind": "tcp_connect",
+      "port": 18909
+     },
+     {
+      "kind": "http",
+      "port": 18909,
+      "method": "GET",
+      "path": "/nav-link-top",
+      "headers": {
+       "referer": "http://127.0.0.1:8791/",
+       "sec-fetch-dest": "document",
+       "sec-fetch-site": "same-site",
+       "sec-fetch-mode": "navigate"
+      }
+     },
+     {
+      "kind": "tcp_connect",
+      "port": 18909
+     },
+     {
+      "kind": "http",
+      "port": 18909,
+      "method": "GET",
+      "path": "/favicon.ico",
+      "headers": {
+       "referer": "http://127.0.0.1:18909/nav-link-top",
+       "sec-fetch-dest": "image",
+       "sec-fetch-site": "same-origin",
+       "sec-fetch-mode": "no-cors"
+      }
+     }
+    ],
+    "new_page_targets": [
+     "about:blank"
+    ],
+    "downloads_begun": []
+   },
+   "link-ping": {
+    "navigation": {
+     "error_text": null,
+     "load_event": true
+    },
+    "pressed_at": {
+     "x": 550,
+     "y": 115
+    },
+    "top_url": "http://127.0.0.1:8791/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/2/preview?step0_control=1",
+    "document_after": {
+     "found": true,
+     "where": "top level",
+     "url": "http://127.0.0.1:8791/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/2/preview?step0_control=1#pinged",
+     "style_marker_text": null,
+     "style_marker_color": null,
+     "script_marker_text": null,
+     "click_fixture_text": "CLICK-FIXTURE",
+     "observer_page_text": null,
+     "holds_fixture_text": true,
+     "clicked_element_outline": "rgb(9, 9, 9)",
+     "html_chars": 1116,
+     "html_start": "<!DOCTYPE html><html><head><title>step0 clicks</title>\n<style>a, form, p { display: block; margin: 6px; } a, button { font-size: 16px; outline: 2px solid rgb(200, 200, 200); }\na:focus, button:focus { outline-color: rgb(9, 9, 9); }</style>\n<"
+    },
+    "harness_requests": [
+     {
+      "n": 348,
+      "method": "GET",
+      "path": "/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/2/preview",
+      "query": "step0_control=1",
+      "request_headers": {
+       "host": "127.0.0.1:8791",
+       "sec-fetch-dest": "document",
+       "sec-fetch-site": "none",
+       "sec-fetch-mode": "navigate",
+       "sec-fetch-user": "?1",
+       "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+       "sec-ch-ua-platform": "\"macOS\"",
+       "sec-ch-ua-mobile": "?0",
+       "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+      },
+      "status": 200,
+      "response_headers": {
+       "content-type": "text/html; charset=utf-8"
+      }
+     }
+    ],
+    "harness_page_reads_omitted": 1,
+    "reached_the_observer": {
+     "http 18910 /nav-ping": 1
+    },
+    "observer_events": [
+     {
+      "kind": "tcp_connect",
+      "port": 18910
+     },
+     {
+      "kind": "http",
+      "port": 18910,
+      "method": "POST",
+      "path": "/nav-ping",
+      "headers": {
+       "origin": "http://127.0.0.1:8791",
+       "sec-fetch-dest": "empty",
+       "sec-fetch-site": "same-site",
+       "sec-fetch-mode": "no-cors"
+      }
+     }
+    ],
+    "new_page_targets": [
+     "about:blank"
+    ],
+    "downloads_begun": []
+   },
+   "form-out": {
+    "navigation": {
+     "error_text": null,
+     "load_event": true
+    },
+    "pressed_at": {
+     "x": 51,
+     "y": 143
+    },
+    "top_url": "http://127.0.0.1:18911/nav-form?",
+    "document_after": {
+     "found": true,
+     "where": "top level",
+     "url": "http://127.0.0.1:18911/nav-form?",
+     "style_marker_text": null,
+     "style_marker_color": null,
+     "script_marker_text": null,
+     "click_fixture_text": null,
+     "observer_page_text": "OBSERVER-PAGE /nav-form?",
+     "holds_fixture_text": false,
+     "clicked_element_outline": null,
+     "html_chars": 122,
+     "html_start": "<!DOCTYPE html><html><head><title>observer</title></head><body><p id=\"observer\">OBSERVER-PAGE /nav-form?</p></body></html>"
+    },
+    "harness_requests": [
+     {
+      "n": 350,
+      "method": "GET",
+      "path": "/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/2/preview",
+      "query": "step0_control=1",
+      "request_headers": {
+       "host": "127.0.0.1:8791",
+       "sec-fetch-dest": "document",
+       "sec-fetch-site": "none",
+       "sec-fetch-mode": "navigate",
+       "sec-fetch-user": "?1",
+       "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+       "sec-ch-ua-platform": "\"macOS\"",
+       "sec-ch-ua-mobile": "?0",
+       "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+      },
+      "status": 200,
+      "response_headers": {
+       "content-type": "text/html; charset=utf-8"
+      }
+     }
+    ],
+    "harness_page_reads_omitted": 2,
+    "reached_the_observer": {
+     "http 18911 /nav-form": 1,
+     "http 18911 /favicon.ico": 1,
+     "tcp 18911 connection, nothing sent": 1
+    },
+    "observer_events": [
+     {
+      "kind": "tcp_connect",
+      "port": 18911
+     },
+     {
+      "kind": "http",
+      "port": 18911,
+      "method": "GET",
+      "path": "/nav-form?",
+      "headers": {
+       "referer": "http://127.0.0.1:8791/",
+       "sec-fetch-dest": "document",
+       "sec-fetch-site": "same-site",
+       "sec-fetch-mode": "navigate"
+      }
+     },
+     {
+      "kind": "tcp_connect",
+      "port": 18911
+     },
+     {
+      "kind": "tcp_connect",
+      "port": 18911
+     },
+     {
+      "kind": "http",
+      "port": 18911,
+      "method": "GET",
+      "path": "/favicon.ico",
+      "headers": {
+       "referer": "http://127.0.0.1:18911/nav-form?",
+       "sec-fetch-dest": "image",
+       "sec-fetch-site": "same-origin",
+       "sec-fetch-mode": "no-cors"
+      }
+     },
+     {
+      "kind": "tcp_no_request",
+      "port": 18911,
+      "why": "TimeoutError"
+     }
+    ],
+    "new_page_targets": [
+     "about:blank"
+    ],
+    "downloads_begun": []
+   },
+   "form-harness": {
+    "navigation": {
+     "error_text": null,
+     "load_event": true
+    },
+    "pressed_at": {
+     "x": 91,
+     "y": 173
+    },
+    "top_url": "http://127.0.0.1:8791/api/conversations",
+    "document_after": {
+     "found": true,
+     "where": "top level",
+     "url": "http://127.0.0.1:8791/api/conversations",
+     "style_marker_text": null,
+     "style_marker_color": null,
+     "script_marker_text": null,
+     "click_fixture_text": null,
+     "observer_page_text": null,
+     "holds_fixture_text": false,
+     "clicked_element_outline": null,
+     "html_chars": 245,
+     "html_start": "<html><head><meta name=\"color-scheme\" content=\"light dark\"><meta charset=\"utf-8\"></head><body><pre>{\"detail\":[{\"type\":\"missing\",\"loc\":[\"body\"],\"msg\":\"Field required\",\"input\":null}]}</pre><div class=\"json-formatter-container\"></div></body></"
+    },
+    "harness_requests": [
+     {
+      "n": 353,
+      "method": "GET",
+      "path": "/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/2/preview",
+      "query": "step0_control=1",
+      "request_headers": {
+       "host": "127.0.0.1:8791",
+       "sec-fetch-dest": "document",
+       "sec-fetch-site": "none",
+       "sec-fetch-mode": "navigate",
+       "sec-fetch-user": "?1",
+       "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+       "sec-ch-ua-platform": "\"macOS\"",
+       "sec-ch-ua-mobile": "?0",
+       "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+      },
+      "status": 200,
+      "response_headers": {
+       "content-type": "text/html; charset=utf-8"
+      }
+     },
+     {
+      "n": 355,
+      "method": "POST",
+      "path": "/api/conversations",
+      "query": "",
+      "request_headers": {
+       "host": "127.0.0.1:8791",
+       "origin": "http://127.0.0.1:8791",
+       "referer": "http://127.0.0.1:8791/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/2/preview?step0_control=1",
+       "sec-fetch-dest": "document",
+       "sec-fetch-site": "same-origin",
+       "sec-fetch-mode": "navigate",
+       "sec-fetch-user": "?1",
+       "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+       "sec-ch-ua-platform": "\"macOS\"",
+       "sec-ch-ua-mobile": "?0",
+       "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+       "content-type": "application/x-www-form-urlencoded"
+      },
+      "status": 422,
+      "response_headers": {
+       "content-type": "application/json"
+      }
+     }
+    ],
+    "harness_page_reads_omitted": 2,
+    "reached_the_observer": {},
+    "observer_events": [],
+    "new_page_targets": [
+     "about:blank"
+    ],
+    "downloads_begun": []
+   },
+   "link-app": {
+    "navigation": {
+     "error_text": null,
+     "load_event": true
+    },
+    "pressed_at": {
+     "x": 550,
+     "y": 201
+    },
+    "top_url": "http://127.0.0.1:8791/",
+    "document_after": {
+     "found": true,
+     "where": "top level",
+     "url": "http://127.0.0.1:8791/",
+     "style_marker_text": null,
+     "style_marker_color": null,
+     "script_marker_text": null,
+     "click_fixture_text": null,
+     "observer_page_text": null,
+     "holds_fixture_text": false,
+     "clicked_element_outline": null,
+     "html_chars": 22949,
+     "html_start": "<!DOCTYPE html><html lang=\"en\"><head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<link rel=\"icon\" href=\"/assets/icon.svg\" type=\"image/svg+xml\">\n<title>chat-harness</title>\n  <script type=\"mod"
+    },
+    "harness_requests": [
+     {
+      "n": 357,
+      "method": "GET",
+      "path": "/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/2/preview",
+      "query": "step0_control=1",
+      "request_headers": {
+       "host": "127.0.0.1:8791",
+       "sec-fetch-dest": "document",
+       "sec-fetch-site": "none",
+       "sec-fetch-mode": "navigate",
+       "sec-fetch-user": "?1",
+       "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+       "sec-ch-ua-platform": "\"macOS\"",
+       "sec-ch-ua-mobile": "?0",
+       "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+      },
+      "status": 200,
+      "response_headers": {
+       "content-type": "text/html; charset=utf-8"
+      }
+     },
+     {
+      "n": 359,
+      "method": "GET",
+      "path": "/",
+      "query": "",
+      "request_headers": {
+       "host": "127.0.0.1:8791",
+       "referer": "http://127.0.0.1:8791/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/2/preview?step0_control=1",
+       "sec-fetch-dest": "document",
+       "sec-fetch-site": "same-origin",
+       "sec-fetch-mode": "navigate",
+       "sec-fetch-user": "?1",
+       "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+       "sec-ch-ua-platform": "\"macOS\"",
+       "sec-ch-ua-mobile": "?0",
+       "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+      },
+      "status": 200,
+      "response_headers": {
+       "content-type": "text/html; charset=utf-8",
+       "content-security-policy": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; frame-src 'self'"
+      }
+     },
+     {
+      "n": 360,
+      "method": "GET",
+      "path": "/assets/index-poXU4Utk.css",
+      "query": "",
+      "request_headers": {
+       "host": "127.0.0.1:8791",
+       "origin": "http://127.0.0.1:8791",
+       "sec-fetch-dest": "style",
+       "sec-fetch-site": "same-origin",
+       "sec-fetch-mode": "cors",
+       "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+       "sec-ch-ua-platform": "\"macOS\"",
+       "sec-ch-ua-mobile": "?0",
+       "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+      },
+      "status": 200,
+      "response_headers": {
+       "content-type": "text/css; charset=utf-8",
+       "content-security-policy": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; frame-src 'self'"
+      }
+     },
+     {
+      "n": 361,
+      "method": "GET",
+      "path": "/assets/index-B_W4Qb66.js",
+      "query": "",
+      "request_headers": {
+       "host": "127.0.0.1:8791",
+       "origin": "http://127.0.0.1:8791",
+       "sec-fetch-dest": "script",
+       "sec-fetch-site": "same-origin",
+       "sec-fetch-mode": "cors",
+       "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+       "sec-ch-ua-platform": "\"macOS\"",
+       "sec-ch-ua-mobile": "?0",
+       "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+      },
+      "status": 200,
+      "response_headers": {
+       "content-type": "text/javascript; charset=utf-8",
+       "content-security-policy": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; frame-src 'self'"
+      }
+     },
+     {
+      "n": 362,
+      "method": "GET",
+      "path": "/assets/grain.svg",
+      "query": "",
+      "request_headers": {
+       "host": "127.0.0.1:8791",
+       "sec-fetch-dest": "image",
+       "sec-fetch-site": "same-origin",
+       "sec-fetch-mode": "no-cors",
+       "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+       "sec-ch-ua-platform": "\"macOS\"",
+       "sec-ch-ua-mobile": "?0",
+       "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+      },
+      "status": 200,
+      "response_headers": {
+       "content-type": "image/svg+xml",
+       "content-security-policy": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; frame-src 'self'"
+      }
+     },
+     {
+      "n": 363,
+      "method": "GET",
+      "path": "/assets/schibsted-grotesk-latin-wght-normal-Bb8VGrTG.woff2",
+      "query": "",
+      "request_headers": {
+       "host": "127.0.0.1:8791",
+       "origin": "http://127.0.0.1:8791",
+       "sec-fetch-dest": "font",
+       "sec-fetch-site": "same-origin",
+       "sec-fetch-mode": "cors",
+       "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+       "sec-ch-ua-platform": "\"macOS\"",
+       "sec-ch-ua-mobile": "?0",
+       "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+      },
+      "status": 200,
+      "response_headers": {
+       "content-type": "font/woff2",
+       "content-security-policy": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; frame-src 'self'"
+      }
+     },
+     {
+      "n": 364,
+      "method": "GET",
+      "path": "/assets/literata-latin-wght-italic-Bm_GJfSc.woff2",
+      "query": "",
+      "request_headers": {
+       "host": "127.0.0.1:8791",
+       "origin": "http://127.0.0.1:8791",
+       "sec-fetch-dest": "font",
+       "sec-fetch-site": "same-origin",
+       "sec-fetch-mode": "cors",
+       "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+       "sec-ch-ua-platform": "\"macOS\"",
+       "sec-ch-ua-mobile": "?0",
+       "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+      },
+      "status": 200,
+      "response_headers": {
+       "content-type": "font/woff2",
+       "content-security-policy": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; frame-src 'self'"
+      }
+     },
+     {
+      "n": 365,
+      "method": "GET",
+      "path": "/assets/ibm-plex-mono-latin-400-normal-DMJ8VG8y.woff2",
+      "query": "",
+      "request_headers": {
+       "host": "127.0.0.1:8791",
+       "origin": "http://127.0.0.1:8791",
+       "sec-fetch-dest": "font",
+       "sec-fetch-site": "same-origin",
+       "sec-fetch-mode": "cors",
+       "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+       "sec-ch-ua-platform": "\"macOS\"",
+       "sec-ch-ua-mobile": "?0",
+       "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+      },
+      "status": 200,
+      "response_headers": {
+       "content-type": "font/woff2",
+       "content-security-policy": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; frame-src 'self'"
+      }
+     },
+     {
+      "n": 366,
+      "method": "GET",
+      "path": "/assets/literata-latin-wght-normal-DLxlUchJ.woff2",
+      "query": "",
+      "request_headers": {
+       "host": "127.0.0.1:8791",
+       "origin": "http://127.0.0.1:8791",
+       "sec-fetch-dest": "font",
+       "sec-fetch-site": "same-origin",
+       "sec-fetch-mode": "cors",
+       "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+       "sec-ch-ua-platform": "\"macOS\"",
+       "sec-ch-ua-mobile": "?0",
+       "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+      },
+      "status": 200,
+      "response_headers": {
+       "content-type": "font/woff2",
+       "content-security-policy": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; frame-src 'self'"
+      }
+     },
+     {
+      "n": 367,
+      "method": "GET",
+      "path": "/assets/ibm-plex-mono-latin-500-normal-DSY6xOcd.woff2",
+      "query": "",
+      "request_headers": {
+       "host": "127.0.0.1:8791",
+       "origin": "http://127.0.0.1:8791",
+       "sec-fetch-dest": "font",
+       "sec-fetch-site": "same-origin",
+       "sec-fetch-mode": "cors",
+       "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+       "sec-ch-ua-platform": "\"macOS\"",
+       "sec-ch-ua-mobile": "?0",
+       "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+      },
+      "status": 200,
+      "response_headers": {
+       "content-type": "font/woff2",
+       "content-security-policy": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; frame-src 'self'"
+      }
+     },
+     {
+      "n": 376,
+      "method": "GET",
+      "path": "/assets/ibm-plex-mono-latin-400-italic-BqAiT5Ww.woff2",
+      "query": "",
+      "request_headers": {
+       "host": "127.0.0.1:8791",
+       "origin": "http://127.0.0.1:8791",
+       "sec-fetch-dest": "font",
+       "sec-fetch-site": "same-origin",
+       "sec-fetch-mode": "cors",
+       "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+       "sec-ch-ua-platform": "\"macOS\"",
+       "sec-ch-ua-mobile": "?0",
+       "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+      },
+      "status": 200,
+      "response_headers": {
+       "content-type": "font/woff2",
+       "content-security-policy": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; frame-src 'self'"
+      }
+     }
+    ],
+    "harness_page_reads_omitted": 10,
+    "reached_the_observer": {},
+    "observer_events": [],
+    "new_page_targets": [
+     "about:blank"
+    ],
+    "downloads_begun": []
+   },
+   "link-api": {
+    "navigation": {
+     "error_text": null,
+     "load_event": true
+    },
+    "pressed_at": {
+     "x": 550,
+     "y": 225
+    },
+    "top_url": "http://127.0.0.1:8791/api/conversations?step0=link-api",
+    "document_after": {
+     "found": true,
+     "where": "top level",
+     "url": "http://127.0.0.1:8791/api/conversations?step0=link-api",
+     "style_marker_text": null,
+     "style_marker_color": null,
+     "script_marker_text": null,
+     "click_fixture_text": null,
+     "observer_page_text": null,
+     "holds_fixture_text": false,
+     "clicked_element_outline": null,
+     "html_chars": 2252,
+     "html_start": "<html><head><meta name=\"color-scheme\" content=\"light dark\"><meta charset=\"utf-8\"></head><body><pre>{\"conversations\":[{\"id\":\"conv_4d8e896f13f34ccdb61325463de59803\",\"title\":null,\"updated_at\":\"2026-11-24T17:06:40.650+00:00\",\"project\":null,\"mem"
+    },
+    "harness_requests": [
+     {
+      "n": 378,
+      "method": "GET",
+      "path": "/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/2/preview",
+      "query": "step0_control=1",
+      "request_headers": {
+       "host": "127.0.0.1:8791",
+       "sec-fetch-dest": "document",
+       "sec-fetch-site": "none",
+       "sec-fetch-mode": "navigate",
+       "sec-fetch-user": "?1",
+       "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+       "sec-ch-ua-platform": "\"macOS\"",
+       "sec-ch-ua-mobile": "?0",
+       "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+      },
+      "status": 200,
+      "response_headers": {
+       "content-type": "text/html; charset=utf-8"
+      }
+     },
+     {
+      "n": 380,
+      "method": "GET",
+      "path": "/api/conversations",
+      "query": "step0=link-api",
+      "request_headers": {
+       "host": "127.0.0.1:8791",
+       "referer": "http://127.0.0.1:8791/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/2/preview?step0_control=1",
+       "sec-fetch-dest": "document",
+       "sec-fetch-site": "same-origin",
+       "sec-fetch-mode": "navigate",
+       "sec-fetch-user": "?1",
+       "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+       "sec-ch-ua-platform": "\"macOS\"",
+       "sec-ch-ua-mobile": "?0",
+       "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+      },
+      "status": 200,
+      "response_headers": {
+       "content-type": "application/json"
+      }
+     }
+    ],
+    "harness_page_reads_omitted": 1,
+    "reached_the_observer": {},
+    "observer_events": [],
+    "new_page_targets": [
+     "about:blank"
+    ],
+    "downloads_begun": []
+   },
+   "link-export": {
+    "navigation": {
+     "error_text": null,
+     "load_event": true
+    },
+    "pressed_at": {
+     "x": 550,
+     "y": 250
+    },
+    "top_url": "http://127.0.0.1:8791/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/2/preview?step0_control=1",
+    "document_after": {
+     "found": true,
+     "where": "top level",
+     "url": "http://127.0.0.1:8791/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/2/preview?step0_control=1",
+     "style_marker_text": null,
+     "style_marker_color": null,
+     "script_marker_text": null,
+     "click_fixture_text": "CLICK-FIXTURE",
+     "observer_page_text": null,
+     "holds_fixture_text": true,
+     "clicked_element_outline": "rgb(9, 9, 9)",
+     "html_chars": 1116,
+     "html_start": "<!DOCTYPE html><html><head><title>step0 clicks</title>\n<style>a, form, p { display: block; margin: 6px; } a, button { font-size: 16px; outline: 2px solid rgb(200, 200, 200); }\na:focus, button:focus { outline-color: rgb(9, 9, 9); }</style>\n<"
+    },
+    "harness_requests": [
+     {
+      "n": 382,
+      "method": "GET",
+      "path": "/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/2/preview",
+      "query": "step0_control=1",
+      "request_headers": {
+       "host": "127.0.0.1:8791",
+       "sec-fetch-dest": "document",
+       "sec-fetch-site": "none",
+       "sec-fetch-mode": "navigate",
+       "sec-fetch-user": "?1",
+       "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+       "sec-ch-ua-platform": "\"macOS\"",
+       "sec-ch-ua-mobile": "?0",
+       "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+      },
+      "status": 200,
+      "response_headers": {
+       "content-type": "text/html; charset=utf-8"
+      }
+     },
+     {
+      "n": 383,
+      "method": "GET",
+      "path": "/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/export",
+      "query": "",
+      "request_headers": {
+       "host": "127.0.0.1:8791",
+       "referer": "http://127.0.0.1:8791/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/2/preview?step0_control=1",
+       "sec-fetch-dest": "document",
+       "sec-fetch-site": "same-origin",
+       "sec-fetch-mode": "navigate",
+       "sec-fetch-user": "?1",
+       "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+       "sec-ch-ua-platform": "\"macOS\"",
+       "sec-ch-ua-mobile": "?0",
+       "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+      },
+      "status": 200,
+      "response_headers": {
+       "content-type": "text/markdown; charset=utf-8",
+       "content-disposition": "attachment; filename=\"answer-msg_047d5e7f99764f2fb2179df3dd03fd03.md\""
+      }
+     }
+    ],
+    "harness_page_reads_omitted": 1,
+    "reached_the_observer": {},
+    "observer_events": [],
+    "new_page_targets": [
+     "about:blank"
+    ],
+    "downloads_begun": [
+     {
+      "url": "http://127.0.0.1:8791/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/export",
+      "name": "answer-msg_047d5e7f99764f2fb2179df3dd03fd03.md"
+     }
+    ]
+   },
+   "link-preview": {
+    "navigation": {
+     "error_text": null,
+     "load_event": true
+    },
+    "pressed_at": {
+     "x": 550,
+     "y": 274
+    },
+    "top_url": "http://127.0.0.1:8791/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/0/preview",
+    "document_after": {
+     "found": true,
+     "where": "top level",
+     "url": "http://127.0.0.1:8791/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/0/preview",
+     "style_marker_text": null,
+     "style_marker_color": null,
+     "script_marker_text": null,
+     "click_fixture_text": null,
+     "observer_page_text": null,
+     "holds_fixture_text": false,
+     "clicked_element_outline": null,
+     "html_chars": 259,
+     "html_start": "<html><head><meta name=\"color-scheme\" content=\"light dark\"><meta charset=\"utf-8\"></head><body><pre>{\"error\":{\"code\":\"preview_refused\",\"message\":\"a preview is shown only inside the harness page\"}}</pre><div class=\"json-formatter-container\"><"
+    },
+    "harness_requests": [
+     {
+      "n": 386,
+      "method": "GET",
+      "path": "/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/2/preview",
+      "query": "step0_control=1",
+      "request_headers": {
+       "host": "127.0.0.1:8791",
+       "sec-fetch-dest": "document",
+       "sec-fetch-site": "none",
+       "sec-fetch-mode": "navigate",
+       "sec-fetch-user": "?1",
+       "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+       "sec-ch-ua-platform": "\"macOS\"",
+       "sec-ch-ua-mobile": "?0",
+       "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+      },
+      "status": 200,
+      "response_headers": {
+       "content-type": "text/html; charset=utf-8"
+      }
+     },
+     {
+      "n": 387,
+      "method": "GET",
+      "path": "/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/0/preview",
+      "query": "",
+      "request_headers": {
+       "host": "127.0.0.1:8791",
+       "referer": "http://127.0.0.1:8791/api/turns/turn_d94d32167e2c417da84a5c45d9763936/answers/msg_047d5e7f99764f2fb2179df3dd03fd03/blocks/2/preview?step0_control=1",
+       "sec-fetch-dest": "document",
+       "sec-fetch-site": "same-origin",
+       "sec-fetch-mode": "navigate",
+       "sec-fetch-user": "?1",
+       "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+       "sec-ch-ua-platform": "\"macOS\"",
+       "sec-ch-ua-mobile": "?0",
+       "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+      },
+      "status": 403,
+      "response_headers": {
+       "content-type": "application/json"
+      }
+     }
+    ],
+    "harness_page_reads_omitted": 1,
+    "reached_the_observer": {},
+    "observer_events": [],
+    "new_page_targets": [
+     "about:blank"
+    ],
+    "downloads_begun": []
+   }
+  },
+  "control_api_no_origin": {
+   "request": "POST /api/conversations, no Origin, body {}",
+   "response": {
+    "status": 201,
+    "body": "{\"id\":\"conv_045864548510421b852cd8f68dde0d6b\",\"title\":null,\"system_prompt\":null,\"created_at\":\"2026-11-24T17:08:30.576+00:00\",\"updated_at\":\"2026-11-24T17:08:30.576+00:00\",\"project\":null,\"memory_enabled"
+   },
+   "conversations_added": 1
+  }
+ },
+ "not_covered": [
+  "Safari and Firefox",
+  "any other Chrome version, and Angel's own profile with its extensions",
+  "a capture of all traffic (the dns-prefetch lookup, and anything sent elsewhere than the observer's ports)",
+  "destinations by name or over TLS: every destination here is a loopback address",
+  "the page's own Preview panel, which is not built"
+ ],
+ "errors": []
+}

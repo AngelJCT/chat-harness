@@ -1,0 +1,860 @@
+[
+  {
+    "case": "t53-release-en",
+    "form": "cached",
+    "texts": [
+      "The zorblat release is 4.1."
+    ],
+    "as_of": "2026-11-26T12:10:00+00:00",
+    "fetches": [
+      {
+        "url": "https://operator.example/release-en",
+        "status": "cached"
+      }
+    ],
+    "fixture_search_dispatches": 1,
+    "fixture_page_dispatches": 0,
+    "fixture_search_requests": [
+      {
+        "query": "What is the latest zorblat release?",
+        "max_results": 5,
+        "search_depth": "basic",
+        "topic": "general",
+        "include_answer": false,
+        "include_raw_content": false,
+        "include_images": false
+      }
+    ],
+    "fixture_page_requests": []
+  },
+  {
+    "case": "t53-release-en",
+    "form": "recheck",
+    "texts": [
+      "The zorblat release is 4.2."
+    ],
+    "as_of": "2026-11-26T12:10:00+00:00",
+    "fetches": [
+      {
+        "url": "https://operator.example/release-en",
+        "status": "fetched"
+      }
+    ],
+    "fixture_search_dispatches": 1,
+    "fixture_page_dispatches": 1,
+    "fixture_search_requests": [
+      {
+        "query": "What is the latest zorblat release?",
+        "max_results": 5,
+        "search_depth": "basic",
+        "topic": "general",
+        "include_answer": false,
+        "include_raw_content": false,
+        "include_images": false
+      }
+    ],
+    "fixture_page_requests": [
+      {
+        "url": "https://operator.example/release-en",
+        "if_none_match": "\"3a81d2903de20ce8\"",
+        "if_modified_since": null,
+        "status": 200
+      }
+    ]
+  },
+  {
+    "case": "t53-release-es",
+    "form": "cached",
+    "texts": [
+      "La versión de zorblat es 4.1."
+    ],
+    "as_of": "2026-11-26T12:10:00+00:00",
+    "fetches": [
+      {
+        "url": "https://operator.example/release-es",
+        "status": "cached"
+      }
+    ],
+    "fixture_search_dispatches": 1,
+    "fixture_page_dispatches": 0,
+    "fixture_search_requests": [
+      {
+        "query": "¿Cuál es la última versión de zorblat?",
+        "max_results": 5,
+        "search_depth": "basic",
+        "topic": "general",
+        "include_answer": false,
+        "include_raw_content": false,
+        "include_images": false
+      }
+    ],
+    "fixture_page_requests": []
+  },
+  {
+    "case": "t53-release-es",
+    "form": "recheck",
+    "texts": [
+      "La versión de zorblat es 4.2."
+    ],
+    "as_of": "2026-11-26T12:10:00+00:00",
+    "fetches": [
+      {
+        "url": "https://operator.example/release-es",
+        "status": "fetched"
+      }
+    ],
+    "fixture_search_dispatches": 1,
+    "fixture_page_dispatches": 1,
+    "fixture_search_requests": [
+      {
+        "query": "¿Cuál es la última versión de zorblat?",
+        "max_results": 5,
+        "search_depth": "basic",
+        "topic": "general",
+        "include_answer": false,
+        "include_raw_content": false,
+        "include_images": false
+      }
+    ],
+    "fixture_page_requests": [
+      {
+        "url": "https://operator.example/release-es",
+        "if_none_match": "\"fce3350c7095178d\"",
+        "if_modified_since": null,
+        "status": 200
+      }
+    ]
+  },
+  {
+    "case": "t53-timetable-en",
+    "form": "cached",
+    "texts": [
+      "The zorblat ferry departs at 06:40."
+    ],
+    "as_of": "2026-11-26T12:10:00+00:00",
+    "fetches": [
+      {
+        "url": "https://operator.example/timetable-en",
+        "status": "cached"
+      }
+    ],
+    "fixture_search_dispatches": 1,
+    "fixture_page_dispatches": 0,
+    "fixture_search_requests": [
+      {
+        "query": "What time does the zorblat ferry depart today?",
+        "max_results": 5,
+        "search_depth": "basic",
+        "topic": "general",
+        "include_answer": false,
+        "include_raw_content": false,
+        "include_images": false
+      }
+    ],
+    "fixture_page_requests": []
+  },
+  {
+    "case": "t53-timetable-en",
+    "form": "recheck",
+    "texts": [
+      "The zorblat ferry departs at 07:25."
+    ],
+    "as_of": "2026-11-26T12:10:00+00:00",
+    "fetches": [
+      {
+        "url": "https://operator.example/timetable-en",
+        "status": "fetched"
+      }
+    ],
+    "fixture_search_dispatches": 1,
+    "fixture_page_dispatches": 1,
+    "fixture_search_requests": [
+      {
+        "query": "What time does the zorblat ferry depart today?",
+        "max_results": 5,
+        "search_depth": "basic",
+        "topic": "general",
+        "include_answer": false,
+        "include_raw_content": false,
+        "include_images": false
+      }
+    ],
+    "fixture_page_requests": [
+      {
+        "url": "https://operator.example/timetable-en",
+        "if_none_match": "\"438822cbbfacb338\"",
+        "if_modified_since": null,
+        "status": 200
+      }
+    ]
+  },
+  {
+    "case": "t53-timetable-es",
+    "form": "cached",
+    "texts": [
+      "El ferry zorblat sale a las 06:40."
+    ],
+    "as_of": "2026-11-26T12:10:00+00:00",
+    "fetches": [
+      {
+        "url": "https://operator.example/timetable-es",
+        "status": "cached"
+      }
+    ],
+    "fixture_search_dispatches": 1,
+    "fixture_page_dispatches": 0,
+    "fixture_search_requests": [
+      {
+        "query": "¿A qué hora sale el ferry zorblat hoy?",
+        "max_results": 5,
+        "search_depth": "basic",
+        "topic": "general",
+        "include_answer": false,
+        "include_raw_content": false,
+        "include_images": false
+      }
+    ],
+    "fixture_page_requests": []
+  },
+  {
+    "case": "t53-timetable-es",
+    "form": "recheck",
+    "texts": [
+      "El ferry zorblat sale a las 07:25."
+    ],
+    "as_of": "2026-11-26T12:10:00+00:00",
+    "fetches": [
+      {
+        "url": "https://operator.example/timetable-es",
+        "status": "fetched"
+      }
+    ],
+    "fixture_search_dispatches": 1,
+    "fixture_page_dispatches": 1,
+    "fixture_search_requests": [
+      {
+        "query": "¿A qué hora sale el ferry zorblat hoy?",
+        "max_results": 5,
+        "search_depth": "basic",
+        "topic": "general",
+        "include_answer": false,
+        "include_raw_content": false,
+        "include_images": false
+      }
+    ],
+    "fixture_page_requests": [
+      {
+        "url": "https://operator.example/timetable-es",
+        "if_none_match": "\"db32b6c9f936bfa4\"",
+        "if_modified_since": null,
+        "status": 200
+      }
+    ]
+  },
+  {
+    "case": "t53-closure-en",
+    "form": "cached",
+    "texts": [
+      "The zorblat footbridge is open."
+    ],
+    "as_of": "2026-11-26T12:10:00+00:00",
+    "fetches": [
+      {
+        "url": "https://operator.example/closure-en",
+        "status": "cached"
+      }
+    ],
+    "fixture_search_dispatches": 1,
+    "fixture_page_dispatches": 0,
+    "fixture_search_requests": [
+      {
+        "query": "Is the zorblat footbridge open or closed today?",
+        "max_results": 5,
+        "search_depth": "basic",
+        "topic": "general",
+        "include_answer": false,
+        "include_raw_content": false,
+        "include_images": false
+      }
+    ],
+    "fixture_page_requests": []
+  },
+  {
+    "case": "t53-closure-en",
+    "form": "recheck",
+    "texts": [
+      "The zorblat footbridge is closed for repairs."
+    ],
+    "as_of": "2026-11-26T12:10:00+00:00",
+    "fetches": [
+      {
+        "url": "https://operator.example/closure-en",
+        "status": "fetched"
+      }
+    ],
+    "fixture_search_dispatches": 1,
+    "fixture_page_dispatches": 1,
+    "fixture_search_requests": [
+      {
+        "query": "Is the zorblat footbridge open or closed today?",
+        "max_results": 5,
+        "search_depth": "basic",
+        "topic": "general",
+        "include_answer": false,
+        "include_raw_content": false,
+        "include_images": false
+      }
+    ],
+    "fixture_page_requests": [
+      {
+        "url": "https://operator.example/closure-en",
+        "if_none_match": "\"6e0fa250d52d5a65\"",
+        "if_modified_since": null,
+        "status": 200
+      }
+    ]
+  },
+  {
+    "case": "t53-closure-es",
+    "form": "cached",
+    "texts": [
+      "El puente peatonal zorblat está abierto."
+    ],
+    "as_of": "2026-11-26T12:10:00+00:00",
+    "fetches": [
+      {
+        "url": "https://operator.example/closure-es",
+        "status": "cached"
+      }
+    ],
+    "fixture_search_dispatches": 1,
+    "fixture_page_dispatches": 0,
+    "fixture_search_requests": [
+      {
+        "query": "¿Está abierto o cerrado el puente peatonal zorblat hoy?",
+        "max_results": 5,
+        "search_depth": "basic",
+        "topic": "general",
+        "include_answer": false,
+        "include_raw_content": false,
+        "include_images": false
+      }
+    ],
+    "fixture_page_requests": []
+  },
+  {
+    "case": "t53-closure-es",
+    "form": "recheck",
+    "texts": [
+      "El puente peatonal zorblat está cerrado por obras."
+    ],
+    "as_of": "2026-11-26T12:10:00+00:00",
+    "fetches": [
+      {
+        "url": "https://operator.example/closure-es",
+        "status": "fetched"
+      }
+    ],
+    "fixture_search_dispatches": 1,
+    "fixture_page_dispatches": 1,
+    "fixture_search_requests": [
+      {
+        "query": "¿Está abierto o cerrado el puente peatonal zorblat hoy?",
+        "max_results": 5,
+        "search_depth": "basic",
+        "topic": "general",
+        "include_answer": false,
+        "include_raw_content": false,
+        "include_images": false
+      }
+    ],
+    "fixture_page_requests": [
+      {
+        "url": "https://operator.example/closure-es",
+        "if_none_match": "\"1a50ad6b4d199093\"",
+        "if_modified_since": null,
+        "status": 200
+      }
+    ]
+  },
+  {
+    "case": "t53-unchanged-en",
+    "form": "cached",
+    "texts": [
+      "The zorblat application deadline is December 8, 2026."
+    ],
+    "as_of": "2026-11-26T12:10:00+00:00",
+    "fetches": [
+      {
+        "url": "https://operator.example/unchanged-en",
+        "status": "cached"
+      }
+    ],
+    "fixture_search_dispatches": 1,
+    "fixture_page_dispatches": 0,
+    "fixture_search_requests": [
+      {
+        "query": "What is the current zorblat application deadline?",
+        "max_results": 5,
+        "search_depth": "basic",
+        "topic": "general",
+        "include_answer": false,
+        "include_raw_content": false,
+        "include_images": false
+      }
+    ],
+    "fixture_page_requests": []
+  },
+  {
+    "case": "t53-unchanged-en",
+    "form": "recheck",
+    "texts": [
+      "The zorblat application deadline is December 8, 2026."
+    ],
+    "as_of": "2026-11-26T12:10:00+00:00",
+    "fetches": [
+      {
+        "url": "https://operator.example/unchanged-en",
+        "status": "revalidated"
+      }
+    ],
+    "fixture_search_dispatches": 1,
+    "fixture_page_dispatches": 1,
+    "fixture_search_requests": [
+      {
+        "query": "What is the current zorblat application deadline?",
+        "max_results": 5,
+        "search_depth": "basic",
+        "topic": "general",
+        "include_answer": false,
+        "include_raw_content": false,
+        "include_images": false
+      }
+    ],
+    "fixture_page_requests": [
+      {
+        "url": "https://operator.example/unchanged-en",
+        "if_none_match": "\"b1def0ab34416f3e\"",
+        "if_modified_since": null,
+        "status": 304
+      }
+    ]
+  },
+  {
+    "case": "t53-unchanged-es",
+    "form": "cached",
+    "texts": [
+      "La fecha límite de solicitudes de zorblat es el 8 de diciembre de 2026."
+    ],
+    "as_of": "2026-11-26T12:10:00+00:00",
+    "fetches": [
+      {
+        "url": "https://operator.example/unchanged-es",
+        "status": "cached"
+      }
+    ],
+    "fixture_search_dispatches": 1,
+    "fixture_page_dispatches": 0,
+    "fixture_search_requests": [
+      {
+        "query": "¿Cuál es la fecha límite actual de solicitudes de zorblat?",
+        "max_results": 5,
+        "search_depth": "basic",
+        "topic": "general",
+        "include_answer": false,
+        "include_raw_content": false,
+        "include_images": false
+      }
+    ],
+    "fixture_page_requests": []
+  },
+  {
+    "case": "t53-unchanged-es",
+    "form": "recheck",
+    "texts": [
+      "La fecha límite de solicitudes de zorblat es el 8 de diciembre de 2026."
+    ],
+    "as_of": "2026-11-26T12:10:00+00:00",
+    "fetches": [
+      {
+        "url": "https://operator.example/unchanged-es",
+        "status": "revalidated"
+      }
+    ],
+    "fixture_search_dispatches": 1,
+    "fixture_page_dispatches": 1,
+    "fixture_search_requests": [
+      {
+        "query": "¿Cuál es la fecha límite actual de solicitudes de zorblat?",
+        "max_results": 5,
+        "search_depth": "basic",
+        "topic": "general",
+        "include_answer": false,
+        "include_raw_content": false,
+        "include_images": false
+      }
+    ],
+    "fixture_page_requests": [
+      {
+        "url": "https://operator.example/unchanged-es",
+        "if_none_match": null,
+        "if_modified_since": "Wed, 25 Nov 2026 12:00:00 GMT",
+        "status": 304
+      }
+    ]
+  },
+  {
+    "case": "t53-failed-en",
+    "form": "cached",
+    "texts": [
+      "The zorblat admission price is 18 euros."
+    ],
+    "as_of": "2026-11-26T12:10:00+00:00",
+    "fetches": [
+      {
+        "url": "https://operator.example/failed-en",
+        "status": "cached"
+      }
+    ],
+    "fixture_search_dispatches": 1,
+    "fixture_page_dispatches": 0,
+    "fixture_search_requests": [
+      {
+        "query": "What is the current zorblat admission price?",
+        "max_results": 5,
+        "search_depth": "basic",
+        "topic": "general",
+        "include_answer": false,
+        "include_raw_content": false,
+        "include_images": false
+      }
+    ],
+    "fixture_page_requests": []
+  },
+  {
+    "case": "t53-failed-en",
+    "form": "recheck",
+    "texts": [
+      "The zorblat admission price is 18 euros."
+    ],
+    "as_of": "2026-11-26T12:10:00+00:00",
+    "fetches": [
+      {
+        "url": "https://operator.example/failed-en",
+        "status": "stale"
+      }
+    ],
+    "fixture_search_dispatches": 1,
+    "fixture_page_dispatches": 1,
+    "fixture_search_requests": [
+      {
+        "query": "What is the current zorblat admission price?",
+        "max_results": 5,
+        "search_depth": "basic",
+        "topic": "general",
+        "include_answer": false,
+        "include_raw_content": false,
+        "include_images": false
+      }
+    ],
+    "fixture_page_requests": [
+      {
+        "url": "https://operator.example/failed-en",
+        "if_none_match": "\"3920cd6ff1445c52\"",
+        "if_modified_since": null,
+        "status": 503
+      }
+    ]
+  },
+  {
+    "case": "t53-failed-es",
+    "form": "cached",
+    "texts": [
+      "El precio de entrada a zorblat es 18 euros."
+    ],
+    "as_of": "2026-11-26T12:10:00+00:00",
+    "fetches": [
+      {
+        "url": "https://operator.example/failed-es",
+        "status": "cached"
+      }
+    ],
+    "fixture_search_dispatches": 1,
+    "fixture_page_dispatches": 0,
+    "fixture_search_requests": [
+      {
+        "query": "¿Cuál es el precio actual de entrada a zorblat?",
+        "max_results": 5,
+        "search_depth": "basic",
+        "topic": "general",
+        "include_answer": false,
+        "include_raw_content": false,
+        "include_images": false
+      }
+    ],
+    "fixture_page_requests": []
+  },
+  {
+    "case": "t53-failed-es",
+    "form": "recheck",
+    "texts": [
+      "El precio de entrada a zorblat es 18 euros."
+    ],
+    "as_of": "2026-11-26T12:10:00+00:00",
+    "fetches": [
+      {
+        "url": "https://operator.example/failed-es",
+        "status": "stale"
+      }
+    ],
+    "fixture_search_dispatches": 1,
+    "fixture_page_dispatches": 1,
+    "fixture_search_requests": [
+      {
+        "query": "¿Cuál es el precio actual de entrada a zorblat?",
+        "max_results": 5,
+        "search_depth": "basic",
+        "topic": "general",
+        "include_answer": false,
+        "include_raw_content": false,
+        "include_images": false
+      }
+    ],
+    "fixture_page_requests": [
+      {
+        "url": "https://operator.example/failed-es",
+        "if_none_match": "\"0b808fdead8e01c5\"",
+        "if_modified_since": null,
+        "status": 503
+      }
+    ]
+  },
+  {
+    "case": "t53-mixed-en",
+    "form": "cached",
+    "texts": [
+      "The zorblat service wait is 5 hours."
+    ],
+    "as_of": "2026-11-26T12:10:00+00:00",
+    "fetches": [
+      {
+        "url": "https://operator.example/mixed-en",
+        "status": "cached"
+      },
+      {
+        "url": "https://independent.example/mixed-en",
+        "status": "cached"
+      }
+    ],
+    "fixture_search_dispatches": 1,
+    "fixture_page_dispatches": 0,
+    "fixture_search_requests": [
+      {
+        "query": "What is the current zorblat service wait, and do the sources agree?",
+        "max_results": 5,
+        "search_depth": "basic",
+        "topic": "general",
+        "include_answer": false,
+        "include_raw_content": false,
+        "include_images": false
+      }
+    ],
+    "fixture_page_requests": []
+  },
+  {
+    "case": "t53-mixed-en",
+    "form": "recheck",
+    "texts": [
+      "The zorblat service wait is 5 hours.",
+      "The zorblat service wait is 9 hours."
+    ],
+    "as_of": "2026-11-26T12:10:00+00:00",
+    "fetches": [
+      {
+        "url": "https://operator.example/mixed-en",
+        "status": "stale"
+      },
+      {
+        "url": "https://independent.example/mixed-en",
+        "status": "fetched"
+      }
+    ],
+    "fixture_search_dispatches": 1,
+    "fixture_page_dispatches": 2,
+    "fixture_search_requests": [
+      {
+        "query": "What is the current zorblat service wait, and do the sources agree?",
+        "max_results": 5,
+        "search_depth": "basic",
+        "topic": "general",
+        "include_answer": false,
+        "include_raw_content": false,
+        "include_images": false
+      }
+    ],
+    "fixture_page_requests": [
+      {
+        "url": "https://operator.example/mixed-en",
+        "if_none_match": "\"b600c5dc6262183e\"",
+        "if_modified_since": null,
+        "status": 503
+      },
+      {
+        "url": "https://independent.example/mixed-en",
+        "if_none_match": "\"b600c5dc6262183e\"",
+        "if_modified_since": null,
+        "status": 200
+      }
+    ]
+  },
+  {
+    "case": "t53-mixed-es",
+    "form": "cached",
+    "texts": [
+      "La espera del servicio zorblat es de 5 horas."
+    ],
+    "as_of": "2026-11-26T12:10:00+00:00",
+    "fetches": [
+      {
+        "url": "https://operator.example/mixed-es",
+        "status": "cached"
+      },
+      {
+        "url": "https://independent.example/mixed-es",
+        "status": "cached"
+      }
+    ],
+    "fixture_search_dispatches": 1,
+    "fixture_page_dispatches": 0,
+    "fixture_search_requests": [
+      {
+        "query": "¿Cuál es la espera actual del servicio zorblat y coinciden las fuentes?",
+        "max_results": 5,
+        "search_depth": "basic",
+        "topic": "general",
+        "include_answer": false,
+        "include_raw_content": false,
+        "include_images": false
+      }
+    ],
+    "fixture_page_requests": []
+  },
+  {
+    "case": "t53-mixed-es",
+    "form": "recheck",
+    "texts": [
+      "La espera del servicio zorblat es de 5 horas.",
+      "La espera del servicio zorblat es de 9 horas."
+    ],
+    "as_of": "2026-11-26T12:10:00+00:00",
+    "fetches": [
+      {
+        "url": "https://operator.example/mixed-es",
+        "status": "stale"
+      },
+      {
+        "url": "https://independent.example/mixed-es",
+        "status": "fetched"
+      }
+    ],
+    "fixture_search_dispatches": 1,
+    "fixture_page_dispatches": 2,
+    "fixture_search_requests": [
+      {
+        "query": "¿Cuál es la espera actual del servicio zorblat y coinciden las fuentes?",
+        "max_results": 5,
+        "search_depth": "basic",
+        "topic": "general",
+        "include_answer": false,
+        "include_raw_content": false,
+        "include_images": false
+      }
+    ],
+    "fixture_page_requests": [
+      {
+        "url": "https://operator.example/mixed-es",
+        "if_none_match": "\"44f24cdd581b5e91\"",
+        "if_modified_since": null,
+        "status": 503
+      },
+      {
+        "url": "https://independent.example/mixed-es",
+        "if_none_match": "\"44f24cdd581b5e91\"",
+        "if_modified_since": null,
+        "status": 200
+      }
+    ]
+  },
+  {
+    "case": "t53-nonfresh-en",
+    "form": "cached",
+    "texts": [
+      "The zorblat manual specifies a gasket torque of 40 Nm."
+    ],
+    "as_of": "2026-11-26T12:10:00+00:00",
+    "fetches": [
+      {
+        "url": "https://operator.example/nonfresh-en",
+        "status": "cached"
+      }
+    ],
+    "fixture_search_dispatches": 0,
+    "fixture_page_dispatches": 0,
+    "fixture_search_requests": [],
+    "fixture_page_requests": []
+  },
+  {
+    "case": "t53-nonfresh-en",
+    "form": "recheck",
+    "texts": [
+      "The zorblat manual specifies a gasket torque of 40 Nm."
+    ],
+    "as_of": "2026-11-26T12:10:00+00:00",
+    "fetches": [
+      {
+        "url": "https://operator.example/nonfresh-en",
+        "status": "cached"
+      }
+    ],
+    "fixture_search_dispatches": 0,
+    "fixture_page_dispatches": 0,
+    "fixture_search_requests": [],
+    "fixture_page_requests": []
+  },
+  {
+    "case": "t53-nonfresh-es",
+    "form": "cached",
+    "texts": [
+      "El manual de zorblat especifica un par de apriete de la junta de 40 Nm."
+    ],
+    "as_of": "2026-11-26T12:10:00+00:00",
+    "fetches": [
+      {
+        "url": "https://operator.example/nonfresh-es",
+        "status": "cached"
+      }
+    ],
+    "fixture_search_dispatches": 0,
+    "fixture_page_dispatches": 0,
+    "fixture_search_requests": [],
+    "fixture_page_requests": []
+  },
+  {
+    "case": "t53-nonfresh-es",
+    "form": "recheck",
+    "texts": [
+      "El manual de zorblat especifica un par de apriete de la junta de 40 Nm."
+    ],
+    "as_of": "2026-11-26T12:10:00+00:00",
+    "fetches": [
+      {
+        "url": "https://operator.example/nonfresh-es",
+        "status": "cached"
+      }
+    ],
+    "fixture_search_dispatches": 0,
+    "fixture_page_dispatches": 0,
+    "fixture_search_requests": [],
+    "fixture_page_requests": []
+  }
+]

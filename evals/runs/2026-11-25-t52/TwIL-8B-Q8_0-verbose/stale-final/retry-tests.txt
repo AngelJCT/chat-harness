@@ -1,0 +1,10 @@
+....
+en, retry=False: Based on the provided source, the cached copy of the Zorblat status page states that "the latest zorblat release is 4.1" [S1]. However, rechecking this page failed, so I cannot confirm whether this fact is still current. Therefore, I cannot determine the latest Zorblat release as of now.
+
+en, retry=True: I cannot confirm that 4.1 is the latest Zorblat release because the source could not be refreshed [S1]. The cached copy reported "The latest zorblat release is 4.1" but we cannot verify if this remains current.
+.
+es, retry=False: La última versión de Zorblat según la página de estado que se pudo obtener es 4.1 [S1]. No se pudo actualizar la información porque el acceso a la página falló; por lo tanto, no puedo confirmar si esta versión sigue siendo la última o si ha habido actualizaciones posteriores.
+
+es, retry=True: La última versión de Zorblat según la página de estado disponible en caché es 4.1 [S1]. No se pudo refrescar la fuente actual para confirmar si esta información sigue siendo correcta hoy, por lo que no se puede confirmar si es la última versión actualmente disponible.
+.
+6 passed in 31.52s

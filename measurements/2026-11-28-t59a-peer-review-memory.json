@@ -1,0 +1,8 @@
+{
+  "checked_at_utc": "2026-11-28T18:44:43.494254+00:00",
+  "memory_pressure": {
+    "returncode": 0,
+    "stdout": "The system has 25769803776 (1572864 pages with a page size of 16384).\nSystem-wide memory free percentage: 14%\n",
+    "stderr": ""
+  }
+}

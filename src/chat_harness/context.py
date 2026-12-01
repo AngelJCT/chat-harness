@@ -73,6 +73,7 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from typing import Awaitable, Callable, Sequence
 
+from chat_harness.code_edit import compact_workspace_history, workspace_file_block
 from chat_harness.domain import ContextPolicy, ContextRefused, Exactness, Message, Role, TokenCount
 from chat_harness.memory import MAX_EXEMPLARS, MemoryItem, MemoryRef, attachment, pinned_block
 from chat_harness.search.coverage import RULE, Coverage, Trigger, coverage, fires, reason
@@ -293,6 +294,7 @@ async def pack_context(
     history_floor: int = 0,
     history_digest: bool = False,
     evidence_fit: str = "stop",
+    workspace_file: tuple[str, int, str] | None = None,
 ) -> Pack:
     """`no_lookup_note`: send the no-lookup note when the turn attaches no web block (T18).
     `evidence_fit`: T39's form (D41). "pass_over" tries every candidate; "stop" ends at the first miss.
@@ -307,6 +309,8 @@ async def pack_context(
     `pins` (T44): pinned notes, sent in their own block after any web block and before the saved notes. The
     block is required content, counted before evidence, notes and history; a message that cannot fit with it
     is refused, naming the pins. The caller leaves pinned notes out of `memory`."""
+    if workspace_file is not None:
+        history = compact_workspace_history(history, name=workspace_file[0], revision=workspace_file[1])
     head = (Message(Role.SYSTEM, system),) if system else ()
     working = web is not None and web.runs
     note = no_lookup_note and not working
@@ -327,6 +331,8 @@ async def pack_context(
         earlier: str | None = None, *, with_pins: bool = True,
     ) -> tuple[Message, ...]:
         text = current
+        if workspace_file is not None:
+            text += "\n\n" + workspace_file_block(*workspace_file)
         if working:
             text += "\n\n" + web.block(passages, why_none=none, boundary=boundary,
                                        corroborate=corroboration in ("instruct", "search"))

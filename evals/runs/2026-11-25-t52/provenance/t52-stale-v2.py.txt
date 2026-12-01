@@ -1,0 +1,45 @@
+import asyncio
+from pathlib import Path
+
+from chat_harness.config import load_config
+from chat_harness.evaluation.diagnostics import DiagnosticRun
+from chat_harness.evaluation.records import JsonlWriter
+from chat_harness.evaluation.row import extra_launch_args, find_model
+from chat_harness.local_models import LocalModels
+from chat_harness.providers import make_adapter
+from chat_harness.storage.store import default_db_path
+
+ROOT=Path('/Users/angelcarrion/Documents/chat-harness')
+OUT=ROOT/'evals/runs/2026-11-25-t52'
+
+async def main():
+    cfg=load_config(ROOT/'config.local.toml')
+    _,settings=extra_launch_args(cfg.local_models,'--reasoning off')
+    binding=cfg.binding(settings.binding)
+    shared=LocalModels(settings,binding,data_dir=default_db_path().parent)
+    with shared.switch_lock():
+        for name in ('TwIL-8B-Q8_0-verbose.gguf','Qwen3.8-27B-UD-IQ3_XXS.gguf'):
+            work=OUT/name.removesuffix('.gguf')/'stale-final'
+            work.mkdir(exist_ok=False)
+            launcher=LocalModels(settings,binding,data_dir=work)
+            peers=[LocalModels(s,cfg.binding(s.binding),data_dir=work) for s in (cfg.mlx_models,cfg.lamq_models) if s]
+            model=find_model(launcher,name)
+            try:
+                await launcher.load(model,peers=peers)
+                print(name,'loaded',flush=True)
+                with (work/'retry-tests.txt').open('x') as log:
+                    proc=await asyncio.create_subprocess_exec(str(ROOT/'.venv/bin/python'),'-m','pytest','-q','-s','-p','no:cacheprovider','-W','error',
+                        'tests/test_stale_evidence.py','--binding=local','--harness-config=config.local.toml',
+                        cwd=ROOT,stdout=log,stderr=log)
+                    code=await proc.wait()
+                    print(name,'retry tests exit',code,flush=True)
+                    assert code==0
+                with JsonlWriter(work/'answers.jsonl') as out:
+                    run=DiagnosticRun(binding,work,out,make_adapter,lambda s:print(s,flush=True),model.path)
+                    for lang in ('en','es'):
+                        await run.fresh(lang,1,case='failed',generate=True)
+                    assert all(all(r['checks'].values()) for r in run.records if 'checks' in r)
+            finally:
+                await launcher.shutdown()
+
+asyncio.run(main())

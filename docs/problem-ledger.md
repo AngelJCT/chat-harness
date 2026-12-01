@@ -212,8 +212,12 @@ E10 name the 9B; the E11, E14 and E15 reports name no file. Code at tag
 4. **T36 `unread_page = "next_result"`** (D38, off). Fixtures only.
 5. **T37 `fresh_pages = "recheck"`** (D39, off). Controlled pages (T40),
    TwIL-8B and 27B-IQ3: all four rechecked answers cite the new 4.2, all
-   four cached controls the old 4.1. Live revalidation and its cost are not
-   measured. `result_dates = "snippets"`: fixtures only.
+   four cached controls the old 4.1. T52 (2026-11-25) adds controlled real
+   HTTP 200/304/failure checks and one public-site full refresh, and fixes
+   missing stale-source caveats on both models. Two live Tavily calls
+   exercise `result_dates = "snippets"`. Broader quality, cost and date
+   accuracy remain unmeasured; both settings remain off. See the
+   [T52 review](../evals/runs/2026-11-25-t52/review.md).
 6. **Saved idea, not a brief:** one search per part of the question
    (docs/proposals/2026-11-16-deep-research-loop.md).
 
@@ -297,7 +301,9 @@ E10 name the 9B; the E11, E14 and E15 reports name no file. Code at tag
   JSON without the `hedged` field (history 2026-11-15). A judge self-test
   is "not decided" (D43); no local judge exists.
 - "Answer text sent" reported 22/22 while, for two questions,
-  `must_contain` matched other figures (history 2026-11-17).
+  `must_contain` matched other figures (history 2026-11-17). Still so
+  after the whole-string rule of 2026-11-21 (D52): both strings stand
+  whole in other statements, 22 times and twice in the baseline run.
 - No per-question prediction is recorded before a row. Neither set has a
   held-out half: D12's 40 and T38's 30 are tuned on and judged by.
 - No D12 row on the row models. The 27B-IQ3 row on the recording was

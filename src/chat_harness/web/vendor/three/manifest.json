@@ -1,0 +1,391 @@
+{
+  "assets": {
+    "addons/controls/ArcballControls.js": {
+      "bytes": 86910,
+      "sha256": "da2699e2d18c89c89eb8819ca5c33be066b92098bcc0dbb14b2b4e522b1a349f",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/controls/ArcballControls.js"
+    },
+    "addons/controls/FirstPersonControls.js": {
+      "bytes": 9320,
+      "sha256": "de17f83cb367173936a163c14dd1d2fff245e81e0b936169b95ee107eb440e5f",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/controls/FirstPersonControls.js"
+    },
+    "addons/controls/FlyControls.js": {
+      "bytes": 8890,
+      "sha256": "18578f439f1cbf6eb9135687c846ad54f025f9db9cffb077a92a1d9324a67526",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/controls/FlyControls.js"
+    },
+    "addons/controls/MapControls.js": {
+      "bytes": 1694,
+      "sha256": "864e2f414975958ce90a029783a5e010877954e53eb8f5ed11221b41c09756f9",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/controls/MapControls.js"
+    },
+    "addons/controls/OrbitControls.js": {
+      "bytes": 38703,
+      "sha256": "b97879c748170baadeb3fb84cea1ffdf4674e283dc06042f34e2acb95a76042c",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/controls/OrbitControls.js"
+    },
+    "addons/controls/PointerLockControls.js": {
+      "bytes": 5899,
+      "sha256": "aad3f59b92727fc9741b8e4ccdc9d2290bb5ca05562baaa3eff78d1dd92b18b7",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/controls/PointerLockControls.js"
+    },
+    "addons/controls/TrackballControls.js": {
+      "bytes": 21662,
+      "sha256": "34e097b83260d8f40d23473bc7511889909660f89de9734e46928df9128fd2a8",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/controls/TrackballControls.js"
+    },
+    "addons/curves/CurveExtras.js": {
+      "bytes": 15979,
+      "sha256": "4f2a7fe5bc59ccea70576c24cd9845cf41ea2c358e006057c007c4e34cf95a88",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/curves/CurveExtras.js"
+    },
+    "addons/environments/DebugEnvironment.js": {
+      "bytes": 2621,
+      "sha256": "e311ce2332fc924087beaedac01ba8e1f5b1ff7971f138fcdd5db96df0a15abd",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/environments/DebugEnvironment.js"
+    },
+    "addons/environments/RoomEnvironment.js": {
+      "bytes": 4899,
+      "sha256": "c20f0b4677f6128a138d7152b85cbef9091f4f45cdfa05adca04d40c1697c7ae",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/environments/RoomEnvironment.js"
+    },
+    "addons/geometries/BoxLineGeometry.js": {
+      "bytes": 3088,
+      "sha256": "9010ca7e6d5c5277096db75960001ba774862b89731a4dd8b2e98d54f717ebf3",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/geometries/BoxLineGeometry.js"
+    },
+    "addons/geometries/DecalGeometry.js": {
+      "bytes": 10112,
+      "sha256": "0c6893ccd5a5d3e3aa95a92db4c30172d03d89e97e146de334244c8476fd20b2",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/geometries/DecalGeometry.js"
+    },
+    "addons/geometries/ParametricGeometry.js": {
+      "bytes": 3820,
+      "sha256": "9ade22d2268f975ed5d3e3c2437e8999d532b7fdb8465c72aa46953ab760fafe",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/geometries/ParametricGeometry.js"
+    },
+    "addons/geometries/RoundedBoxGeometry.js": {
+      "bytes": 6476,
+      "sha256": "c1b7c9bd2cddff2e3f3a0723f618a3d364a47450e3d25771d21faed88410bec8",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/geometries/RoundedBoxGeometry.js"
+    },
+    "addons/geometries/TeapotGeometry.js": {
+      "bytes": 18855,
+      "sha256": "31ce94a5efe7ff4dbda886b258bcab5a16e2d0e329c9f041eddf3007d2783401",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/geometries/TeapotGeometry.js"
+    },
+    "addons/geometries/TextGeometry.js": {
+      "bytes": 2901,
+      "sha256": "2585a4ecd9718e32fa862af729f75819d4021ce17501c99265889623f2791554",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/geometries/TextGeometry.js"
+    },
+    "addons/helpers/RectAreaLightHelper.js": {
+      "bytes": 2971,
+      "sha256": "72b07967bcc24220fc5d5ed018f810c4a8c64a073d97c38f2160ce5ec389c1a4",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/helpers/RectAreaLightHelper.js"
+    },
+    "addons/helpers/VertexNormalsHelper.js": {
+      "bytes": 3458,
+      "sha256": "666a1219d95010e4d5d290f08774af2c327b7bcd368ebdec29a111805c8b7ecc",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/helpers/VertexNormalsHelper.js"
+    },
+    "addons/helpers/VertexTangentsHelper.js": {
+      "bytes": 2955,
+      "sha256": "b0d38d36af91eb8f5a119cae0a12861f2d0d27f35a1bdf70462fb53976a752eb",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/helpers/VertexTangentsHelper.js"
+    },
+    "addons/libs/lil-gui.module.min.js": {
+      "bytes": 29526,
+      "sha256": "5e31e7fc4d3a1268550b948463eabe06c7a6c03c158ccb99c78616d2c9682518",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/libs/lil-gui.module.min.js"
+    },
+    "addons/libs/stats.module.js": {
+      "bytes": 3514,
+      "sha256": "2c71a2f70e89c69e46c2e285fb171bac3dcfd498a85400e94ad5aaf6044ffc06",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/libs/stats.module.js"
+    },
+    "addons/lights/RectAreaLightTexturesLib.js": {
+      "bytes": 314770,
+      "sha256": "8acc50043aebc3ff0f63e21607ef2394cda41d634f92093bcb7ad6f1d1e2eb11",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/lights/RectAreaLightTexturesLib.js"
+    },
+    "addons/lights/RectAreaLightUniformsLib.js": {
+      "bytes": 1014,
+      "sha256": "494fef2d731ff1689050cc6040ad78d927c22b9125a12f532beb0374c2811c6e",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/lights/RectAreaLightUniformsLib.js"
+    },
+    "addons/lines/Line2.js": {
+      "bytes": 1486,
+      "sha256": "69dd2120d4df14208796acf199f80a64d37e042cfa65dc2b98286694b2954194",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/lines/Line2.js"
+    },
+    "addons/lines/LineGeometry.js": {
+      "bytes": 3479,
+      "sha256": "b7ec6b0011e3b09dc72e17cfd8e8945295cb2bc8c8aa9aa19e47119680bdad7e",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/lines/LineGeometry.js"
+    },
+    "addons/lines/LineMaterial.js": {
+      "bytes": 13228,
+      "sha256": "8450d827153d2509e43513cd123df786d7c8c7cdbfd4c7eea4c9e1621f2a7fb5",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/lines/LineMaterial.js"
+    },
+    "addons/lines/LineSegments2.js": {
+      "bytes": 11277,
+      "sha256": "5d707b4e6056945b3b34cd8291b6afe16c913f6b1e8eac7b6d6892f41c45c26d",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/lines/LineSegments2.js"
+    },
+    "addons/lines/LineSegmentsGeometry.js": {
+      "bytes": 6893,
+      "sha256": "471f0a954a0c9c59d3d151392f424142a9164a722802f63b371971378a84a1b1",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/lines/LineSegmentsGeometry.js"
+    },
+    "addons/math/Capsule.js": {
+      "bytes": 3543,
+      "sha256": "be54c3c58483a7f6b0184dbc6ffdcea58ac13515a7d9fd19ed675b9edfc5f319",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/math/Capsule.js"
+    },
+    "addons/math/ConvexHull.js": {
+      "bytes": 32980,
+      "sha256": "d5e2e44cf567ba9df37f21c7d2c47336d20f5984ccbe50d063ad50407b32d967",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/math/ConvexHull.js"
+    },
+    "addons/math/ImprovedNoise.js": {
+      "bytes": 3040,
+      "sha256": "125b6ae120dc991556d345669c5d078fcecf6a26c2ff282fcf52110507439c0f",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/math/ImprovedNoise.js"
+    },
+    "addons/math/Octree.js": {
+      "bytes": 14863,
+      "sha256": "f71364b8d033e03acef6d33c81198e11595f8053cdceffaf77d3040c541eb536",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/math/Octree.js"
+    },
+    "addons/math/SimplexNoise.js": {
+      "bytes": 15154,
+      "sha256": "dd1f3c42c1bc9fa1b76c1c0796d352521accf0a3a95cc7d0caf479abc5a444a2",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/math/SimplexNoise.js"
+    },
+    "addons/objects/GroundedSkybox.js": {
+      "bytes": 1973,
+      "sha256": "14ad38d785bb998bba0dc9e74b5d8f93ea45753b24341be539755d8e567ee456",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/objects/GroundedSkybox.js"
+    },
+    "addons/objects/Lensflare.js": {
+      "bytes": 11110,
+      "sha256": "f313c7d783dd25b29194e51aeed046ff9f52716d226b66984dc90aa925d00447",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/objects/Lensflare.js"
+    },
+    "addons/objects/Reflector.js": {
+      "bytes": 9476,
+      "sha256": "0908d87a7251268dd6d12310b9633f08fd3be9c6faf2e2a4076fce0e87bdd26d",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/objects/Reflector.js"
+    },
+    "addons/objects/Refractor.js": {
+      "bytes": 10176,
+      "sha256": "512c4ec056b8af3c7aa24f80a74d606dfd10c06697686b2b73df8dbe7f2f9d78",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/objects/Refractor.js"
+    },
+    "addons/objects/Sky.js": {
+      "bytes": 7257,
+      "sha256": "a19982b69e496e52d4cd7072029f0a8e5277203cbebf2277a23267e90b705640",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/objects/Sky.js"
+    },
+    "addons/objects/Water.js": {
+      "bytes": 12912,
+      "sha256": "65e1f76c3c0e0726d5370c25e00e1c855365a942fa5490c639371cd4d10bfc74",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/objects/Water.js"
+    },
+    "addons/objects/Water2.js": {
+      "bytes": 10439,
+      "sha256": "909a75a87bf5a1f3ef27e1eb89b77dac29f770634abaa85228ff90ac89560467",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/objects/Water2.js"
+    },
+    "addons/postprocessing/AfterimagePass.js": {
+      "bytes": 4342,
+      "sha256": "02340b529ce8d16cb4bf147b63c8b1606a9f006e5676270e8c824bbb29bc566f",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/postprocessing/AfterimagePass.js"
+    },
+    "addons/postprocessing/BokehPass.js": {
+      "bytes": 5531,
+      "sha256": "5b9b0bc5cee6e24b2417da95f40eb2d178943c2ffbacbc4c2993a89d0597bfb3",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/postprocessing/BokehPass.js"
+    },
+    "addons/postprocessing/ClearPass.js": {
+      "bytes": 2167,
+      "sha256": "69c525e8e3be28999453177a9d0bd1771d27a4d04378307242802fec84301bcb",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/postprocessing/ClearPass.js"
+    },
+    "addons/postprocessing/EffectComposer.js": {
+      "bytes": 8477,
+      "sha256": "4b8c855f28eed2570bed898adc0ab89c585a8a281ecb6d905c09d00697f9f50a",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/postprocessing/EffectComposer.js"
+    },
+    "addons/postprocessing/FilmPass.js": {
+      "bytes": 2684,
+      "sha256": "709a6e640b5ced2449e458d57656173208e81af064e414b9c6f775cbf1287ed2",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/postprocessing/FilmPass.js"
+    },
+    "addons/postprocessing/GlitchPass.js": {
+      "bytes": 4303,
+      "sha256": "2eb488f278ddf8065b1438a8187d725b6e0e5feb7daf14e114da0d45a30786d3",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/postprocessing/GlitchPass.js"
+    },
+    "addons/postprocessing/MaskPass.js": {
+      "bytes": 4694,
+      "sha256": "7cd08eee9d5d6f5578beaddbdcbe9c384f6873810af27f22ab7db3ceeb127aa3",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/postprocessing/MaskPass.js"
+    },
+    "addons/postprocessing/OutlinePass.js": {
+      "bytes": 23172,
+      "sha256": "c8a82d251b651fad0317f52663e0f5370998bab20a88a29da5d8702cc2db86d6",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/postprocessing/OutlinePass.js"
+    },
+    "addons/postprocessing/OutputPass.js": {
+      "bytes": 4029,
+      "sha256": "f5b81c96e76b6b28b4b3ba8c41c4aeb982b1e03f3d82883242d951b2ab082fa2",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/postprocessing/OutputPass.js"
+    },
+    "addons/postprocessing/Pass.js": {
+      "bytes": 4218,
+      "sha256": "444b409c235ead986893c472e720da1b779a56985c7d10b279c7944b52bd61c5",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/postprocessing/Pass.js"
+    },
+    "addons/postprocessing/RenderPass.js": {
+      "bytes": 4112,
+      "sha256": "fd91229aacc5830e3984b0f2bdefcf566163ea028f4c1f1ab233fa6665a133ac",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/postprocessing/RenderPass.js"
+    },
+    "addons/postprocessing/SMAAPass.js": {
+      "bytes": 50379,
+      "sha256": "1a96804b8cb33ba76a67f9a8e77f2d5e2bf47b1a5c9a8476901aa75e24acb85c",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/postprocessing/SMAAPass.js"
+    },
+    "addons/postprocessing/SSAARenderPass.js": {
+      "bytes": 8150,
+      "sha256": "cd2b8e83b32e806091117dfbeff1f8f4e78df0175a4a3acd865b9989df1c420b",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/postprocessing/SSAARenderPass.js"
+    },
+    "addons/postprocessing/ShaderPass.js": {
+      "bytes": 3228,
+      "sha256": "e2500a5913b26bbf5148ceaae644c6edcff06a18b01494ee37bf856353d2ab9d",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/postprocessing/ShaderPass.js"
+    },
+    "addons/postprocessing/TAARenderPass.js": {
+      "bytes": 6467,
+      "sha256": "9382601b054937b1e55459302a2f6031e576eb090de5aab7521b2e7bc39c8ba2",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/postprocessing/TAARenderPass.js"
+    },
+    "addons/postprocessing/UnrealBloomPass.js": {
+      "bytes": 14388,
+      "sha256": "d92742959879b461f25348b2abddc7ca0d48527e7718340bcfa29fa771e2799a",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/postprocessing/UnrealBloomPass.js"
+    },
+    "addons/shaders/AfterimageShader.js": {
+      "bytes": 1054,
+      "sha256": "17560bddbecec6bde91568d7275b9201bab25019a17089a449146e377a311d9e",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/shaders/AfterimageShader.js"
+    },
+    "addons/shaders/BokehShader.js": {
+      "bytes": 5940,
+      "sha256": "c47a17eae9f70405025a5149a68f1265de5d5dba5d61282927fb94b0bb3d0619",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/shaders/BokehShader.js"
+    },
+    "addons/shaders/ColorCorrectionShader.js": {
+      "bytes": 1024,
+      "sha256": "f40ee720d3cbfd8526d1f85ce8c4a2832f926e36a34926c6b2fb04d96322c430",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/shaders/ColorCorrectionShader.js"
+    },
+    "addons/shaders/CopyShader.js": {
+      "bytes": 729,
+      "sha256": "a33057d5ac91c43304c186ac0e8816e62bb2ed471d3a00ff3018dfd5c0389718",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/shaders/CopyShader.js"
+    },
+    "addons/shaders/DigitalGlitch.js": {
+      "bytes": 2525,
+      "sha256": "873b9b39114ff174ca533be1e998a8c2db925e2fb9808e953c60167813432c63",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/shaders/DigitalGlitch.js"
+    },
+    "addons/shaders/FXAAShader.js": {
+      "bytes": 6815,
+      "sha256": "b8303d179f9d5d40a052483e8cfb49c29afb6e60396080e472a6950b51700dac",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/shaders/FXAAShader.js"
+    },
+    "addons/shaders/FilmShader.js": {
+      "bytes": 1133,
+      "sha256": "8da49468c1f058c6d75a5c9a6569f7774b61b6d4e923d14db3ac800e3de5b3dd",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/shaders/FilmShader.js"
+    },
+    "addons/shaders/GammaCorrectionShader.js": {
+      "bytes": 818,
+      "sha256": "e73c9ab25b0262c97838355701154c272c792b71f03756a1f7d504c4fca3ab25",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/shaders/GammaCorrectionShader.js"
+    },
+    "addons/shaders/LuminosityHighPassShader.js": {
+      "bytes": 1291,
+      "sha256": "5044f780b6e6cf863947f64c36fe1587132f7fbe395ada863cd1e5f0388dcf1e",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/shaders/LuminosityHighPassShader.js"
+    },
+    "addons/shaders/LuminosityShader.js": {
+      "bytes": 768,
+      "sha256": "32f164b72b1590a9be95be1ecc768fc496de4337370401267d104b12934d9a84",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/shaders/LuminosityShader.js"
+    },
+    "addons/shaders/OutputShader.js": {
+      "bytes": 1876,
+      "sha256": "353479f77a8d7e2629d49ccac9fc2f5dbfdda5442e0adf867b00377a2fcb0cb2",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/shaders/OutputShader.js"
+    },
+    "addons/shaders/SMAAShader.js": {
+      "bytes": 15002,
+      "sha256": "48ce320a6bf5c33806c4fa13ade7e3ab199f7856838d36b05ae82204db8a1c15",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/shaders/SMAAShader.js"
+    },
+    "addons/shaders/SobelOperatorShader.js": {
+      "bytes": 2546,
+      "sha256": "553abd07b89b64eeacd67d99be66bd873d63b0dcedd4d5db76dfa8e66b697af9",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/shaders/SobelOperatorShader.js"
+    },
+    "addons/shaders/VignetteShader.js": {
+      "bytes": 1054,
+      "sha256": "ca778b3a63faef50c5c2305e7c642916febbdae22f255b2db384ec1b86702642",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/shaders/VignetteShader.js"
+    },
+    "addons/shaders/WaterRefractionShader.js": {
+      "bytes": 2046,
+      "sha256": "cad67ed479d112d787281b1ab37561659a50d5fad6ad951a2d9f89a45f229cf5",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/shaders/WaterRefractionShader.js"
+    },
+    "addons/utils/BufferGeometryUtils.js": {
+      "bytes": 35539,
+      "sha256": "fda7e946b8e0b5ab39b779206589e7a1079a22eb24efb89d7223e03fdfb1f751",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/utils/BufferGeometryUtils.js"
+    },
+    "addons/utils/CameraUtils.js": {
+      "bytes": 3204,
+      "sha256": "9d3fd8e3dbc94f50a45acf41b18a8f1d14254af403e90a19573036d127567def",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/utils/CameraUtils.js"
+    },
+    "addons/utils/GeometryUtils.js": {
+      "bytes": 5593,
+      "sha256": "649f315d948f16bf32f43b86b3d96f05c9ffe36304ca6c94cf45ea35084d9864",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/utils/GeometryUtils.js"
+    },
+    "addons/utils/SceneUtils.js": {
+      "bytes": 8634,
+      "sha256": "d2d1673d80cdb919232f8e22fd341f79ec5b6f1c8d7df3fe884ceb8c8fbedc07",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/utils/SceneUtils.js"
+    },
+    "three.core.js": {
+      "bytes": 1403455,
+      "sha256": "eb077d2417f61d3e6d9264c317cabc4ea35769ed6b0ab533067292a550784c20",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/build/three.core.js"
+    },
+    "three.module.js": {
+      "bytes": 603113,
+      "sha256": "c8211c69345d2e9949dc7a8ac969380497aa0600a5a8ac6a459c8cd02dd9cb8a",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/r180/build/three.module.js"
+    }
+  },
+  "release": "0.180.0",
+  "source": "https://github.com/mrdoob/three.js/tree/r180"
+}

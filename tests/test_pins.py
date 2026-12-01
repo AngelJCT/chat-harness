@@ -670,7 +670,7 @@ async def test_a_v22_store_upgrades_and_its_turns_read_as_having_no_pins(tmp_pat
 
     with ConversationStore.open(path) as store:
         memory = MemoryStore(store)
-        assert store._conn.execute("SELECT MAX(version) FROM schema_migrations").fetchone()[0] == migrations.LATEST == 23
+        assert store._conn.execute("SELECT MAX(version) FROM schema_migrations").fetchone()[0] == migrations.LATEST
         assert memory.used(attempt) == [MemoryRef(note["id"], 1, pinned=False)]
         assert store._conn.execute("SELECT COUNT(*) FROM memory_pins").fetchone()[0] == 0
         memory.pin(note["id"])  # the upgraded store takes pins

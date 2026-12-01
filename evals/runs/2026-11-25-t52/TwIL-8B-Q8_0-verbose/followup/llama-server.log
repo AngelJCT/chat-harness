@@ -1,0 +1,13 @@
+0.00.001.306 I srv  llama_server: initializing ...
+0.00.079.091 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.00.079.186 I srv  init_listene: The UI is disabled
+0.00.079.187 I srv  init_listene: Use --ui/--no-ui (or deprecated --webui/--no-webui) to enable/disable
+0.00.079.227 W srv  llama_server: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.080.932 I srv    load_model: loading model '/Users/angelcarrion/.cache/lm-studio/models/webAI-Official/TwIL-8B/TwIL-8B-Q8_0-verbose.gguf'
+0.01.604.531 I cmn          init: llama threadpool init, n_threads = 10
+0.01.825.288 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 24576, kv_unified = 'false'
+0.01.826.039 W srv          init: --cache-idle-slots requires --cache-ram, disabling
+0.01.835.064 W srv          init: chat template supports preserving reasoning, it is enabled by default (may use more tokens, disable via --no-reasoning-preserve)
+0.01.835.417 I srv  llama_server: model loaded
+0.01.835.421 I srv  llama_server: listening on http://127.0.0.1:8080
+0.20.912.635 I srv    operator(): operator(): cleaning up before exit...

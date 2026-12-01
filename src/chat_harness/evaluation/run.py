@@ -52,6 +52,7 @@ from chat_harness.labels import sent
 from chat_harness.providers.base import ChatAdapter
 from chat_harness.search.coverage import RULE as COVERAGE_RULE
 from chat_harness.search.library import Library
+from chat_harness.search.pipeline import STALE_GUIDANCE_VERSION
 from chat_harness.search.routing import WebMode
 from chat_harness.storage.store import ConversationStore
 from chat_harness.turn import Turn
@@ -140,6 +141,7 @@ def harness_header(binding: Binding, web: WebSettings, database: Path,
         "d8_rules": RULES,
         "coverage_rule": COVERAGE_RULE,  # T43 (DECISIONS D44): D9 trigger 2's rule; absent from earlier runs: r1
         "source_guards": True,
+        "stale_web_guidance": STALE_GUIDANCE_VERSION,
         "memory": "off",
         "database": str(database),
         "context_policy": asdict(binding.context_policy()),

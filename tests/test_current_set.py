@@ -23,7 +23,7 @@ from chat_harness.evaluation.records import question_snapshot
 from chat_harness.evaluation.report import harness_summary, summarize
 from chat_harness.evaluation.row import Deps, also_web, find_model, row_steps, run_row
 from chat_harness.evaluation.run import ARM_WEB_ON, run_harness, run_header
-from chat_harness.evaluation.sent import answer_text_sent, fold
+from chat_harness.evaluation.sent import answer_text_sent, fold, in_text
 from support import adapter_for, fake_chat_server, make_binding, transport
 from test_eval_harness import harness, judged, write_run
 from test_eval_launch import config as launch_config
@@ -202,6 +202,38 @@ async def test_answer_text_sent_reads_the_database_and_leaves_it_as_it_was(tmp_p
     assert answer_text_sent(records, tmp_path / "missing.db") is None
     (tmp_path / "not-a-store.db").write_bytes(b"not sqlite")
     assert answer_text_sent(records, tmp_path / "not-a-store.db") is None
+
+
+@pytest.mark.parametrize(("question", "text", "found"), [
+    ({"must_contain": ["1.9"]}, "It cost 11.95 dollars", False),
+    ({"must_contain": ["1.9"]}, "grew 1.95", False),
+    ({"must_contain": ["1.9"]}, "version 1.9.2", False),
+    ({"must_contain": ["1.9"]}, "build 0.1.9", False),
+    ({"must_contain": ["1.9"]}, "grew 1.9 percent", True),
+    ({"must_contain": ["1.9"]}, "creció al 1.9.", True),
+    ({"must_contain": ["1.9"]}, "1.9: nota", True),
+    ({"must_contain": ["1.9"]}, "creció 1.9%", True),
+    ({"must_contain": ["4%"]}, "in 2024 the rate was 4.00", False),
+    ({"must_contain": ["4%"]}, "rates of 4.5 and 3.4", False),
+    ({"must_contain": ["4%"]}, "the rate is 4 following the meeting", True),
+    ({"must_contain": ["4%"]}, "held at 4%.", True),
+    ({"must_contain": ["Lula"]}, "una célula madre", False),
+    ({"must_contain": ["Lula"]}, "ganó Lula.", True),
+    ({"must_contain": ["Kane"]}, "the Kanes arrived", False),
+    ({"must_contain": ["Kane"]}, "Harry Kane's goal", True),
+    ({"must_contain": ["Kane"]}, "won by Kane.", True),
+    ({"must_contain": ["Kane"]}, "_Kane_ wins", True),
+    ({"must_contain": ["Kane"]}, "1.Kane 2.Messi", True),
+    ({"must_contain": ["The End of Everything"]}, "his novel _The End of Everything_ a post", True),
+    ({"must_contain": ["Bank Rate", "4%"]}, "Bank Rate was 4.00 in 2024", False),
+    ({"must_contain": ["Bank Rate", "4%"]}, "Bank Rate is 4", True),
+    ({"gold": ["2,5 %"]}, "se mantiene en el 2,50 %", False),
+    ({"gold": ["2,5 %", "2,50 %"]}, "se mantiene en el 2,50 %", True),
+    ({"gold": ["España"]}, "gana ESPAÑA", True),
+    ({"gold": ["España"]}, "los españoles", False),
+])
+def test_a_string_is_found_only_where_it_stands_whole(question, text, found):
+    assert in_text(question, fold(text)) is found
 
 
 # --- the report and the comparison -------------------------------------------------------------------

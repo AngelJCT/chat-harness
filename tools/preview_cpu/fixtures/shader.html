@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>T59a CPU shader pressure</title>
+<body><canvas width="64" height="64"></canvas><script type="module">
+// Run only AFTER the driver establishes CPU llvmpipe and the host Stop is armed.
+const gl = document.querySelector('canvas').getContext('webgl2');
+if (!gl) throw new Error('WebGL2 unavailable');
+function shader(type, source) {
+  const value = gl.createShader(type); gl.shaderSource(value, source); gl.compileShader(value);
+  if (!gl.getShaderParameter(value, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(value));
+  return value;
+}
+const program = gl.createProgram();
+gl.attachShader(program, shader(gl.VERTEX_SHADER, `#version 300 es
+void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.0-1.0,0,1);}`));
+gl.attachShader(program, shader(gl.FRAGMENT_SHADER, `#version 300 es
+precision highp float;uniform float seed;out vec4 color;
+void main(){float x=seed;for(int i=0;i<1000000000;i++){x=sin(x+float(i));}color=vec4(x,0,0,1);}`));
+gl.linkProgram(program);
+if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
+gl.useProgram(program);gl.uniform1f(gl.getUniformLocation(program,'seed'),0.5);
+window.t59={fixture:'shader',armed:true};
+console.log('T59_SHADER_SUBMITTED');gl.drawArrays(gl.TRIANGLES,0,3);gl.finish();
+</script></body></html>

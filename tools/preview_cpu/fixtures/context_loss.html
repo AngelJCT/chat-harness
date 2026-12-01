@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>T59a context loss</title>
+<body><canvas width="64" height="64"></canvas><script type="module">
+const canvas=document.querySelector('canvas'), gl=canvas.getContext('webgl2');
+window.t59={fixture:'context_loss',lost:false};
+canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();window.t59.lost=true});
+const extension=gl?.getExtension('WEBGL_lose_context');
+if(!extension)throw new Error('Context-loss extension unavailable');
+setTimeout(()=>extension.loseContext(),200);
+</script></body></html>

@@ -65,7 +65,7 @@ from chat_harness.providers.base import ChatAdapter
 from chat_harness.providers.llama_server import VerificationIncomplete
 from chat_harness.providers.openai_chat import OpenAIChatAdapter
 from chat_harness.search.coverage import RULE as COVERAGE_RULE
-from chat_harness.search.pipeline import WebSearch
+from chat_harness.search.pipeline import STALE_GUIDANCE_VERSION, WebSearch
 from chat_harness.storage.store import ConversationStore
 
 SPOT_CHECKS = "## Spot checks (Angel)"
@@ -432,6 +432,7 @@ def expected_header(step: Step, config: HarnessConfig, fitted: Binding, library:
         "attempt_deadline_s": fitted.execution.attempt_deadline_s,
     }
     if step.arm != ARM_BARE:
+        out["stale_web_guidance"] = STALE_GUIDANCE_VERSION
         out["context_policy"] = dataclasses.asdict(fitted.context_policy())
         out["web"] = step_web(step, config.web).model_dump(mode="json", exclude={"api_key_env", "local_roots"})
         out["context"] = step_context(step).model_dump(mode="json")  # T39

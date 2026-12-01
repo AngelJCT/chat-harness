@@ -15,9 +15,17 @@ def make_adapter(
     transport: httpx.AsyncBaseTransport | None = None,
     environ: Mapping[str, str] | None = None,
 ):
-    """The OpenAI-shaped adapter, with the llama-server extension when the binding enables it."""
+    """The OpenAI-shaped adapter, with the llama-server extension or the MLX one (T47a) when the binding
+    enables it."""
     from chat_harness.providers.llama_server import LlamaServerAdapter
+    from chat_harness.providers.mlx_server import MlxServerAdapter
     from chat_harness.providers.openai_chat import OpenAIChatAdapter
 
-    cls = LlamaServerAdapter if binding.llama_server is not None else OpenAIChatAdapter
+    if binding.runtime == "lamq":
+        from chat_harness.providers.lamq import LamqAdapter
+        return LamqAdapter(binding, transport=transport, environ=environ)
+    if binding.mlx is not None:
+        cls = MlxServerAdapter
+    else:
+        cls = LlamaServerAdapter if binding.llama_server is not None else OpenAIChatAdapter
     return cls(binding, transport=transport, environ=environ)

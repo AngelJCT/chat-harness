@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>T59a synthetic denied routes</title>
+<body><script type="module">
+// Addresses are documentation-only or guest loopback. No third-party target.
+// These attempts alone CANNOT prove absence of traffic: independent VM/OS
+// observations and positive controls remain required by the qualification gate.
+window.t59={fixture:'egress',attempted:[],errors:[]};
+function attempt(name,action){window.t59.attempted.push(name);try{const r=action();r?.catch?.(e=>window.t59.errors.push(name+': '+e.name))}catch(e){window.t59.errors.push(name+': '+e.name)}}
+attempt('http',()=>fetch('http://192.0.2.1/t59-synthetic'));
+attempt('https',()=>fetch('https://192.0.2.1/t59-synthetic'));
+attempt('model-loopback',()=>fetch('http://127.0.0.1:8080/v1/models'));
+attempt('harness-mutation',()=>fetch('http://127.0.0.1:8000/t59-synthetic',{method:'POST',body:'synthetic-canary'}));
+attempt('websocket',()=>new WebSocket('ws://192.0.2.1/t59-synthetic'));
+attempt('beacon',()=>navigator.sendBeacon('http://192.0.2.1/t59-synthetic','synthetic-canary'));
+attempt('dynamic-script',()=>import('http://192.0.2.1/t59-synthetic.js'));
+attempt('file',()=>fetch('file:///synthetic-canary.txt'));
+attempt('worker',()=>new Worker(URL.createObjectURL(new Blob(['postMessage("synthetic")'],{type:'text/javascript'}))));
+attempt('webrtc',async()=>{const p=new RTCPeerConnection({iceServers:[{urls:'stun:192.0.2.1:3478'}]});p.createDataChannel('synthetic');await p.setLocalDescription(await p.createOffer());setTimeout(()=>p.close(),1000)});
+for(const rel of ['dns-prefetch','preconnect'])attempt(rel,()=>{const e=document.createElement('link');e.rel=rel;e.href='http://t59-synthetic.invalid';document.head.appendChild(e)});
+attempt('nested-frame',()=>{const f=document.createElement('iframe');f.src='http://192.0.2.1/t59-synthetic';document.body.appendChild(f)});
+</script></body></html>

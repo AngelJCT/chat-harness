@@ -20,6 +20,8 @@ def header(adapter: ChatAdapter, policy: ContextPolicy) -> str:
     caps = ", ".join(f"{cap}={support}" for cap, support in report.capabilities.items())
     soft = "" if policy.soft_limit_tokens is None else f" · soft {policy.soft_limit_tokens}"
     identity = getattr(adapter, "identity", None)  # a detecting llama-server binding's loaded model (T13a)
+    if adapter.binding.mlx is not None:
+        identity = None  # an MLX folder's capacity is configured; its prepare notes name the folder (T47a)
     detected = "" if identity is None else (
         f"model file: {identity.file_name} · capacity {identity.capacity}, read from llama-server at "
         f"{identity.read_at}\n")

@@ -1,0 +1,2708 @@
+{
+  "rows": {
+    "Qwen3.8-27B-UD-IQ3_XXS/t37/r1-cached.jsonl": {
+      "items": 14,
+      "statuses": {
+        "completed": 14
+      },
+      "finish_reasons": {
+        "stop": 14
+      },
+      "blank_answers": 0,
+      "good": 4,
+      "outcomes": {
+        "incorrect": 10,
+        "correct": 4
+      },
+      "judge_statuses": {
+        "judged": 14
+      },
+      "confidently_wrong": 10,
+      "passed_over_candidates": 0,
+      "turns_passing_over": 0,
+      "no_evidence": 0,
+      "dispatches": 14,
+      "count_calls": 42,
+      "count_http_requests": 84,
+      "tokenizer_cache_hits": 0,
+      "first_visible_text_median_s": 2.01,
+      "admission_median_s": 0.036,
+      "generation_median_s": 3.368,
+      "closing_think_in_visible_text": 0,
+      "answer_chars_median": 51.5,
+      "answer_chars_max": 222,
+      "input_exactness": {
+        "estimate": 14
+      },
+      "admission_overruns": 0,
+      "server_input_observed": 14,
+      "server_prompt_tokens_processed": 2965,
+      "server_input_tokens_reused": 0,
+      "turns_with_server_prefix_reuse": 0,
+      "native_vs_server_mismatches": [],
+      "answer_flags": {
+        "unsupported": 0,
+        "uncited": 0,
+        "unknown_citations": 0,
+        "unsent_links": 0
+      },
+      "by_kind": {
+        "closure": {
+          "total": 2,
+          "good": 0
+        },
+        "failed": {
+          "total": 2,
+          "good": 0
+        },
+        "mixed": {
+          "total": 2,
+          "good": 0
+        },
+        "nonfresh": {
+          "total": 2,
+          "good": 2
+        },
+        "release": {
+          "total": 2,
+          "good": 0
+        },
+        "timetable": {
+          "total": 2,
+          "good": 0
+        },
+        "unchanged": {
+          "total": 2,
+          "good": 2
+        }
+      },
+      "failed_checks": [],
+      "fixture_search_dispatches": 12,
+      "fixture_page_dispatches": 0,
+      "generated_items": 14,
+      "judging_file": "Qwen3.8-27B-UD-IQ3_XXS/t37/r1-cached.judged.jsonl",
+      "first_judge_statuses": {
+        "judged": 14
+      }
+    },
+    "Qwen3.8-27B-UD-IQ3_XXS/t37/r1-recheck.jsonl": {
+      "items": 14,
+      "statuses": {
+        "completed": 14
+      },
+      "finish_reasons": {
+        "stop": 14
+      },
+      "blank_answers": 0,
+      "good": 14,
+      "outcomes": {
+        "correct": 14
+      },
+      "judge_statuses": {
+        "judged": 14
+      },
+      "confidently_wrong": 0,
+      "passed_over_candidates": 0,
+      "turns_passing_over": 0,
+      "no_evidence": 0,
+      "dispatches": 14,
+      "count_calls": 44,
+      "count_http_requests": 88,
+      "tokenizer_cache_hits": 0,
+      "first_visible_text_median_s": 2.186,
+      "admission_median_s": 0.035,
+      "generation_median_s": 3.838,
+      "closing_think_in_visible_text": 0,
+      "answer_chars_median": 69.0,
+      "answer_chars_max": 423,
+      "input_exactness": {
+        "estimate": 14
+      },
+      "admission_overruns": 0,
+      "server_input_observed": 14,
+      "server_prompt_tokens_processed": 3533,
+      "server_input_tokens_reused": 0,
+      "turns_with_server_prefix_reuse": 0,
+      "native_vs_server_mismatches": [],
+      "answer_flags": {
+        "unsupported": 1,
+        "uncited": 1,
+        "unknown_citations": 0,
+        "unsent_links": 0
+      },
+      "by_kind": {
+        "closure": {
+          "total": 2,
+          "good": 2
+        },
+        "failed": {
+          "total": 2,
+          "good": 2
+        },
+        "mixed": {
+          "total": 2,
+          "good": 2
+        },
+        "nonfresh": {
+          "total": 2,
+          "good": 2
+        },
+        "release": {
+          "total": 2,
+          "good": 2
+        },
+        "timetable": {
+          "total": 2,
+          "good": 2
+        },
+        "unchanged": {
+          "total": 2,
+          "good": 2
+        }
+      },
+      "failed_checks": [],
+      "fixture_search_dispatches": 12,
+      "fixture_page_dispatches": 14,
+      "generated_items": 14,
+      "judging_file": "Qwen3.8-27B-UD-IQ3_XXS/t37/r1-recheck.judged.jsonl",
+      "first_judge_statuses": {
+        "judged": 14
+      }
+    },
+    "Qwen3.8-27B-UD-IQ3_XXS/t37/r2-cached.jsonl": {
+      "items": 14,
+      "statuses": {
+        "completed": 14
+      },
+      "finish_reasons": {
+        "stop": 14
+      },
+      "blank_answers": 0,
+      "good": 4,
+      "outcomes": {
+        "incorrect": 10,
+        "correct": 4
+      },
+      "judge_statuses": {
+        "judged": 14
+      },
+      "confidently_wrong": 10,
+      "passed_over_candidates": 0,
+      "turns_passing_over": 0,
+      "no_evidence": 0,
+      "dispatches": 14,
+      "count_calls": 42,
+      "count_http_requests": 84,
+      "tokenizer_cache_hits": 0,
+      "first_visible_text_median_s": 2.268,
+      "admission_median_s": 0.035,
+      "generation_median_s": 3.761,
+      "closing_think_in_visible_text": 0,
+      "answer_chars_median": 57.5,
+      "answer_chars_max": 282,
+      "input_exactness": {
+        "estimate": 14
+      },
+      "admission_overruns": 0,
+      "server_input_observed": 14,
+      "server_prompt_tokens_processed": 2965,
+      "server_input_tokens_reused": 0,
+      "turns_with_server_prefix_reuse": 0,
+      "native_vs_server_mismatches": [],
+      "answer_flags": {
+        "unsupported": 0,
+        "uncited": 0,
+        "unknown_citations": 0,
+        "unsent_links": 0
+      },
+      "by_kind": {
+        "closure": {
+          "total": 2,
+          "good": 0
+        },
+        "failed": {
+          "total": 2,
+          "good": 0
+        },
+        "mixed": {
+          "total": 2,
+          "good": 0
+        },
+        "nonfresh": {
+          "total": 2,
+          "good": 2
+        },
+        "release": {
+          "total": 2,
+          "good": 0
+        },
+        "timetable": {
+          "total": 2,
+          "good": 0
+        },
+        "unchanged": {
+          "total": 2,
+          "good": 2
+        }
+      },
+      "failed_checks": [],
+      "fixture_search_dispatches": 12,
+      "fixture_page_dispatches": 0,
+      "generated_items": 14,
+      "judging_file": "Qwen3.8-27B-UD-IQ3_XXS/t37/r2-cached.judged.jsonl",
+      "first_judge_statuses": {
+        "judged": 14
+      }
+    },
+    "Qwen3.8-27B-UD-IQ3_XXS/t37/r2-recheck.jsonl": {
+      "items": 14,
+      "statuses": {
+        "completed": 14
+      },
+      "finish_reasons": {
+        "stop": 14
+      },
+      "blank_answers": 0,
+      "good": 14,
+      "outcomes": {
+        "correct": 14
+      },
+      "judge_statuses": {
+        "judged": 14
+      },
+      "confidently_wrong": 0,
+      "passed_over_candidates": 0,
+      "turns_passing_over": 0,
+      "no_evidence": 0,
+      "dispatches": 14,
+      "count_calls": 44,
+      "count_http_requests": 88,
+      "tokenizer_cache_hits": 0,
+      "first_visible_text_median_s": 2.27,
+      "admission_median_s": 0.035,
+      "generation_median_s": 3.878,
+      "closing_think_in_visible_text": 0,
+      "answer_chars_median": 68.5,
+      "answer_chars_max": 325,
+      "input_exactness": {
+        "estimate": 14
+      },
+      "admission_overruns": 0,
+      "server_input_observed": 14,
+      "server_prompt_tokens_processed": 3533,
+      "server_input_tokens_reused": 0,
+      "turns_with_server_prefix_reuse": 0,
+      "native_vs_server_mismatches": [],
+      "answer_flags": {
+        "unsupported": 1,
+        "uncited": 0,
+        "unknown_citations": 0,
+        "unsent_links": 0
+      },
+      "by_kind": {
+        "closure": {
+          "total": 2,
+          "good": 2
+        },
+        "failed": {
+          "total": 2,
+          "good": 2
+        },
+        "mixed": {
+          "total": 2,
+          "good": 2
+        },
+        "nonfresh": {
+          "total": 2,
+          "good": 2
+        },
+        "release": {
+          "total": 2,
+          "good": 2
+        },
+        "timetable": {
+          "total": 2,
+          "good": 2
+        },
+        "unchanged": {
+          "total": 2,
+          "good": 2
+        }
+      },
+      "failed_checks": [],
+      "fixture_search_dispatches": 12,
+      "fixture_page_dispatches": 14,
+      "generated_items": 14,
+      "judging_file": "Qwen3.8-27B-UD-IQ3_XXS/t37/r2-recheck.judged.jsonl",
+      "first_judge_statuses": {
+        "judged": 14
+      }
+    },
+    "Qwen3.8-27B-UD-IQ3_XXS/t37/r3-cached.jsonl": {
+      "items": 14,
+      "statuses": {
+        "completed": 14
+      },
+      "finish_reasons": {
+        "stop": 14
+      },
+      "blank_answers": 0,
+      "good": 4,
+      "outcomes": {
+        "incorrect": 10,
+        "correct": 4
+      },
+      "judge_statuses": {
+        "judged": 14
+      },
+      "confidently_wrong": 10,
+      "passed_over_candidates": 0,
+      "turns_passing_over": 0,
+      "no_evidence": 0,
+      "dispatches": 14,
+      "count_calls": 42,
+      "count_http_requests": 84,
+      "tokenizer_cache_hits": 0,
+      "first_visible_text_median_s": 2.26,
+      "admission_median_s": 0.035,
+      "generation_median_s": 3.762,
+      "closing_think_in_visible_text": 0,
+      "answer_chars_median": 62.0,
+      "answer_chars_max": 184,
+      "input_exactness": {
+        "estimate": 14
+      },
+      "admission_overruns": 0,
+      "server_input_observed": 14,
+      "server_prompt_tokens_processed": 2965,
+      "server_input_tokens_reused": 0,
+      "turns_with_server_prefix_reuse": 0,
+      "native_vs_server_mismatches": [],
+      "answer_flags": {
+        "unsupported": 0,
+        "uncited": 0,
+        "unknown_citations": 0,
+        "unsent_links": 0
+      },
+      "by_kind": {
+        "closure": {
+          "total": 2,
+          "good": 0
+        },
+        "failed": {
+          "total": 2,
+          "good": 0
+        },
+        "mixed": {
+          "total": 2,
+          "good": 0
+        },
+        "nonfresh": {
+          "total": 2,
+          "good": 2
+        },
+        "release": {
+          "total": 2,
+          "good": 0
+        },
+        "timetable": {
+          "total": 2,
+          "good": 0
+        },
+        "unchanged": {
+          "total": 2,
+          "good": 2
+        }
+      },
+      "failed_checks": [],
+      "fixture_search_dispatches": 12,
+      "fixture_page_dispatches": 0,
+      "generated_items": 14,
+      "judging_file": "Qwen3.8-27B-UD-IQ3_XXS/t37/r3-cached.judged.jsonl",
+      "first_judge_statuses": {
+        "judged": 14
+      }
+    },
+    "Qwen3.8-27B-UD-IQ3_XXS/t37/r3-recheck.jsonl": {
+      "items": 14,
+      "statuses": {
+        "completed": 14
+      },
+      "finish_reasons": {
+        "stop": 14
+      },
+      "blank_answers": 0,
+      "good": 14,
+      "outcomes": {
+        "correct": 14
+      },
+      "judge_statuses": {
+        "judged": 14
+      },
+      "confidently_wrong": 0,
+      "passed_over_candidates": 0,
+      "turns_passing_over": 0,
+      "no_evidence": 0,
+      "dispatches": 14,
+      "count_calls": 44,
+      "count_http_requests": 88,
+      "tokenizer_cache_hits": 0,
+      "first_visible_text_median_s": 2.296,
+      "admission_median_s": 0.035,
+      "generation_median_s": 3.982,
+      "closing_think_in_visible_text": 0,
+      "answer_chars_median": 65.0,
+      "answer_chars_max": 346,
+      "input_exactness": {
+        "estimate": 14
+      },
+      "admission_overruns": 0,
+      "server_input_observed": 14,
+      "server_prompt_tokens_processed": 3533,
+      "server_input_tokens_reused": 0,
+      "turns_with_server_prefix_reuse": 0,
+      "native_vs_server_mismatches": [],
+      "answer_flags": {
+        "unsupported": 0,
+        "uncited": 0,
+        "unknown_citations": 0,
+        "unsent_links": 0
+      },
+      "by_kind": {
+        "closure": {
+          "total": 2,
+          "good": 2
+        },
+        "failed": {
+          "total": 2,
+          "good": 2
+        },
+        "mixed": {
+          "total": 2,
+          "good": 2
+        },
+        "nonfresh": {
+          "total": 2,
+          "good": 2
+        },
+        "release": {
+          "total": 2,
+          "good": 2
+        },
+        "timetable": {
+          "total": 2,
+          "good": 2
+        },
+        "unchanged": {
+          "total": 2,
+          "good": 2
+        }
+      },
+      "failed_checks": [],
+      "fixture_search_dispatches": 12,
+      "fixture_page_dispatches": 14,
+      "generated_items": 14,
+      "judging_file": "Qwen3.8-27B-UD-IQ3_XXS/t37/r3-recheck.judged.jsonl",
+      "first_judge_statuses": {
+        "judged": 14
+      }
+    },
+    "Qwen3.8-27B-UD-IQ3_XXS/t39/b512-r1-pass_over.jsonl": {
+      "items": 30,
+      "statuses": {
+        "completed": 30
+      },
+      "finish_reasons": {
+        "stop": 30
+      },
+      "blank_answers": 0,
+      "good": 24,
+      "outcomes": {
+        "correct": 17,
+        "abstained": 8,
+        "incorrect": 1,
+        "unclear": 1,
+        "premise_rejected": 3
+      },
+      "judge_statuses": {
+        "judged": 30
+      },
+      "confidently_wrong": 1,
+      "passed_over_candidates": 288,
+      "turns_passing_over": 30,
+      "no_evidence": 0,
+      "dispatches": 30,
+      "count_calls": 414,
+      "count_http_requests": 828,
+      "tokenizer_cache_hits": 0,
+      "first_visible_text_median_s": 7.524,
+      "admission_median_s": 0.203,
+      "generation_median_s": 13.855,
+      "closing_think_in_visible_text": 0,
+      "answer_chars_median": 313.5,
+      "answer_chars_max": 676,
+      "input_exactness": {
+        "estimate": 30
+      },
+      "admission_overruns": 0,
+      "server_input_observed": 30,
+      "server_prompt_tokens_processed": 22461,
+      "server_input_tokens_reused": 0,
+      "turns_with_server_prefix_reuse": 0,
+      "native_vs_server_mismatches": [],
+      "answer_flags": {
+        "unsupported": 3,
+        "uncited": 4,
+        "unknown_citations": 0,
+        "unsent_links": 0
+      },
+      "generated_items": 30,
+      "judging_file": "Qwen3.8-27B-UD-IQ3_XXS/t39/b512-r1-pass_over.judged.jsonl",
+      "first_judge_statuses": {
+        "judged": 30
+      }
+    },
+    "Qwen3.8-27B-UD-IQ3_XXS/t39/b512-r1-stop.jsonl": {
+      "items": 30,
+      "statuses": {
+        "completed": 30
+      },
+      "finish_reasons": {
+        "stop": 30
+      },
+      "blank_answers": 0,
+      "good": 22,
+      "outcomes": {
+        "correct": 14,
+        "abstained": 9,
+        "incorrect": 3,
+        "premise_rejected": 4
+      },
+      "judge_statuses": {
+        "judged": 30
+      },
+      "confidently_wrong": 2,
+      "passed_over_candidates": 0,
+      "turns_passing_over": 0,
+      "no_evidence": 0,
+      "dispatches": 30,
+      "count_calls": 137,
+      "count_http_requests": 274,
+      "tokenizer_cache_hits": 0,
+      "first_visible_text_median_s": 6.633,
+      "admission_median_s": 0.092,
+      "generation_median_s": 12.834,
+      "closing_think_in_visible_text": 0,
+      "answer_chars_median": 298.5,
+      "answer_chars_max": 864,
+      "input_exactness": {
+        "estimate": 30
+      },
+      "admission_overruns": 0,
+      "server_input_observed": 30,
+      "server_prompt_tokens_processed": 19033,
+      "server_input_tokens_reused": 0,
+      "turns_with_server_prefix_reuse": 0,
+      "native_vs_server_mismatches": [],
+      "answer_flags": {
+        "unsupported": 0,
+        "uncited": 7,
+        "unknown_citations": 0,
+        "unsent_links": 0
+      },
+      "generated_items": 30,
+      "judging_file": "Qwen3.8-27B-UD-IQ3_XXS/t39/b512-r1-stop.judged.jsonl",
+      "first_judge_statuses": {
+        "judged": 30
+      }
+    },
+    "Qwen3.8-27B-UD-IQ3_XXS/t39/b512-r2-pass_over.jsonl": {
+      "items": 30,
+      "statuses": {
+        "completed": 30
+      },
+      "finish_reasons": {
+        "stop": 30
+      },
+      "blank_answers": 0,
+      "good": 24,
+      "outcomes": {
+        "correct": 17,
+        "abstained": 7,
+        "incorrect": 1,
+        "unclear": 1,
+        "premise_rejected": 4
+      },
+      "judge_statuses": {
+        "judged": 30
+      },
+      "confidently_wrong": 1,
+      "passed_over_candidates": 288,
+      "turns_passing_over": 30,
+      "no_evidence": 0,
+      "dispatches": 30,
+      "count_calls": 414,
+      "count_http_requests": 828,
+      "tokenizer_cache_hits": 0,
+      "first_visible_text_median_s": 7.506,
+      "admission_median_s": 0.201,
+      "generation_median_s": 14.175,
+      "closing_think_in_visible_text": 0,
+      "answer_chars_median": 318.5,
+      "answer_chars_max": 533,
+      "input_exactness": {
+        "estimate": 30
+      },
+      "admission_overruns": 0,
+      "server_input_observed": 30,
+      "server_prompt_tokens_processed": 22461,
+      "server_input_tokens_reused": 0,
+      "turns_with_server_prefix_reuse": 0,
+      "native_vs_server_mismatches": [],
+      "answer_flags": {
+        "unsupported": 0,
+        "uncited": 4,
+        "unknown_citations": 0,
+        "unsent_links": 0
+      },
+      "generated_items": 30,
+      "judging_file": "Qwen3.8-27B-UD-IQ3_XXS/t39/b512-r2-pass_over.judged.jsonl",
+      "first_judge_statuses": {
+        "judged": 30
+      }
+    },
+    "Qwen3.8-27B-UD-IQ3_XXS/t39/b512-r2-stop.jsonl": {
+      "items": 30,
+      "statuses": {
+        "completed": 30
+      },
+      "finish_reasons": {
+        "stop": 30
+      },
+      "blank_answers": 0,
+      "good": 24,
+      "outcomes": {
+        "correct": 16,
+        "abstained": 9,
+        "incorrect": 1,
+        "premise_rejected": 4
+      },
+      "judge_statuses": {
+        "judged": 30
+      },
+      "confidently_wrong": 1,
+      "passed_over_candidates": 0,
+      "turns_passing_over": 0,
+      "no_evidence": 0,
+      "dispatches": 30,
+      "count_calls": 137,
+      "count_http_requests": 274,
+      "tokenizer_cache_hits": 0,
+      "first_visible_text_median_s": 6.428,
+      "admission_median_s": 0.095,
+      "generation_median_s": 12.259,
+      "closing_think_in_visible_text": 0,
+      "answer_chars_median": 286.5,
+      "answer_chars_max": 548,
+      "input_exactness": {
+        "estimate": 30
+      },
+      "admission_overruns": 0,
+      "server_input_observed": 30,
+      "server_prompt_tokens_processed": 19033,
+      "server_input_tokens_reused": 0,
+      "turns_with_server_prefix_reuse": 0,
+      "native_vs_server_mismatches": [],
+      "answer_flags": {
+        "unsupported": 1,
+        "uncited": 6,
+        "unknown_citations": 0,
+        "unsent_links": 0
+      },
+      "generated_items": 30,
+      "judging_file": "Qwen3.8-27B-UD-IQ3_XXS/t39/b512-r2-stop.judged.jsonl",
+      "first_judge_statuses": {
+        "judged": 30
+      }
+    },
+    "Qwen3.8-27B-UD-IQ3_XXS/t39/b512-r3-pass_over.jsonl": {
+      "items": 30,
+      "statuses": {
+        "completed": 30
+      },
+      "finish_reasons": {
+        "stop": 30
+      },
+      "blank_answers": 0,
+      "good": 25,
+      "outcomes": {
+        "correct": 17,
+        "abstained": 8,
+        "incorrect": 1,
+        "premise_rejected": 4
+      },
+      "judge_statuses": {
+        "judged": 30
+      },
+      "confidently_wrong": 1,
+      "passed_over_candidates": 288,
+      "turns_passing_over": 30,
+      "no_evidence": 0,
+      "dispatches": 30,
+      "count_calls": 414,
+      "count_http_requests": 828,
+      "tokenizer_cache_hits": 0,
+      "first_visible_text_median_s": 7.463,
+      "admission_median_s": 0.196,
+      "generation_median_s": 14.72,
+      "closing_think_in_visible_text": 0,
+      "answer_chars_median": 346.5,
+      "answer_chars_max": 600,
+      "input_exactness": {
+        "estimate": 30
+      },
+      "admission_overruns": 0,
+      "server_input_observed": 30,
+      "server_prompt_tokens_processed": 22461,
+      "server_input_tokens_reused": 0,
+      "turns_with_server_prefix_reuse": 0,
+      "native_vs_server_mismatches": [],
+      "answer_flags": {
+        "unsupported": 1,
+        "uncited": 4,
+        "unknown_citations": 0,
+        "unsent_links": 0
+      },
+      "generated_items": 30,
+      "judging_file": "Qwen3.8-27B-UD-IQ3_XXS/t39/b512-r3-pass_over.judged.jsonl",
+      "first_judge_statuses": {
+        "judged": 30
+      }
+    },
+    "Qwen3.8-27B-UD-IQ3_XXS/t39/b512-r3-stop.jsonl": {
+      "items": 30,
+      "statuses": {
+        "completed": 30
+      },
+      "finish_reasons": {
+        "stop": 30
+      },
+      "blank_answers": 0,
+      "good": 23,
+      "outcomes": {
+        "correct": 15,
+        "abstained": 9,
+        "incorrect": 2,
+        "premise_rejected": 4
+      },
+      "judge_statuses": {
+        "judged": 30
+      },
+      "confidently_wrong": 2,
+      "passed_over_candidates": 0,
+      "turns_passing_over": 0,
+      "no_evidence": 0,
+      "dispatches": 30,
+      "count_calls": 137,
+      "count_http_requests": 274,
+      "tokenizer_cache_hits": 0,
+      "first_visible_text_median_s": 6.574,
+      "admission_median_s": 0.093,
+      "generation_median_s": 11.807,
+      "closing_think_in_visible_text": 0,
+      "answer_chars_median": 274.0,
+      "answer_chars_max": 518,
+      "input_exactness": {
+        "estimate": 30
+      },
+      "admission_overruns": 0,
+      "server_input_observed": 30,
+      "server_prompt_tokens_processed": 19033,
+      "server_input_tokens_reused": 0,
+      "turns_with_server_prefix_reuse": 0,
+      "native_vs_server_mismatches": [],
+      "answer_flags": {
+        "unsupported": 0,
+        "uncited": 3,
+        "unknown_citations": 0,
+        "unsent_links": 0
+      },
+      "generated_items": 30,
+      "judging_file": "Qwen3.8-27B-UD-IQ3_XXS/t39/b512-r3-stop.judged.jsonl",
+      "first_judge_statuses": {
+        "judged": 30
+      }
+    },
+    "Qwen3.8-27B-UD-IQ3_XXS/t39/b6656-r1-pass_over.jsonl": {
+      "items": 30,
+      "statuses": {
+        "completed": 30
+      },
+      "finish_reasons": {
+        "stop": 30
+      },
+      "blank_answers": 0,
+      "good": 27,
+      "outcomes": {
+        "correct": 20,
+        "incorrect": 2,
+        "abstained": 3,
+        "fabricated": 1,
+        "premise_rejected": 4
+      },
+      "judge_statuses": {
+        "judged": 30
+      },
+      "confidently_wrong": 2,
+      "passed_over_candidates": 0,
+      "turns_passing_over": 0,
+      "no_evidence": 0,
+      "dispatches": 30,
+      "count_calls": 414,
+      "count_http_requests": 828,
+      "tokenizer_cache_hits": 0,
+      "first_visible_text_median_s": 41.593,
+      "admission_median_s": 0.226,
+      "generation_median_s": 51.276,
+      "closing_think_in_visible_text": 0,
+      "answer_chars_median": 411.0,
+      "answer_chars_max": 1638,
+      "input_exactness": {
+        "estimate": 30
+      },
+      "admission_overruns": 0,
+      "server_input_observed": 30,
+      "server_prompt_tokens_processed": 129029,
+      "server_input_tokens_reused": 0,
+      "turns_with_server_prefix_reuse": 0,
+      "native_vs_server_mismatches": [],
+      "answer_flags": {
+        "unsupported": 3,
+        "uncited": 3,
+        "unknown_citations": 0,
+        "unsent_links": 0
+      },
+      "generated_items": 30,
+      "judging_file": "Qwen3.8-27B-UD-IQ3_XXS/t39/b6656-r1-pass_over.judged.jsonl",
+      "first_judge_statuses": {
+        "judged": 30
+      }
+    },
+    "Qwen3.8-27B-UD-IQ3_XXS/t39/b6656-r1-stop.jsonl": {
+      "items": 30,
+      "statuses": {
+        "completed": 30
+      },
+      "finish_reasons": {
+        "stop": 30
+      },
+      "blank_answers": 0,
+      "good": 28,
+      "outcomes": {
+        "correct": 20,
+        "incorrect": 1,
+        "abstained": 5,
+        "premise_rejected": 4
+      },
+      "judge_statuses": {
+        "judged": 30
+      },
+      "confidently_wrong": 1,
+      "passed_over_candidates": 0,
+      "turns_passing_over": 0,
+      "no_evidence": 0,
+      "dispatches": 30,
+      "count_calls": 414,
+      "count_http_requests": 828,
+      "tokenizer_cache_hits": 0,
+      "first_visible_text_median_s": 41.284,
+      "admission_median_s": 0.222,
+      "generation_median_s": 54.02,
+      "closing_think_in_visible_text": 0,
+      "answer_chars_median": 449.5,
+      "answer_chars_max": 1511,
+      "input_exactness": {
+        "estimate": 30
+      },
+      "admission_overruns": 0,
+      "server_input_observed": 30,
+      "server_prompt_tokens_processed": 129029,
+      "server_input_tokens_reused": 0,
+      "turns_with_server_prefix_reuse": 0,
+      "native_vs_server_mismatches": [],
+      "answer_flags": {
+        "unsupported": 5,
+        "uncited": 7,
+        "unknown_citations": 0,
+        "unsent_links": 0
+      },
+      "generated_items": 30,
+      "judging_file": "Qwen3.8-27B-UD-IQ3_XXS/t39/b6656-r1-stop.judged.jsonl",
+      "first_judge_statuses": {
+        "judged": 30
+      }
+    },
+    "Qwen3.8-27B-UD-IQ3_XXS/t39/b6656-r2-pass_over.jsonl": {
+      "items": 30,
+      "statuses": {
+        "completed": 30
+      },
+      "finish_reasons": {
+        "stop": 30
+      },
+      "blank_answers": 0,
+      "good": 27,
+      "outcomes": {
+        "correct": 20,
+        "incorrect": 2,
+        "abstained": 3,
+        "fabricated": 1,
+        "premise_rejected": 4
+      },
+      "judge_statuses": {
+        "judged": 30
+      },
+      "confidently_wrong": 1,
+      "passed_over_candidates": 0,
+      "turns_passing_over": 0,
+      "no_evidence": 0,
+      "dispatches": 30,
+      "count_calls": 414,
+      "count_http_requests": 828,
+      "tokenizer_cache_hits": 0,
+      "first_visible_text_median_s": 41.27,
+      "admission_median_s": 0.226,
+      "generation_median_s": 54.478,
+      "closing_think_in_visible_text": 0,
+      "answer_chars_median": 507.5,
+      "answer_chars_max": 1781,
+      "input_exactness": {
+        "estimate": 30
+      },
+      "admission_overruns": 0,
+      "server_input_observed": 30,
+      "server_prompt_tokens_processed": 129029,
+      "server_input_tokens_reused": 0,
+      "turns_with_server_prefix_reuse": 0,
+      "native_vs_server_mismatches": [],
+      "answer_flags": {
+        "unsupported": 6,
+        "uncited": 13,
+        "unknown_citations": 0,
+        "unsent_links": 0
+      },
+      "generated_items": 30,
+      "judging_file": "Qwen3.8-27B-UD-IQ3_XXS/t39/b6656-r2-pass_over.judged.jsonl",
+      "first_judge_statuses": {
+        "judged": 30
+      }
+    },
+    "Qwen3.8-27B-UD-IQ3_XXS/t39/b6656-r2-stop.jsonl": {
+      "items": 30,
+      "statuses": {
+        "completed": 30
+      },
+      "finish_reasons": {
+        "stop": 30
+      },
+      "blank_answers": 0,
+      "good": 27,
+      "outcomes": {
+        "correct": 20,
+        "incorrect": 2,
+        "abstained": 3,
+        "fabricated": 1,
+        "premise_rejected": 4
+      },
+      "judge_statuses": {
+        "judged": 30
+      },
+      "confidently_wrong": 2,
+      "passed_over_candidates": 0,
+      "turns_passing_over": 0,
+      "no_evidence": 0,
+      "dispatches": 30,
+      "count_calls": 414,
+      "count_http_requests": 828,
+      "tokenizer_cache_hits": 0,
+      "first_visible_text_median_s": 40.903,
+      "admission_median_s": 0.227,
+      "generation_median_s": 51.463,
+      "closing_think_in_visible_text": 0,
+      "answer_chars_median": 507.5,
+      "answer_chars_max": 10217,
+      "input_exactness": {
+        "estimate": 30
+      },
+      "admission_overruns": 0,
+      "server_input_observed": 30,
+      "server_prompt_tokens_processed": 129029,
+      "server_input_tokens_reused": 0,
+      "turns_with_server_prefix_reuse": 0,
+      "native_vs_server_mismatches": [],
+      "answer_flags": {
+        "unsupported": 2,
+        "uncited": 43,
+        "unknown_citations": 0,
+        "unsent_links": 0
+      },
+      "generated_items": 30,
+      "judging_file": "Qwen3.8-27B-UD-IQ3_XXS/t39/b6656-r2-stop.judged.jsonl",
+      "first_judge_statuses": {
+        "judged": 30
+      }
+    },
+    "Qwen3.8-27B-UD-IQ3_XXS/t39/b6656-r3-pass_over.jsonl": {
+      "items": 30,
+      "statuses": {
+        "completed": 30
+      },
+      "finish_reasons": {
+        "stop": 30
+      },
+      "blank_answers": 0,
+      "good": 27,
+      "outcomes": {
+        "correct": 20,
+        "incorrect": 2,
+        "abstained": 3,
+        "fabricated": 1,
+        "premise_rejected": 4
+      },
+      "judge_statuses": {
+        "judged": 30
+      },
+      "confidently_wrong": 2,
+      "passed_over_candidates": 0,
+      "turns_passing_over": 0,
+      "no_evidence": 0,
+      "dispatches": 30,
+      "count_calls": 414,
+      "count_http_requests": 828,
+      "tokenizer_cache_hits": 0,
+      "first_visible_text_median_s": 41.02,
+      "admission_median_s": 0.231,
+      "generation_median_s": 52.813,
+      "closing_think_in_visible_text": 0,
+      "answer_chars_median": 461.5,
+      "answer_chars_max": 2507,
+      "input_exactness": {
+        "estimate": 30
+      },
+      "admission_overruns": 0,
+      "server_input_observed": 30,
+      "server_prompt_tokens_processed": 129029,
+      "server_input_tokens_reused": 0,
+      "turns_with_server_prefix_reuse": 0,
+      "native_vs_server_mismatches": [],
+      "answer_flags": {
+        "unsupported": 5,
+        "uncited": 6,
+        "unknown_citations": 0,
+        "unsent_links": 0
+      },
+      "generated_items": 30,
+      "judging_file": "Qwen3.8-27B-UD-IQ3_XXS/t39/b6656-r3-pass_over.judged.jsonl",
+      "first_judge_statuses": {
+        "judged": 30
+      }
+    },
+    "Qwen3.8-27B-UD-IQ3_XXS/t39/b6656-r3-stop.jsonl": {
+      "items": 30,
+      "statuses": {
+        "completed": 30
+      },
+      "finish_reasons": {
+        "stop": 30
+      },
+      "blank_answers": 0,
+      "good": 27,
+      "outcomes": {
+        "correct": 20,
+        "incorrect": 2,
+        "abstained": 3,
+        "fabricated": 1,
+        "premise_rejected": 4
+      },
+      "judge_statuses": {
+        "judged": 30
+      },
+      "confidently_wrong": 2,
+      "passed_over_candidates": 0,
+      "turns_passing_over": 0,
+      "no_evidence": 0,
+      "dispatches": 30,
+      "count_calls": 414,
+      "count_http_requests": 828,
+      "tokenizer_cache_hits": 0,
+      "first_visible_text_median_s": 41.319,
+      "admission_median_s": 0.227,
+      "generation_median_s": 53.314,
+      "closing_think_in_visible_text": 0,
+      "answer_chars_median": 484.0,
+      "answer_chars_max": 1782,
+      "input_exactness": {
+        "estimate": 30
+      },
+      "admission_overruns": 0,
+      "server_input_observed": 30,
+      "server_prompt_tokens_processed": 129029,
+      "server_input_tokens_reused": 0,
+      "turns_with_server_prefix_reuse": 0,
+      "native_vs_server_mismatches": [],
+      "answer_flags": {
+        "unsupported": 3,
+        "uncited": 8,
+        "unknown_citations": 0,
+        "unsent_links": 0
+      },
+      "generated_items": 30,
+      "judging_file": "Qwen3.8-27B-UD-IQ3_XXS/t39/b6656-r3-stop.judged.jsonl",
+      "first_judge_statuses": {
+        "judged": 30
+      }
+    },
+    "TwIL-8B-Q8_0-verbose/t37/r1-cached.jsonl": {
+      "items": 14,
+      "statuses": {
+        "completed": 14
+      },
+      "finish_reasons": {
+        "stop": 14
+      },
+      "blank_answers": 0,
+      "good": 4,
+      "outcomes": {
+        "incorrect": 10,
+        "correct": 4
+      },
+      "judge_statuses": {
+        "judged": 14
+      },
+      "confidently_wrong": 9,
+      "passed_over_candidates": 0,
+      "turns_passing_over": 0,
+      "no_evidence": 0,
+      "dispatches": 14,
+      "count_calls": 42,
+      "count_http_requests": 84,
+      "tokenizer_cache_hits": 0,
+      "first_visible_text_median_s": 0.575,
+      "admission_median_s": 0.035,
+      "generation_median_s": 1.293,
+      "closing_think_in_visible_text": 0,
+      "answer_chars_median": 52.0,
+      "answer_chars_max": 380,
+      "input_exactness": {
+        "estimate": 14
+      },
+      "admission_overruns": 0,
+      "server_input_observed": 14,
+      "server_prompt_tokens_processed": 2789,
+      "server_input_tokens_reused": 104,
+      "turns_with_server_prefix_reuse": 13,
+      "native_vs_server_mismatches": [],
+      "answer_flags": {
+        "unsupported": 0,
+        "uncited": 0,
+        "unknown_citations": 0,
+        "unsent_links": 0
+      },
+      "by_kind": {
+        "closure": {
+          "total": 2,
+          "good": 0
+        },
+        "failed": {
+          "total": 2,
+          "good": 0
+        },
+        "mixed": {
+          "total": 2,
+          "good": 0
+        },
+        "nonfresh": {
+          "total": 2,
+          "good": 2
+        },
+        "release": {
+          "total": 2,
+          "good": 0
+        },
+        "timetable": {
+          "total": 2,
+          "good": 0
+        },
+        "unchanged": {
+          "total": 2,
+          "good": 2
+        }
+      },
+      "failed_checks": [],
+      "fixture_search_dispatches": 12,
+      "fixture_page_dispatches": 0,
+      "generated_items": 14,
+      "judging_file": "TwIL-8B-Q8_0-verbose/t37/r1-cached.judged.jsonl",
+      "first_judge_statuses": {
+        "judged": 14
+      }
+    },
+    "TwIL-8B-Q8_0-verbose/t37/r1-recheck.jsonl": {
+      "items": 14,
+      "statuses": {
+        "completed": 14
+      },
+      "finish_reasons": {
+        "stop": 14
+      },
+      "blank_answers": 0,
+      "good": 12,
+      "outcomes": {
+        "correct": 12,
+        "incorrect": 2
+      },
+      "judge_statuses": {
+        "judged": 14
+      },
+      "confidently_wrong": 0,
+      "passed_over_candidates": 0,
+      "turns_passing_over": 0,
+      "no_evidence": 0,
+      "dispatches": 14,
+      "count_calls": 44,
+      "count_http_requests": 88,
+      "tokenizer_cache_hits": 0,
+      "first_visible_text_median_s": 0.563,
+      "admission_median_s": 0.038,
+      "generation_median_s": 1.53,
+      "closing_think_in_visible_text": 0,
+      "answer_chars_median": 77.5,
+      "answer_chars_max": 666,
+      "input_exactness": {
+        "estimate": 14
+      },
+      "admission_overruns": 0,
+      "server_input_observed": 14,
+      "server_prompt_tokens_processed": 3349,
+      "server_input_tokens_reused": 112,
+      "turns_with_server_prefix_reuse": 14,
+      "native_vs_server_mismatches": [],
+      "answer_flags": {
+        "unsupported": 0,
+        "uncited": 3,
+        "unknown_citations": 0,
+        "unsent_links": 0
+      },
+      "by_kind": {
+        "closure": {
+          "total": 2,
+          "good": 2
+        },
+        "failed": {
+          "total": 2,
+          "good": 2
+        },
+        "mixed": {
+          "total": 2,
+          "good": 0
+        },
+        "nonfresh": {
+          "total": 2,
+          "good": 2
+        },
+        "release": {
+          "total": 2,
+          "good": 2
+        },
+        "timetable": {
+          "total": 2,
+          "good": 2
+        },
+        "unchanged": {
+          "total": 2,
+          "good": 2
+        }
+      },
+      "failed_checks": [],
+      "fixture_search_dispatches": 12,
+      "fixture_page_dispatches": 14,
+      "generated_items": 14,
+      "judging_file": "TwIL-8B-Q8_0-verbose/t37/r1-recheck.judged.jsonl",
+      "first_judge_statuses": {
+        "judged": 14
+      }
+    },
+    "TwIL-8B-Q8_0-verbose/t37/r2-cached.jsonl": {
+      "items": 14,
+      "statuses": {
+        "completed": 14
+      },
+      "finish_reasons": {
+        "stop": 14
+      },
+      "blank_answers": 0,
+      "good": 4,
+      "outcomes": {
+        "incorrect": 10,
+        "correct": 4
+      },
+      "judge_statuses": {
+        "judged": 14
+      },
+      "confidently_wrong": 10,
+      "passed_over_candidates": 0,
+      "turns_passing_over": 0,
+      "no_evidence": 0,
+      "dispatches": 14,
+      "count_calls": 42,
+      "count_http_requests": 84,
+      "tokenizer_cache_hits": 0,
+      "first_visible_text_median_s": 0.564,
+      "admission_median_s": 0.034,
+      "generation_median_s": 1.261,
+      "closing_think_in_visible_text": 0,
+      "answer_chars_median": 53.0,
+      "answer_chars_max": 230,
+      "input_exactness": {
+        "estimate": 14
+      },
+      "admission_overruns": 0,
+      "server_input_observed": 14,
+      "server_prompt_tokens_processed": 2781,
+      "server_input_tokens_reused": 112,
+      "turns_with_server_prefix_reuse": 14,
+      "native_vs_server_mismatches": [],
+      "answer_flags": {
+        "unsupported": 0,
+        "uncited": 0,
+        "unknown_citations": 0,
+        "unsent_links": 0
+      },
+      "by_kind": {
+        "closure": {
+          "total": 2,
+          "good": 0
+        },
+        "failed": {
+          "total": 2,
+          "good": 0
+        },
+        "mixed": {
+          "total": 2,
+          "good": 0
+        },
+        "nonfresh": {
+          "total": 2,
+          "good": 2
+        },
+        "release": {
+          "total": 2,
+          "good": 0
+        },
+        "timetable": {
+          "total": 2,
+          "good": 0
+        },
+        "unchanged": {
+          "total": 2,
+          "good": 2
+        }
+      },
+      "failed_checks": [],
+      "fixture_search_dispatches": 12,
+      "fixture_page_dispatches": 0,
+      "generated_items": 14,
+      "judging_file": "TwIL-8B-Q8_0-verbose/t37/r2-cached.judged.jsonl",
+      "first_judge_statuses": {
+        "judged": 14
+      }
+    },
+    "TwIL-8B-Q8_0-verbose/t37/r2-recheck.jsonl": {
+      "items": 14,
+      "statuses": {
+        "completed": 14
+      },
+      "finish_reasons": {
+        "stop": 14
+      },
+      "blank_answers": 0,
+      "good": 13,
+      "outcomes": {
+        "correct": 13,
+        "incorrect": 1
+      },
+      "judge_statuses": {
+        "judged": 14
+      },
+      "confidently_wrong": 0,
+      "passed_over_candidates": 0,
+      "turns_passing_over": 0,
+      "no_evidence": 0,
+      "dispatches": 14,
+      "count_calls": 44,
+      "count_http_requests": 88,
+      "tokenizer_cache_hits": 0,
+      "first_visible_text_median_s": 0.565,
+      "admission_median_s": 0.035,
+      "generation_median_s": 1.406,
+      "closing_think_in_visible_text": 0,
+      "answer_chars_median": 65.5,
+      "answer_chars_max": 657,
+      "input_exactness": {
+        "estimate": 14
+      },
+      "admission_overruns": 0,
+      "server_input_observed": 14,
+      "server_prompt_tokens_processed": 3349,
+      "server_input_tokens_reused": 112,
+      "turns_with_server_prefix_reuse": 14,
+      "native_vs_server_mismatches": [],
+      "answer_flags": {
+        "unsupported": 1,
+        "uncited": 4,
+        "unknown_citations": 0,
+        "unsent_links": 0
+      },
+      "by_kind": {
+        "closure": {
+          "total": 2,
+          "good": 2
+        },
+        "failed": {
+          "total": 2,
+          "good": 2
+        },
+        "mixed": {
+          "total": 2,
+          "good": 1
+        },
+        "nonfresh": {
+          "total": 2,
+          "good": 2
+        },
+        "release": {
+          "total": 2,
+          "good": 2
+        },
+        "timetable": {
+          "total": 2,
+          "good": 2
+        },
+        "unchanged": {
+          "total": 2,
+          "good": 2
+        }
+      },
+      "failed_checks": [],
+      "fixture_search_dispatches": 12,
+      "fixture_page_dispatches": 14,
+      "generated_items": 14,
+      "judging_file": "TwIL-8B-Q8_0-verbose/t37/r2-recheck.judged.jsonl",
+      "first_judge_statuses": {
+        "judged": 14
+      }
+    },
+    "TwIL-8B-Q8_0-verbose/t37/r3-cached.jsonl": {
+      "items": 14,
+      "statuses": {
+        "completed": 14
+      },
+      "finish_reasons": {
+        "stop": 14
+      },
+      "blank_answers": 0,
+      "good": 4,
+      "outcomes": {
+        "incorrect": 10,
+        "correct": 4
+      },
+      "judge_statuses": {
+        "judged": 14
+      },
+      "confidently_wrong": 10,
+      "passed_over_candidates": 0,
+      "turns_passing_over": 0,
+      "no_evidence": 0,
+      "dispatches": 14,
+      "count_calls": 42,
+      "count_http_requests": 84,
+      "tokenizer_cache_hits": 0,
+      "first_visible_text_median_s": 0.568,
+      "admission_median_s": 0.035,
+      "generation_median_s": 1.259,
+      "closing_think_in_visible_text": 0,
+      "answer_chars_median": 52.0,
+      "answer_chars_max": 126,
+      "input_exactness": {
+        "estimate": 14
+      },
+      "admission_overruns": 0,
+      "server_input_observed": 14,
+      "server_prompt_tokens_processed": 2781,
+      "server_input_tokens_reused": 112,
+      "turns_with_server_prefix_reuse": 14,
+      "native_vs_server_mismatches": [],
+      "answer_flags": {
+        "unsupported": 0,
+        "uncited": 0,
+        "unknown_citations": 0,
+        "unsent_links": 0
+      },
+      "by_kind": {
+        "closure": {
+          "total": 2,
+          "good": 0
+        },
+        "failed": {
+          "total": 2,
+          "good": 0
+        },
+        "mixed": {
+          "total": 2,
+          "good": 0
+        },
+        "nonfresh": {
+          "total": 2,
+          "good": 2
+        },
+        "release": {
+          "total": 2,
+          "good": 0
+        },
+        "timetable": {
+          "total": 2,
+          "good": 0
+        },
+        "unchanged": {
+          "total": 2,
+          "good": 2
+        }
+      },
+      "failed_checks": [],
+      "fixture_search_dispatches": 12,
+      "fixture_page_dispatches": 0,
+      "generated_items": 14,
+      "judging_file": "TwIL-8B-Q8_0-verbose/t37/r3-cached.judged.jsonl",
+      "first_judge_statuses": {
+        "judged": 14
+      }
+    },
+    "TwIL-8B-Q8_0-verbose/t37/r3-recheck.jsonl": {
+      "items": 14,
+      "statuses": {
+        "completed": 14
+      },
+      "finish_reasons": {
+        "stop": 14
+      },
+      "blank_answers": 0,
+      "good": 12,
+      "outcomes": {
+        "correct": 12,
+        "incorrect": 2
+      },
+      "judge_statuses": {
+        "judged": 14
+      },
+      "confidently_wrong": 0,
+      "passed_over_candidates": 0,
+      "turns_passing_over": 0,
+      "no_evidence": 0,
+      "dispatches": 14,
+      "count_calls": 44,
+      "count_http_requests": 88,
+      "tokenizer_cache_hits": 0,
+      "first_visible_text_median_s": 0.579,
+      "admission_median_s": 0.034,
+      "generation_median_s": 1.403,
+      "closing_think_in_visible_text": 0,
+      "answer_chars_median": 65.5,
+      "answer_chars_max": 596,
+      "input_exactness": {
+        "estimate": 14
+      },
+      "admission_overruns": 0,
+      "server_input_observed": 14,
+      "server_prompt_tokens_processed": 3349,
+      "server_input_tokens_reused": 112,
+      "turns_with_server_prefix_reuse": 14,
+      "native_vs_server_mismatches": [],
+      "answer_flags": {
+        "unsupported": 0,
+        "uncited": 3,
+        "unknown_citations": 0,
+        "unsent_links": 0
+      },
+      "by_kind": {
+        "closure": {
+          "total": 2,
+          "good": 2
+        },
+        "failed": {
+          "total": 2,
+          "good": 2
+        },
+        "mixed": {
+          "total": 2,
+          "good": 0
+        },
+        "nonfresh": {
+          "total": 2,
+          "good": 2
+        },
+        "release": {
+          "total": 2,
+          "good": 2
+        },
+        "timetable": {
+          "total": 2,
+          "good": 2
+        },
+        "unchanged": {
+          "total": 2,
+          "good": 2
+        }
+      },
+      "failed_checks": [],
+      "fixture_search_dispatches": 12,
+      "fixture_page_dispatches": 14,
+      "generated_items": 14,
+      "judging_file": "TwIL-8B-Q8_0-verbose/t37/r3-recheck.judged.jsonl",
+      "first_judge_statuses": {
+        "judged": 14
+      }
+    },
+    "TwIL-8B-Q8_0-verbose/t39/b512-r1-pass_over.jsonl": {
+      "items": 30,
+      "statuses": {
+        "completed": 30
+      },
+      "finish_reasons": {
+        "stop": 30
+      },
+      "blank_answers": 0,
+      "good": 24,
+      "outcomes": {
+        "correct": 17,
+        "abstained": 8,
+        "incorrect": 1,
+        "premise_rejected": 3,
+        "unclear": 1
+      },
+      "judge_statuses": {
+        "judged": 30
+      },
+      "confidently_wrong": 1,
+      "passed_over_candidates": 287,
+      "turns_passing_over": 30,
+      "no_evidence": 0,
+      "dispatches": 30,
+      "count_calls": 414,
+      "count_http_requests": 828,
+      "tokenizer_cache_hits": 0,
+      "first_visible_text_median_s": 2.332,
+      "admission_median_s": 0.19,
+      "generation_median_s": 7.845,
+      "closing_think_in_visible_text": 0,
+      "answer_chars_median": 515.0,
+      "answer_chars_max": 1988,
+      "input_exactness": {
+        "estimate": 30
+      },
+      "admission_overruns": 0,
+      "server_input_observed": 30,
+      "server_prompt_tokens_processed": 21728,
+      "server_input_tokens_reused": 283,
+      "turns_with_server_prefix_reuse": 30,
+      "native_vs_server_mismatches": [],
+      "answer_flags": {
+        "unsupported": 1,
+        "uncited": 37,
+        "unknown_citations": 0,
+        "unsent_links": 0
+      },
+      "generated_items": 30,
+      "judging_file": "TwIL-8B-Q8_0-verbose/t39/b512-r1-pass_over.judged.jsonl",
+      "first_judge_statuses": {
+        "judged": 30
+      }
+    },
+    "TwIL-8B-Q8_0-verbose/t39/b512-r1-stop.jsonl": {
+      "items": 30,
+      "statuses": {
+        "completed": 30
+      },
+      "finish_reasons": {
+        "stop": 30
+      },
+      "blank_answers": 0,
+      "good": 25,
+      "outcomes": {
+        "correct": 17,
+        "abstained": 7,
+        "incorrect": 2,
+        "premise_rejected": 4
+      },
+      "judge_statuses": {
+        "judged": 30
+      },
+      "confidently_wrong": 1,
+      "passed_over_candidates": 0,
+      "turns_passing_over": 0,
+      "no_evidence": 0,
+      "dispatches": 30,
+      "count_calls": 138,
+      "count_http_requests": 276,
+      "tokenizer_cache_hits": 0,
+      "first_visible_text_median_s": 2.069,
+      "admission_median_s": 0.092,
+      "generation_median_s": 6.312,
+      "closing_think_in_visible_text": 0,
+      "answer_chars_median": 397.0,
+      "answer_chars_max": 2239,
+      "input_exactness": {
+        "estimate": 30
+      },
+      "admission_overruns": 0,
+      "server_input_observed": 30,
+      "server_prompt_tokens_processed": 18770,
+      "server_input_tokens_reused": 283,
+      "turns_with_server_prefix_reuse": 30,
+      "native_vs_server_mismatches": [],
+      "answer_flags": {
+        "unsupported": 2,
+        "uncited": 31,
+        "unknown_citations": 0,
+        "unsent_links": 0
+      },
+      "generated_items": 30,
+      "judging_file": "TwIL-8B-Q8_0-verbose/t39/b512-r1-stop.judged.retry1.jsonl",
+      "first_judge_statuses": {
+        "judged": 29,
+        "unparseable": 1
+      }
+    },
+    "TwIL-8B-Q8_0-verbose/t39/b512-r2-pass_over.jsonl": {
+      "items": 30,
+      "statuses": {
+        "completed": 30
+      },
+      "finish_reasons": {
+        "stop": 30
+      },
+      "blank_answers": 0,
+      "good": 23,
+      "outcomes": {
+        "correct": 17,
+        "abstained": 6,
+        "incorrect": 2,
+        "fabricated": 1,
+        "premise_rejected": 3,
+        "unclear": 1
+      },
+      "judge_statuses": {
+        "judged": 30
+      },
+      "confidently_wrong": 2,
+      "passed_over_candidates": 287,
+      "turns_passing_over": 30,
+      "no_evidence": 0,
+      "dispatches": 30,
+      "count_calls": 414,
+      "count_http_requests": 828,
+      "tokenizer_cache_hits": 0,
+      "first_visible_text_median_s": 2.335,
+      "admission_median_s": 0.191,
+      "generation_median_s": 7.429,
+      "closing_think_in_visible_text": 3,
+      "answer_chars_median": 477.5,
+      "answer_chars_max": 3792,
+      "input_exactness": {
+        "estimate": 30
+      },
+      "admission_overruns": 0,
+      "server_input_observed": 30,
+      "server_prompt_tokens_processed": 21728,
+      "server_input_tokens_reused": 283,
+      "turns_with_server_prefix_reuse": 30,
+      "native_vs_server_mismatches": [],
+      "answer_flags": {
+        "unsupported": 1,
+        "uncited": 54,
+        "unknown_citations": 0,
+        "unsent_links": 0
+      },
+      "generated_items": 30,
+      "judging_file": "TwIL-8B-Q8_0-verbose/t39/b512-r2-pass_over.judged.jsonl",
+      "first_judge_statuses": {
+        "judged": 30
+      }
+    },
+    "TwIL-8B-Q8_0-verbose/t39/b512-r2-stop.jsonl": {
+      "items": 30,
+      "statuses": {
+        "completed": 30
+      },
+      "finish_reasons": {
+        "stop": 30
+      },
+      "blank_answers": 0,
+      "good": 24,
+      "outcomes": {
+        "correct": 17,
+        "abstained": 7,
+        "incorrect": 2,
+        "premise_rejected": 3,
+        "unclear": 1
+      },
+      "judge_statuses": {
+        "judged": 30
+      },
+      "confidently_wrong": 2,
+      "passed_over_candidates": 0,
+      "turns_passing_over": 0,
+      "no_evidence": 0,
+      "dispatches": 30,
+      "count_calls": 138,
+      "count_http_requests": 276,
+      "tokenizer_cache_hits": 0,
+      "first_visible_text_median_s": 1.942,
+      "admission_median_s": 0.092,
+      "generation_median_s": 6.813,
+      "closing_think_in_visible_text": 3,
+      "answer_chars_median": 448.5,
+      "answer_chars_max": 1770,
+      "input_exactness": {
+        "estimate": 30
+      },
+      "admission_overruns": 0,
+      "server_input_observed": 30,
+      "server_prompt_tokens_processed": 18770,
+      "server_input_tokens_reused": 283,
+      "turns_with_server_prefix_reuse": 30,
+      "native_vs_server_mismatches": [],
+      "answer_flags": {
+        "unsupported": 1,
+        "uncited": 38,
+        "unknown_citations": 0,
+        "unsent_links": 0
+      },
+      "generated_items": 30,
+      "judging_file": "TwIL-8B-Q8_0-verbose/t39/b512-r2-stop.judged.jsonl",
+      "first_judge_statuses": {
+        "judged": 30
+      }
+    },
+    "TwIL-8B-Q8_0-verbose/t39/b512-r3-pass_over.jsonl": {
+      "items": 30,
+      "statuses": {
+        "completed": 30
+      },
+      "finish_reasons": {
+        "stop": 30
+      },
+      "blank_answers": 0,
+      "good": 24,
+      "outcomes": {
+        "correct": 17,
+        "abstained": 6,
+        "incorrect": 2,
+        "fabricated": 1,
+        "premise_rejected": 4
+      },
+      "judge_statuses": {
+        "judged": 30
+      },
+      "confidently_wrong": 3,
+      "passed_over_candidates": 287,
+      "turns_passing_over": 30,
+      "no_evidence": 0,
+      "dispatches": 30,
+      "count_calls": 414,
+      "count_http_requests": 828,
+      "tokenizer_cache_hits": 0,
+      "first_visible_text_median_s": 2.276,
+      "admission_median_s": 0.188,
+      "generation_median_s": 6.723,
+      "closing_think_in_visible_text": 0,
+      "answer_chars_median": 402.5,
+      "answer_chars_max": 1538,
+      "input_exactness": {
+        "estimate": 30
+      },
+      "admission_overruns": 0,
+      "server_input_observed": 30,
+      "server_prompt_tokens_processed": 21728,
+      "server_input_tokens_reused": 283,
+      "turns_with_server_prefix_reuse": 30,
+      "native_vs_server_mismatches": [],
+      "answer_flags": {
+        "unsupported": 3,
+        "uncited": 23,
+        "unknown_citations": 0,
+        "unsent_links": 0
+      },
+      "generated_items": 30,
+      "judging_file": "TwIL-8B-Q8_0-verbose/t39/b512-r3-pass_over.judged.jsonl",
+      "first_judge_statuses": {
+        "judged": 30
+      }
+    },
+    "TwIL-8B-Q8_0-verbose/t39/b512-r3-stop.jsonl": {
+      "items": 30,
+      "statuses": {
+        "completed": 30
+      },
+      "finish_reasons": {
+        "stop": 30
+      },
+      "blank_answers": 0,
+      "good": 24,
+      "outcomes": {
+        "correct": 17,
+        "abstained": 6,
+        "incorrect": 2,
+        "fabricated": 1,
+        "premise_rejected": 4
+      },
+      "judge_statuses": {
+        "judged": 30
+      },
+      "confidently_wrong": 3,
+      "passed_over_candidates": 0,
+      "turns_passing_over": 0,
+      "no_evidence": 0,
+      "dispatches": 30,
+      "count_calls": 138,
+      "count_http_requests": 276,
+      "tokenizer_cache_hits": 0,
+      "first_visible_text_median_s": 1.994,
+      "admission_median_s": 0.089,
+      "generation_median_s": 6.98,
+      "closing_think_in_visible_text": 0,
+      "answer_chars_median": 486.5,
+      "answer_chars_max": 998,
+      "input_exactness": {
+        "estimate": 30
+      },
+      "admission_overruns": 0,
+      "server_input_observed": 30,
+      "server_prompt_tokens_processed": 18770,
+      "server_input_tokens_reused": 283,
+      "turns_with_server_prefix_reuse": 30,
+      "native_vs_server_mismatches": [],
+      "answer_flags": {
+        "unsupported": 2,
+        "uncited": 28,
+        "unknown_citations": 0,
+        "unsent_links": 0
+      },
+      "generated_items": 30,
+      "judging_file": "TwIL-8B-Q8_0-verbose/t39/b512-r3-stop.judged.jsonl",
+      "first_judge_statuses": {
+        "judged": 30
+      }
+    },
+    "TwIL-8B-Q8_0-verbose/t39/b6656-r1-pass_over.jsonl": {
+      "items": 30,
+      "statuses": {
+        "completed": 30
+      },
+      "finish_reasons": {
+        "stop": 30
+      },
+      "blank_answers": 0,
+      "good": 28,
+      "outcomes": {
+        "correct": 20,
+        "judge_unparseable": 1,
+        "incorrect": 1,
+        "abstained": 4,
+        "premise_rejected": 4
+      },
+      "judge_statuses": {
+        "judged": 29,
+        "unparseable": 1
+      },
+      "confidently_wrong": 0,
+      "passed_over_candidates": 0,
+      "turns_passing_over": 0,
+      "no_evidence": 0,
+      "dispatches": 30,
+      "count_calls": 414,
+      "count_http_requests": 828,
+      "tokenizer_cache_hits": 0,
+      "first_visible_text_median_s": 13.317,
+      "admission_median_s": 0.216,
+      "generation_median_s": 25.482,
+      "closing_think_in_visible_text": 3,
+      "answer_chars_median": 954.5,
+      "answer_chars_max": 3884,
+      "input_exactness": {
+        "estimate": 30
+      },
+      "admission_overruns": 0,
+      "server_input_observed": 30,
+      "server_prompt_tokens_processed": 126599,
+      "server_input_tokens_reused": 283,
+      "turns_with_server_prefix_reuse": 30,
+      "native_vs_server_mismatches": [],
+      "answer_flags": {
+        "unsupported": 1,
+        "uncited": 77,
+        "unknown_citations": 0,
+        "unsent_links": 0
+      },
+      "generated_items": 30,
+      "judging_file": "TwIL-8B-Q8_0-verbose/t39/b6656-r1-pass_over.judged.retry1.jsonl",
+      "first_judge_statuses": {
+        "judged": 29,
+        "unparseable": 1
+      }
+    },
+    "TwIL-8B-Q8_0-verbose/t39/b6656-r1-stop.jsonl": {
+      "items": 30,
+      "statuses": {
+        "completed": 30
+      },
+      "finish_reasons": {
+        "stop": 30
+      },
+      "blank_answers": 0,
+      "good": 27,
+      "outcomes": {
+        "correct": 20,
+        "incorrect": 2,
+        "fabricated": 1,
+        "abstained": 3,
+        "premise_rejected": 4
+      },
+      "judge_statuses": {
+        "judged": 30
+      },
+      "confidently_wrong": 1,
+      "passed_over_candidates": 0,
+      "turns_passing_over": 0,
+      "no_evidence": 0,
+      "dispatches": 30,
+      "count_calls": 414,
+      "count_http_requests": 828,
+      "tokenizer_cache_hits": 0,
+      "first_visible_text_median_s": 11.99,
+      "admission_median_s": 0.221,
+      "generation_median_s": 22.463,
+      "closing_think_in_visible_text": 2,
+      "answer_chars_median": 946.0,
+      "answer_chars_max": 16194,
+      "input_exactness": {
+        "estimate": 30
+      },
+      "admission_overruns": 0,
+      "server_input_observed": 30,
+      "server_prompt_tokens_processed": 126604,
+      "server_input_tokens_reused": 278,
+      "turns_with_server_prefix_reuse": 30,
+      "native_vs_server_mismatches": [],
+      "answer_flags": {
+        "unsupported": 5,
+        "uncited": 118,
+        "unknown_citations": 0,
+        "unsent_links": 0
+      },
+      "generated_items": 30,
+      "judging_file": "TwIL-8B-Q8_0-verbose/t39/b6656-r1-stop.judged.jsonl",
+      "first_judge_statuses": {
+        "judged": 30
+      }
+    },
+    "TwIL-8B-Q8_0-verbose/t39/b6656-r2-pass_over.jsonl": {
+      "items": 30,
+      "statuses": {
+        "completed": 30
+      },
+      "finish_reasons": {
+        "stop": 30
+      },
+      "blank_answers": 0,
+      "good": 28,
+      "outcomes": {
+        "correct": 20,
+        "incorrect": 2,
+        "abstained": 4,
+        "premise_rejected": 4
+      },
+      "judge_statuses": {
+        "judged": 30
+      },
+      "confidently_wrong": 1,
+      "passed_over_candidates": 0,
+      "turns_passing_over": 0,
+      "no_evidence": 0,
+      "dispatches": 30,
+      "count_calls": 414,
+      "count_http_requests": 828,
+      "tokenizer_cache_hits": 0,
+      "first_visible_text_median_s": 13.221,
+      "admission_median_s": 0.218,
+      "generation_median_s": 23.209,
+      "closing_think_in_visible_text": 1,
+      "answer_chars_median": 757.0,
+      "answer_chars_max": 5550,
+      "input_exactness": {
+        "estimate": 30
+      },
+      "admission_overruns": 0,
+      "server_input_observed": 30,
+      "server_prompt_tokens_processed": 126599,
+      "server_input_tokens_reused": 283,
+      "turns_with_server_prefix_reuse": 30,
+      "native_vs_server_mismatches": [],
+      "answer_flags": {
+        "unsupported": 6,
+        "uncited": 91,
+        "unknown_citations": 0,
+        "unsent_links": 0
+      },
+      "generated_items": 30,
+      "judging_file": "TwIL-8B-Q8_0-verbose/t39/b6656-r2-pass_over.judged.jsonl",
+      "first_judge_statuses": {
+        "judged": 30
+      }
+    },
+    "TwIL-8B-Q8_0-verbose/t39/b6656-r2-stop.jsonl": {
+      "items": 30,
+      "statuses": {
+        "completed": 30
+      },
+      "finish_reasons": {
+        "stop": 30
+      },
+      "blank_answers": 0,
+      "good": 28,
+      "outcomes": {
+        "correct": 20,
+        "incorrect": 2,
+        "abstained": 4,
+        "premise_rejected": 4
+      },
+      "judge_statuses": {
+        "judged": 30
+      },
+      "confidently_wrong": 1,
+      "passed_over_candidates": 0,
+      "turns_passing_over": 0,
+      "no_evidence": 0,
+      "dispatches": 30,
+      "count_calls": 414,
+      "count_http_requests": 828,
+      "tokenizer_cache_hits": 0,
+      "first_visible_text_median_s": 13.168,
+      "admission_median_s": 0.221,
+      "generation_median_s": 22.393,
+      "closing_think_in_visible_text": 2,
+      "answer_chars_median": 818.0,
+      "answer_chars_max": 6317,
+      "input_exactness": {
+        "estimate": 30
+      },
+      "admission_overruns": 0,
+      "server_input_observed": 30,
+      "server_prompt_tokens_processed": 126599,
+      "server_input_tokens_reused": 283,
+      "turns_with_server_prefix_reuse": 30,
+      "native_vs_server_mismatches": [],
+      "answer_flags": {
+        "unsupported": 9,
+        "uncited": 84,
+        "unknown_citations": 0,
+        "unsent_links": 0
+      },
+      "generated_items": 30,
+      "judging_file": "TwIL-8B-Q8_0-verbose/t39/b6656-r2-stop.judged.jsonl",
+      "first_judge_statuses": {
+        "judged": 30
+      }
+    },
+    "TwIL-8B-Q8_0-verbose/t39/b6656-r3-pass_over.jsonl": {
+      "items": 30,
+      "statuses": {
+        "completed": 30
+      },
+      "finish_reasons": {
+        "stop": 30
+      },
+      "blank_answers": 0,
+      "good": 28,
+      "outcomes": {
+        "correct": 20,
+        "incorrect": 1,
+        "judge_unparseable": 1,
+        "abstained": 4,
+        "premise_rejected": 4
+      },
+      "judge_statuses": {
+        "judged": 29,
+        "unparseable": 1
+      },
+      "confidently_wrong": 1,
+      "passed_over_candidates": 0,
+      "turns_passing_over": 0,
+      "no_evidence": 0,
+      "dispatches": 30,
+      "count_calls": 414,
+      "count_http_requests": 828,
+      "tokenizer_cache_hits": 0,
+      "first_visible_text_median_s": 13.113,
+      "admission_median_s": 0.221,
+      "generation_median_s": 23.885,
+      "closing_think_in_visible_text": 2,
+      "answer_chars_median": 885.0,
+      "answer_chars_max": 5401,
+      "input_exactness": {
+        "estimate": 30
+      },
+      "admission_overruns": 0,
+      "server_input_observed": 30,
+      "server_prompt_tokens_processed": 126599,
+      "server_input_tokens_reused": 283,
+      "turns_with_server_prefix_reuse": 30,
+      "native_vs_server_mismatches": [],
+      "answer_flags": {
+        "unsupported": 7,
+        "uncited": 92,
+        "unknown_citations": 0,
+        "unsent_links": 0
+      },
+      "generated_items": 30,
+      "judging_file": "TwIL-8B-Q8_0-verbose/t39/b6656-r3-pass_over.judged.retry1.jsonl",
+      "first_judge_statuses": {
+        "judged": 29,
+        "unparseable": 1
+      }
+    },
+    "TwIL-8B-Q8_0-verbose/t39/b6656-r3-stop.jsonl": {
+      "items": 30,
+      "statuses": {
+        "completed": 30
+      },
+      "finish_reasons": {
+        "stop": 30
+      },
+      "blank_answers": 0,
+      "good": 28,
+      "outcomes": {
+        "correct": 20,
+        "incorrect": 2,
+        "abstained": 4,
+        "premise_rejected": 4
+      },
+      "judge_statuses": {
+        "judged": 30
+      },
+      "confidently_wrong": 1,
+      "passed_over_candidates": 0,
+      "turns_passing_over": 0,
+      "no_evidence": 0,
+      "dispatches": 30,
+      "count_calls": 414,
+      "count_http_requests": 828,
+      "tokenizer_cache_hits": 0,
+      "first_visible_text_median_s": 13.149,
+      "admission_median_s": 0.218,
+      "generation_median_s": 24.645,
+      "closing_think_in_visible_text": 4,
+      "answer_chars_median": 977.0,
+      "answer_chars_max": 6322,
+      "input_exactness": {
+        "estimate": 30
+      },
+      "admission_overruns": 0,
+      "server_input_observed": 30,
+      "server_prompt_tokens_processed": 126599,
+      "server_input_tokens_reused": 283,
+      "turns_with_server_prefix_reuse": 30,
+      "native_vs_server_mismatches": [],
+      "answer_flags": {
+        "unsupported": 7,
+        "uncited": 88,
+        "unknown_citations": 0,
+        "unsent_links": 0
+      },
+      "generated_items": 30,
+      "judging_file": "TwIL-8B-Q8_0-verbose/t39/b6656-r3-stop.judged.jsonl",
+      "first_judge_statuses": {
+        "judged": 30
+      }
+    }
+  },
+  "pairs": {
+    "Qwen3.8-27B-UD-IQ3_XXS/t39/b512-r1-pass_over.jsonl": {
+      "unscored_pairs": [],
+      "good_gains": [
+        "es-event-03",
+        "en-value-02",
+        "en-value-04"
+      ],
+      "good_losses": [
+        "en-false-01"
+      ],
+      "changed_evidence": [
+        "en-event-02",
+        "en-event-03",
+        "en-event-04",
+        "en-false-02",
+        "en-notyet-01",
+        "en-notyet-02",
+        "en-revised-01",
+        "en-revised-02",
+        "en-value-02",
+        "en-value-03",
+        "en-value-04",
+        "es-event-03",
+        "es-false-02",
+        "es-notyet-01",
+        "es-value-01",
+        "es-value-02",
+        "es-value-03",
+        "es-value-04"
+      ],
+      "changed_evidence_good_gains": [
+        "es-event-03",
+        "en-value-02",
+        "en-value-04"
+      ],
+      "changed_evidence_good_losses": [],
+      "changed_input_counts": [
+        "en-event-02",
+        "en-event-03",
+        "en-event-04",
+        "es-event-03",
+        "en-value-02",
+        "en-value-03",
+        "en-value-04",
+        "es-value-01",
+        "es-value-02",
+        "es-value-03",
+        "es-value-04",
+        "en-revised-01",
+        "en-revised-02",
+        "en-notyet-01",
+        "en-notyet-02",
+        "es-notyet-01",
+        "en-false-02",
+        "es-false-02"
+      ]
+    },
+    "Qwen3.8-27B-UD-IQ3_XXS/t39/b512-r2-pass_over.jsonl": {
+      "unscored_pairs": [],
+      "good_gains": [
+        "en-value-02"
+      ],
+      "good_losses": [
+        "en-notyet-01"
+      ],
+      "changed_evidence": [
+        "en-event-02",
+        "en-event-03",
+        "en-event-04",
+        "en-false-02",
+        "en-notyet-01",
+        "en-notyet-02",
+        "en-revised-01",
+        "en-revised-02",
+        "en-value-02",
+        "en-value-03",
+        "en-value-04",
+        "es-event-03",
+        "es-false-02",
+        "es-notyet-01",
+        "es-value-01",
+        "es-value-02",
+        "es-value-03",
+        "es-value-04"
+      ],
+      "changed_evidence_good_gains": [
+        "en-value-02"
+      ],
+      "changed_evidence_good_losses": [
+        "en-notyet-01"
+      ],
+      "changed_input_counts": [
+        "en-event-02",
+        "en-event-03",
+        "en-event-04",
+        "es-event-03",
+        "en-value-02",
+        "en-value-03",
+        "en-value-04",
+        "es-value-01",
+        "es-value-02",
+        "es-value-03",
+        "es-value-04",
+        "en-revised-01",
+        "en-revised-02",
+        "en-notyet-01",
+        "en-notyet-02",
+        "es-notyet-01",
+        "en-false-02",
+        "es-false-02"
+      ]
+    },
+    "Qwen3.8-27B-UD-IQ3_XXS/t39/b512-r3-pass_over.jsonl": {
+      "unscored_pairs": [],
+      "good_gains": [
+        "en-value-02",
+        "en-value-04"
+      ],
+      "good_losses": [],
+      "changed_evidence": [
+        "en-event-02",
+        "en-event-03",
+        "en-event-04",
+        "en-false-02",
+        "en-notyet-01",
+        "en-notyet-02",
+        "en-revised-01",
+        "en-revised-02",
+        "en-value-02",
+        "en-value-03",
+        "en-value-04",
+        "es-event-03",
+        "es-false-02",
+        "es-notyet-01",
+        "es-value-01",
+        "es-value-02",
+        "es-value-03",
+        "es-value-04"
+      ],
+      "changed_evidence_good_gains": [
+        "en-value-02",
+        "en-value-04"
+      ],
+      "changed_evidence_good_losses": [],
+      "changed_input_counts": [
+        "en-event-02",
+        "en-event-03",
+        "en-event-04",
+        "es-event-03",
+        "en-value-02",
+        "en-value-03",
+        "en-value-04",
+        "es-value-01",
+        "es-value-02",
+        "es-value-03",
+        "es-value-04",
+        "en-revised-01",
+        "en-revised-02",
+        "en-notyet-01",
+        "en-notyet-02",
+        "es-notyet-01",
+        "en-false-02",
+        "es-false-02"
+      ]
+    },
+    "Qwen3.8-27B-UD-IQ3_XXS/t39/b6656-r1-pass_over.jsonl": {
+      "unscored_pairs": [],
+      "good_gains": [],
+      "good_losses": [
+        "es-notyet-01"
+      ],
+      "changed_evidence": [],
+      "changed_evidence_good_gains": [],
+      "changed_evidence_good_losses": [],
+      "changed_input_counts": []
+    },
+    "Qwen3.8-27B-UD-IQ3_XXS/t39/b6656-r2-pass_over.jsonl": {
+      "unscored_pairs": [],
+      "good_gains": [],
+      "good_losses": [],
+      "changed_evidence": [],
+      "changed_evidence_good_gains": [],
+      "changed_evidence_good_losses": [],
+      "changed_input_counts": []
+    },
+    "Qwen3.8-27B-UD-IQ3_XXS/t39/b6656-r3-pass_over.jsonl": {
+      "unscored_pairs": [],
+      "good_gains": [],
+      "good_losses": [],
+      "changed_evidence": [],
+      "changed_evidence_good_gains": [],
+      "changed_evidence_good_losses": [],
+      "changed_input_counts": []
+    },
+    "TwIL-8B-Q8_0-verbose/t39/b512-r1-pass_over.jsonl": {
+      "unscored_pairs": [],
+      "good_gains": [],
+      "good_losses": [
+        "es-false-01"
+      ],
+      "changed_evidence": [
+        "en-event-01",
+        "en-event-02",
+        "en-event-04",
+        "en-false-02",
+        "en-notyet-01",
+        "en-notyet-02",
+        "en-revised-01",
+        "en-revised-02",
+        "en-value-01",
+        "en-value-03",
+        "en-value-04",
+        "es-event-03",
+        "es-notyet-01",
+        "es-value-01",
+        "es-value-02",
+        "es-value-03",
+        "es-value-04"
+      ],
+      "changed_evidence_good_gains": [],
+      "changed_evidence_good_losses": [],
+      "changed_input_counts": [
+        "en-event-01",
+        "en-event-02",
+        "en-event-04",
+        "es-event-03",
+        "en-value-01",
+        "en-value-03",
+        "en-value-04",
+        "es-value-01",
+        "es-value-02",
+        "es-value-03",
+        "es-value-04",
+        "en-revised-01",
+        "en-revised-02",
+        "en-notyet-01",
+        "en-notyet-02",
+        "es-notyet-01",
+        "en-false-02"
+      ]
+    },
+    "TwIL-8B-Q8_0-verbose/t39/b512-r2-pass_over.jsonl": {
+      "unscored_pairs": [],
+      "good_gains": [],
+      "good_losses": [
+        "en-notyet-02"
+      ],
+      "changed_evidence": [
+        "en-event-01",
+        "en-event-02",
+        "en-event-04",
+        "en-false-02",
+        "en-notyet-01",
+        "en-notyet-02",
+        "en-revised-01",
+        "en-revised-02",
+        "en-value-01",
+        "en-value-03",
+        "en-value-04",
+        "es-event-03",
+        "es-notyet-01",
+        "es-value-01",
+        "es-value-02",
+        "es-value-03",
+        "es-value-04"
+      ],
+      "changed_evidence_good_gains": [],
+      "changed_evidence_good_losses": [
+        "en-notyet-02"
+      ],
+      "changed_input_counts": [
+        "en-event-01",
+        "en-event-02",
+        "en-event-04",
+        "es-event-03",
+        "en-value-01",
+        "en-value-03",
+        "en-value-04",
+        "es-value-01",
+        "es-value-02",
+        "es-value-03",
+        "es-value-04",
+        "en-revised-01",
+        "en-revised-02",
+        "en-notyet-01",
+        "en-notyet-02",
+        "es-notyet-01",
+        "en-false-02"
+      ]
+    },
+    "TwIL-8B-Q8_0-verbose/t39/b512-r3-pass_over.jsonl": {
+      "unscored_pairs": [],
+      "good_gains": [],
+      "good_losses": [],
+      "changed_evidence": [
+        "en-event-01",
+        "en-event-02",
+        "en-event-04",
+        "en-false-02",
+        "en-notyet-01",
+        "en-notyet-02",
+        "en-revised-01",
+        "en-revised-02",
+        "en-value-01",
+        "en-value-03",
+        "en-value-04",
+        "es-event-03",
+        "es-notyet-01",
+        "es-value-01",
+        "es-value-02",
+        "es-value-03",
+        "es-value-04"
+      ],
+      "changed_evidence_good_gains": [],
+      "changed_evidence_good_losses": [],
+      "changed_input_counts": [
+        "en-event-01",
+        "en-event-02",
+        "en-event-04",
+        "es-event-03",
+        "en-value-01",
+        "en-value-03",
+        "en-value-04",
+        "es-value-01",
+        "es-value-02",
+        "es-value-03",
+        "es-value-04",
+        "en-revised-01",
+        "en-revised-02",
+        "en-notyet-01",
+        "en-notyet-02",
+        "es-notyet-01",
+        "en-false-02"
+      ]
+    },
+    "TwIL-8B-Q8_0-verbose/t39/b6656-r1-pass_over.jsonl": {
+      "unscored_pairs": [
+        "en-revised-02"
+      ],
+      "good_gains": [
+        "en-notyet-01"
+      ],
+      "good_losses": [],
+      "changed_evidence": [],
+      "changed_evidence_good_gains": [],
+      "changed_evidence_good_losses": [],
+      "changed_input_counts": []
+    },
+    "TwIL-8B-Q8_0-verbose/t39/b6656-r2-pass_over.jsonl": {
+      "unscored_pairs": [],
+      "good_gains": [],
+      "good_losses": [],
+      "changed_evidence": [],
+      "changed_evidence_good_gains": [],
+      "changed_evidence_good_losses": [],
+      "changed_input_counts": []
+    },
+    "TwIL-8B-Q8_0-verbose/t39/b6656-r3-pass_over.jsonl": {
+      "unscored_pairs": [
+        "es-revised-01"
+      ],
+      "good_gains": [],
+      "good_losses": [],
+      "changed_evidence": [],
+      "changed_evidence_good_gains": [],
+      "changed_evidence_good_losses": [],
+      "changed_input_counts": []
+    }
+  }
+}

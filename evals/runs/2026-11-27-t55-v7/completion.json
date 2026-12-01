@@ -1,0 +1,18 @@
+{
+  "non_mixed_requests_identical_to_T54": 72,
+  "mixed_sources_identical_only_guidance_changed": 12,
+  "primary_judge_statuses": {
+    "judged": 84
+  },
+  "distinct_judge_attempts": 84,
+  "local_answers": 116,
+  "counting_probe_dispatches": 4,
+  "local_model_endpoint_stopped": true,
+  "config_sha256": "a2ebf93d0400d187ed72daad7e236fe817bdc133c5558bbb2f3829e336363acd",
+  "defaults": {
+    "fresh_pages": "cached",
+    "result_dates": "off",
+    "evidence_fit": "stop",
+    "web_endpoint": "https://api.tavily.com"
+  }
+}

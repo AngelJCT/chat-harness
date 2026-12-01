@@ -1,0 +1,68 @@
+import asyncio
+import json
+import time
+from dataclasses import asdict
+from pathlib import Path
+
+import httpx
+
+from chat_harness.config import load_config
+from chat_harness.search.fetch import Fetcher
+from chat_harness.search.tavily import TavilyClient, SearchFailed
+
+ROOT = Path('/Users/angelcarrion/Documents/chat-harness')
+OUT = ROOT / 'evals/runs/2026-11-25-t52/provider.json'
+
+class Observe(httpx.AsyncBaseTransport):
+    def __init__(self, inner, records):
+        self.inner, self.records = inner, records
+    async def handle_async_request(self, request):
+        record = {'method': request.method, 'url': str(request.url)}
+        if request.method == 'POST':
+            record['parameters'] = json.loads(request.content)
+        else:
+            record['conditional'] = {k: request.headers[k] for k in ('if-none-match', 'if-modified-since') if k in request.headers}
+        self.records.append(record)
+        response = await self.inner.handle_async_request(request)
+        record['status'] = response.status_code
+        return response
+    async def aclose(self):
+        await self.inner.aclose()
+
+async def main():
+    cfg = load_config(ROOT / 'config.local.toml')
+    out = {'query': 'Python 3.14.0 release date site:python.org', 'search': [], 'page': [],
+           'note': 'Public provider/HTTP compatibility observations, not a gold-answer evaluation. No model or personal store.'}
+    try:
+        for form in ('off', 'snippets'):
+            requests = []
+            client = TavilyClient(cfg.web.model_copy(update={'result_dates': form, 'max_results': 3}))
+            client.wrap = lambda inner: Observe(inner, requests)
+            started = time.perf_counter()
+            result = {'form': form, 'requests': requests}
+            try:
+                results = await client.search(out['query'])
+                result['results'] = [{'url': r.url, 'title': r.title, 'published': r.published} for r in results]
+            except SearchFailed as exc:
+                result['error'] = str(exc)
+            result['wall_time_s'] = round(time.perf_counter() - started, 3)
+            out['search'].append(result)
+        requests = []
+        fetcher = Fetcher(cfg.web)
+        fetcher.wrap = lambda inner: Observe(inner, requests)
+        url = 'https://www.python.org/downloads/release/python-3140/'
+        for recheck in (False, False, True):
+            start = len(requests)
+            started = time.perf_counter()
+            fetched, = await fetcher.fetch_all([url], recheck=recheck)
+            out['page'].append({'recheck': recheck, 'status': fetched.status, 'reason': fetched.reason,
+                'detail': fetched.detail, 'requests': requests[start:],
+                'bytes': len(fetched.body.data) if fetched.body else None,
+                'fetched_at': fetched.body.fetched_at if fetched.body else None,
+                'checked_at': fetched.body.checked_at if fetched.body else None,
+                'wall_time_s': round(time.perf_counter() - started, 3)})
+    finally:
+        OUT.write_text(json.dumps(out, indent=2, ensure_ascii=False) + '\n')
+        print(json.dumps(out, indent=2, ensure_ascii=False))
+
+asyncio.run(main())

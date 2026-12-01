@@ -848,3 +848,339 @@ D50 — Four reading fixes before text is sent (T46). Angel, 2026-11-20
     passages when `library index` is next run.
   - These four only; what was left out is listed in the brief. No
     schema change, no new setting, no default or prompt wording changed.
+
+D51 — The sentence rule reads "num." as "núm.", and an em dash inside a
+  marker group (T45). Angel, 2026-11-21 ("Yes, fix and recount",
+  answering "Fix the sentence rule's 'Num. 1' and em-dash gaps and
+  recount the pin runs?").
+  - "num." joins the abbreviation list: in mid-text it ends no sentence,
+    as "núm." did already. As the last token it still ends one.
+  - `[S1—S3]` is a source marker, as `[S1-S3]` and `[S1–S3]` are: counted
+    once, and removed before sentences are counted.
+  - No stored answer holds either, so no count of the four pin runs
+    changes. A stored report's counts are under the rule and the list
+    its header states; no run file was rewritten.
+  - Nothing chat sends changes. No default, setting or schema changes.
+
+D52 — "Answer text sent" finds a string only where it stands whole
+  (T38; adds to D40). Angel, 2026-11-21 ("Yes, fix and recount",
+  answering "Fix the 'answer text sent' check matching '1.9' inside
+  '11.95', and recount stored rows?").
+  - A `must_contain` or gold string, folded as before, is found only
+    with no letter or digit directly before or after it. A string that
+    starts or ends with a digit is also not found where "." or ":" joins
+    it to another digit on that side. So "1.9" is not found in "11.95"
+    or "1.9.2", "4%" not in "4.00" or "2024", and "Lula" not in
+    "célula". An underscore is not a letter here, and a "." or ":" that
+    ends a sentence does not stop a match.
+  - The underscore and the digit rule were not in the question asked.
+    The first comes from a hit read in a stored run (a title in Markdown
+    emphasis); the second is by design. Neither moves a stored verdict.
+  - No stored verdict changes: 453 of 466 counted answers in the 23
+    stored runs are found, before and after. No run file was rewritten.
+  - It does not close the open item of P9: "0.5" and "1.9" matched
+    other figures that stand whole in what was sent. The count is still
+    not a strict lower bound.
+  - Nothing chat sends changes. No default, setting or schema changes.
+
+D53 — MLX models through a second local runtime (T47). Amends D13 and
+  D15. Angel, 2026-11-22 ("Approve as proposed": the proposed answer to
+  each of T47's six decisions).
+  - A binding may reach an MLX server on loopback. The server is
+    `mlx_lm.server`, installed by Angel outside the project, as
+    llama.cpp is. Its model is a folder on this Mac, named by path. The
+    harness never sends a repository id and causes no download.
+  - Its capacity is configured, with a source. The server reports none.
+  - Its counts are exact only with a passing verification record for
+    the folder, its tokenizer, its chat template, the template
+    arguments, and the server's version. `tokenizers` and `jinja2` are
+    approved as dependencies for that counting (T47b) and for nothing
+    else.
+  - Template arguments set on the binding are sent with every request
+    and used for counting. None are sent by default.
+  - The harness may start and stop that server under D15's rules, one
+    local model at a time across both runtimes.
+  - An MLX model is not an acceptance row. D26 and AGENTS.md are
+    unchanged, and `evaluation row` stays llama-server only. No model is
+    called qualified by being loadable (D7).
+  - Nothing here is exercised yet. T47's Step 0, a probe Angel runs,
+    comes before any adapter code. If `mlx_lm.server` loads none of
+    Angel's folders, the choice of server reopens.
+
+D54 — Managed LookAtMyQuant serving (T49). Angel, 2026-11-23.
+  - The Models panel may start the separately installed `lamq serve` for
+    a local Inkling pack. D53's loopback, offline, ownership and single
+    local model rules apply. Chat uses the local folder as the model ID.
+  - Admission uses the existing byte estimate. The server enforces the
+    context limit supplied at launch and reports it with its model ID.
+    D26 acceptance remains on llama-server.
+
+D55 — Inkling input counting (T50). Angel, 2026-11-23.
+  - Supersedes D54's byte-only admission. Count with the local lamq render
+    and tokenizer endpoints, using the chat request's template behavior.
+    Keep the byte estimate for servers lacking the utilities.
+  - A passing two-probe comparison qualifies admission on the same running
+    managed child. An attached server without provable process continuity
+    can report a comparison. Reloading or a contradictory usage report
+    requires another check before counts can be exact.
+
+D56 — A preview, a file, a longer answer (T51). Angel, 2026-11-23
+  ("Scripts off", "Approve them"; decisions 8 and 11 as the brief
+  records them that day).
+  - Preview: a model-written `html` block is drawn in the page, inside a
+    sandboxed frame served by its own route. Its scripts do not run. It
+    gets no network and no access to harness data. Opening the route
+    outside that frame returns no model-written HTML. Nothing else is
+    previewed yet.
+  - The preview stays off until T51a's Step 0 holds in a browser.
+  - Save: an answer can be saved as Markdown, PDF and Word. PDF is the
+    browser's print of that answer alone. Word is written by the page.
+    No server-side renderer and no new dependency.
+  - An answer cut off at the output cap says so.
+  - Continue: off by default, on llama-server only at first, absent on
+    Inkling (lamq) and MLX. Each continuation is a counted dispatch
+    under the turn's attempt ceiling and under
+    `execution.max_continuations_per_turn`, both frozen at admission.
+    No default is raised.
+  - A Continue form qualifies per model file, build, template and
+    launch, and only when the harness count equals the server's input
+    total for the request sent. Config entries carry the qualification
+    and name the measurement file. Step 0 probes the row launch (D46)
+    and the launch in Angel's config.
+  - T51c, a document built in parts by the controller: the direction
+    only. Its in-scope list, dispatch budget, storage and local row
+    return for approval.
+  - Not decided: who runs Step 0 of T51b and T51c's row; which browsers
+    the preview supports, what counts as a browser version, and whether
+    a per-version gate stays now that no script runs. T51b's schema
+    change comes with its in-scope list after Step 0.
+
+D57 — The preview draws a cleaned copy (T51a). Angel, 2026-11-24
+  ("Revise the brief", "Approve them").
+  - What a preview draws is a cleaned copy of the block: only elements
+    and attributes on an allowed list, no script, and no address other
+    than an image held in the block itself or a place in the same page.
+    Copy and Save still give the block as written.
+  - The page checks the cleaned copy with the browser's own parser
+    before showing it, and shows nothing if the check finds something
+    outside the list.
+  - The frame is sandboxed and not inert: the person can scroll and use
+    the previewed page.
+  - D56's "no network" stands and now rests on the cleaned copy. Served
+    as written, a block made Chrome 158 open connections and send one
+    request (Step 0 and the scratch probe of 2026-11-24).
+  - Step 0's tool lives in `tools/preview_step0/`. The agent runs it on
+    Angel's instruction each time, in a scratch profile and never in
+    Angel's own. Its record goes to `measurements/` and is not edited.
+  - Browsers, which D56 left open: the preview is offered to Chrome.
+    Config names the Step 0 record it rests on, and with none named the
+    preview is off. Step 0 is run again when Angel asks, not at every
+    browser update.
+  - The preview stays off until Step 0 holds on this design.
+  - Not decided: who runs Step 0 of T51b and T51c's row.
+
+D58 — Who runs T51b's Step 0. Angel, 2026-11-25 ("You run Step 0 for
+  T51b").
+  - The agent runs the continuation probe (`tools/continue_probe.py`)
+    on the two row models, on the row launch (D46) and on the launch in
+    Angel's config (D56). It starts llama-server for this through the
+    app's own launcher and stops only what it started. The records go
+    to `measurements/` and are not edited.
+  - Not decided: who runs T51c's row.
+
+D59 — Continue a kept cutoff with Form A (T51b). Angel, 2026-11-25
+  ("implement T51b with the proposed v25 migration and Form A Continue action").
+  - A qualified app-launched llama-server receives the packed base followed
+    by one assistant message with the exact kept answer. Count the full request
+    and admit it against the original turn's limits. The setting defaults to zero.
+  - Schema v25 freezes the continuation allowance on the turn. Each continuation
+    links to its immediate producing attempt. Opted-in local GGUF attempts can
+    record versioned fingerprints of the packed base and producing file. Delete
+    clears both fingerprints along with the conversation's text.
+  - On a completed continuation with visible text, keep the exact join and run
+    the enabled grounding checks against the base evidence. A dispatched failure
+    spends both allowances and preserves the kept answer. T51c remains an outline.
+
+D60 — A bounded local prose document job (T51c). Angel, 2026-11-25,
+approved the proposed v26 migration, first-build scope and agent-run synthetic row.
+  - A new document owns its conversation. An app-loaded llama-server GGUF
+    proposes an editable outline. After approval it writes one body per
+    section using only the task, outline and bounded excerpts of accepted sections.
+  - The binding's job allowance defaults to zero. Freeze it and the turn
+    limits at creation. Each section owns one turn. Every dispatch counts,
+    including retries and qualified continuations. Close or stop pauses writing.
+  - Schema v26 stores jobs and parts and their accepted message references.
+    Archive, deletion and whole-store export cover document conversations.
+  - The agent runs the English/Spanish comparison on both D46 row launches.
+    Acceptance requires three of four jobs and a pass in both languages per
+    model, with no budget, privacy or persistence violations.
+
+D61 — Explicit thinking choices at model load (T57). Angel, 2026-11-27,
+requested Models controls, Runtime default selected initially, synthetic
+regressions, and broader evaluations paused.
+  - Default preserves configured runtime behavior. An explicit choice applies
+    to that load/reload only, without persisting per-model preferences or
+    changing defaults. Advertise only controls supported by the runtime;
+    model-template behavior and quality remain unqualified.
+  - MLX counts and generation share the chosen template arguments. GGUF
+    overrides use a separate derived verification identity; actual model
+    and Continue identities retain their existing meaning. No schema change.
+  - The diagnosed answer overflow is fixed. Combining separate answers into
+    artifacts and executable previews require their own briefs; static
+    preview's script/network restrictions remain unchanged.
+
+D62 — Combine split code into a local editable HTML file (T58). Angel,
+2026-11-27, requested Combine into file, synthetic regressions, unchanged
+defaults and broader evaluations paused.
+  - Select and order kept-answer code blocks, review their joins, and create
+    an HTML file. Joining removes fences and surrounding prose only; it does
+    not generate, repair, deduplicate or execute code. Exact and newline joins
+    are explicit choices. The source remains editable and downloadable.
+  - Schema v27 stores the current conversation-owned file and immutable
+    source references. Revision checks protect edits against stale writes;
+    retrying a source never changes an existing file. Archive allows reads
+    only, deletion clears file content/provenance, and whole-store backup
+    and export include files. No file text is added to model payloads,
+    memory or retrieval. The normal pre-upgrade backup precedes migration.
+  - Saved-file preview reuses D57's existing browser/off gate, cleaning,
+    independent browser check, sandbox and no-script/no-network restrictions.
+    Save edits before preview/download. No executable preview or automatic
+    code repair, new dependency, provider change or default change.
+
+D63 — T59a Linux CPU-only feasibility experiment. Angel, 2026-11-28,
+requested implementation and an agent-run synthetic experiment, with a report
+before T59b; separately approved the isolated guest dependencies.
+  - Only the diagnostic path is authorized: a disposable ARM64 Linux guest,
+    software WebGL, synthetic fixtures and the bounded compatibility check in
+    T59. T59b product integration is not authorized by this request.
+  - Guest-only Chromium, Mesa/llvmpipe, Xvfb, Python and pinned Three.js may
+    be downloaded/provisioned in a disposable workspace. Trusted setup may
+    use networking; freeze the image and remove its NIC before any fixture
+    execution. No host package-manager install or app dependency change.
+  - Keep the browser sandbox, no host-folder mounts or general host proxy,
+    independent resource/Stop limits and the eight-hour cumulative work cap.
+    Missing headroom or a failed critical gate stops the experiment without
+    stopping/reconfiguring the user's model or weakening the gate.
+  - Record actual diagnostic observations, including refusals and unrun
+    cases. Tool-written T59a records may live in measurements/; this is not
+    a Phase 0 benchmark or a model-quality qualification. Broader evaluations
+    remain paused. Static preview, D56/D57/D62 and all defaults remain intact.
+  - Follow-up, same date: Angel explicitly authorized finishing the runner
+    and VM-free synthetic tests while guest headroom is unavailable. Keep
+    the 20% gate for guest launches, leave Inkling running and do not start
+    T59b. Offline implementation/test work need not wait on that launch gate.
+  - Follow-up, same date: Angel authorized the five diagnostic fixes from the
+    external-review follow-up: bounded setup failure/shutdown reporting, clean
+    process exit handling, separate console/protocol ports, explicit recorded
+    memory choices for provisioning and experiments, and opt-in provisioning
+    reductions. Keep existing defaults and gates, leave ballooning out, preserve
+    Inkling, keep broader evaluations paused and leave T59b untouched.
+
+D64 — Hardened in-browser interactive preview (T59 revised direction). Angel,
+  2026-11-29 ("yes, go with option 1"). Supersedes D63's Linux CPU VM direction
+  for product interactive HTML/JS/Three.js preview; D56, D57 and D62 static
+  preview contracts remain intact.
+  - Static scripts-off preview stays the default and is unchanged. Interactive
+    execution is explicit opt-in per run ("Run interactive") and never starts
+    automatically on chat load, file open, edit, save or download.
+  - Run generated HTML/JS/Three.js inside the user's browser in an opaque-origin
+    `<iframe sandbox="allow-scripts">` (no `allow-same-origin`, `allow-popups`,
+    `allow-top-navigation`, `allow-forms` or `allow-modals`), served from a
+    dedicated ephemeral loopback preview origin (`127.0.0.1:<ephemeral>`) that
+    exposes only the active session's prepared HTML and pinned offline vendor
+    assets — no harness APIs, store, memory, settings or model routes.
+  - No Linux guest VM, no local OS provisioning, no 20% VM headroom gate, no
+    new Python or npm dependencies, and no database schema migration (v27).
+  - Updated threat model for opt-in interactive preview: isolates harness DOM,
+    cookies, storage and mutating APIs (separate origin, opaque `null` origin,
+    `_LoopbackOnly` rejecting `Origin: null` on non-GET/HEAD requests, strict
+    preview CSP), and blocks accidental external/CDN fetches via offline
+    vendored Three.js, `connect-src 'none'`, and a pre-run static scan refusing
+    external addresses, `<link rel="preconnect|dns-prefetch">`, meta refresh,
+    nested frames, workers and identifiable network/WebRTC primitives. This is
+    defense-in-depth browser isolation for user-selected model output — not
+    OS/VM-level packet enforcement or browser 0-day containment.
+  - Pin offline Three.js r180 (`0.180.0`, ES modules + import map with original
+    line preservation or explicit "source location unavailable" labeling;
+    refuse legacy pre-r148 UMD globals clearly).
+  - Pause/suspend interactive WebGL rendering while a local model turn is
+    actively generating, and revoke/stop the preview session server-side on
+    model switch, file edit, archive, delete, conversation switch, close or
+    server shutdown. Surface runtime/WebGL errors in a compact text-only bar
+    with manual one-click Copy (never automatic model repair).
+  - Existing `tools/preview_cpu/` artifacts and T59a records remain preserved
+    as historical evidence of the memory-blocked VM spike; not deleted here.
+  - Build 1 scoping confirmed by Angel (2026-11-29: "1) run on both as you
+    recommended. 2) offline 3) enable it automatically"):
+    (1) **Run interactive** is offered on both single kept `html` code blocks
+    in chat and saved combined HTML files (active non-archived conversations);
+    (2) pinned offline Three.js r180 (`three.module.js`, `three.core.js`,
+    `OrbitControls.js`, `LICENSE`, `manifest.json`) lives under
+    `src/chat_harness/web/vendor/three/` with SHA-256 verification on load;
+    (3) interactive preview enables automatically whenever `[preview]` is
+    configured (`GET /api/settings` keeps `{"preview": {"offered": bool}}`
+    unchanged; static preview stays default, interactive runs only on click).
+  - Follow-up, same date (Angel: "proceed with 3, 4, 5, and 6"): expanded
+    verified offline preview libraries under `src/chat_harness/web/vendor/` to
+    include Chart.js 4.4.7, Mermaid 11.4.1, KaTeX 0.16.21 (JS, auto-render,
+    CSS, and 20 `.woff2` fonts), and p5.js 1.11.3 alongside Three.js r180's 75
+    addons. Preview CSP permits the ephemeral vendor origin only for styles and
+    fonts (`style-src 'unsafe-inline' <origin>; font-src data: <origin>`), and
+    `<link rel="stylesheet">` is rewritten solely for verified KaTeX CSS while
+    all other `<link>` tags remain refused.
+
+D65 — Single-file iterative code editing per conversation (T60). Angel,
+  2026-11-29 ("go with recommended for all three"). Amends D62's "no file text
+  is added to model payloads" boundary only for a conversation's explicitly
+  active workspace HTML file.
+  - Automatic activation: when a completed regular-chat turn outputs a complete
+    closed `html` document (`<!doctype html`/`<html` through `</html>`) and the
+    conversation has no active workspace file yet — or when the user creates a
+    combined file or promotes a block — that file becomes the conversation's
+    active workspace file (`conversation_workspace.active_file_id`).
+  - Visible, opt-out per conversation: the composer shows an active chip
+    (`Editing: <name> · rev N`) with a toggle (`×`) to pause editing; starting
+    a new conversation starts without an active file. Conversations with no
+    active file send unchanged payloads.
+  - Counted injection: when a message is sent with an active workspace file,
+    the harness injects the current saved revision into the request as required
+    content, counted under the binding's exact/estimate context admission
+    budget (refusing cleanly if it does not fit). Applies to both local and
+    hosted bindings in that conversation. Auto web search skips searching
+    unless the user asks or Web is On.
+  - Hybrid edit engine & auto-apply with Undo: instruct the model to prefer
+    compact `<<<<<<< SEARCH / ======= / >>>>>>> REPLACE` blocks (minimizing
+    output tokens on small local models), falling back to full-document
+    replacement on the same file if the model returns a complete `html` block.
+    Valid edits auto-apply as `rev N+1` and revoke stale interactive previews;
+    unmatched/ambiguous patches never overwrite the file and report the miss.
+  - Schema v28: add `combined_file_revisions` (immutable revision history for
+    1-click Undo/Restore, cleared on conversation delete per D27) and
+    `conversation_workspace` (per-conversation `active_file_id`, cleared on
+    delete). Normal pre-upgrade backup applies. No new dependencies.
+  - Follow-up, same date (Angel: "proceed with 2 and 1" + runtime unload):
+    (1) when an active workspace file is attached, prior assistant turns'
+    complete/large (`>=20` lines) fenced `html` blocks are compacted in the
+    packed request only (stored history untouched) into a one-line reference to
+    the active file revision, saving context on small local models; (2) add a
+    split-pane `File` tab inside the resizable right-hand inspector drawer when
+    an active file exists (live revision-keyed interactive preview, code editor,
+    revision restore); (3) add `POST /api/local-models/unload` and an `Unload`
+    button in Models (plus a `Switch model` composer button) so app-started
+    local runtimes can be unloaded or switched in place without leaving the
+    current chat. `POST /api/local-models/stop` keeps its earlier-run contract.
+
+D66 — Explicit confirmation-gated stop of verified external local servers.
+  Amends D15. Angel, 2026-11-29 ("go with the option you think is better in the
+  long-term").
+  - `Load` still never auto-stops an external server the app did not start
+    (preserving D15's protection against silent kills).
+  - Add `POST /api/local-models/stop-external` and a **Stop server** button in
+    Models (gated behind explicit user confirmation naming the runtime, PID,
+    and serving model) ONLY when a single listening process on the configured
+    loopback port is verified as owned by the current UID and running the
+    exact expected runtime (`llama-server`, `mlx_lm.server`, or `lamq serve`),
+    and is not owned by another running `chat-harness serve` process.
+  - Fails closed (hides button / returns 409) when the listener is an unrelated
+    executable, another user's process, or ambiguous. Revokes active interactive
+    previews and clears cached adapter/notes/notices on stop.

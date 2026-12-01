@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "stage": "t59a_prerequisite_checkpoint",
+  "tracking_started_at": "2026-11-28T15:59:11+00:00",
+  "checkpoint_finished_at": "2026-11-28T16:18:26.179943+00:00",
+  "tracked_wall_seconds": 1155.179943,
+  "tracking_scope": "Authorized setup through checkpoint cleanup; initial brief reading preceded this clock sample.",
+  "timebox_seconds": 28800,
+  "stop_reason": "host_memory_admission_refused",
+  "vm_launches": 0,
+  "model_dispatches": 0,
+  "guest_packages_installed": false,
+  "gate": "blocked",
+  "t59b_started": false,
+  "cleanup_removed": [
+    "/private/tmp/t59a-linux-20261128",
+    "/var/folders/sz/glcjkrvn0ss3yhdjsysqbf8m0000gn/T/t59a-preflight-l1fyely4",
+    "/var/folders/sz/glcjkrvn0ss3yhdjsysqbf8m0000gn/T/t59a-preflight-dj90t6sx"
+  ],
+  "source_sha256": {
+    "tools/preview_cpu/README.md": "90f52afb981048ca5961087f6d10c13eb06f30c5d6ae41fd9d95a579f5c86af9",
+    "tools/preview_cpu/boot.sh": "81bd4d5c96a8fdc7e8a3a0e9d30a49651eddc70329dfebffdc8deeebaaaaf9cc",
+    "tools/preview_cpu/fixtures/dom.html": "f525f3ec0ceeeea112111d624f58c271aedb056fbf02c7306ca414d013080573",
+    "tools/preview_cpu/fixtures/object.html": "8f202cc555e8c0370ecba9435f36377c40d83f560d25b6d492c41633bbb230a3",
+    "tools/preview_cpu/fixtures/pond.html": "0ad99d0b1a1fed80c618b19aa9098add1e828518c3e9222a452ae72af7c6e75a",
+    "tools/preview_cpu/host_probe.swift": "f57418c8606dd7e1610312d65eba28b9558fac18b12daef8a3d715d319f8d6c3",
+    "tools/preview_cpu/preflight.py": "c314fa69a294b8ab010c44a8d01bf41d2be06f408b10fa6903265264ddd508cd",
+    "tools/preview_cpu/prepare.py": "5d1c38546732f259ff12b6723c942bdc10798a241878f8079c18df1aa0d117e1",
+    "tools/preview_cpu/probe.entitlements": "71b58d0af6a31957de993934e94ad7c9e238a435994b3ac98a607b89c7a316c6",
+    "tools/preview_cpu/provision.sh": "59e74a1804332753b500113a605b0bf150caaa725e961197441de8971c4d75d2",
+    "tools/preview_cpu/supervise.py": "cdea62c4acde78008909d82d58dcb71ef7d334d5841f634bfc0a8a6465287882",
+    "tools/preview_cpu/vm.swift": "424497b2e459066fcb99f9a55cf0a880048c0aba07e1ab42e183286c5bceb084"
+  }
+}

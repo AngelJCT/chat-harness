@@ -1,6 +1,6 @@
 {
-  "turn_id": "turn_926617c18e7b4b028d1b66cd1a9740db",
-  "conversation_id": "conv_ea31d0335def4947b194d3489f7cbb81",
+  "turn_id": "turn_12276e312b41431ba5b522cb453ad8eb",
+  "conversation_id": "conv_41dc1174935e4076a9054fa2530efd5f",
   "seq": 1,
   "binding": "local",
   "model_id": "fixture-model",
@@ -10,7 +10,8 @@
   "budget": {
     "max_attempts": 2,
     "max_output_tokens": 64,
-    "attempt_deadline_s": 5.0
+    "attempt_deadline_s": 5.0,
+    "max_continuations": 0
   },
   "context": {
     "working": 4096,
@@ -25,7 +26,7 @@
   "wall_time": "wall seconds between the attempt's stored start and finish, by this machine's clock",
   "attempts": [
     {
-      "id": "att_e643fcf9b3764e8b82ec8502c4d701c9",
+      "id": "att_d5e919a0b7014cc49680300c8e2909e0",
       "seq": 1,
       "status": "completed",
       "finish_reason": "stop",
@@ -35,9 +36,9 @@
       "http_status": null,
       "reported_model": "fixture-model",
       "delivered_chars": 24,
-      "started_at": "2026-11-19T07:24:50.429+00:00",
-      "finished_at": "2026-11-19T07:24:50.429+00:00",
-      "wall_s": 0.0,
+      "started_at": "2026-11-30T19:32:16.541+00:00",
+      "finished_at": "2026-11-30T19:32:16.542+00:00",
+      "wall_s": 0.001,
       "admitted_input": {
         "value": 35,
         "method": "llama_server_tokenize",
@@ -57,9 +58,9 @@
       "memory_sent": [],
       "pinned_sent": [
         {
-          "id": "mem_4623eeb257b34589b70c58fea5d1c219",
+          "id": "mem_a0b0b651d4214a38853139b114a49197",
           "revision": 1,
-          "label": "mem_4623eeb2 r1",
+          "label": "mem_a0b0b651 r1",
           "kind": "note"
         }
       ],

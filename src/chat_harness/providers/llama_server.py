@@ -148,6 +148,22 @@ class LlamaServerAdapter(OpenAIChatAdapter):
             self._verified, self.counting_basis = False, "not verified"
         else:
             self._verified, self.counting_basis = self.counting_records(self.identity)
+        if self.detects:
+            self._replace_counting_line()
+
+    def _counting_line(self) -> str:
+        if self.detects:
+            basis = f", {self.counting_basis}"
+        else:  # a binding that names its model: a basis only once a report contradicted its exact count
+            basis = ", contradicted this session" if self._contradicted else ""
+        return f"input counting: {METHOD} ({self._exactness()}{basis})"
+
+    def _replace_counting_line(self) -> None:
+        """Only the counting line follows the label; every other note stays as the last prepare wrote it, and a
+        session whose native counting failed has no counting line to replace. A new list, so notes already
+        handed out are not changed under their holder."""
+        line = self._counting_line()
+        self.notes = [line if n.startswith(f"input counting: {METHOD} (") else n for n in self.notes]
 
     def capabilities(self) -> CapabilityReport:
         return dataclasses.replace(super().capabilities(), input_counting=self._exactness())
@@ -283,8 +299,7 @@ class LlamaServerAdapter(OpenAIChatAdapter):
             self._native_counting = False
             notes.append(f"warning: native counting unavailable ({exc}); this session counts with utf8_bytes estimates")
         else:
-            basis = f", {self.counting_basis}" if self.detects else ""
-            notes.append(f"input counting: {METHOD} ({self._exactness()}{basis})")
+            notes.append(self._counting_line())
         self.notes = notes
         return notes
 
@@ -303,6 +318,11 @@ class LlamaServerAdapter(OpenAIChatAdapter):
         except LlamaServerError as exc:
             return TokenCount.unavailable(f"{METHOD}: {exc}")
         return TokenCount(tokens, METHOD, self._exactness())
+
+    async def count_continuation(self, messages: Sequence[Message]) -> TokenCount:
+        # D15's ordinary-chat verification does not cover a final assistant message.
+        tokens = await self._native_count(messages)
+        return TokenCount(tokens, METHOD, Exactness.ESTIMATE)
 
     def _template_body(self, messages: Sequence[Message]) -> dict[str, Any]:
         return {"messages": [{"role": m.role.value, "content": m.content} for m in messages]}
@@ -379,6 +399,8 @@ class LlamaServerAdapter(OpenAIChatAdapter):
             return
         if same_model:
             self._contradicted = True  # a report on a model since swapped out says nothing about this one
+            if not self.detects:
+                self._replace_counting_line()  # a detecting binding's line follows its basis on the next prepare
         if self.detects and sent_on is not None and self.on_contradiction is not None:
             self.on_contradiction(request)
 
@@ -460,7 +482,7 @@ class LlamaServerAdapter(OpenAIChatAdapter):
             # llama-server explains refusals in error.message, e.g. which flag enables /slots actions.
             error = parsed.get("error") if isinstance(parsed, dict) else None
             message = error.get("message") if isinstance(error, dict) else None
-            detail = f": {message}" if isinstance(message, str) and message else ""
+            detail = f": {self._safe(message)}" if isinstance(message, str) and message else ""
             raise LlamaServerError(f"{path} returned HTTP {response.status_code}{detail}")
         if not isinstance(parsed, dict):
             raise LlamaServerError(f"{path} did not return a JSON object")

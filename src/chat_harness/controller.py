@@ -81,12 +81,15 @@ from __future__ import annotations
 
 import asyncio
 import dataclasses
+import contextlib
 import time
 import datetime as dt
 import zoneinfo
+from pathlib import Path
 from typing import Awaitable, Callable, Mapping, Sequence
 
 from chat_harness import extraction
+from chat_harness.code_edit import apply_model_edit, has_closed_complete_html_block, suggest_filename
 from chat_harness.attachment import Attachment, AttachmentRefused, read_attachment
 from chat_harness.attempt import AttemptStream
 from chat_harness.computed import Computed, ComputedAdapter, answered_by, compute
@@ -103,14 +106,19 @@ from chat_harness.config import (
     choose_binding,
 )
 from chat_harness.context import Pack, pack_context, require_fit, require_fit_pinned
+from chat_harness.continuation import base_fingerprint, gguf_fingerprint
 from chat_harness.counting import utf8_bytes_estimate
 from chat_harness.domain import (
     AttemptCeilingReached,
     AttemptEvent,
     ChatRequest,
+    Completed,
     ConfigError,
     ContextPolicy,
     ContextRefused,
+    ContinueRefused,
+    ContinueTarget,
+    DocumentTarget,
     HarnessError,
     Message,
     ModelIdentity,
@@ -125,15 +133,19 @@ from chat_harness.pool import Busy, LocalPool
 from chat_harness.providers import make_adapter
 from chat_harness.providers.base import ChatAdapter
 from chat_harness.providers.llama_server import LlamaServerAdapter, LlamaServerError, VerificationIncomplete
+from chat_harness.providers.lamq import LamqAdapter, LamqServerError
+from chat_harness.providers.mlx_server import MlxServerAdapter, MlxServerError
 from chat_harness.search.pipeline import HOW_TO_FLOOR, LibraryLookup, Stage, WebSearch, WebTurn
 from chat_harness.search.passages import Attached
 from chat_harness.search.routing import Route, WebMode, asks_for_search, how_to, route, skipped, supplied_urls
+from chat_harness.storage.combined_files import FileRefused
 from chat_harness.storage.extraction import Candidate
 from chat_harness.storage.feedback import Feedback, FeedbackStore
 from chat_harness.storage.memory import UNCHANGED, Forgotten, MemoryStore
 from chat_harness.storage.migrations import StoreError
 from chat_harness.storage.verification import VerificationRecord, VerificationStore, basis
 from chat_harness.storage.store import (
+    AttemptRecord,
     ConversationDeleted,
     ConversationRecord,
     ConversationStore,
@@ -178,6 +190,7 @@ class DeletionPreview:
     notes: int  # active notes saved from it
     examples: int  # active examples saved from it; each keeps a copy of one answer
     hosts: tuple[str, ...]  # external hosts its turns went to
+    combined_files: int = 0
 
 
 @dataclasses.dataclass(frozen=True)
@@ -198,6 +211,7 @@ class Running:
         self.stream = stream
         self.events: asyncio.Queue[AttemptEvent | None] = asyncio.Queue()
         self.error: Exception | None = None  # e.g. the store refused to record the outcome
+        self.workspace_update: dict | None = None
         self.task: asyncio.Task[None] | None = None
 
     @property
@@ -220,6 +234,8 @@ class Controller:
         maintenance: MaintenanceSettings | None = None,
         extraction: ExtractionSettings | None = None,
         local_models: LocalModels | None = None,
+        mlx_models: LocalModels | None = None,
+        lamq_models: LocalModels | None = None,
         source_guards: bool = False,
         computed: Sequence[str] = (),
         context: ContextSettings | None = None,
@@ -245,6 +261,10 @@ class Controller:
         self.verifications = VerificationStore(store)
         self.web = web
         self.local_models = local_models  # the models `serve` may load (T13b)
+        self.mlx_models = mlx_models
+        self.lamq_models = lamq_models
+        self.folder_launcher = mlx_models or lamq_models
+        self.launchers = {m.runtime: m for m in (local_models, mlx_models, lamq_models) if m is not None}
         self.bindings = dict(bindings)
         self.default_binding = default_binding
         self._make = make
@@ -254,6 +274,7 @@ class Controller:
         self._claimed: set[str] = set()  # conversations with an answer in progress here
         self.pool = LocalPool()  # the one local generation pool, shared with maintenance
         # T27: the file read for a conversation's next message, with when it stops waiting (loop time).
+        self._uploading: dict[str, object] = {}  # only the latest in-flight read may publish
         self._attachments: dict[str, tuple[Attachment, float]] = {}
         self._clock: Callable[[], float] = time.monotonic
         self._running: dict[str, Running] = {}
@@ -270,6 +291,18 @@ class Controller:
         )
         if maintenance is None and extraction is not None:
             self.maintenance.extraction = extraction
+        self._preview_revoke_hooks: list[Callable[[str | None], None]] = []
+        self._shutdown_hooks: list[Callable[[], None]] = []
+
+    def add_preview_revoke_hook(self, fn: Callable[[str | None], None]) -> None:
+        self._preview_revoke_hooks.append(fn)
+
+    def add_shutdown_hook(self, fn: Callable[[], None]) -> None:
+        self._shutdown_hooks.append(fn)
+
+    def _revoke_preview(self, conversation_id: str | None) -> None:
+        for fn in self._preview_revoke_hooks:
+            fn(conversation_id)
 
     @classmethod
     def from_config(
@@ -280,13 +313,16 @@ class Controller:
         make: AdapterFactory = make_adapter,
         web: WebSearch | None = None,
         local_models: LocalModels | None = None,
+        mlx_models: LocalModels | None = None,
+        lamq_models: LocalModels | None = None,
         source_guards: bool = True,
     ):
         """The configured harness, as `serve` runs it: with the T18 source guards unless told otherwise."""
         if web is None and config.web is not None:
             web = WebSearch(config.web)
         return cls(store, config.bindings, default_binding=config.default_binding, make=make, web=web,
-                   maintenance=config.maintenance, local_models=local_models, source_guards=source_guards,
+                   maintenance=config.maintenance, local_models=local_models, mlx_models=mlx_models, lamq_models=lamq_models,
+                   source_guards=source_guards,
                    computed=() if config.computed is None else config.computed.kinds, context=config.context)
 
     # --- bindings ----------------------------------------------------------------
@@ -298,10 +334,25 @@ class Controller:
         if name not in self._adapters:
             adapter = self._make(self.binding(name))
             if isinstance(adapter, LlamaServerAdapter) and adapter.detects:
+                adapter.counting_records = lambda identity: basis(self.verifications.latest(
+                    self._counting_identity(name, identity)))
+                adapter.on_contradiction = lambda request: self._contradicted(name, request)
+            elif isinstance(adapter, MlxServerAdapter):  # T47b: records keyed by the counting identity
                 adapter.counting_records = lambda identity: basis(self.verifications.latest(identity))
                 adapter.on_contradiction = lambda request: self._contradicted(name, request)
+            elif isinstance(adapter, LamqAdapter):
+                launcher = self.lamq_models
+                if (launcher and launcher.binding_name == name and launcher.started
+                        and launcher.started.model == adapter.folder):
+                    child = launcher.process
+                    adapter.same_child = lambda: launcher.process is child and launcher.running()
+                adapter.on_contradiction = self._lamq_contradicted
             self._adapters[name] = adapter
         return self._adapters[name]
+
+    def _counting_identity(self, name: str, identity: ModelIdentity) -> ModelIdentity:
+        launcher = self.local_models
+        return launcher.counting_identity(identity) if launcher and launcher.binding_name == name else identity
 
     def detecting(self, name: str) -> LlamaServerAdapter | None:
         """The binding's adapter, when it detects its model from llama-server (T13a)."""
@@ -330,46 +381,70 @@ class Controller:
         adapter = self.detecting(name)
         return None if adapter is None else adapter.identity
 
+    def mlx(self, name: str) -> MlxServerAdapter | None:
+        """The binding's adapter, when it serves an MLX model folder (T47a)."""
+        adapter = self.adapter(name)
+        return adapter if isinstance(adapter, MlxServerAdapter) else None
+
+    def _record_identity(self, name: str) -> ModelIdentity | None:
+        """The loaded llama-server model or MLX folder to record for the turn and its attempts."""
+        adapter = self.adapter(name)
+        if isinstance(adapter, (MlxServerAdapter, LamqAdapter)):
+            return adapter.identity
+        return self.identity(name)
+
     def notes(self, name: str) -> list[str] | None:
         """The binding's startup notes, or None if it has not been prepared in this process."""
         return self._notes.get(name)
 
     async def prepare(self, name: str) -> list[str]:
         """Check the binding's runtime once per process; a failure is not cached, so it is checked again. A
-        detecting binding reads /props again on every call; a change of model is kept for the next answer."""
+        detecting binding reads /props again on every call, and an MLX binding checks its server and folder again
+        (T47a); a change of model is kept for the next answer."""
         try:
             adapter = self.adapter(name)
-            if name not in self._notes:
+            if name not in self._notes or isinstance(adapter, LamqAdapter):
                 self._notes[name] = await adapter.prepare()
                 return self._notes[name]
-            detecting = self.detecting(name)
-            if detecting is not None:
-                notice = await detecting.refresh()
+            refreshing = self.detecting(name) or self.mlx(name)
+            if refreshing is not None:
+                notice = await refreshing.refresh()
                 if notice is not None:
                     self._notices.setdefault(name, []).append(notice)
-                    self._notes[name] = detecting.notes
+                self._notes[name] = refreshing.notes  # its counting note follows the basis resolved just now
+            elif isinstance(adapter, LlamaServerAdapter):
+                self._notes[name] = adapter.notes  # named in config: no request; the note follows a contradiction
             return self._notes[name]
-        except LlamaServerError as exc:
-            exited = None if self.local_models is None or name != self.local_models.binding_name else (
-                self.local_models.exit_note())
+        except (LlamaServerError, MlxServerError, LamqServerError) as exc:
+            launcher = self.launchers.get(self.bindings[name].runtime)
+            exited = launcher.exit_note() if launcher and launcher.binding_name == name else None
             if exited is None:
                 raise
-            raise LlamaServerError(f"{exc} ({exited})") from None
+            raise type(exc)(f"{exc} ({exited})") from None
 
     def _contradicted(self, name: str, request: ChatRequest) -> None:
         """A report contradicted an exact count on a detecting binding: mark the model's verification record."""
         try:
+            if request.model_identity:
+                request = dataclasses.replace(request, model_identity=self._counting_identity(name, request.model_identity))
             self.verifications.contradict(request)
         except StoreError:
             pass  # the session is demoted to estimate either way; the record is checked again on the next read
-        adapter = self.detecting(name)
+        adapter = self.detecting(name) or self.mlx(name)
         if adapter is not None:
             adapter.resolve_counting_basis()
+
+    def _lamq_contradicted(self, record_id: str, request: ChatRequest) -> None:
+        # The adapter already demoted admission. A store error must not discard the streamed answer.
+        with contextlib.suppress(StoreError):
+            self.verifications.contradict_record(record_id, request)
 
     async def verify_counting(self, name: str) -> VerificationRecord:
         """Run T2n's probes on the loaded model of a detecting binding and store the outcome. Holds the local
         pool; refused while an answer, a maintenance call, or another verification holds it."""
         binding = self.binding(name)
+        if binding.mlx is not None:
+            return await self._verify_folder(name, binding)
         if not binding.detects:
             source = None if binding.llama_server is None else binding.llama_server.input_counting_source
             raise ConfigError(f"binding {name!r} names its model in config"
@@ -382,13 +457,56 @@ class Controller:
             await self.prepare(name)
             adapter = self.detecting(name)
             probed = adapter.identity
+            counting_identity = self._counting_identity(name, probed)
             probes, dispatches = await adapter.verify_counting()
             await self.prepare(name)  # the record must name the model that answered the probes
-            if adapter.identity is None or adapter.identity.key != probed.key:
+            if (adapter.identity is None or adapter.identity.key != probed.key
+                    or self._counting_identity(name, adapter.identity).key != counting_identity.key):
                 raise VerificationIncomplete(f"the loaded model changed during the check "
                                              f"({adapter.identity.change_from(probed)})", dispatches)
-            record = self.verifications.record(name, probed, probes, dispatches)
+            record = self.verifications.record(name, counting_identity, probes, dispatches)
             adapter.resolve_counting_basis(verified_now=True)
+            self._notes[name] = adapter.notes  # the counting note says what this check found
+            return record
+        finally:
+            if local:
+                self.pool.release_verification()
+
+    async def _verify_folder(self, name: str, binding: Binding) -> VerificationRecord:
+        """Compare fixed probes with streamed usage under the same lock as chat and model switching."""
+        local = destination_of(binding).local
+        if local:
+            self.pool.claim_verification(name)
+        try:
+            await self.prepare(name)
+            adapter = self.adapter(name)
+            if isinstance(adapter, LamqAdapter):
+                owned = adapter.same_child()
+                probes, dispatches = await adapter.verify_counting()
+                try:
+                    await self.prepare(name)
+                except LamqServerError as exc:
+                    raise VerificationIncomplete(str(exc), dispatches) from None
+                if owned and not adapter.same_child():
+                    raise VerificationIncomplete("the lamq process changed during the check", dispatches)
+                record = self.verifications.record(name, adapter.identity, probes, dispatches, runtime="lamq")
+                qualified = record.outcome == "exact" and owned
+                reason = record.basis
+                if record.outcome == "exact" and not owned:
+                    reason = "probes matched on an attached server; load in Models and verify to qualify admission"
+                adapter.set_counting_result(record.id if qualified else None, reason)
+                self._notes[name] = adapter.notes
+                return record
+            before = adapter.counting_identity()
+            probes, dispatches = await adapter.verify_counting()
+            await self.prepare(name)  # the folder read again: the record must name what answered the probes
+            after = adapter.counting_identity()
+            # Verification can discover the build for the first time. All on-disk inputs must still match.
+            if before is None or after is None or dataclasses.replace(before, build=after.build).key != after.key:
+                raise VerificationIncomplete("the model folder changed on disk during the check", dispatches)
+            record = self.verifications.record(name, after, probes, dispatches, runtime="mlx")
+            adapter.resolve_counting_basis(verified_now=True)
+            self._notes[name] = adapter.notes  # the counting note says what this check found
             return record
         finally:
             if local:
@@ -396,41 +514,122 @@ class Controller:
 
     # --- models `serve` loads (T13b) ----------------------------------------------------
 
-    def _require_local_models(self) -> LocalModels:
-        if self.local_models is None:
-            raise LoadRefused("no model can be loaded here: add a [local_models] section to the config and use "
-                              "`serve`")
-        return self.local_models
-
-    async def load_model(self, path: str) -> tuple[LocalModel, list[str], str | None]:
-        """Stop the server the app started and start one with `path`, a file in the model list, then read the
-        loaded model. Holds the local pool; refused while an answer, a maintenance call, a verification, or another
-        load holds it. Returns the model, what was done, and why the binding cannot take turns on it (None: it
-        can)."""
-        models = self._require_local_models()
-        model = models.find(path)
-        self.pool.claim_load(f"loading {model.name}")
+    async def load_model(self, path: str, *, thinking=None) -> tuple[LocalModel, list[str], str | None]:
+        """Validate both ports and the selection before replacing an owned child. Hold the pool through rebind."""
+        if not self.launchers:
+            raise LoadRefused("no model can be loaded here: configure [local_models], [mlx_models] or [lamq_models] and use serve")
+        self._revoke_preview(None)
+        self.pool.claim_load(f"loading {Path(path).name}")
         try:
-            lines = await models.load(model)
-            name = models.binding_name
-            try:
-                await self.prepare(name)
-            except HarnessError as exc:
-                return model, lines, str(exc)
-            identity = self.identity(name)
-            if identity is None or identity.model_path != model.path:
-                raise LoadRefused(f"llama-server at {models.binding.llama_server.base_url} reports "
-                                  f"{'no model' if identity is None else identity.file_name}, not {model.name}")
-            return model, lines, None
+            lock = self.folder_launcher.switch_lock() if self.folder_launcher else contextlib.nullcontext()
+            with lock:
+                # Prefer the validated packed format if a folder also contains ordinary MLX weights.
+                model = next((m for launcher in reversed(self.launchers.values()) for m in launcher.models()[0]
+                              if m.path == path), None)
+                if model is None:
+                    raise LoadRefused(f"{path!r} is not in the model list under the configured folders")
+                launcher = self.launchers[model.runtime]
+                peers = [m for m in self.launchers.values() if m is not launcher]
+                from chat_harness.thinking import ThinkingChoice, template_args
+
+                thinking = thinking or ThinkingChoice()
+                lines = await launcher.load(model, peers=peers, thinking=thinking)
+                name = launcher.binding_name
+                if launcher.binding.mlx is not None:
+                    # A fresh process needs a fresh adapter even when a folder of the same name was loaded.
+                    base = launcher.binding
+                    self.bindings[name] = base.model_copy(update={
+                        "mlx": base.mlx.model_copy(update={"model_folder": model.path,
+                            "chat_template_args": template_args(base.mlx.chat_template_args, thinking)
+                            if model.runtime == "mlx" else base.mlx.chat_template_args}),
+                        "model": base.model.model_copy(update={"model_id": model.name}),
+                    })
+                # A reload can change rendering with identical model metadata. Drop native count caches too.
+                previous_adapter = self._adapters.get(name)
+                previous_identity = previous_adapter.identity if isinstance(previous_adapter, LlamaServerAdapter) else None
+                self._adapters.pop(name, None)
+                self._notes.pop(name, None)
+                if launcher.binding.mlx is not None:
+                    self._notices.pop(name, None)
+                try:
+                    await self.prepare(name)
+                except HarnessError as exc:
+                    return model, lines, str(exc)
+                identity = self._record_identity(name)
+                if identity is None or identity.model_path != model.path:
+                    raise LoadRefused(f"{launcher.server_name} at {launcher.root_url} reports "
+                                      f"{'no model' if identity is None else identity.file_name}, not {model.name}")
+                if previous_identity is not None and not identity.serves(previous_identity):
+                    self._notices.setdefault(name, []).append(identity.change_from(previous_identity))
+                return model, lines, None
         finally:
             self.pool.release_load()
 
-    async def stop_earlier_server(self) -> list[str]:
-        """Stop the llama-server an earlier run started and left running. Holds the local pool."""
-        models = self._require_local_models()
-        self.pool.claim_load("stopping llama-server")
+    async def unload_model(self, binding: str | None = None) -> list[str]:
+        """Stop the app-owned running local server and forget its cached runtime state."""
+        if binding is not None:
+            managed = next((m for m in self.launchers.values() if m.binding_name == binding), None)
+            if managed is None:
+                raise LoadRefused("no managed server for this binding")
+            if not managed.running():
+                raise LoadRefused(f"no app-started {managed.server_name} is currently running")
+        else:
+            managed = next((m for m in self.launchers.values() if m.running()), None)
+            if managed is None:
+                raise LoadRefused("no app-started local model is currently running")
+        self._revoke_preview(None)
+        self.pool.claim_load(f"unloading {managed.server_name}")
         try:
-            return await models.stop_earlier()
+            with managed.switch_lock():
+                lines = await managed._stop_owned()
+            name = managed.binding_name
+            self._adapters.pop(name, None)
+            self._notes.pop(name, None)
+            self._notices.pop(name, None)
+            return lines
+        finally:
+            self.pool.release_load()
+
+    async def stop_external_server(self, binding: str | None = None) -> list[str]:
+        """Stop one explicitly confirmed external local server after runtime ownership checks."""
+        if binding is not None:
+            managed = next((m for m in self.launchers.values() if m.binding_name == binding), None)
+            if managed is None:
+                raise LoadRefused("no managed server for this binding")
+        else:
+            managed = None
+            for candidate in self.launchers.values():
+                if candidate.running():
+                    continue
+                answering, _ = await candidate.probe()
+                if answering:
+                    managed = candidate
+                    break
+            if managed is None:
+                raise LoadRefused("no external local server is currently answering")
+        self._revoke_preview(None)
+        self.pool.claim_load(f"stopping external {managed.server_name}")
+        try:
+            with managed.switch_lock():
+                lines = await managed.stop_external()
+            name = managed.binding_name
+            self._adapters.pop(name, None)
+            self._notes.pop(name, None)
+            self._notices.pop(name, None)
+            return lines
+        finally:
+            self.pool.release_load()
+
+    async def stop_earlier_server(self, binding: str | None = None) -> list[str]:
+        managed = next((m for m in self.launchers.values() if m.binding_name == binding), None) if binding else (
+            self.local_models or self.folder_launcher)
+        if managed is None:
+            raise LoadRefused("no managed server for this binding")
+        self.pool.claim_load(f"stopping {managed.server_name}")
+        try:
+            lock = self.folder_launcher.switch_lock() if self.folder_launcher else contextlib.nullcontext()
+            with lock:
+                return await managed.stop_earlier()
         finally:
             self.pool.release_load()
 
@@ -451,7 +650,23 @@ class Controller:
     def attach(self, conversation_id: str, name: str, data: bytes) -> Attachment:
         """Read a file for the conversation's next message. It replaces one already waiting. The text is
         kept in memory only, for ATTACHMENT_TTL_S; the bytes are not kept at all."""
-        return self.hold(conversation_id, self.read_file(name, data))
+        upload = self.begin_upload(conversation_id)
+        try:
+            return self.hold(conversation_id, self.read_file(name, data), upload)
+        finally:
+            self.finish_upload(conversation_id, upload)
+
+    def begin_upload(self, conversation_id: str, owner: str = "") -> object:
+        self._require_conversation(conversation_id)
+        self.store.require_regular_chat(conversation_id)
+        self.store.release_upload_cleanup(conversation_id, except_upload=owner)
+        token = object()
+        self._uploading[conversation_id] = token
+        return token
+
+    def finish_upload(self, conversation_id: str, token: object) -> None:
+        if self._uploading.get(conversation_id) is token:
+            del self._uploading[conversation_id]
 
     def read_file(self, name: str, data: bytes) -> Attachment:
         """The file as an attachment. Touches no store, so the API reads a large file in a worker thread."""
@@ -462,9 +677,12 @@ class Controller:
                                max_bytes=self.web.settings.local_max_file_bytes,
                                keep_code=self.web.settings.file_code == "kept")  # T35
 
-    def hold(self, conversation_id: str, attachment: Attachment) -> Attachment:
+    def hold(self, conversation_id: str, attachment: Attachment, upload: object) -> Attachment:
         self._require_conversation(conversation_id)
         self._sweep_attachments()
+        if self._uploading.get(conversation_id) is not upload:
+            raise AttachmentRefused("this file was replaced or removed before it finished reading")
+        self.store.release_upload_cleanup(conversation_id)
         self._attachments[conversation_id] = (attachment, self._clock() + ATTACHMENT_TTL_S)
         return attachment
 
@@ -482,6 +700,8 @@ class Controller:
         return None if held is None else held[0]
 
     def detach(self, conversation_id: str) -> bool:
+        self._uploading.pop(conversation_id, None)
+        self.store.release_upload_cleanup(conversation_id)
         return self._attachments.pop(conversation_id, None) is not None
 
     def _require_attachable(self, binding: Binding, policy: ContextPolicy | None = None) -> None:
@@ -499,7 +719,7 @@ class Controller:
                                     "which an attached file's passages are fitted to. Nothing was sent")
 
     async def new_turn(self, conversation_id: str, text: str, binding_name: str | None = None, *,
-                       on_stage: Stage | None = None, attachment: Attachment | None = None) -> Turn:
+                       on_stage: Stage | None = None, attachment: Attachment | None = None, edit_file_id: str | None = None, auto_workspace: bool = False) -> Turn:
         """A claimed, admitted turn ready to dispatch. Release it with `release` (or run it with `start`).
         `on_stage` (T17c) is told what a turn with web work is doing before the model is called: "library",
         "searching", "reading", "searching_again", "waiting" (for the model, T28) and "fitting". A turn
@@ -508,13 +728,18 @@ class Controller:
         binding = self.binding(binding_name)
         binding.check_limits()
         self._require_conversation(conversation_id)
+        self.store.require_regular_chat(conversation_id)
         if attachment is not None:
             self._require_attachable(binding)
         await self._claim(conversation_id, binding)
         try:
             self.require_destination(conversation_id, binding)
             # T27: a message with a file is about the file; the controller computes nothing for it.
-            computed = None if attachment is not None else self._computed(conversation_id, text)
+            workspace_file = None
+            if edit_file_id is not None:
+                current_file = self.store.combined_files.get(conversation_id, edit_file_id)
+                workspace_file = (current_file["name"], current_file["revision"], current_file["body"])
+            computed = None if attachment is not None or edit_file_id is not None else self._computed(conversation_id, text)
             # T34 (D36): an answer the controller computes is sent to no model, so its turn asks llama-server
             # nothing, up or down: it is admitted on the model and limits this process already knows.
             unasked = computed is not None and self._known_without_runtime(binding.name)
@@ -533,7 +758,7 @@ class Controller:
             if attachment is not None:
                 self._require_attachable(binding, policy)
             if computed is None:
-                web, lent = await self._web_for(binding, conversation_id, text, policy, on_stage, attachment)
+                web, lent = await self._web_for(binding, conversation_id, text, policy, on_stage, attachment, edit_file_id is not None)
                 if lent:  # T28: another answer may have run meanwhile; admit under the model loaded now
                     await self.prepare(binding.name)
                     binding = self.adapter(binding.name).binding
@@ -547,8 +772,10 @@ class Controller:
                               self._now(), None if self.web is None else self.web.settings.timezone)
             # Pack before admitting, so a message that cannot fit leaves nothing behind.
             try:
+                # A controller-only answer has no prompt to send to lamq's counting endpoints.
+                estimate_locally = unasked or (computed is not None and binding.runtime == "lamq")
                 pack = await self._pack(binding, conversation_id, text, policy, before_seq=None, web=web,
-                                        count=_estimate if unasked else None)
+                                        count=_estimate if estimate_locally else None, workspace_file=workspace_file)
             except ContextRefused as exc:
                 if web.route.search and web.search_status != "not_run":  # the pre-fit check should prevent this
                     raise ContextRefused(f"{exc} Note: the message's query had already been sent to "
@@ -556,20 +783,65 @@ class Controller:
                 raise
             cue = None if self.maintenance.extraction is None else extraction.cue(text)
             record = self.store.admit_turn(conversation_id, text, binding, context=policy, web=WebRecord.of(pack),
-                                           evidence=pack, extraction_cue=cue, identity=self.identity(binding.name))
+                                           evidence=pack, extraction_cue=cue,
+                                           identity=self._record_identity(binding.name))
             if cue is not None:
                 self.maintenance.wake()
             held = self._attachments.get(conversation_id)
             if attachment is not None and held is not None and held[0] is attachment:
                 del self._attachments[conversation_id]  # it went with this turn; the next message has none
-            return self._turn(binding, record, pack, prior_attempts=0, computed=computed)
+            return self._turn(binding, record, pack, prior_attempts=0, computed=computed,
+                                  workspace_file_id=edit_file_id,
+                                  workspace_base_revision=None if workspace_file is None else workspace_file[1],
+                                  workspace_base_name=None if workspace_file is None else workspace_file[0],
+                                  workspace_base_body=None if workspace_file is None else workspace_file[2],
+                                  workspace_auto_capture=(auto_workspace and edit_file_id is None and self.store.combined_files.active_file(conversation_id) is None))
         except BaseException:
             self._release(conversation_id)
             raise
 
-    async def retry_turn(self, conversation_id: str, binding_name: str | None = None) -> Turn:
+    def continuation_model(self, name: str) -> str | None:
+        launcher = self.local_models
+        binding = self.bindings.get(name)
+        if (launcher and binding and binding.llama_server and binding.llama_server.continuations
+                and launcher.qualified_for_continue(binding, self.identity(name))):
+            return launcher.loaded_gguf
+        return None
+
+    def can_continue(self, record: TurnRecord, attempts: Sequence[AttemptRecord]) -> bool:
+        if (not record.budget.max_continuations or record.runtime != "llama-server" or not record.answer_text
+                or len(attempts) >= record.budget.max_attempts or any(a.status == "dispatched" for a in attempts)
+                or sum(a.continuation_parent_id is not None for a in attempts) >= record.budget.max_continuations):
+            return False
+        parent = next((a for a in attempts if a.id == record.answer_attempt_id), None)
+        return bool(parent and parent.finish_reason == "length" and parent.base_messages_fingerprint
+                    and parent.base_messages_fingerprint.startswith("messages-v1:")
+                    and parent.producing_gguf_fingerprint
+                    and parent.producing_gguf_fingerprint == self.continuation_model(record.binding_name))
+
+    def _continuation_guard(self, record: TurnRecord, target: ContinueTarget) -> tuple[AttemptRecord, Callable[[], None]]:
+        attempts = self.store.attempts(record.id)
+        if not self.can_continue(record, attempts):
+            raise ContinueRefused("this cutoff, launch or remaining continuation allowance does not qualify")
+        parent = next(a for a in attempts if a.id == target.attempt_id)
+        launcher = self.local_models
+        child, argv = launcher.process, tuple(launcher.started.argv)
+        identity = self.identity(record.binding_name)
+
+        def recheck() -> None:
+            current = self.identity(record.binding_name)
+            if (child is not launcher.process or not launcher.started or tuple(launcher.started.argv) != argv
+                    or current is None or not identity.serves(current)
+                    or self.continuation_model(record.binding_name) != parent.producing_gguf_fingerprint):
+                raise ContinueRefused("the qualified serving instance changed before dispatch")
+
+        return parent, recheck
+
+    async def retry_turn(self, conversation_id: str, binding_name: str | None = None,
+                         *, continuation: ContinueTarget | None = None) -> Turn:
         """The conversation's last turn, claimed, for another attempt on its own binding."""
         self._require_conversation(conversation_id)
+        self.store.require_regular_chat(conversation_id)
         record = self.store.last_turn(conversation_id)
         if record is None:
             raise RetryRefused("nothing to retry")
@@ -581,6 +853,17 @@ class Controller:
                 f"the last turn was admitted on {record.binding_name} ({record.model_id}) and can only be retried "
                 "there; send a new message to start a new turn"
             )
+        if continuation:
+            if (record.answer_message_id != continuation.answer_message_id or record.answer_attempt_id != continuation.attempt_id
+                    or record.runtime != "llama-server" or not record.budget.max_continuations or not destination_of(binding).local
+                    or not self.local_models or self.local_models.binding_name != binding.name or not self.local_models.running()):
+                raise ContinueRefused("Continue requires the latest kept cutoff on a qualified local llama-server")
+        historical_mlx = record.runtime is None and any(a.runtime == "mlx" for a in self.store.attempts(record.id))
+        if "lamq" in (record.runtime, binding.runtime) and record.runtime != binding.runtime:
+            raise RetryRefused("the original runtime differs from this binding; send a new message")
+        if record.runtime in ("mlx", "lamq") or historical_mlx or binding.mlx is not None:
+            if binding.mlx is None or record.mlx_folder != str(Path(binding.mlx.model_folder).resolve()):
+                raise RetryRefused("the original MLX folder cannot be confirmed for this retry; send a new message")
         if record.context is None:
             raise RetryRefused("the last turn was stored before context admission (T6) and cannot be retried; "
                                "send a new message")
@@ -600,17 +883,33 @@ class Controller:
             await self.prepare(binding.name)
             binding = self.adapter(binding.name).binding
             capacity = binding.model.context_limit_tokens
+            if binding.mlx is not None and record.context.working_limit_tokens > capacity:
+                raise RetryRefused(f"the frozen working limit exceeds this MLX binding's current capacity of "
+                                   f"{capacity} tokens; send a new message")
             if binding.detects and record.context.working_limit_tokens > capacity:
                 raise RetryRefused(
                     f"the last turn was admitted with a working limit of {record.context.working_limit_tokens} "
                     f"tokens, but llama-server now serves {self.identity(binding.name).file_name} with a slot "
                     f"context of {capacity}; send a new message to start a new turn"
                 )
+            check_launch = None
+            if continuation:
+                parent, check_launch = self._continuation_guard(record, continuation)
             web = self._retried_web(record)
             pack = await self._pack(
                 binding, conversation_id, record.user_text, record.context, before_seq=record.seq, web=web
             )
-            return self._turn(binding, record, pack, prior_attempts=record.attempts)
+            if continuation:
+                if base_fingerprint(pack.messages) != parent.base_messages_fingerprint:
+                    raise ContinueRefused("the packed base changed since the cutoff")
+                messages = (*pack.messages, Message(Role.ASSISTANT, record.answer_text))
+                adapter = self.detecting(binding.name)
+                count = await require_fit(adapter.count_continuation, record.context, messages)
+                pack = dataclasses.replace(pack, messages=messages, input_count=count)
+                await self.prepare(binding.name)  # read /props again after counting, under the generation claim
+                check_launch()
+            return self._turn(binding, record, pack, prior_attempts=record.attempts, continuation=continuation,
+                              check_launch=check_launch)
         except BaseException:
             self._release(conversation_id)
             raise
@@ -628,6 +927,7 @@ class Controller:
         before_seq: int | None,
         web: WebTurn | None,
         count: Callable[[Sequence[Message]], Awaitable[TokenCount]] | None = None,
+        workspace_file: tuple[str, int, str] | None = None,
     ) -> Pack:
         """`count` (T34): how the request is counted when the binding's own counting must not be asked."""
         conversation = self.store.get_conversation(conversation_id)
@@ -654,6 +954,7 @@ class Controller:
             history_floor=self._history_floor(conversation_id, before_seq) if stepped else 0,
             history_digest=self.context.history_digest,
             evidence_fit=self.context.evidence_fit,  # D41 (T39)
+            workspace_file=workspace_file,
         )
 
     def _history_floor(self, conversation_id: str, before_seq: int | None) -> int:
@@ -674,9 +975,9 @@ class Controller:
         return max(names, key=len) if names else None
 
     def _route(self, conversation: ConversationRecord, binding: Binding, text: str, policy: ContextPolicy,
-               attachment: Attachment | None = None) -> Route:
+               attachment: Attachment | None = None, workspace_editing: bool = False) -> Route:
         routed = self._route_web(conversation, binding, text, policy)
-        if attachment is None or not routed.search:
+        if (attachment is None and not workspace_editing) or not routed.search:
             return routed
         # T27: the question is about the file. Its message is searched only when it asks for a search or
         # Web is On; a URL in it is still fetched.
@@ -737,13 +1038,13 @@ class Controller:
         return how_to(text)
 
     async def _web_for(self, binding: Binding, conversation_id: str, text: str, policy: ContextPolicy,
-                       on_stage: Stage | None = None, attachment: Attachment | None = None
+                       on_stage: Stage | None = None, attachment: Attachment | None = None, workspace_editing: bool = False
                        ) -> tuple[WebTurn, bool]:
         """Route the message, and run its web work and its library lookup when it has some. The second value
         is whether the local pool was lent meanwhile (T28)."""
         conversation = self.store.get_conversation(conversation_id)
         as_of = self._now()  # the turn's one instant for its temporal envelope
-        routed = self._route(conversation, binding, text, policy, attachment)
+        routed = self._route(conversation, binding, text, policy, attachment, workspace_editing)
         library = self._library_for(conversation, binding, text, policy, routed)
         if attachment is not None and library is not None:
             library = "attached"  # T27: the question is about the file; the library is not read
@@ -868,7 +1169,14 @@ class Controller:
                        earlier=lambda: self.store.user_messages(conversation_id))
 
     def _turn(self, binding: Binding, record: TurnRecord, pack: Pack, *, prior_attempts: int,
-              computed: Computed | None = None) -> Turn:
+              computed: Computed | None = None, continuation: ContinueTarget | None = None,
+              document: DocumentTarget | None = None,
+              check_launch: Callable[[], None] | None = None,
+              workspace_file_id: str | None = None,
+              workspace_base_revision: int | None = None,
+              workspace_base_name: str | None = None,
+              workspace_base_body: str | None = None,
+              workspace_auto_capture: bool = False) -> Turn:
         """A retry never passes `computed`: the second attempt of a computed turn goes to the model."""
         notices = self._notices.pop(binding.name, [])
         self.store.record_notices(record.id, prior_attempts + 1, notices)  # kept past the stream
@@ -879,6 +1187,13 @@ class Controller:
             pack = dataclasses.replace(pack, memory=(), exemplars=(), memory_excluded=reason, exemplars_excluded=reason)
             if pack.pins:  # T44: nor its pinned block
                 pack = dataclasses.replace(pack, pins=(), pins_excluded=reason, pins_tokens=None)
+        identity = self._record_identity(binding.name)
+        producing_gguf = None
+        if (record.budget.max_continuations and computed is None and identity and binding.runtime == "llama-server"
+                and destination_of(binding).local and identity.file_size is not None):
+            launcher = self.local_models
+            producing_gguf = (launcher.loaded_gguf if launcher and launcher.binding_name == binding.name and launcher.running()
+                              else gguf_fingerprint(identity.model_path))
         return Turn(
             adapter if computed is None else ComputedAdapter(adapter, computed),
             pack.messages,
@@ -886,13 +1201,20 @@ class Controller:
             turn_id=record.id,
             budget=record.budget,
             prior_attempts=prior_attempts,
+            continuation=continuation, check_launch=check_launch, document=document,
             recorder=StoreRecorder(self.store, links=self.source_guards,
                                    corroborate=self.web is not None and self.web.settings.corroboration != "off",
                                    entities=self.web is not None and self.web.settings.entity_check),
             context=pack,
-            model_identity=self.identity(binding.name),
+            model_identity=identity,
+            producing_gguf=producing_gguf,
             notices=notices,
             answered_by=None if computed is None else answered_by(computed),
+            workspace_file_id=workspace_file_id,
+            workspace_base_revision=workspace_base_revision,
+            workspace_base_name=workspace_base_name,
+            workspace_base_body=workspace_base_body,
+            workspace_auto_capture=workspace_auto_capture,
         )
 
     # --- settings changed while the app runs (T31) ---------------------------------------
@@ -953,6 +1275,8 @@ class Controller:
 
     def set_archived(self, conversation_id: str, archived: bool) -> ConversationRecord:
         self._require_conversation(conversation_id)
+        if archived:
+            self._revoke_preview(conversation_id)
         return self.store.set_archived(conversation_id, archived)
 
     def deletion_preview(self, conversation_id: str) -> DeletionPreview:
@@ -961,7 +1285,8 @@ class Controller:
         examples = sum(1 for i in items if i.is_exemplar)
         hosts = tuple(sorted({t.destination for t in self.store.turns(conversation_id)
                               if t.destination not in (None, LOCAL)}))
-        return DeletionPreview(len(self.store.turns(conversation_id)), len(items) - examples, examples, hosts)
+        return DeletionPreview(len(self.store.turns(conversation_id)), len(items) - examples, examples, hosts,
+                               len(self.store.combined_files.list(conversation_id)))
 
     def _delete_refusals(self) -> list[str]:
         """Why a delete must wait. The store rechecks recorded work under its write lock."""
@@ -972,7 +1297,8 @@ class Controller:
             reasons.append("a maintenance call is running")
         return list(dict.fromkeys(reasons + self.store.delete_refusals()))
 
-    async def delete_conversation(self, conversation_id: str, *, forget_memory: bool = False) -> DeletionResult:
+    async def delete_conversation(self, conversation_id: str, *, forget_memory: bool = False,
+                                  failed_upload: str | None = None) -> DeletionResult:
         """Delete a conversation (D27): clear its text and keep its rows, forget the notes and examples saved
         from it when asked, then erase local llama-server slots that may hold its prompt. Refused while an answer
         or a job runs, so nothing commits from it afterwards."""
@@ -981,7 +1307,11 @@ class Controller:
         if refusals:
             raise Busy(f"not deleted: {'; '.join(refusals)}. Delete it when that ends")
         items = self.memory.from_conversation(conversation_id)
-        deletion = self.store.delete_conversation(conversation_id)
+        if failed_upload is not None and (conversation_id in self._uploading or self.attachment(conversation_id)):
+            raise Busy("an upload or attachment is using this conversation; it was kept")
+        self._revoke_preview(conversation_id)
+        deletion = self.store.delete_conversation(conversation_id, failed_upload=failed_upload)
+        self._uploading.pop(conversation_id, None)
         self._attachments.pop(conversation_id, None)  # T27: a file still waiting for a message goes with it
         lines = [f"deleted: the text of {deletion.messages} messages in {deletion.turns} turns is gone from the store"]
         if deletion.snapshots_cleared or deletion.snapshots_kept:
@@ -1004,14 +1334,22 @@ class Controller:
         if (forgotten and self.store.checkpoint() is False) or (not forgotten and deletion.log_truncated is False):
             lines.append("another connection kept the write-ahead log from emptying; older pages may stay in it "
                          "until the next checkpoint")
-        erased = await self._erase_local_caches()
-        if not erased:
+        erased = [] if failed_upload is not None else await self._erase_local_caches()
+        if deletion.mlx_cache:
+            lines.append("server cache: MLX prompt cache not erased; mlx_lm.server has no cache-clear endpoint")
+        if deletion.lamq_cache:
+            lines.append("server cache: any prompt cache used by lamq was not erased")
+        if deletion.unknown_local_cache:
+            lines.append("server cache: an older local attempt has no recorded runtime; its erasure is unconfirmed")
+        unconfirmed_cache = deletion.mlx_cache or deletion.lamq_cache or deletion.unknown_local_cache
+        if not erased and not (unconfirmed_cache or failed_upload):
             lines.append("server cache: no local llama-server binding, nothing to erase")
         lines += [f"server cache: {line}" for line in erased]
         lines.append("copies outside this app (backups, exports, a hosted model that received a turn) are not "
                      "affected")
         return DeletionResult(deletion, notes, examples, forgotten,
-                              bool(erased) and not any("not erased" in line for line in erased), lines)
+                              bool(erased) and not unconfirmed_cache
+                              and not any("not erased" in line for line in erased), lines)
 
     # --- memory -----------------------------------------------------------------------------
 
@@ -1070,6 +1408,8 @@ class Controller:
         """Switch Remember across chats. Off also withdraws the conversation's pending candidates (erasing their
         text) and stops this process's extraction call for one of its messages."""
         self._require_conversation(conversation_id)
+        if enabled:
+            self.store.require_regular_chat(conversation_id)
         before = self.store.get_conversation(conversation_id)
         record = self.store.set_memory_enabled(conversation_id, enabled)
         lines = []
@@ -1086,6 +1426,7 @@ class Controller:
     def suggest(self, conversation_id: str) -> int:
         """Queue the conversation's eligible messages that are not queued yet (Suggest notes)."""
         self._require_conversation(conversation_id)
+        self.store.require_regular_chat(conversation_id)
         if self.maintenance.extraction is None:
             raise MaintenanceRefused(self.maintenance.extraction_problem + "; nothing was queued")
         queued = self.maintenance.extracts.suggest(conversation_id)
@@ -1165,6 +1506,8 @@ class Controller:
     async def _drive(self, running: Running) -> None:
         try:
             async for event in running.stream:
+                if isinstance(event, Completed):
+                    running.workspace_update = self._apply_workspace_after_turn(running)
                 running.events.put_nowait(event)
         except Exception as exc:
             running.error = exc
@@ -1172,6 +1515,48 @@ class Controller:
             self._running.pop(running.attempt_id, None)
             self.release(running.turn)
             running.events.put_nowait(None)
+
+    def _apply_workspace_after_turn(self, running: Running) -> dict | None:
+        turn = running.turn
+        try:
+            result = running.stream.result
+        except RuntimeError:
+            return None
+        if not result.has_answer or str(result.status) != "completed" or str(result.finish_reason) != "stop":
+            return None
+        cid = turn.conversation_id
+        try:
+            if turn.workspace_file_id is not None:
+                fid = turn.workspace_file_id; base_rev = turn.workspace_base_revision; base_name = turn.workspace_base_name
+                current = self.store.combined_files.get(cid, fid)
+                if current["revision"] != base_rev:
+                    return {"status": "failed", "file_id": fid, "revision": current["revision"],
+                            "error": "The file was edited while the model was answering; the model's edit was not applied."}
+                outcome = apply_model_edit(turn.workspace_base_body or "", result.text)
+                if outcome.kind in ("patch", "replace") and outcome.new_body is not None:
+                    updated = self.store.combined_files.edit(cid, fid, base_rev, base_name, outcome.new_body,
+                                                             edit_kind=f"ai_{outcome.kind}", turn_id=turn.turn_id)
+                    self._revoke_preview(cid)
+                    return {"status": "applied", "mode": outcome.kind,
+                            "file": {"id": updated["id"], "name": updated["name"], "revision": updated["revision"], "updated_at": updated["updated_at"]},
+                            "previous_revision": base_rev, "blocks_applied": outcome.blocks_applied,
+                            "lines_added": outcome.lines_added, "lines_removed": outcome.lines_removed, "diff": outcome.diff}
+                if outcome.kind == "failed":
+                    return {"status": "failed", "file_id": fid, "name": base_name, "revision": base_rev, "error": outcome.error}
+                return None
+            if turn.workspace_auto_capture and self.store.combined_files.active_file(cid) is None:
+                found = has_closed_complete_html_block(result.text)
+                if found:
+                    stored = self.store.get_turn(turn.turn_id)
+                    created = self.store.combined_files.create_from_block(cid, suggest_filename(found[1]), {
+                        "turn_id": turn.turn_id, "answer_message_id": stored.answer_message_id, "block_index": found[0]})
+                    return {"status": "created", "file": {"id": created["id"], "name": created["name"],
+                            "revision": created["revision"], "updated_at": created["updated_at"]}}
+        except (FileRefused, Exception) as exc:
+            if exc.__class__.__name__.endswith("Refused") or isinstance(exc, FileRefused):
+                return {"status": "failed", "error": str(exc)}
+            raise
+        return None
 
     def cancel(self, attempt_id: str) -> bool:
         running = self._running.get(attempt_id)
@@ -1187,6 +1572,9 @@ class Controller:
         for r in running:
             r.cancel()
         await asyncio.gather(*(r.task for r in running if r.task is not None), return_exceptions=True)
+        self._revoke_preview(None)
+        for fn in self._shutdown_hooks:
+            fn()
         await self.maintenance.shutdown()
-        if self.local_models is not None:
-            await self.local_models.shutdown()  # the server this process started
+        for managed in self.launchers.values():
+            await managed.shutdown()

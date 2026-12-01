@@ -1,0 +1,861 @@
+{
+  "what": "T51b Step 0: how llama-server continues a cut-off answer in two request forms, and whether the harness's admission count equals the server's input total for each request sent (D56, D58)",
+  "written_by": {
+    "tool": "tools/continue_probe.py",
+    "note": "written by the tool and not edited afterwards"
+  },
+  "date_utc": "2026-11-25",
+  "tool_sha256": "af08ab5766d42dce66a55f77ff8623d5ba93c57ff78403adaae2a95ead3dfb89",
+  "git_head": "af2a336aa9236b416627c3e9e970951a38397e9e",
+  "git_uncommitted_changes": true,
+  "launch": {
+    "launch": "row",
+    "argv": [
+      "/opt/homebrew/bin/llama-server",
+      "-m",
+      "/Users/angelcarrion/.cache/lm-studio/models/webAI-Official/TwIL-8B/TwIL-8B-Q8_0-verbose.gguf",
+      "--host",
+      "127.0.0.1",
+      "--port",
+      "8080",
+      "--parallel",
+      "1",
+      "--ctx-size",
+      "24576",
+      "--cache-type-k",
+      "f16",
+      "--cache-type-v",
+      "f16",
+      "--cache-ram",
+      "0",
+      "--slot-save-path",
+      "/Users/angelcarrion/.cache/chat-harness/slots",
+      "--no-mmproj",
+      "--no-webui",
+      "--reasoning-budget",
+      "4096",
+      "--reasoning-budget-message",
+      "\n\nConsidering the limited time by the user, I have to give the solution based on the thinking directly now.\n",
+      "--temp",
+      "1.0",
+      "--top-k",
+      "20",
+      "--top-p",
+      "0.95",
+      "--min-p",
+      "0",
+      "--presence-penalty",
+      "1.5",
+      "--reasoning",
+      "off"
+    ],
+    "added_to_config_args": [
+      "--reasoning",
+      "off"
+    ],
+    "config_args": [
+      "--host",
+      "127.0.0.1",
+      "--port",
+      "8080",
+      "--parallel",
+      "1",
+      "--ctx-size",
+      "24576",
+      "--cache-type-k",
+      "f16",
+      "--cache-type-v",
+      "f16",
+      "--cache-ram",
+      "0",
+      "--slot-save-path",
+      "~/.cache/chat-harness/slots",
+      "--no-mmproj",
+      "--no-webui",
+      "--reasoning-budget",
+      "4096",
+      "--reasoning-budget-message",
+      "\n\nConsidering the limited time by the user, I have to give the solution based on the thinking directly now.\n",
+      "--temp",
+      "1.0",
+      "--top-k",
+      "20",
+      "--top-p",
+      "0.95",
+      "--min-p",
+      "0",
+      "--presence-penalty",
+      "1.5"
+    ],
+    "how_established": "the command this tool's launcher (LocalModels) started llama-server with; --launch row adds --reasoning off as `evaluation row --extra-args` does (D46)"
+  },
+  "texts": {
+    "prompt": "Count from 1 to 300. Write one number per line, digits only, and nothing else.",
+    "continue": "Continue exactly from where your last message stopped. Do not repeat anything and do not add any other text.",
+    "fallback_partial": "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13"
+  },
+  "repeat": 3,
+  "caps": {
+    "cut_off": 64,
+    "continue": 96
+  },
+  "not_covered": [
+    "One run on one model and one launch, with one prompt.",
+    "Sampling is the launch's own, so the joins can differ from run to run.",
+    "Nothing about speed: no durations, speeds or wall times are recorded.",
+    "The admission count's exactness label is what the adapter gives without the store's verification records (no Verify counting record is looked up); the bar here is numerical equality."
+  ],
+  "identity": {
+    "step": "identity",
+    "model_identity": {
+      "model_path": "/Users/angelcarrion/.cache/lm-studio/models/webAI-Official/TwIL-8B/TwIL-8B-Q8_0-verbose.gguf",
+      "request_model": "/Users/angelcarrion/.cache/lm-studio/models/webAI-Official/TwIL-8B/TwIL-8B-Q8_0-verbose.gguf",
+      "capacity": 24576,
+      "read_at": "2026-11-25T06:19:33+00:00",
+      "file_size": 9345613248,
+      "file_mtime": "2026-11-10T23:20:51+00:00",
+      "build": "b11669-620d2225c",
+      "template_sha256": "9d573773df6d94356b46a1c500c04532a19bd182903667241eb9d58e4e224add",
+      "slots": 1,
+      "tokenizer_sha256": null
+    },
+    "model_file": {
+      "path": "/Users/angelcarrion/.cache/lm-studio/models/webAI-Official/TwIL-8B/TwIL-8B-Q8_0-verbose.gguf",
+      "size_bytes": 9345613248,
+      "modified_utc": "2026-11-10T23:20:51+00:00"
+    },
+    "build": "b11669-620d2225c",
+    "chat_template": {
+      "sha256": "9d573773df6d94356b46a1c500c04532a19bd182903667241eb9d58e4e224add",
+      "length_chars": 9012
+    },
+    "slot_context": 24576,
+    "default_generation_settings": [
+      {
+        "setting": "params.seed",
+        "value": 4294967295
+      },
+      {
+        "setting": "params.temperature",
+        "value": 1.0
+      },
+      {
+        "setting": "params.dynatemp_range",
+        "value": 0.0
+      },
+      {
+        "setting": "params.dynatemp_exponent",
+        "value": 1.0
+      },
+      {
+        "setting": "params.top_k",
+        "value": 20
+      },
+      {
+        "setting": "params.top_p",
+        "value": 0.949999988079071
+      },
+      {
+        "setting": "params.min_p",
+        "value": 0.0
+      },
+      {
+        "setting": "params.top_n_sigma",
+        "value": -1.0
+      },
+      {
+        "setting": "params.xtc_probability",
+        "value": 0.0
+      },
+      {
+        "setting": "params.xtc_threshold",
+        "value": 0.10000000149011612
+      },
+      {
+        "setting": "params.typical_p",
+        "value": 1.0
+      },
+      {
+        "setting": "params.repeat_last_n",
+        "value": 64
+      },
+      {
+        "setting": "params.repeat_penalty",
+        "value": 1.0
+      },
+      {
+        "setting": "params.presence_penalty",
+        "value": 1.5
+      },
+      {
+        "setting": "params.frequency_penalty",
+        "value": 0.0
+      },
+      {
+        "setting": "params.dry_multiplier",
+        "value": 0.0
+      },
+      {
+        "setting": "params.dry_base",
+        "value": 1.75
+      },
+      {
+        "setting": "params.dry_allowed_length",
+        "value": 2
+      },
+      {
+        "setting": "params.dry_penalty_last_n",
+        "value": 64
+      },
+      {
+        "setting": "params.mirostat",
+        "value": 0
+      },
+      {
+        "setting": "params.mirostat_tau",
+        "value": 5.0
+      },
+      {
+        "setting": "params.mirostat_eta",
+        "value": 0.10000000149011612
+      },
+      {
+        "setting": "params.adaptive_target",
+        "value": -1.0
+      },
+      {
+        "setting": "params.adaptive_decay",
+        "value": 0.8999999761581421
+      },
+      {
+        "setting": "params.max_tokens",
+        "value": -1
+      },
+      {
+        "setting": "params.n_predict",
+        "value": -1
+      },
+      {
+        "setting": "params.n_keep",
+        "value": 0
+      },
+      {
+        "setting": "params.n_discard",
+        "value": 0
+      },
+      {
+        "setting": "params.ignore_eos",
+        "value": false
+      },
+      {
+        "setting": "params.stream",
+        "value": false
+      },
+      {
+        "setting": "params.n_probs",
+        "value": 0
+      },
+      {
+        "setting": "params.min_keep",
+        "value": 0
+      },
+      {
+        "setting": "params.chat_format",
+        "value": "Content-only"
+      },
+      {
+        "setting": "params.reasoning_format",
+        "value": "none"
+      },
+      {
+        "setting": "params.reasoning_in_content",
+        "value": false
+      },
+      {
+        "setting": "params.generation_prompt",
+        "value": ""
+      },
+      {
+        "setting": "params.samplers",
+        "value": [
+          "penalties",
+          "dry",
+          "top_n_sigma",
+          "top_k",
+          "typ_p",
+          "top_p",
+          "min_p",
+          "xtc",
+          "temperature"
+        ]
+      },
+      {
+        "setting": "params.speculative.types",
+        "value": "none"
+      },
+      {
+        "setting": "params.timings_per_token",
+        "value": false
+      },
+      {
+        "setting": "params.post_sampling_probs",
+        "value": false
+      },
+      {
+        "setting": "params.backend_sampling",
+        "value": false
+      },
+      {
+        "setting": "params.lora",
+        "value": []
+      },
+      {
+        "setting": "n_ctx",
+        "value": 24576
+      }
+    ],
+    "default_generation_settings_left_out": [],
+    "props_top_level_keys": [
+      "bos_token",
+      "build_info",
+      "chat_template",
+      "chat_template_caps",
+      "cors_proxy_enabled",
+      "default_generation_settings",
+      "endpoint_metrics",
+      "endpoint_props",
+      "endpoint_slots",
+      "eos_token",
+      "is_sleeping",
+      "media_marker",
+      "modalities",
+      "model_alias",
+      "model_ftype",
+      "model_path",
+      "total_slots",
+      "ui",
+      "ui_settings"
+    ],
+    "counting_notes": [
+      "llama-server: build b11669-620d2225c · slots 1 · slot context 24576",
+      "model: TwIL-8B-Q8_0-verbose.gguf · capacity 24576, read from llama-server at 2026-11-25T06:19:33+00:00 · working 22528 · soft 18432",
+      "input counting: llama_server_tokenize (estimate, not verified)"
+    ]
+  },
+  "cut_off": {
+    "step": "cut_off",
+    "request": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "Count from 1 to 300. Write one number per line, digits only, and nothing else."
+        }
+      ],
+      "max_output_tokens": 64,
+      "body_other_fields": {
+        "model": "/Users/angelcarrion/.cache/lm-studio/models/webAI-Official/TwIL-8B/TwIL-8B-Q8_0-verbose.gguf",
+        "stream": true,
+        "max_tokens": 64
+      },
+      "built_by": "the adapter (_body); sent by adapter.start"
+    },
+    "harness_count": {
+      "value": 36,
+      "method": "llama_server_tokenize",
+      "exactness": "estimate"
+    },
+    "reported": {
+      "status": "completed",
+      "error": null,
+      "http_status": 200,
+      "finish_reason": "length",
+      "answer_text": "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23\n24\n25\n26\n27\n28\n29\n30\n31\n32\n",
+      "reasoning_text": "",
+      "reasoning_chars": 0,
+      "timings": {
+        "prompt_n": 36,
+        "cache_n": 0,
+        "predicted_n": 64
+      },
+      "server_input_total": 36,
+      "usage": null,
+      "warnings": []
+    },
+    "count_equals_server_total": true,
+    "partial_source": "cut_off"
+  },
+  "partial": {
+    "text": "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23\n24\n25\n26\n27\n28\n29\n30\n31\n32\n",
+    "partial_source": "cut_off"
+  },
+  "form_a": [
+    {
+      "step": "form_a.1",
+      "request": {
+        "messages": [
+          {
+            "role": "user",
+            "content": "Count from 1 to 300. Write one number per line, digits only, and nothing else."
+          },
+          {
+            "role": "assistant",
+            "content": "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23\n24\n25\n26\n27\n28\n29\n30\n31\n32\n"
+          }
+        ],
+        "max_output_tokens": 96,
+        "body_other_fields": {
+          "model": "/Users/angelcarrion/.cache/lm-studio/models/webAI-Official/TwIL-8B/TwIL-8B-Q8_0-verbose.gguf",
+          "stream": true,
+          "max_tokens": 96
+        },
+        "built_by": "the adapter (_body); sent by adapter.start"
+      },
+      "harness_count": {
+        "value": 103,
+        "method": "llama_server_tokenize",
+        "exactness": "estimate"
+      },
+      "server_counts": {
+        "i_rendered_with_final_assistant": {
+          "how": "/apply-template on the messages with the final assistant one, then /tokenize of that rendering with add_special and parse_special (as the adapter counts)",
+          "value": 103
+        },
+        "ii_base_plus_partial": {
+          "how": "/apply-template on [user PROMPT] alone, /tokenize of it with add_special and parse_special; plus /tokenize of the partial alone without special tokens added (parse_special on)",
+          "value": 100,
+          "base": 36,
+          "partial": 64
+        },
+        "iii_joined_string": {
+          "how": "/tokenize once of the rendering of [user PROMPT] followed directly by the partial, with add_special and parse_special",
+          "value": 100
+        },
+        "rendering_tail": "<|im_start|>system\n<|im_end|>\n<|im_start|>user\nCount from 1 to 300. Write one number per line, digits only, and nothing else.<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23\n24\n25\n26\n27\n28\n29\n30\n31\n32\n",
+        "base_rendering_tail": "<|im_start|>system\n<|im_end|>\n<|im_start|>user\nCount from 1 to 300. Write one number per line, digits only, and nothing else.<|im_end|>\n<|im_start|>assistant\n<think></think>"
+      },
+      "reported": {
+        "status": "completed",
+        "error": null,
+        "http_status": 200,
+        "finish_reason": "length",
+        "answer_text": "33\n34\n35\n36\n37\n38\n39\n40\n41\n42\n43\n44\n45\n46\n47\n48\n49\n50\n51\n52\n53\n54\n55\n56\n57\n58\n59\n60\n61\n62\n63\n64\n65\n66\n67\n68\n69\n70\n71\n72\n73\n74\n75\n76\n77\n78\n79\n80\n",
+        "reasoning_text": "",
+        "reasoning_chars": 0,
+        "timings": {
+          "prompt_n": 68,
+          "cache_n": 35,
+          "predicted_n": 96
+        },
+        "server_input_total": 103,
+        "usage": null,
+        "warnings": []
+      },
+      "count_equals_server_total": true,
+      "join": {
+        "last_number_in_partial": 32,
+        "partial_ends_mid_line": false,
+        "partial_tail": "",
+        "text_before_first_number": "",
+        "preface": false,
+        "first_number_in_continuation": 33,
+        "repeated_numbers": [],
+        "skipped_numbers": [],
+        "skipped_count": 0,
+        "in_sequence": true,
+        "blank_lines": 0,
+        "unread_last_line": null,
+        "readable": true,
+        "numbers_read": 48,
+        "join_clean": true
+      }
+    },
+    {
+      "step": "form_a.2",
+      "request": {
+        "messages": [
+          {
+            "role": "user",
+            "content": "Count from 1 to 300. Write one number per line, digits only, and nothing else."
+          },
+          {
+            "role": "assistant",
+            "content": "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23\n24\n25\n26\n27\n28\n29\n30\n31\n32\n"
+          }
+        ],
+        "max_output_tokens": 96,
+        "body_other_fields": {
+          "model": "/Users/angelcarrion/.cache/lm-studio/models/webAI-Official/TwIL-8B/TwIL-8B-Q8_0-verbose.gguf",
+          "stream": true,
+          "max_tokens": 96
+        },
+        "built_by": "the adapter (_body); sent by adapter.start"
+      },
+      "harness_count": {
+        "value": 103,
+        "method": "llama_server_tokenize",
+        "exactness": "estimate"
+      },
+      "server_counts": {
+        "i_rendered_with_final_assistant": {
+          "how": "/apply-template on the messages with the final assistant one, then /tokenize of that rendering with add_special and parse_special (as the adapter counts)",
+          "value": 103
+        },
+        "ii_base_plus_partial": {
+          "how": "/apply-template on [user PROMPT] alone, /tokenize of it with add_special and parse_special; plus /tokenize of the partial alone without special tokens added (parse_special on)",
+          "value": 100,
+          "base": 36,
+          "partial": 64
+        },
+        "iii_joined_string": {
+          "how": "/tokenize once of the rendering of [user PROMPT] followed directly by the partial, with add_special and parse_special",
+          "value": 100
+        },
+        "rendering_tail": "<|im_start|>system\n<|im_end|>\n<|im_start|>user\nCount from 1 to 300. Write one number per line, digits only, and nothing else.<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23\n24\n25\n26\n27\n28\n29\n30\n31\n32\n",
+        "base_rendering_tail": "<|im_start|>system\n<|im_end|>\n<|im_start|>user\nCount from 1 to 300. Write one number per line, digits only, and nothing else.<|im_end|>\n<|im_start|>assistant\n<think></think>"
+      },
+      "reported": {
+        "status": "completed",
+        "error": null,
+        "http_status": 200,
+        "finish_reason": "length",
+        "answer_text": "33\n34\n35\n36\n37\n38\n39\n40\n41\n42\n43\n44\n45\n46\n47\n48\n49\n50\n51\n52\n53\n54\n55\n56\n57\n58\n59\n60\n61\n62\n63\n64\n65\n66\n67\n68\n69\n70\n71\n72\n73\n74\n75\n76\n77\n78\n79\n80\n",
+        "reasoning_text": "",
+        "reasoning_chars": 0,
+        "timings": {
+          "prompt_n": 1,
+          "cache_n": 102,
+          "predicted_n": 96
+        },
+        "server_input_total": 103,
+        "usage": null,
+        "warnings": []
+      },
+      "count_equals_server_total": true,
+      "join": {
+        "last_number_in_partial": 32,
+        "partial_ends_mid_line": false,
+        "partial_tail": "",
+        "text_before_first_number": "",
+        "preface": false,
+        "first_number_in_continuation": 33,
+        "repeated_numbers": [],
+        "skipped_numbers": [],
+        "skipped_count": 0,
+        "in_sequence": true,
+        "blank_lines": 0,
+        "unread_last_line": null,
+        "readable": true,
+        "numbers_read": 48,
+        "join_clean": true
+      }
+    },
+    {
+      "step": "form_a.3",
+      "request": {
+        "messages": [
+          {
+            "role": "user",
+            "content": "Count from 1 to 300. Write one number per line, digits only, and nothing else."
+          },
+          {
+            "role": "assistant",
+            "content": "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23\n24\n25\n26\n27\n28\n29\n30\n31\n32\n"
+          }
+        ],
+        "max_output_tokens": 96,
+        "body_other_fields": {
+          "model": "/Users/angelcarrion/.cache/lm-studio/models/webAI-Official/TwIL-8B/TwIL-8B-Q8_0-verbose.gguf",
+          "stream": true,
+          "max_tokens": 96
+        },
+        "built_by": "the adapter (_body); sent by adapter.start"
+      },
+      "harness_count": {
+        "value": 103,
+        "method": "llama_server_tokenize",
+        "exactness": "estimate"
+      },
+      "server_counts": {
+        "i_rendered_with_final_assistant": {
+          "how": "/apply-template on the messages with the final assistant one, then /tokenize of that rendering with add_special and parse_special (as the adapter counts)",
+          "value": 103
+        },
+        "ii_base_plus_partial": {
+          "how": "/apply-template on [user PROMPT] alone, /tokenize of it with add_special and parse_special; plus /tokenize of the partial alone without special tokens added (parse_special on)",
+          "value": 100,
+          "base": 36,
+          "partial": 64
+        },
+        "iii_joined_string": {
+          "how": "/tokenize once of the rendering of [user PROMPT] followed directly by the partial, with add_special and parse_special",
+          "value": 100
+        },
+        "rendering_tail": "<|im_start|>system\n<|im_end|>\n<|im_start|>user\nCount from 1 to 300. Write one number per line, digits only, and nothing else.<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23\n24\n25\n26\n27\n28\n29\n30\n31\n32\n",
+        "base_rendering_tail": "<|im_start|>system\n<|im_end|>\n<|im_start|>user\nCount from 1 to 300. Write one number per line, digits only, and nothing else.<|im_end|>\n<|im_start|>assistant\n<think></think>"
+      },
+      "reported": {
+        "status": "completed",
+        "error": null,
+        "http_status": 200,
+        "finish_reason": "length",
+        "answer_text": "33\n34\n35\n36\n37\n38\n39\n40\n41\n42\n43\n44\n45\n46\n47\n48\n49\n50\n51\n52\n53\n54\n55\n56\n57\n58\n59\n60\n61\n62\n63\n64\n65\n66\n67\n68\n69\n70\n71\n72\n73\n74\n75\n76\n77\n78\n79\n80\n",
+        "reasoning_text": "",
+        "reasoning_chars": 0,
+        "timings": {
+          "prompt_n": 1,
+          "cache_n": 102,
+          "predicted_n": 96
+        },
+        "server_input_total": 103,
+        "usage": null,
+        "warnings": []
+      },
+      "count_equals_server_total": true,
+      "join": {
+        "last_number_in_partial": 32,
+        "partial_ends_mid_line": false,
+        "partial_tail": "",
+        "text_before_first_number": "",
+        "preface": false,
+        "first_number_in_continuation": 33,
+        "repeated_numbers": [],
+        "skipped_numbers": [],
+        "skipped_count": 0,
+        "in_sequence": true,
+        "blank_lines": 0,
+        "unread_last_line": null,
+        "readable": true,
+        "numbers_read": 48,
+        "join_clean": true
+      }
+    }
+  ],
+  "form_b": [
+    {
+      "step": "form_b.1",
+      "request": {
+        "messages": [
+          {
+            "role": "user",
+            "content": "Count from 1 to 300. Write one number per line, digits only, and nothing else."
+          },
+          {
+            "role": "assistant",
+            "content": "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23\n24\n25\n26\n27\n28\n29\n30\n31\n32\n"
+          },
+          {
+            "role": "user",
+            "content": "Continue exactly from where your last message stopped. Do not repeat anything and do not add any other text."
+          }
+        ],
+        "max_output_tokens": 96,
+        "body_other_fields": {
+          "model": "/Users/angelcarrion/.cache/lm-studio/models/webAI-Official/TwIL-8B/TwIL-8B-Q8_0-verbose.gguf",
+          "stream": true,
+          "max_tokens": 96
+        },
+        "built_by": "the adapter (_body); sent by adapter.start"
+      },
+      "harness_count": {
+        "value": 132,
+        "method": "llama_server_tokenize",
+        "exactness": "estimate"
+      },
+      "reported": {
+        "status": "completed",
+        "error": null,
+        "http_status": 200,
+        "finish_reason": "length",
+        "answer_text": "33\n34\n35\n36\n37\n38\n39\n40\n41\n42\n43\n44\n45\n46\n47\n48\n49\n50\n51\n52\n53\n54\n55\n56\n57\n58\n59\n60\n61\n62\n63\n64\n65\n66\n67\n68\n69\n70\n71\n72\n73\n74\n75\n76\n77\n78\n79\n80\n",
+        "reasoning_text": "",
+        "reasoning_chars": 0,
+        "timings": {
+          "prompt_n": 97,
+          "cache_n": 35,
+          "predicted_n": 96
+        },
+        "server_input_total": 132,
+        "usage": null,
+        "warnings": []
+      },
+      "count_equals_server_total": true,
+      "join": {
+        "last_number_in_partial": 32,
+        "partial_ends_mid_line": false,
+        "partial_tail": "",
+        "text_before_first_number": "",
+        "preface": false,
+        "first_number_in_continuation": 33,
+        "repeated_numbers": [],
+        "skipped_numbers": [],
+        "skipped_count": 0,
+        "in_sequence": true,
+        "blank_lines": 0,
+        "unread_last_line": null,
+        "readable": true,
+        "numbers_read": 48,
+        "join_clean": true
+      }
+    },
+    {
+      "step": "form_b.2",
+      "request": {
+        "messages": [
+          {
+            "role": "user",
+            "content": "Count from 1 to 300. Write one number per line, digits only, and nothing else."
+          },
+          {
+            "role": "assistant",
+            "content": "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23\n24\n25\n26\n27\n28\n29\n30\n31\n32\n"
+          },
+          {
+            "role": "user",
+            "content": "Continue exactly from where your last message stopped. Do not repeat anything and do not add any other text."
+          }
+        ],
+        "max_output_tokens": 96,
+        "body_other_fields": {
+          "model": "/Users/angelcarrion/.cache/lm-studio/models/webAI-Official/TwIL-8B/TwIL-8B-Q8_0-verbose.gguf",
+          "stream": true,
+          "max_tokens": 96
+        },
+        "built_by": "the adapter (_body); sent by adapter.start"
+      },
+      "harness_count": {
+        "value": 132,
+        "method": "llama_server_tokenize",
+        "exactness": "estimate"
+      },
+      "reported": {
+        "status": "completed",
+        "error": null,
+        "http_status": 200,
+        "finish_reason": "length",
+        "answer_text": "33\n34\n35\n36\n37\n38\n39\n40\n41\n42\n43\n44\n45\n46\n47\n48\n49\n50\n51\n52\n53\n54\n55\n56\n57\n58\n59\n60\n61\n62\n63\n64\n65\n66\n67\n68\n69\n70\n71\n72\n73\n74\n75\n76\n77\n78\n79\n80\n",
+        "reasoning_text": "",
+        "reasoning_chars": 0,
+        "timings": {
+          "prompt_n": 1,
+          "cache_n": 131,
+          "predicted_n": 96
+        },
+        "server_input_total": 132,
+        "usage": null,
+        "warnings": []
+      },
+      "count_equals_server_total": true,
+      "join": {
+        "last_number_in_partial": 32,
+        "partial_ends_mid_line": false,
+        "partial_tail": "",
+        "text_before_first_number": "",
+        "preface": false,
+        "first_number_in_continuation": 33,
+        "repeated_numbers": [],
+        "skipped_numbers": [],
+        "skipped_count": 0,
+        "in_sequence": true,
+        "blank_lines": 0,
+        "unread_last_line": null,
+        "readable": true,
+        "numbers_read": 48,
+        "join_clean": true
+      }
+    },
+    {
+      "step": "form_b.3",
+      "request": {
+        "messages": [
+          {
+            "role": "user",
+            "content": "Count from 1 to 300. Write one number per line, digits only, and nothing else."
+          },
+          {
+            "role": "assistant",
+            "content": "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23\n24\n25\n26\n27\n28\n29\n30\n31\n32\n"
+          },
+          {
+            "role": "user",
+            "content": "Continue exactly from where your last message stopped. Do not repeat anything and do not add any other text."
+          }
+        ],
+        "max_output_tokens": 96,
+        "body_other_fields": {
+          "model": "/Users/angelcarrion/.cache/lm-studio/models/webAI-Official/TwIL-8B/TwIL-8B-Q8_0-verbose.gguf",
+          "stream": true,
+          "max_tokens": 96
+        },
+        "built_by": "the adapter (_body); sent by adapter.start"
+      },
+      "harness_count": {
+        "value": 132,
+        "method": "llama_server_tokenize",
+        "exactness": "estimate"
+      },
+      "reported": {
+        "status": "completed",
+        "error": null,
+        "http_status": 200,
+        "finish_reason": "length",
+        "answer_text": "33\n34\n35\n36\n37\n38\n39\n40\n41\n42\n43\n44\n45\n46\n47\n48\n49\n50\n51\n52\n53\n54\n55\n56\n57\n58\n59\n60\n61\n62\n63\n64\n65\n66\n67\n68\n69\n70\n71\n72\n73\n74\n75\n76\n77\n78\n79\n80\n",
+        "reasoning_text": "",
+        "reasoning_chars": 0,
+        "timings": {
+          "prompt_n": 1,
+          "cache_n": 131,
+          "predicted_n": 96
+        },
+        "server_input_total": 132,
+        "usage": null,
+        "warnings": []
+      },
+      "count_equals_server_total": true,
+      "join": {
+        "last_number_in_partial": 32,
+        "partial_ends_mid_line": false,
+        "partial_tail": "",
+        "text_before_first_number": "",
+        "preface": false,
+        "first_number_in_continuation": 33,
+        "repeated_numbers": [],
+        "skipped_numbers": [],
+        "skipped_count": 0,
+        "in_sequence": true,
+        "blank_lines": 0,
+        "unread_last_line": null,
+        "readable": true,
+        "numbers_read": 48,
+        "join_clean": true
+      }
+    }
+  ],
+  "lines": [
+    {
+      "line": "The cut-off step ended with length and left answer text.",
+      "verdict": "held",
+      "basis": "finish length with answer text"
+    },
+    {
+      "line": "Form A: the harness count equals the server's input total, every repetition.",
+      "verdict": "held",
+      "basis": "count_equals_server_total true in all 3 repetition(s)"
+    },
+    {
+      "line": "Form A: the join is clean, every repetition.",
+      "verdict": "held",
+      "basis": "join_clean true in all 3 repetition(s)"
+    },
+    {
+      "line": "Form B: the harness count equals the server's input total, every repetition.",
+      "verdict": "held",
+      "basis": "count_equals_server_total true in all 3 repetition(s)"
+    },
+    {
+      "line": "Form B: the join is clean, every repetition.",
+      "verdict": "held",
+      "basis": "join_clean true in all 3 repetition(s)"
+    }
+  ],
+  "left_out_keys": []
+}

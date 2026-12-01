@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "stage": "t59a_memory_admission_recheck",
+  "checked_at_utc": "2026-11-28T16:57:58.811441+00:00",
+  "memory_pressure_raw": "The system has 25769803776 (1572864 pages with a page size of 16384).\nSystem-wide memory free percentage: 20%\n",
+  "reported_free_percent": 20,
+  "minimum_start_percent": 20,
+  "admission_met": true,
+  "inkling_process_check": {
+    "pid": 40735,
+    "exit_code": 0,
+    "stdout": "40735 9018768 /opt/homebrew/bin/llama-server\n"
+  },
+  "vm_launches": 0,
+  "model_dispatches": 0,
+  "defaults_changed": false,
+  "broader_evaluations_paused": true
+}

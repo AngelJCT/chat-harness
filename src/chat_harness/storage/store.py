@@ -55,16 +55,19 @@ import json
 import os
 import socket
 import sqlite3
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Iterator, Sequence
 
 from chat_harness.config import Binding
+from chat_harness.continuation import base_fingerprint, gguf_fingerprint
 from chat_harness.domain import (
     AttemptCeilingReached,
     AttemptResult,
     AttemptStatus,
     ChatRequest,
+    ContinueRefused,
+    DocumentTarget,
     ContextPolicy,
     Exactness,
     ExecutionBudget,
@@ -96,6 +99,7 @@ from chat_harness.storage.evidence import (
 from chat_harness.policy import LOCAL, DestinationNotGranted, destination_of
 from chat_harness.pool import Busy
 from chat_harness.search.routing import DEFAULT_MODE, WebMode, web_mode as _web_mode
+from chat_harness.storage.documents import Documents, DocumentRefused
 from chat_harness.storage import migrations
 from chat_harness.storage.migrations import StoreError, migrate
 
@@ -210,6 +214,9 @@ class Deletion:
     snapshots_cleared: int  # web snapshots only this conversation used
     snapshots_kept: int  # web snapshots a conversation that is not deleted also uses
     log_truncated: bool | None  # False: another connection kept the write-ahead log from emptying
+    mlx_cache: bool = False
+    unknown_local_cache: bool = False
+    lamq_cache: bool = False
 
 
 @dataclass(frozen=True)
@@ -324,6 +331,8 @@ class TurnRecord:
     answer_attempt_id: str | None = None  # the attempt whose text is the answer
     answer_message_id: str | None = None  # the answer's message, which feedback names (T12a)
     model: ModelOnRecord | None = None  # what a detecting binding served at admission (T13a)
+    runtime: str | None = None
+    mlx_folder: str | None = None
     notices: tuple[str, ...] = ()  # e.g. a change of loaded model, in the order the attempts met them (T13a)
 
 
@@ -346,6 +355,11 @@ class ModelOnRecord:
 
     def columns(self) -> tuple[str, str | None, str | None]:
         return (self.file, self.build, self.template_sha256)
+
+
+def _counted_runtime(method: str | None) -> str | None:
+    # Older attempts may carry an unambiguous native counting method.
+    return {"mlx_folder_tokenizer": "mlx", "llama_server_tokenize": "llama-server"}.get(method)
 
 
 def model_columns(identity: ModelIdentity | None) -> tuple[str | None, str | None, str | None]:
@@ -376,6 +390,10 @@ class AttemptRecord:
     reported_model: str | None = None
     delivered_chars: int | None = None
     model: ModelOnRecord | None = None  # what a detecting binding served at dispatch (T13a)
+    runtime: str | None = None
+    continuation_parent_id: str | None = None
+    base_messages_fingerprint: str | None = None
+    producing_gguf_fingerprint: str | None = None
     no_lookup_note: bool | None = None  # the attempt sent the no-lookup note (T18); None: not recorded (before v15)
     answered_by: str | None = None  # "controller:<kind>" when the controller computed the answer (T25); None: a model
 
@@ -386,7 +404,11 @@ ANSWERED_BY = frozenset(f"controller:{kind}" for kind in COMPUTED_KINDS)
 
 class ConversationStore:
     def __init__(self, conn: sqlite3.Connection) -> None:
+        from chat_harness.storage.combined_files import CombinedFiles
+
         self._conn = conn
+        self.documents = Documents(conn, self._tx)
+        self.combined_files = CombinedFiles(conn, self._tx)
         self.backup: Path | None = None  # the copy made before this open upgraded the store, if it did
 
     @classmethod
@@ -446,9 +468,9 @@ class ConversationStore:
         self.close()
 
     @contextlib.contextmanager
-    def _tx(self) -> Iterator[sqlite3.Connection]:
+    def _tx(self, *, read_only: bool = False) -> Iterator[sqlite3.Connection]:
         try:
-            self._conn.execute("BEGIN IMMEDIATE")
+            self._conn.execute("BEGIN" if read_only else "BEGIN IMMEDIATE")
         except sqlite3.Error as exc:
             raise StoreError(f"cannot start a store transaction: {exc}") from None
         try:
@@ -484,6 +506,8 @@ class ConversationStore:
         project: str | None = None,
         memory_enabled: bool = True,
         web_mode: str = DEFAULT_MODE,
+        cleanup_upload: str | None = None,
+        document: tuple[str, Binding, str] | None = None,
     ) -> ConversationRecord:
         now = _now()
         project = project.strip() if project and project.strip() else None
@@ -492,10 +516,12 @@ class ConversationStore:
         with self._tx() as tx:
             tx.execute(
                 "INSERT INTO conversations (id, title, system_prompt, created_at, updated_at, project, memory_enabled, "
-                "web_mode) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                "web_mode, cleanup_upload) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (record.id, record.title, record.system_prompt, record.created_at, record.updated_at, project,
-                 int(memory_enabled), str(mode)),
+                 int(memory_enabled), str(mode), cleanup_upload),
             )
+            if document is not None:
+                self.documents.create(tx, record.id, *document)
         return record
 
     def get_conversation(self, conversation_id: str) -> ConversationRecord | None:
@@ -518,7 +544,18 @@ class ConversationStore:
                 raise StoreError(f"unknown or deleted conversation {conversation_id}")
         return self.get_conversation(conversation_id)
 
-    def delete_conversation(self, conversation_id: str) -> Deletion:
+    def release_upload_cleanup(self, conversation_id: str, *, except_upload: str = "") -> None:
+        """A replacement or removal ends the originating upload's permission to discard this chat."""
+        with self._tx() as tx:
+            tx.execute("UPDATE conversations SET cleanup_upload = NULL WHERE id = ? AND cleanup_upload != ?",
+                       (conversation_id, except_upload))
+
+    def mark_upload_refused(self, conversation_id: str, owner: str) -> None:
+        with self._tx() as tx:
+            tx.execute("UPDATE conversations SET cleanup_upload = ? WHERE id = ? AND cleanup_upload = ?",
+                       ("refused:" + owner, conversation_id, owner))
+
+    def delete_conversation(self, conversation_id: str, *, failed_upload: str | None = None) -> Deletion:
         """Clear every piece of text the conversation produced and keep its rows (T16, D27), in one transaction,
         then checkpoint the write-ahead log. Its memory goes off first: pending suggestions are withdrawn, and
         rejected ones erased. Notes and examples saved from it are not touched here."""
@@ -528,6 +565,19 @@ class ConversationStore:
                 raise StoreError(f"unknown conversation {conversation_id}")
             if row["deleted_at"] is not None:
                 raise ConversationDeleted(f"conversation {conversation_id} is already deleted")
+            if failed_upload is not None:
+                unused = tx.execute(
+                    """SELECT 1 FROM conversations c WHERE id = ? AND cleanup_upload = ?
+                       AND NOT EXISTS (SELECT 1 FROM turns WHERE conversation_id = c.id)
+                       AND NOT EXISTS (SELECT 1 FROM memory_items WHERE source_conversation_id = c.id)
+                       AND NOT EXISTS (SELECT 1 FROM conversation_grants WHERE conversation_id = c.id)""",
+                    (conversation_id, "refused:" + failed_upload)).fetchone()
+                if unused is None:
+                    raise Busy("the conversation has been used or the upload was replaced; it was kept")
+            runtimes = {r[0] or _counted_runtime(r[1]) for r in tx.execute(
+                """SELECT DISTINCT a.runtime, a.admitted_input_method FROM attempts a JOIN turns t ON t.id = a.turn_id
+                   WHERE t.conversation_id = ? AND t.destination = 'local' AND a.answered_by IS NULL""",
+                (conversation_id,))}
             # Hold the same write lock used to record dispatches and claim jobs.
             if refusals := self.delete_refusals():
                 raise Busy(f"not deleted: {'; '.join(refusals)}. Delete it when that ends")
@@ -538,7 +588,8 @@ class ConversationStore:
                    JOIN turns t ON t.id = s.turn_id WHERE t.conversation_id = ?""", (conversation_id,))]
             tx.execute(
                 """UPDATE conversations SET deleted_at = :now, updated_at = :now, archived_at = NULL, title = NULL,
-                       system_prompt = NULL, memory_enabled = 0 WHERE id = :c""", {"now": now, "c": conversation_id})
+                       system_prompt = NULL, memory_enabled = 0, cleanup_upload = NULL WHERE id = :c""",
+                       {"now": now, "c": conversation_id})
             params = {"now": now, "c": conversation_id}
             tx.execute("UPDATE candidates SET status = 'erased', text = NULL, norm = NULL, decided_at = :now "
                        "WHERE conversation_id = :c AND status = 'rejected'", params)
@@ -546,6 +597,9 @@ class ConversationStore:
                        "AND revoked_at IS NULL", params)
             messages = tx.execute("UPDATE messages SET content = NULL WHERE conversation_id = :c "
                                   "AND content IS NOT NULL", params).rowcount
+            tx.execute(f"""UPDATE attempts SET base_messages_fingerprint = NULL, producing_gguf_fingerprint = NULL
+                           WHERE turn_id IN ({turns}) AND (base_messages_fingerprint IS NOT NULL
+                           OR producing_gguf_fingerprint IS NOT NULL)""", params)
             tx.execute(f"UPDATE attempts SET error_message = NULL WHERE error_message IS NOT NULL "
                        f"AND turn_id IN ({turns})", params)
             tx.execute(f"UPDATE turn_notices SET text = NULL WHERE text IS NOT NULL AND turn_id IN ({turns})", params)
@@ -573,7 +627,8 @@ class ConversationStore:
                 cleared += 1
             turn_count = tx.execute("SELECT COUNT(*) FROM turns WHERE conversation_id = ?",
                                     (conversation_id,)).fetchone()[0]
-        return Deletion(conversation_id, turn_count, messages, cleared, len(snapshots) - cleared, self.checkpoint())
+        return Deletion(conversation_id, turn_count, messages, cleared, len(snapshots) - cleared, self.checkpoint(),
+                        mlx_cache="mlx" in runtimes, unknown_local_cache=None in runtimes, lamq_cache="lamq" in runtimes)
 
     def delete_refusals(self) -> list[str]:
         """Work recorded by any live owner that prevents deletion."""
@@ -753,6 +808,9 @@ class ConversationStore:
 
     # --- turns and attempts -------------------------------------------------
 
+    def require_regular_chat(self, conversation_id: str) -> None:
+        self.documents.authorize(conversation_id, None)
+
     def admit_turn(
         self,
         conversation_id: str,
@@ -764,6 +822,7 @@ class ConversationStore:
         evidence: Pack | None = None,
         extraction_cue: str | None = None,
         identity: ModelIdentity | None = None,
+        document: DocumentTarget | None = None,
     ) -> TurnRecord:
         """Persist the user message and freeze the turn's binding, budget, context policy, and
         destination, before any dispatch, with its web record and the sources of its web work
@@ -778,6 +837,9 @@ class ConversationStore:
         turn_id, now = new_id("turn"), _now()
         title = user_text.strip().splitlines()[0][:_TITLE_LIMIT] if user_text.strip() else None
         with self._tx() as tx:
+            part = self.documents.authorize(conversation_id, document)
+            if part is not None and part["turn_id"] is not None:
+                raise DocumentRefused("This section already owns a turn.")
             seq = tx.execute(
                 "SELECT COALESCE(MAX(seq), 0) + 1 FROM turns WHERE conversation_id = ?", (conversation_id,)
             ).fetchone()[0]
@@ -794,8 +856,8 @@ class ConversationStore:
                                       max_output_tokens, attempt_deadline_s, working_limit_tokens,
                                       soft_limit_tokens, safety_margin_tokens, memory_limit_tokens,
                                       evidence_limit_tokens, exemplar_limit_tokens, destination, created_at,
-                                      model_file, model_build, model_template_sha256)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                                      model_file, model_build, model_template_sha256, runtime, mlx_folder, max_continuations)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                 (turn_id, conversation_id, seq, binding.name, binding.model.model_id, budget.max_attempts,
                  budget.max_output_tokens, budget.attempt_deadline_s,
                  None if context is None else context.working_limit_tokens,
@@ -804,8 +866,12 @@ class ConversationStore:
                  None if context is None else context.memory_limit_tokens,
                  None if context is None else context.evidence_limit_tokens,
                  None if context is None else context.exemplar_limit_tokens, destination, now,
-                 *model_columns(identity)),
+                 *model_columns(identity), binding.runtime or "openai-chat",
+                 str(Path(binding.mlx.model_folder).resolve()) if binding.mlx else None, budget.max_continuations),
             )
+            if part is not None:
+                tx.execute("UPDATE document_parts SET turn_id=? WHERE conversation_id=? AND position=?",
+                           (turn_id, conversation_id, document.position))
             if web is not None:
                 tx.execute(
                     """INSERT INTO turn_web (turn_id, mode, searched, reason, query, provider_host, search_status,
@@ -895,7 +961,8 @@ class ConversationStore:
             binding_name=row["binding_name"],
             model_id=row["model_id"],
             destination=row["destination"],
-            budget=ExecutionBudget(row["max_attempts"], row["max_output_tokens"], row["attempt_deadline_s"]),
+            budget=ExecutionBudget(row["max_attempts"], row["max_output_tokens"], row["attempt_deadline_s"],
+                                   row["max_continuations"] if "max_continuations" in row.keys() else 0),
             context=context,
             user_text=row["user_text"],
             answer_text=row["answer_text"],
@@ -910,7 +977,7 @@ class ConversationStore:
                 attached["passages_sent"], bool(attached["whole"]), bool(attached["from_sources"])),
             answer_attempt_id=row["answer_attempt_id"],
             answer_message_id=row["answer_id"],
-            model=ModelOnRecord.read(row),
+            model=ModelOnRecord.read(row), runtime=row["runtime"], mlx_folder=row["mlx_folder"],
             notices=tuple(n["text"] for n in notices),
         )
 
@@ -961,7 +1028,8 @@ class ConversationStore:
             # writer. Neither a controller's attempt count nor the current profile
             # is authoritative: all recorded attempts use the turn's frozen limit.
             turn = tx.execute(
-                """SELECT t.conversation_id, c.deleted_at, t.max_attempts, COUNT(a.id) AS used,
+                """SELECT t.conversation_id, c.deleted_at, t.max_attempts, t.max_continuations, COUNT(a.id) AS used,
+                          COUNT(a.continuation_parent_id) AS continuations,
                           COALESCE(MAX(a.seq), 0) + 1 AS next_seq
                    FROM turns t JOIN conversations c ON c.id = t.conversation_id
                    LEFT JOIN attempts a ON a.turn_id = t.id
@@ -975,15 +1043,54 @@ class ConversationStore:
                 raise AttemptCeilingReached(
                     f"attempt ceiling reached ({turn['used']}/{turn['max_attempts']}) for turn {request.turn_id}"
                 )
+            self.documents.dispatch(turn["conversation_id"], request.document, request.turn_id)
             self.require_no_other_answer(turn["conversation_id"])
+            target = request.continuation
+            model = base = None
+            if (turn["max_continuations"] and request.runtime == "llama-server" and request.answered_by is None
+                    and request.model_identity is not None and request.model_identity.file_size is not None):
+                if request.producing_gguf == gguf_fingerprint(request.model_identity.model_path):
+                    model = request.producing_gguf
+                if model:
+                    base = base_fingerprint(request.messages if target is None else request.messages[:-1])
+            if target is None and turn["continuations"] and tx.execute(
+                "SELECT 1 FROM attempts WHERE turn_id = ? AND continuation_parent_id IS NOT NULL AND status = 'dispatched'",
+                (request.turn_id,),
+            ).fetchone():
+                raise Busy("a continuation of this turn is in progress")
+            if target is not None:
+                if turn["continuations"] >= turn["max_continuations"]:
+                    raise ContinueRefused("this turn has no continuation allowance remaining")
+                parent = tx.execute(
+                    """SELECT m.content, a.base_messages_fingerprint, a.producing_gguf_fingerprint
+                       FROM turns t JOIN messages m ON m.id = t.answer_message_id
+                       JOIN attempts a ON a.id = m.attempt_id AND a.turn_id = t.id
+                       WHERE t.id = ? AND m.id = ? AND a.id = ? AND a.finish_reason = 'length'
+                         AND a.status = 'completed' AND t.conversation_id = ?
+                         AND NOT EXISTS (SELECT 1 FROM turns n WHERE n.conversation_id = t.conversation_id
+                                         AND n.seq > t.seq)
+                         AND NOT EXISTS (SELECT 1 FROM attempts x WHERE x.turn_id = t.id
+                                         AND x.status = 'dispatched')""",
+                    (request.turn_id, target.answer_message_id, target.attempt_id, request.conversation_id),
+                ).fetchone()
+                if parent is None:
+                    raise ContinueRefused("the latest kept cutoff is no longer available to continue")
+                if not base or base != parent["base_messages_fingerprint"]:
+                    raise ContinueRefused("the packed base changed or its fingerprint is unavailable")
+                if not model or model != parent["producing_gguf_fingerprint"]:
+                    raise ContinueRefused("the model differs from the one that produced this answer")
+                if not parent["content"].strip() or request.messages[-1] != Message(Role.ASSISTANT, parent["content"]):
+                    raise ContinueRefused("the assistant prefix differs from the kept answer")
             tx.execute(
                 """INSERT INTO attempts (id, turn_id, seq, status, started_at, owner_host, owner_pid,
                                          admitted_input_tokens, admitted_input_method, admitted_input_exactness,
                                          context_exchanges, context_left_out, no_lookup_note, model_file,
-                                         model_build, model_template_sha256, model_id, answered_by)
-                   VALUES (?, ?, ?, 'dispatched', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                                         model_build, model_template_sha256, model_id, answered_by, runtime,
+                                         continuation_parent_id, base_messages_fingerprint, producing_gguf_fingerprint)
+                   VALUES (?, ?, ?, 'dispatched', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                 (request.attempt_id, request.turn_id, turn["next_seq"], _now(), socket.gethostname(), os.getpid(), *admitted,
-                 *model_columns(request.model_identity), request.model_id, request.answered_by),
+                 *model_columns(request.model_identity), request.model_id, request.answered_by, request.runtime,
+                 target.attempt_id if target else None, base, model),
             )
             # Triggers refuse a memory that changed after packing, or that this attempt may not send, and (T44) a
             # pin removed since.
@@ -1041,16 +1148,35 @@ class ConversationStore:
                 raise StoreError(f"attempt {result.attempt_id} is not a dispatched attempt of turn {turn_id}")
             if not result.has_answer:  # a completion with no text leaves the turn unanswered (T14)
                 return
-            conversation_id = tx.execute("SELECT conversation_id FROM turns WHERE id = ?", (turn_id,)).fetchone()[0]
+            answer = tx.execute(
+                """SELECT t.conversation_id, t.answer_message_id, m.id AS parent_message, m.content AS prefix,
+                          a.continuation_parent_id FROM attempts a JOIN turns t ON t.id = a.turn_id
+                   LEFT JOIN messages m ON m.id = t.answer_message_id AND m.attempt_id = a.continuation_parent_id
+                   WHERE a.id = ?""", (result.attempt_id,),
+            ).fetchone()
+            conversation_id = answer["conversation_id"]
+            text = result.text
+            if answer["continuation_parent_id"]:
+                if answer["parent_message"] is None:
+                    return  # a replacement answer already owns this turn
+                text = answer["prefix"] + text
+                if context is not None:
+                    context = replace(context, messages=context.messages[:-1])
+                prior = read_check(tx, answer["continuation_parent_id"])
+                if prior is not None:
+                    links = links or prior.unsent is not None
+                    entities = entities or prior.entities > 0
+                    corroborate = corroborate or prior.single > 0
             message_id = new_id("msg")
             tx.execute(
                 """INSERT INTO messages (id, conversation_id, turn_id, role, content, attempt_id, created_at)
                    VALUES (?, ?, ?, 'assistant', ?, ?, ?)""",
-                (message_id, conversation_id, turn_id, result.text, result.attempt_id, now),
+                (message_id, conversation_id, turn_id, text, result.attempt_id, now),
             )
             tx.execute("UPDATE turns SET answer_message_id = ? WHERE id = ?", (message_id, turn_id))
             tx.execute("UPDATE conversations SET updated_at = ? WHERE id = ?", (now, conversation_id))
-            verdict = self.check_answer(turn_id, result.text, context, links=links, corroborate=corroborate,
+            self.documents.keep(conversation_id, turn_id, message_id, text, result.finish_reason)
+            verdict = self.check_answer(turn_id, text, context, links=links, corroborate=corroborate,
                                         entities=entities)
             if verdict is not None:
                 write_check(tx, result.attempt_id, verdict)
@@ -1153,8 +1279,11 @@ class ConversationStore:
                 server_generated_tokens=r["server_generated_tokens"], started_at=r["started_at"],
                 finish_reason=r["finish_reason"], error_message=r["error_message"], http_status=r["http_status"],
                 reported_model=r["reported_model"], delivered_chars=r["delivered_chars"],
-                model=ModelOnRecord.read(r),
+                model=ModelOnRecord.read(r), runtime=r["runtime"] or _counted_runtime(r["admitted_input_method"]),
                 no_lookup_note=None if r["no_lookup_note"] is None else bool(r["no_lookup_note"]),
+                continuation_parent_id=r["continuation_parent_id"] if "continuation_parent_id" in r.keys() else None,
+                base_messages_fingerprint=r["base_messages_fingerprint"] if "base_messages_fingerprint" in r.keys() else None,
+                producing_gguf_fingerprint=r["producing_gguf_fingerprint"] if "producing_gguf_fingerprint" in r.keys() else None,
                 answered_by=r["answered_by"] if "answered_by" in r.keys() else None,  # absent before v20
             )
             for r in rows
@@ -1162,9 +1291,10 @@ class ConversationStore:
 
 
 def _conversation(row: sqlite3.Row) -> ConversationRecord:
-    return ConversationRecord(
-        **{**dict(row), "memory_enabled": bool(row["memory_enabled"]), "web_mode": WebMode(row["web_mode"])}
-    )
+    fields = dict(row)
+    fields.pop("cleanup_upload")
+    fields.update(memory_enabled=bool(row["memory_enabled"]), web_mode=WebMode(row["web_mode"]))
+    return ConversationRecord(**fields)
 
 
 def _web(row: sqlite3.Row) -> WebRecord:

@@ -4,7 +4,7 @@
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import type { Binding, HarnessSettings, Maintenance } from "../types";
-import { bindingText } from "./Chrome";
+import { bindingText, canVerify, verifyTitle } from "./Chrome";
 import { IconClose } from "./Icons";
 import { MaintenancePanel } from "./MaintenancePanel";
 import { type Status } from "./MemoryPanel";
@@ -48,7 +48,7 @@ export function RuntimeSheet({
   busy: boolean;
   reloadKey: number;
   onBusy: (busy: boolean) => void;
-  onLoaded: (binding?: string) => void;
+  onLoaded: (binding?: string) => void | Promise<void>;
   onReset: () => void;
   onVerify: () => void;
   maintenance: Maintenance | null;
@@ -81,9 +81,8 @@ export function RuntimeSheet({
               <span className={`dot ${busy ? "busy" : active?.ready ? "on" : "off"}`} aria-hidden="true" />
               <span className="rt-title">Runtime · {active?.name ?? "no binding"}</span>
               <div className="rt-actions">
-                {active?.detects && active.ready && (
-                  <button type="button" disabled={busy} onClick={onVerify}
-                    title="Compare llama-server's own count with what it processes, on the loaded model (two short requests)">
+                {canVerify(active) && (
+                  <button type="button" disabled={busy} onClick={onVerify} title={verifyTitle(active!)}>
                     Verify counting
                   </button>
                 )}

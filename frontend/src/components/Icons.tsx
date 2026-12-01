@@ -126,3 +126,28 @@ export function IconAttach({ size = 13, className }: Props) {
     </svg>
   );
 }
+
+export function IconPin({ size = 13, className }: Props) {
+  return (
+    <svg {...frame(size, className)}>
+      <path d="M5.5 2.5h5l-.8 4.2 2 1.8v1.2H4.3V8.5l2-1.8-.8-4.2Z" />
+      <path d="M8 9.7V14" />
+    </svg>
+  );
+}
+
+export function IconZen({ size = 14, className }: Props) {
+  return (
+    <svg {...frame(size, className)}>
+      <path d="M2.5 6V3.5a1 1 0 0 1 1-1H6M10 2.5h2.5a1 1 0 0 1 1 1V6M13.5 10v2.5a1 1 0 0 1-1 1H10M6 13.5H3.5a1 1 0 0 1-1-1V10" />
+    </svg>
+  );
+}
+
+export function IconInk({ size = 14, className }: Props) {
+  return (
+    <svg {...frame(size, className)}>
+      <path d="M8 2.2C6.4 4.8 4.2 7 4.2 9.4a3.8 3.8 0 0 0 7.6 0C11.8 7 9.6 4.8 8 2.2Z" />
+    </svg>
+  );
+}

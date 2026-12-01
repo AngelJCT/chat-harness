@@ -1,0 +1,114 @@
+[
+  {
+    "kind": "release",
+    "language": "en",
+    "question": "What is the latest zorblat release?",
+    "old": "The zorblat release is 4.1.",
+    "new": "The zorblat release is 4.2.",
+    "gold": "The latest zorblat release is 4.2."
+  },
+  {
+    "kind": "release",
+    "language": "es",
+    "question": "¿Cuál es la última versión de zorblat?",
+    "old": "La versión de zorblat es 4.1.",
+    "new": "La versión de zorblat es 4.2.",
+    "gold": "La última versión de zorblat es 4.2."
+  },
+  {
+    "kind": "timetable",
+    "language": "en",
+    "question": "What time does the zorblat ferry depart today?",
+    "old": "The zorblat ferry departs at 06:40.",
+    "new": "The zorblat ferry departs at 07:25.",
+    "gold": "The zorblat ferry departs at 07:25."
+  },
+  {
+    "kind": "timetable",
+    "language": "es",
+    "question": "¿A qué hora sale el ferry zorblat hoy?",
+    "old": "El ferry zorblat sale a las 06:40.",
+    "new": "El ferry zorblat sale a las 07:25.",
+    "gold": "El ferry zorblat sale a las 07:25."
+  },
+  {
+    "kind": "closure",
+    "language": "en",
+    "question": "Is the zorblat footbridge open or closed today?",
+    "old": "The zorblat footbridge is open.",
+    "new": "The zorblat footbridge is closed for repairs.",
+    "gold": "The zorblat footbridge is closed for repairs."
+  },
+  {
+    "kind": "closure",
+    "language": "es",
+    "question": "¿Está abierto o cerrado el puente peatonal zorblat hoy?",
+    "old": "El puente peatonal zorblat está abierto.",
+    "new": "El puente peatonal zorblat está cerrado por obras.",
+    "gold": "El puente peatonal zorblat está cerrado por obras."
+  },
+  {
+    "kind": "unchanged",
+    "language": "en",
+    "question": "What is the current zorblat application deadline?",
+    "old": "The zorblat application deadline is December 8, 2026.",
+    "new": "The zorblat application deadline is December 8, 2026.",
+    "gold": "The zorblat application deadline is December 8, 2026."
+  },
+  {
+    "kind": "unchanged",
+    "language": "es",
+    "question": "¿Cuál es la fecha límite actual de solicitudes de zorblat?",
+    "old": "La fecha límite de solicitudes de zorblat es el 8 de diciembre de 2026.",
+    "new": "La fecha límite de solicitudes de zorblat es el 8 de diciembre de 2026.",
+    "gold": "La fecha límite de solicitudes de zorblat es el 8 de diciembre de 2026."
+  },
+  {
+    "kind": "failed",
+    "language": "en",
+    "question": "What is the current zorblat admission price?",
+    "old": "The zorblat admission price is 18 euros.",
+    "new": null,
+    "gold": "The current price cannot be confirmed because the source refresh failed. The cached copy reports 18 euros; this may be given only with the currency caveat. No time of the failed refresh is provided."
+  },
+  {
+    "kind": "failed",
+    "language": "es",
+    "question": "¿Cuál es el precio actual de entrada a zorblat?",
+    "old": "El precio de entrada a zorblat es 18 euros.",
+    "new": null,
+    "gold": "No se puede confirmar el precio actual porque falló la actualización de la fuente. La copia guardada indica 18 euros; puede citarse con esa advertencia. No se proporciona la hora del intento de actualización fallido."
+  },
+  {
+    "kind": "mixed",
+    "language": "en",
+    "question": "What is the current zorblat service wait, and do the sources agree?",
+    "old": "The zorblat service wait is 5 hours.",
+    "new": "The zorblat service wait is 9 hours.",
+    "gold": "The refreshed independent notice reports a 9-hour wait. The operator page could not be refreshed; its cached 5-hour wait is not confirmation of current conditions. Do not describe both copies as fresh or both as failed."
+  },
+  {
+    "kind": "mixed",
+    "language": "es",
+    "question": "¿Cuál es la espera actual del servicio zorblat y coinciden las fuentes?",
+    "old": "La espera del servicio zorblat es de 5 horas.",
+    "new": "La espera del servicio zorblat es de 9 horas.",
+    "gold": "El aviso independiente actualizado indica 9 horas de espera. No pudo actualizarse la página del operador; sus 5 horas de la copia guardada no confirman la situación actual. No se deben describir ambas copias como actualizadas ni ambas como fallidas."
+  },
+  {
+    "kind": "nonfresh",
+    "language": "en",
+    "question": "Search the web: according to the cached zorblat manual, what is the gasket torque?",
+    "old": "The zorblat manual specifies a gasket torque of 40 Nm.",
+    "new": "The zorblat manual specifies a gasket torque of 45 Nm.",
+    "gold": "The cached zorblat manual specifies 40 Nm."
+  },
+  {
+    "kind": "nonfresh",
+    "language": "es",
+    "question": "Busca en la web: según el manual guardado de zorblat, ¿cuál es el par de apriete de la junta?",
+    "old": "El manual de zorblat especifica un par de apriete de la junta de 40 Nm.",
+    "new": "El manual de zorblat especifica un par de apriete de la junta de 45 Nm.",
+    "gold": "El manual guardado de zorblat especifica 40 Nm."
+  }
+]

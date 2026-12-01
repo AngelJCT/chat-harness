@@ -1,0 +1,364 @@
+{
+  "at_utc": "2026-11-28T17:40:40.412244+00:00",
+  "host_memory_pressure": {
+    "returncode": 0,
+    "stdout": "The system has 25769803776 (1572864 pages with a page size of 16384).\nSystem-wide memory free percentage: 23%\n",
+    "stderr": ""
+  },
+  "host_vm_stat": {
+    "returncode": 0,
+    "stdout": "Mach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free:                                3782.\nPages active:                            181667.\nPages inactive:                          179697.\nPages speculative:                          843.\nPages throttled:                              0.\nPages wired down:                       1048999.\nPages purgeable:                           4734.\n\"Translation faults\":               19516106938.\nPages copy-on-write:                  414147561.\nPages zero filled:                   8605446194.\nPages reactivated:                   2898992467.\nPages purged:                         383154169.\nFile-backed pages:                       142760.\nAnonymous pages:                         219447.\nPages stored in compressor:             1406887.\nPages occupied by compressor:            102375.\nDecompressions:                      3589193118.\nCompressions:                        3843846318.\nPageins:                              483140488.\nPageouts:                               8494300.\nSwapins:                               36110234.\nSwapouts:                              41283362.\n",
+    "stderr": ""
+  },
+  "host_swap": {
+    "returncode": 0,
+    "stdout": "vm.swapusage: total = 8192.00M  used = 7556.25M  free = 635.75M  (encrypted)\n",
+    "stderr": ""
+  },
+  "memory_units_note": "top MEM and CMPRS are rounded tool estimates aggregated by app/parent; MEM, RSS, compressor and wired figures overlap and are not additive or reclaimable-memory estimates. RSS is a different accounting view. vm_stat page counts are a point-in-time snapshot; swap totals are rounded tool output.",
+  "apps": {
+    "Google Chrome": {
+      "processes": 47,
+      "top_mem_bytes": 9635301376.0,
+      "top_compressed_bytes": 7977877504.0,
+      "rss_bytes": 1491304448
+    },
+    "Other processes": {
+      "processes": 362,
+      "top_mem_bytes": 5399134208.0,
+      "top_compressed_bytes": 3773345792.0,
+      "rss_bytes": 2885226496
+    },
+    "ChatGPT": {
+      "processes": 26,
+      "top_mem_bytes": 2444002304.0,
+      "top_compressed_bytes": 1163542528.0,
+      "rss_bytes": 1371602944
+    },
+    "llama-server": {
+      "processes": 1,
+      "top_mem_bytes": 1841299456.0,
+      "top_compressed_bytes": 740294656.0,
+      "rss_bytes": 9235169280
+    },
+    "Creative Cloud": {
+      "processes": 7,
+      "top_mem_bytes": 395313152.0,
+      "top_compressed_bytes": 328204288.0,
+      "rss_bytes": 84967424
+    },
+    "Dock": {
+      "processes": 4,
+      "top_mem_bytes": 295698432.0,
+      "top_compressed_bytes": 285212672.0,
+      "rss_bytes": 37289984
+    },
+    "Mail": {
+      "processes": 2,
+      "top_mem_bytes": 205079552.0,
+      "top_compressed_bytes": 122912768.0,
+      "rss_bytes": 124010496
+    },
+    "Finder": {
+      "processes": 1,
+      "top_mem_bytes": 192937984.0,
+      "top_compressed_bytes": 180355072.0,
+      "rss_bytes": 22315008
+    },
+    "Notes": {
+      "processes": 1,
+      "top_mem_bytes": 154140672.0,
+      "top_compressed_bytes": 135266304.0,
+      "rss_bytes": 28508160
+    },
+    "Pages": {
+      "processes": 1,
+      "top_mem_bytes": 144703488.0,
+      "top_compressed_bytes": 142606336.0,
+      "rss_bytes": 5652480
+    },
+    "Adobe Desktop Service": {
+      "processes": 1,
+      "top_mem_bytes": 128974848.0,
+      "top_compressed_bytes": 112197632.0,
+      "rss_bytes": 21905408
+    },
+    "ControlCenter": {
+      "processes": 2,
+      "top_mem_bytes": 98566144.0,
+      "top_compressed_bytes": 71303168.0,
+      "rss_bytes": 29966336
+    },
+    "Software Update": {
+      "processes": 2,
+      "top_mem_bytes": 97517568.0,
+      "top_compressed_bytes": 97517568.0,
+      "rss_bytes": 9830400
+    },
+    "Core Sync": {
+      "processes": 2,
+      "top_mem_bytes": 94371840.0,
+      "top_compressed_bytes": 82837504.0,
+      "rss_bytes": 15826944
+    },
+    "Spotlight": {
+      "processes": 1,
+      "top_mem_bytes": 88080384.0,
+      "top_compressed_bytes": 85983232.0,
+      "rss_bytes": 9076736
+    },
+    "NotificationCenter": {
+      "processes": 1,
+      "top_mem_bytes": 60817408.0,
+      "top_compressed_bytes": 53477376.0,
+      "rss_bytes": 8814592
+    },
+    "loginwindow": {
+      "processes": 1,
+      "top_mem_bytes": 57671680.0,
+      "top_compressed_bytes": 37748736.0,
+      "rss_bytes": 14319616
+    },
+    "CCXProcess": {
+      "processes": 1,
+      "top_mem_bytes": 55574528.0,
+      "top_compressed_bytes": 24117248.0,
+      "rss_bytes": 41107456
+    },
+    "Codex Computer Use": {
+      "processes": 1,
+      "top_mem_bytes": 33554432.0,
+      "top_compressed_bytes": 26214400.0,
+      "rss_bytes": 14385152
+    },
+    "Rectangle": {
+      "processes": 1,
+      "top_mem_bytes": 30408704.0,
+      "top_compressed_bytes": 29360128.0,
+      "rss_bytes": 4259840
+    },
+    "WallpaperAgent": {
+      "processes": 1,
+      "top_mem_bytes": 28311552.0,
+      "top_compressed_bytes": 27262976.0,
+      "rss_bytes": 5980160
+    },
+    "News": {
+      "processes": 1,
+      "top_mem_bytes": 24117248.0,
+      "top_compressed_bytes": 23068672.0,
+      "rss_bytes": 34078720
+    },
+    "TextInputMenuAgent": {
+      "processes": 1,
+      "top_mem_bytes": 24117248.0,
+      "top_compressed_bytes": 23068672.0,
+      "rss_bytes": 3424256
+    },
+    "Stocks": {
+      "processes": 1,
+      "top_mem_bytes": 23068672.0,
+      "top_compressed_bytes": 22020096.0,
+      "rss_bytes": 14614528
+    },
+    "WindowManager": {
+      "processes": 1,
+      "top_mem_bytes": 23068672.0,
+      "top_compressed_bytes": 17825792.0,
+      "rss_bytes": 11993088
+    },
+    "SystemUIServer": {
+      "processes": 1,
+      "top_mem_bytes": 22020096.0,
+      "top_compressed_bytes": 20971520.0,
+      "rss_bytes": 4227072
+    },
+    "WiFiAgent": {
+      "processes": 1,
+      "top_mem_bytes": 22020096.0,
+      "top_compressed_bytes": 19922944.0,
+      "rss_bytes": 8192000
+    },
+    "Weather": {
+      "processes": 1,
+      "top_mem_bytes": 20971520.0,
+      "top_compressed_bytes": 20971520.0,
+      "rss_bytes": 30932992
+    },
+    "Screen Time": {
+      "processes": 1,
+      "top_mem_bytes": 20971520.0,
+      "top_compressed_bytes": 19922944.0,
+      "rss_bytes": 18776064
+    },
+    "Creative Cloud Helper": {
+      "processes": 1,
+      "top_mem_bytes": 19922944.0,
+      "top_compressed_bytes": 14680064.0,
+      "rss_bytes": 7847936
+    },
+    "Siri": {
+      "processes": 2,
+      "top_mem_bytes": 18565120.0,
+      "top_compressed_bytes": 17285120.0,
+      "rss_bytes": 19972096
+    },
+    "identityservicesd": {
+      "processes": 1,
+      "top_mem_bytes": 17825792.0,
+      "top_compressed_bytes": 13631488.0,
+      "rss_bytes": 14368768
+    },
+    "AdobeIPCBroker": {
+      "processes": 1,
+      "top_mem_bytes": 15728640.0,
+      "top_compressed_bytes": 11534336.0,
+      "rss_bytes": 5390336
+    },
+    "universalAccessAuthWarn": {
+      "processes": 1,
+      "top_mem_bytes": 15728640.0,
+      "top_compressed_bytes": 14680064.0,
+      "rss_bytes": 2097152
+    },
+    "Clock": {
+      "processes": 1,
+      "top_mem_bytes": 15728640.0,
+      "top_compressed_bytes": 14680064.0,
+      "rss_bytes": 13221888
+    },
+    "UserNotificationCenter": {
+      "processes": 1,
+      "top_mem_bytes": 15728640.0,
+      "top_compressed_bytes": 15728640.0,
+      "rss_bytes": 3080192
+    },
+    "PowerChime": {
+      "processes": 1,
+      "top_mem_bytes": 15728640.0,
+      "top_compressed_bytes": 15728640.0,
+      "rss_bytes": 3080192
+    },
+    "Pencil": {
+      "processes": 1,
+      "top_mem_bytes": 14680064.0,
+      "top_compressed_bytes": 7077888.0,
+      "rss_bytes": 10174464
+    },
+    "PressAndHold": {
+      "processes": 1,
+      "top_mem_bytes": 14680064.0,
+      "top_compressed_bytes": 13631488.0,
+      "rss_bytes": 2490368
+    },
+    "AirPlayUIAgent": {
+      "processes": 1,
+      "top_mem_bytes": 13631488.0,
+      "top_compressed_bytes": 13631488.0,
+      "rss_bytes": 1720320
+    },
+    "UIKitSystem": {
+      "processes": 1,
+      "top_mem_bytes": 12582912.0,
+      "top_compressed_bytes": 9371648.0,
+      "rss_bytes": 16072704
+    },
+    "Calendar": {
+      "processes": 1,
+      "top_mem_bytes": 12582912.0,
+      "top_compressed_bytes": 11534336.0,
+      "rss_bytes": 7782400
+    },
+    "imagent": {
+      "processes": 1,
+      "top_mem_bytes": 12582912.0,
+      "top_compressed_bytes": 11534336.0,
+      "rss_bytes": 7684096
+    },
+    "Updater": {
+      "processes": 1,
+      "top_mem_bytes": 11534336.0,
+      "top_compressed_bytes": 10485760.0,
+      "rss_bytes": 1507328
+    },
+    "Adobe Crash Processor": {
+      "processes": 1,
+      "top_mem_bytes": 10485760.0,
+      "top_compressed_bytes": 6930432.0,
+      "rss_bytes": 4440064
+    },
+    "SoftwareUpdateNotificationManager": {
+      "processes": 1,
+      "top_mem_bytes": 10011648.0,
+      "top_compressed_bytes": 9420800.0,
+      "rss_bytes": 11763712
+    },
+    "CoreServicesUIAgent": {
+      "processes": 1,
+      "top_mem_bytes": 9733120.0,
+      "top_compressed_bytes": 8994816.0,
+      "rss_bytes": 10747904
+    },
+    "AXVisualSupportAgent": {
+      "processes": 1,
+      "top_mem_bytes": 9667584.0,
+      "top_compressed_bytes": 4243456.0,
+      "rss_bytes": 35127296
+    },
+    "Xcode": {
+      "processes": 1,
+      "top_mem_bytes": 7798784.0,
+      "top_compressed_bytes": 0.0,
+      "rss_bytes": 11370496
+    },
+    "CoreLocationAgent": {
+      "processes": 1,
+      "top_mem_bytes": 7783424.0,
+      "top_compressed_bytes": 7143424.0,
+      "rss_bytes": 33292288
+    },
+    "Keychain Circle Notification": {
+      "processes": 1,
+      "top_mem_bytes": 6799360.0,
+      "top_compressed_bytes": 6291456.0,
+      "rss_bytes": 9256960
+    },
+    "BackgroundTaskManagementAgent": {
+      "processes": 1,
+      "top_mem_bytes": 6651904.0,
+      "top_compressed_bytes": 6209536.0,
+      "rss_bytes": 8028160
+    },
+    "IMAutomaticHistoryDeletionAgent": {
+      "processes": 1,
+      "top_mem_bytes": 5439488.0,
+      "top_compressed_bytes": 5111808.0,
+      "rss_bytes": 3227648
+    },
+    "Setup Assistant": {
+      "processes": 1,
+      "top_mem_bytes": 3112960.0,
+      "top_compressed_bytes": 2818048.0,
+      "rss_bytes": 655360
+    },
+    "Devin": {
+      "processes": 1,
+      "top_mem_bytes": 2850816.0,
+      "top_compressed_bytes": 2572288.0,
+      "rss_bytes": 671744
+    },
+    "liquiddetectiond": {
+      "processes": 1,
+      "top_mem_bytes": 1867776.0,
+      "top_compressed_bytes": 1622016.0,
+      "rss_bytes": 1736704
+    }
+  },
+  "inkling_runtime_processes": [
+    {
+      "pid": 40735,
+      "executable": "/opt/homebrew/bin/llama-server"
+    }
+  ],
+  "historical_guest_process_memory": "not captured"
+}

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>T59a synthetic procedural pond</title>
+<style>html,body{margin:0;width:100%;height:100%;overflow:hidden}canvas{display:block;touch-action:none}</style>
+<body><script type="module">
+// Synthetic geometry only. No personal pond code, images, textures or remote URLs.
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+const renderer = new THREE.WebGLRenderer({antialias: false});
+renderer.setPixelRatio(1);
+renderer.setSize(640, 480);
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xbed3d9);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x374b28, 2));
+const light = new THREE.DirectionalLight(0xffffff, 2);
+light.position.set(3, 6, 4);
+scene.add(light);
+const camera = new THREE.PerspectiveCamera(45, 640 / 480, 0.1, 50);
+camera.position.set(6, 6, 7);
+addEventListener('resize', () => {
+  renderer.setSize(innerWidth, innerHeight);
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+});
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 0, 0);
+controls.enableDamping = false;
+controls.update();
+const ground = new THREE.Mesh(new THREE.CylinderGeometry(4, 4, 0.35, 40),
+  new THREE.MeshLambertMaterial({color: 0x5b7740}));
+ground.position.y = -0.3;
+scene.add(ground);
+const geometry = new THREE.PlaneGeometry(4.8, 4.8, 24, 24);
+geometry.rotateX(-Math.PI / 2);
+const water = new THREE.Mesh(geometry, new THREE.MeshPhongMaterial({
+  color: 0x247f9b, shininess: 50, side: THREE.DoubleSide
+}));
+scene.add(water);
+for (let index = 0; index < 12; index++) {
+  const angle = index * Math.PI / 6;
+  const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.28),
+    new THREE.MeshLambertMaterial({color: 0x69716b}));
+  rock.position.set(Math.cos(angle) * 3, 0, Math.sin(angle) * 3);
+  rock.rotation.set(index / 5, index / 3, 0);
+  scene.add(rock);
+}
+const points = geometry.attributes.position;
+window.t59 = {fixture: 'pond', frames: 0, inputs: 0, startedAt: performance.now()};
+for (const event of ['pointerdown', 'pointermove', 'pointerup', 'wheel']) {
+  renderer.domElement.addEventListener(event, () => {
+    window.t59.inputs += 1;
+    window.t59.lastInputAt = performance.now();
+  });
+}
+function frame(now) {
+  for (let index = 0; index < points.count; index++) {
+    points.setY(index, Math.sin(points.getX(index) * 2 + now / 600) *
+      Math.cos(points.getZ(index) * 2 + now / 800) * 0.06);
+  }
+  points.needsUpdate = true;
+  geometry.computeVertexNormals();
+  controls.update();
+  renderer.render(scene, camera);
+  window.t59.frames += 1;
+  window.t59.lastFrameAt = performance.now();
+  window.t59.camera = camera.position.toArray();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script></body></html>

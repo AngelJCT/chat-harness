@@ -1,0 +1,97 @@
+import asyncio
+import json
+from dataclasses import asdict
+from pathlib import Path
+
+from chat_harness.config import ContextSettings, load_config
+from chat_harness.controller import Controller
+from chat_harness.evaluation.diagnostics import DiagnosticRun, report
+from chat_harness.evaluation.questions import load_question_set
+from chat_harness.evaluation.recording import WebRecording, replayed_web
+from chat_harness.evaluation.records import JsonlWriter, count_to_dict, identity_fields
+from chat_harness.evaluation.row import extra_launch_args, find_model
+from chat_harness.evaluation.sent import fold, in_text
+from chat_harness.local_models import LocalModels
+from chat_harness.providers import make_adapter
+from chat_harness.providers.llama_server import METHOD
+from chat_harness.storage.store import ConversationStore, default_db_path
+
+ROOT = Path('/Users/angelcarrion/Documents/chat-harness')
+OUT = ROOT / 'evals/runs/2026-11-25-t52'
+
+async def admission(cfg, binding, model, work):
+    qs, sha = load_question_set(ROOT / 'evals/current/questions-2026-11.toml')
+    recording = WebRecording.load(ROOT / 'evals/runs/2026-11-17-local-web_auto-59f6017f.web')
+    assert recording.manifest['question_set_sha256'] == sha
+    with JsonlWriter(work / 'admission.jsonl') as out:
+        out.write({'record':'run', 'question_set_sha256':sha, 'recording':recording.label(),
+                   'note':'Native-count admission only, no generation or quality judgments; synthetic stores.'})
+        for trigger, fit in (('off', 'stop'), ('no_passages', 'stop'), ('off', 'pass_over')):
+            name = f'{trigger}-{fit}'
+            web = replayed_web(cfg.web.model_copy(update={'coverage_trigger':trigger, 'local_roots':[]}), recording)
+            with ConversationStore.open(work / f'{name}.db', synthetic=True) as store:
+                ctl = Controller(store, {binding.name:binding}, default_binding=binding.name, web=web,
+                    context=(cfg.context or ContextSettings()).model_copy(update={'evidence_fit':fit}),
+                    source_guards=True, now=lambda:recording.recorded_at)
+                try:
+                    for q in qs.confirmed():
+                        cid = store.create_conversation(memory_enabled=False, web_mode='auto').id
+                        turn = await ctl.new_turn(cid, q.question, binding.name)
+                        try:
+                            assert turn.model_identity.model_path == model.path
+                            p = turn.context
+                            row = {'record':'admission','id':q.id,'arm':name,'conversation':cid,'turn':turn.turn_id,
+                                   'model':identity_fields(turn.model_identity), 'input':count_to_dict(p.input_count),
+                                   'candidates':len(p.web.candidates),'sent':len(p.evidence),'passed_over':p.passed_over,
+                                   'coverage':asdict(p.coverage) if p.coverage else None,
+                                   'sent_evidence': [asdict(e) for e in p.evidence],
+                                   'messages':[{'role':m.role.value,'content':m.content} for m in p.messages]}
+                            row['answer_literal_sent'] = in_text(q.model_dump(), fold('\n'.join((e.title or '')+'\n'+e.text for e in p.evidence))) if q.expected == 'answer' else None
+                            assert p.input_count.method == METHOD
+                            assert p.input_count.value <= p.policy.hard_input_allowance
+                            assert store.get_turn(turn.turn_id).attempts == 0
+                            out.write(row)
+                        finally:
+                            ctl.release(turn)
+                    assert not recording.misses
+                    print(model.name, name, '30 admissions completed', flush=True)
+                finally:
+                    await ctl.shutdown()
+
+async def main():
+    cfg=load_config(ROOT/'config.local.toml')
+    _,settings=extra_launch_args(cfg.local_models,'--reasoning off')
+    binding=cfg.binding(settings.binding)
+    shared=LocalModels(settings,binding,data_dir=default_db_path().parent)
+    with shared.switch_lock():
+        for name in ('TwIL-8B-Q8_0-verbose.gguf','Qwen3.8-27B-UD-IQ3_XXS.gguf'):
+            work=OUT/name.removesuffix('.gguf')/'followup'
+            work.mkdir(exist_ok=True)
+            launcher=LocalModels(settings,binding,data_dir=work)
+            peers=[LocalModels(s,cfg.binding(s.binding),data_dir=work) for s in (cfg.mlx_models,cfg.lamq_models) if s]
+            model=find_model(launcher,name)
+            try:
+                await launcher.load(model,peers=peers)
+                print(name,'loaded',flush=True)
+                if not (work/'pdf-test.txt').exists():
+                    with (work/'pdf-test.txt').open('x') as log:
+                        process=await asyncio.create_subprocess_exec(str(ROOT/'.venv/bin/python'),'-m','pytest','-q','-p','no:cacheprovider','-W','error',
+                            'tests/test_pdf_limits.py::test_valid_pdf_evidence_on_fixture_or_opt_in_local_binding',
+                            '--binding=local','--harness-config=config.local.toml',cwd=ROOT,stdout=log,stderr=log)
+                        result=await process.wait()
+                        print(name,'PDF test exit',result,flush=True)
+                        assert result == 0
+                assert '1 passed' in (work/'pdf-test.txt').read_text()
+                if not (work/'stale.jsonl').exists():
+                    with JsonlWriter(work/'stale.jsonl') as out:
+                        run=DiagnosticRun(binding,work,out,make_adapter,lambda s:print(s,flush=True),model.path)
+                        for lang in ('en','es'):
+                            await run.fresh(lang,1,case='failed',generate=True)
+                records=[json.loads(s) for s in (work/'stale.jsonl').read_text().splitlines()]
+                assert sum(r.get('generative_attempts',0) for r in records) == 8
+                assert all(all(r['checks'].values()) for r in records if 'checks' in r)
+                await admission(cfg,binding,model,work)
+            finally:
+                await launcher.shutdown()
+
+asyncio.run(main())

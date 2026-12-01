@@ -1,0 +1,11 @@
+{
+  "stage": "t59a_resume_memory_check",
+  "start_minimum_free_percent": 20,
+  "stop_below_free_percent": 10,
+  "observation": {
+    "at": "2026-11-28T16:24:26.487326+00:00",
+    "reported_free_percent": 17
+  },
+  "prior_tracked_seconds": 1155.179943,
+  "admissible": false
+}

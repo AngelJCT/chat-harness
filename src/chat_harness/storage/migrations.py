@@ -2181,8 +2181,205 @@ BEGIN
 END;
 """
 
+# T48: historical rows keep unknown provenance. New verification keys include counting assets.
+V24 = """
+ALTER TABLE conversations ADD COLUMN cleanup_upload TEXT;
+CREATE TRIGGER cleanup_upload_used AFTER UPDATE OF title, system_prompt, project, memory_enabled,
+    web_mode, archived_at, updated_at ON conversations WHEN NEW.cleanup_upload IS NOT NULL
+BEGIN
+    UPDATE conversations SET cleanup_upload = NULL WHERE id = NEW.id;
+END;
+ALTER TABLE turns ADD COLUMN runtime TEXT;
+ALTER TABLE turns ADD COLUMN mlx_folder TEXT;
+ALTER TABLE attempts ADD COLUMN runtime TEXT;
+ALTER TABLE count_verifications ADD COLUMN runtime TEXT;
+ALTER TABLE count_verifications ADD COLUMN tokenizer_sha256 TEXT;
+
+CREATE TRIGGER turns_runtime_fixed BEFORE UPDATE OF runtime, mlx_folder ON turns
+BEGIN
+    SELECT RAISE(ABORT, 'the admitted runtime and folder are fixed');
+END;
+CREATE TRIGGER verification_runtime_fixed BEFORE UPDATE OF runtime, tokenizer_sha256 ON count_verifications
+BEGIN
+    SELECT RAISE(ABORT, 'the verified runtime and tokenizer are fixed');
+END;
+
+DROP TRIGGER attempts_finished_are_final;
+CREATE TRIGGER attempts_finished_are_final
+BEFORE UPDATE OF id, turn_id, seq, status, started_at, finished_at, finish_reason, error_kind, http_status,
+                 interrupted, delivered_chars, client_closed, remote_stopped, response_id, reported_model,
+                 owner_host, owner_pid, input_tokens, input_tokens_method, input_tokens_exactness, output_tokens,
+                 output_tokens_method, output_tokens_exactness, admitted_input_tokens, admitted_input_method,
+                 admitted_input_exactness, context_exchanges, context_left_out, server_prompt_tokens,
+                 server_cached_tokens, server_generated_tokens, model_file, model_build, model_template_sha256,
+                 model_id, no_lookup_note, answered_by, runtime ON attempts
+WHEN OLD.status != 'dispatched'
+BEGIN
+    SELECT RAISE(ABORT, 'attempt already finished');
+END;
+"""
+
+V25 = f"""
+ALTER TABLE turns ADD COLUMN max_continuations INTEGER NOT NULL DEFAULT 0 CHECK (max_continuations >= 0);
+ALTER TABLE attempts ADD COLUMN continuation_parent_id TEXT REFERENCES attempts(id);
+ALTER TABLE attempts ADD COLUMN base_messages_fingerprint TEXT;
+ALTER TABLE attempts ADD COLUMN producing_gguf_fingerprint TEXT;
+
+CREATE TRIGGER turns_continuation_limit_fixed BEFORE UPDATE OF max_continuations ON turns
+BEGIN
+    SELECT RAISE(ABORT, 'the admitted continuation limit is fixed');
+END;
+CREATE TRIGGER attempts_continuation_parent_fixed BEFORE UPDATE OF continuation_parent_id ON attempts
+BEGIN
+    SELECT RAISE(ABORT, 'the continuation parent is fixed');
+END;
+CREATE TRIGGER attempts_fingerprints_fixed BEFORE UPDATE OF base_messages_fingerprint, producing_gguf_fingerprint ON attempts
+WHEN NOT (NEW.base_messages_fingerprint IS NULL AND NEW.producing_gguf_fingerprint IS NULL
+          AND {_DELETED_TURN.format("OLD.turn_id")})
+BEGIN
+    SELECT RAISE(ABORT, 'dispatch fingerprints are fixed');
+END;
+CREATE TRIGGER attempts_continuation_parent_same_turn BEFORE INSERT ON attempts
+WHEN NEW.continuation_parent_id IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM attempts p JOIN messages m ON m.attempt_id = p.id JOIN turns t ON t.answer_message_id = m.id
+    WHERE p.id = NEW.continuation_parent_id AND p.turn_id = NEW.turn_id AND t.id = NEW.turn_id
+          AND p.status = 'completed' AND p.finish_reason = 'length')
+BEGIN
+    SELECT RAISE(ABORT, 'continuation needs the kept cutoff of this turn');
+END;
+"""
+
+V26 = """
+CREATE TABLE document_jobs (
+    conversation_id TEXT PRIMARY KEY REFERENCES conversations(id),
+    task TEXT, binding TEXT NOT NULL, launch TEXT, limits TEXT NOT NULL,
+    ceiling INTEGER NOT NULL CHECK(ceiling > 0),
+    state TEXT NOT NULL CHECK(state IN ('outline', 'writing', 'complete')),
+    revision INTEGER NOT NULL DEFAULT 1,
+    draft TEXT
+);
+CREATE TABLE document_parts (
+    conversation_id TEXT NOT NULL REFERENCES document_jobs(conversation_id),
+    position INTEGER NOT NULL CHECK(position BETWEEN 0 AND 4),
+    title TEXT, purpose TEXT,
+    turn_id TEXT UNIQUE REFERENCES turns(id),
+    accepted_id TEXT REFERENCES messages(id),
+    PRIMARY KEY(conversation_id, position)
+);
+CREATE TRIGGER document_budget_fixed BEFORE UPDATE OF conversation_id, binding, limits, ceiling ON document_jobs
+BEGIN SELECT RAISE(ABORT, 'document ownership and limits are frozen'); END;
+CREATE TRIGGER document_identity_fixed BEFORE UPDATE OF task, launch ON document_jobs
+WHEN NOT (NEW.task IS NULL AND NEW.launch IS NULL AND
+          EXISTS (SELECT 1 FROM conversations WHERE id=OLD.conversation_id AND deleted_at IS NOT NULL))
+BEGIN SELECT RAISE(ABORT, 'the document brief and launch are frozen'); END;
+CREATE TRIGGER document_draft_frozen BEFORE UPDATE OF draft ON document_jobs
+WHEN NOT ((OLD.state='outline' AND EXISTS (SELECT 1 FROM conversations WHERE id=OLD.conversation_id AND deleted_at IS NULL))
+       OR (NEW.draft IS NULL AND EXISTS (SELECT 1 FROM conversations WHERE id=OLD.conversation_id AND deleted_at IS NOT NULL)))
+BEGIN SELECT RAISE(ABORT, 'the reviewed document outline is frozen'); END;
+CREATE TRIGGER document_part_fixed BEFORE UPDATE OF conversation_id, position ON document_parts
+BEGIN SELECT RAISE(ABORT, 'document section ownership is frozen'); END;
+CREATE TRIGGER document_section_text_fixed BEFORE UPDATE OF title, purpose ON document_parts
+WHEN NOT (NEW.title IS NULL AND NEW.purpose IS NULL AND
+          EXISTS (SELECT 1 FROM conversations WHERE id=OLD.conversation_id AND deleted_at IS NOT NULL))
+BEGIN SELECT RAISE(ABORT, 'approved document section titles and purposes are frozen'); END;
+CREATE TRIGGER document_part_owns_turn BEFORE UPDATE OF turn_id ON document_parts
+WHEN OLD.turn_id IS NOT NULL OR NOT EXISTS
+    (SELECT 1 FROM turns t JOIN conversations c ON c.id=t.conversation_id WHERE t.id=NEW.turn_id
+     AND c.id=NEW.conversation_id AND c.deleted_at IS NULL)
+BEGIN SELECT RAISE(ABORT, 'each document part owns one turn from its conversation'); END;
+CREATE TRIGGER document_part_accepts_own_answer BEFORE UPDATE OF accepted_id ON document_parts
+WHEN OLD.accepted_id IS NOT NULL OR NOT EXISTS
+    (SELECT 1 FROM turns t JOIN messages m ON m.id=t.answer_message_id JOIN attempts a ON a.id=m.attempt_id
+     JOIN conversations c ON c.id=t.conversation_id WHERE t.id=NEW.turn_id AND m.id=NEW.accepted_id
+     AND c.id=NEW.conversation_id AND c.deleted_at IS NULL AND a.status='completed' AND a.finish_reason='stop')
+BEGIN SELECT RAISE(ABORT, 'a section can accept its own kept completed answer once'); END;
+CREATE TRIGGER document_attempt_finished AFTER UPDATE OF status ON attempts
+WHEN OLD.status='dispatched' AND NEW.status!='dispatched'
+BEGIN
+    UPDATE document_jobs SET revision=revision+1 WHERE conversation_id=
+        (SELECT conversation_id FROM document_parts WHERE turn_id=NEW.turn_id);
+END;
+CREATE TRIGGER clear_document_on_delete AFTER UPDATE OF deleted_at ON conversations
+WHEN OLD.deleted_at IS NULL AND NEW.deleted_at IS NOT NULL
+BEGIN
+    UPDATE document_jobs SET task=NULL, draft=NULL, launch=NULL, revision=revision+1
+        WHERE conversation_id=NEW.id;
+    UPDATE document_parts SET title=NULL, purpose=NULL WHERE conversation_id=NEW.id;
+END;
+"""
+
+V27 = """
+CREATE TABLE combined_files (
+    id TEXT PRIMARY KEY,
+    conversation_id TEXT NOT NULL REFERENCES conversations(id),
+    name TEXT, body TEXT, sources TEXT,
+    revision INTEGER NOT NULL CHECK(revision > 0),
+    created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+);
+CREATE INDEX combined_files_conversation ON combined_files(conversation_id);
+CREATE TRIGGER combined_file_insert BEFORE INSERT ON combined_files
+WHEN NEW.name IS NULL OR NEW.body IS NULL OR NEW.sources IS NULL OR NEW.revision != 1 OR NOT EXISTS
+    (SELECT 1 FROM conversations WHERE id=NEW.conversation_id AND deleted_at IS NULL AND archived_at IS NULL)
+BEGIN SELECT RAISE(ABORT, 'a file needs an active conversation'); END;
+CREATE TRIGGER combined_file_owner_fixed BEFORE UPDATE OF id,conversation_id,created_at ON combined_files
+BEGIN SELECT RAISE(ABORT, 'file ownership is fixed'); END;
+CREATE TRIGGER combined_file_sources_fixed BEFORE UPDATE OF sources ON combined_files
+WHEN NOT (NEW.sources IS NULL AND EXISTS
+    (SELECT 1 FROM conversations WHERE id=OLD.conversation_id AND deleted_at IS NOT NULL))
+BEGIN SELECT RAISE(ABORT, 'file provenance is fixed'); END;
+CREATE TRIGGER combined_file_edit BEFORE UPDATE OF name,body,revision,updated_at ON combined_files
+WHEN NEW.revision != OLD.revision+1 OR NOT (
+    (NEW.name IS NOT NULL AND NEW.body IS NOT NULL AND EXISTS
+        (SELECT 1 FROM conversations WHERE id=OLD.conversation_id AND deleted_at IS NULL AND archived_at IS NULL))
+    OR (NEW.name IS NULL AND NEW.body IS NULL AND NEW.sources IS NULL AND EXISTS
+        (SELECT 1 FROM conversations WHERE id=OLD.conversation_id AND deleted_at IS NOT NULL)))
+BEGIN SELECT RAISE(ABORT, 'file revision must advance in an active conversation'); END;
+CREATE TRIGGER clear_combined_files_on_delete AFTER UPDATE OF deleted_at ON conversations
+WHEN OLD.deleted_at IS NULL AND NEW.deleted_at IS NOT NULL
+BEGIN
+    UPDATE combined_files SET name=NULL,body=NULL,sources=NULL,revision=revision+1,updated_at=NEW.deleted_at
+        WHERE conversation_id=NEW.id;
+END;
+"""
+
+V28 = """CREATE TABLE combined_file_revisions (
+    file_id TEXT NOT NULL REFERENCES combined_files(id),
+    conversation_id TEXT NOT NULL REFERENCES conversations(id),
+    revision INTEGER NOT NULL CHECK(revision > 0),
+    name TEXT,
+    body TEXT,
+    edit_kind TEXT NOT NULL CHECK(edit_kind IN ('created', 'manual', 'ai_patch', 'ai_replace', 'restore')),
+    turn_id TEXT REFERENCES turns(id),
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (file_id, revision)
+);
+CREATE INDEX combined_file_revisions_conv ON combined_file_revisions(conversation_id, file_id);
+CREATE TABLE conversation_workspace (
+    conversation_id TEXT PRIMARY KEY REFERENCES conversations(id),
+    active_file_id TEXT REFERENCES combined_files(id),
+    updated_at TEXT NOT NULL
+);
+INSERT INTO combined_file_revisions(file_id, conversation_id, revision, name, body, edit_kind, turn_id, created_at)
+SELECT id, conversation_id, revision, name, body, 'created', NULL, updated_at
+FROM combined_files;
+CREATE TRIGGER combined_file_revisions_owner_fixed BEFORE UPDATE OF file_id, conversation_id, revision, edit_kind, turn_id, created_at ON combined_file_revisions
+BEGIN SELECT RAISE(ABORT, 'file revision metadata is fixed'); END;
+CREATE TRIGGER combined_file_revisions_clear_only BEFORE UPDATE OF name, body ON combined_file_revisions
+WHEN NOT (NEW.name IS NULL AND NEW.body IS NULL AND EXISTS
+    (SELECT 1 FROM conversations WHERE id=OLD.conversation_id AND deleted_at IS NOT NULL))
+BEGIN SELECT RAISE(ABORT, 'file revisions are immutable except on conversation deletion'); END;
+CREATE TRIGGER combined_file_revisions_kept BEFORE DELETE ON combined_file_revisions
+BEGIN SELECT RAISE(ABORT, 'file revision rows are kept; clear on delete'); END;
+CREATE TRIGGER clear_combined_file_revisions_on_delete AFTER UPDATE OF deleted_at ON conversations
+WHEN OLD.deleted_at IS NULL AND NEW.deleted_at IS NOT NULL
+BEGIN
+    UPDATE combined_file_revisions SET name = NULL, body = NULL WHERE conversation_id = NEW.id;
+    UPDATE conversation_workspace SET active_file_id = NULL, updated_at = NEW.deleted_at WHERE conversation_id = NEW.id;
+END;
+"""
+
 MIGRATIONS: tuple[str, ...] = (V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, V15, V16, V17, V18,
-                               V19, V20, V21, V22, V23)
+                               V19, V20, V21, V22, V23, V24, V25, V26, V27, V28)
 LATEST = len(MIGRATIONS)
 _REBUILDS = frozenset({10, 14, 15, 18})  # versions that rebuild a table
 

@@ -80,7 +80,7 @@ describe("the delete confirmation", () => {
     expect(calls.map((c) => `${c.method} ${c.url}`)).toEqual([`GET /api/conversations/${garden.id}/deletion`]);
     expect(within(dialog).getByRole("heading").textContent).toBe(`Delete "${garden.title}"?`);
     expect(dialog.textContent).toContain(
-      "Its messages, answers, search queries and sources are removed from this app's database and cannot be restored.");
+      "Its messages, answers, combined files, search queries and sources are removed from this app's database and cannot be restored.");
     expect(dialog.textContent).toContain(
       `${preview.notes} notes and ${preview.examples} examples learned from it stay in memory. ` +
         "Each example keeps a copy of one answer.");
@@ -118,6 +118,13 @@ describe("the delete confirmation", () => {
     expect(deletionText(one, [{ ...preview, notes: 1, examples: 0 }]).kept).toBe("1 note learned from it stays in memory.");
     expect(deletionText(one, [{ ...preview, notes: 0, examples: 1 }]).kept).toBe(
       "1 example learned from it stays in memory. Each example keeps a copy of one answer.");
+  });
+
+  it("counts combined files when the preview has them", () => {
+    const one = [{ id: "conv_x", title: "x" }];
+    expect(deletionText(one, [{ ...preview, combined_files: 2 }]).gone).toBe(
+      "Its messages, answers, 2 combined files, search queries and sources are removed from this app's database and cannot be restored.");
+    expect(deletionText(one, [{ ...preview, combined_files: 0 }]).gone).toContain("answers, combined files, search queries");
   });
 
   it("deletes nothing when cancelled", async () => {

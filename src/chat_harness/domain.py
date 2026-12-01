@@ -130,6 +130,7 @@ class ExecutionBudget:
     max_attempts: int
     max_output_tokens: int
     attempt_deadline_s: float
+    max_continuations: int = 0
 
 
 @dataclass(frozen=True)
@@ -161,11 +162,10 @@ class ContextPolicy:
 
 @dataclass(frozen=True)
 class ModelIdentity:
-    """The model a detecting llama-server binding found loaded (T13a), as /props reported it.
+    """The model served by a detecting llama-server binding or an MLX folder binding.
 
-    `key` names what counting was verified for: the file (with its size and modification time when it is
-    readable on this machine), the llama.cpp build, and the chat template. The capacity is read with it but
-    is not part of the key: a slot context does not change how a prompt is counted.
+    Counting verification follows the file or folder, its metadata, the server build, the chat template
+    and, on MLX, the tokenizer assets. Capacity determines how much input fits.
     """
 
     model_path: str
@@ -177,6 +177,7 @@ class ModelIdentity:
     build: str | None = None
     template_sha256: str | None = None
     slots: int | None = None
+    tokenizer_sha256: str | None = None  # MLX counting files, independent of the chat template
 
     @property
     def file_name(self) -> str:
@@ -189,8 +190,9 @@ class ModelIdentity:
         return self.file_name if self.request_model in ("", self.model_path) else self.request_model
 
     @property
-    def key(self) -> tuple[str, int | None, str | None, str | None, str | None]:
-        return (self.model_path, self.file_size, self.file_mtime, self.build, self.template_sha256)
+    def key(self) -> tuple[str, int | None, str | None, str | None, str | None, str | None]:
+        return (self.model_path, self.file_size, self.file_mtime, self.build, self.template_sha256,
+                self.tokenizer_sha256)
 
     def serves(self, other: ModelIdentity) -> bool:
         """Whether `other` is the same loaded model, under the same slot context."""
@@ -203,10 +205,24 @@ class ModelIdentity:
                 return f"llama-server now serves {self.file_name} (was {before.file_name})"
             changed = [name for name, now, then in (
                 ("file", self.key[:3], before.key[:3]), ("build", self.build, before.build),
-                ("chat template", self.template_sha256, before.template_sha256)) if now != then]
+                ("chat template", self.template_sha256, before.template_sha256),
+                ("tokenizer", self.tokenizer_sha256, before.tokenizer_sha256)) if now != then]
             return f"llama-server serves {self.file_name} again, with a changed {', '.join(changed)}"
         return (f"llama-server now reports a slot context of {self.capacity} tokens and {self.slots} slot(s) "
                 f"(was {before.capacity} and {before.slots})")
+
+
+@dataclass(frozen=True)
+class DocumentTarget:
+    revision: int
+    position: int
+    launch: str
+
+
+@dataclass(frozen=True)
+class ContinueTarget:
+    answer_message_id: str
+    attempt_id: str
 
 
 @dataclass(frozen=True)
@@ -228,6 +244,11 @@ class ChatRequest:
     # T25: "controller:<kind>" when the controller computes this attempt's answer and no model is sent the
     # request; None for every attempt a model answers.
     answered_by: str | None = None
+
+    runtime: str | None = None  # persisted dispatch provenance; never sent to the provider
+    document: DocumentTarget | None = None
+    continuation: ContinueTarget | None = None
+    producing_gguf: str | None = None
 
     def requested_capabilities(self) -> frozenset[Capability]:
         requested = set()
@@ -391,6 +412,10 @@ class AttemptResult:
 
 
 class HarnessError(Exception):
+    pass
+
+
+class ContinueRefused(HarnessError):
     pass
 
 

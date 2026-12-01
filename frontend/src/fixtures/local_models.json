@@ -25,7 +25,12 @@
       "size_bytes": 1000,
       "parts": null,
       "parts_found": null,
-      "loaded": false
+      "loaded": false,
+      "compatibility": {
+        "status": "unknown",
+        "architecture": null,
+        "message": "Compatibility unknown: unrecognized GGUF header version. Loading may fail."
+      }
     },
     {
       "path": "/fixture/models/fixture-pub/Orchard-3B/Orchard-3B-Q8_0.gguf",
@@ -34,7 +39,12 @@
       "size_bytes": 700,
       "parts": null,
       "parts_found": null,
-      "loaded": false
+      "loaded": false,
+      "compatibility": {
+        "status": "unknown",
+        "architecture": null,
+        "message": "Compatibility unknown: unrecognized GGUF header version. Loading may fail."
+      }
     }
   ]
 }

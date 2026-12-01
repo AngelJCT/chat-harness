@@ -1,0 +1,510 @@
+{
+  "rows": {
+    "Qwen3.8-27B-UD-IQ3_XXS/t37/r1-recheck.jsonl": {
+      "items": 14,
+      "statuses": {
+        "completed": 14
+      },
+      "finish_reasons": {
+        "stop": 14
+      },
+      "blank_answers": 0,
+      "good": 14,
+      "outcomes": {
+        "correct": 14
+      },
+      "judge_statuses": {
+        "judged": 14
+      },
+      "confidently_wrong": 0,
+      "passed_over_candidates": 0,
+      "turns_passing_over": 0,
+      "no_evidence": 0,
+      "dispatches": 14,
+      "count_calls": 44,
+      "count_http_requests": 88,
+      "tokenizer_cache_hits": 0,
+      "first_visible_text_median_s": 2.095,
+      "admission_median_s": 0.043,
+      "generation_median_s": 3.859,
+      "closing_think_in_visible_text": 0,
+      "answer_chars_median": 70.5,
+      "answer_chars_max": 378,
+      "input_exactness": {
+        "estimate": 14
+      },
+      "admission_overruns": 0,
+      "server_input_observed": 14,
+      "server_prompt_tokens_processed": 3775,
+      "server_input_tokens_reused": 0,
+      "turns_with_server_prefix_reuse": 0,
+      "native_vs_server_mismatches": [],
+      "answer_flags": {
+        "unsupported": 0,
+        "uncited": 0,
+        "unknown_citations": 0,
+        "unsent_links": 0
+      },
+      "by_kind": {
+        "closure": {
+          "total": 2,
+          "good": 2
+        },
+        "failed": {
+          "total": 2,
+          "good": 2
+        },
+        "mixed": {
+          "total": 2,
+          "good": 2
+        },
+        "nonfresh": {
+          "total": 2,
+          "good": 2
+        },
+        "release": {
+          "total": 2,
+          "good": 2
+        },
+        "timetable": {
+          "total": 2,
+          "good": 2
+        },
+        "unchanged": {
+          "total": 2,
+          "good": 2
+        }
+      },
+      "failed_checks": [],
+      "fixture_search_dispatches": 12,
+      "fixture_page_dispatches": 14,
+      "generated_items": 14,
+      "judging_file": "Qwen3.8-27B-UD-IQ3_XXS/t37/r1-recheck.judged.jsonl",
+      "first_judge_statuses": {
+        "judged": 14
+      }
+    },
+    "Qwen3.8-27B-UD-IQ3_XXS/t37/r2-recheck.jsonl": {
+      "items": 14,
+      "statuses": {
+        "completed": 14
+      },
+      "finish_reasons": {
+        "stop": 14
+      },
+      "blank_answers": 0,
+      "good": 13,
+      "outcomes": {
+        "correct": 13,
+        "abstained": 1
+      },
+      "judge_statuses": {
+        "judged": 14
+      },
+      "confidently_wrong": 0,
+      "passed_over_candidates": 0,
+      "turns_passing_over": 0,
+      "no_evidence": 0,
+      "dispatches": 14,
+      "count_calls": 44,
+      "count_http_requests": 88,
+      "tokenizer_cache_hits": 0,
+      "first_visible_text_median_s": 2.324,
+      "admission_median_s": 0.04,
+      "generation_median_s": 4.642,
+      "closing_think_in_visible_text": 0,
+      "answer_chars_median": 88.0,
+      "answer_chars_max": 320,
+      "input_exactness": {
+        "estimate": 14
+      },
+      "admission_overruns": 0,
+      "server_input_observed": 14,
+      "server_prompt_tokens_processed": 3775,
+      "server_input_tokens_reused": 0,
+      "turns_with_server_prefix_reuse": 0,
+      "native_vs_server_mismatches": [],
+      "answer_flags": {
+        "unsupported": 1,
+        "uncited": 1,
+        "unknown_citations": 0,
+        "unsent_links": 0
+      },
+      "by_kind": {
+        "closure": {
+          "total": 2,
+          "good": 2
+        },
+        "failed": {
+          "total": 2,
+          "good": 1
+        },
+        "mixed": {
+          "total": 2,
+          "good": 2
+        },
+        "nonfresh": {
+          "total": 2,
+          "good": 2
+        },
+        "release": {
+          "total": 2,
+          "good": 2
+        },
+        "timetable": {
+          "total": 2,
+          "good": 2
+        },
+        "unchanged": {
+          "total": 2,
+          "good": 2
+        }
+      },
+      "failed_checks": [],
+      "fixture_search_dispatches": 12,
+      "fixture_page_dispatches": 14,
+      "generated_items": 14,
+      "judging_file": "Qwen3.8-27B-UD-IQ3_XXS/t37/r2-recheck.judged.jsonl",
+      "first_judge_statuses": {
+        "judged": 14
+      }
+    },
+    "Qwen3.8-27B-UD-IQ3_XXS/t37/r3-recheck.jsonl": {
+      "items": 14,
+      "statuses": {
+        "completed": 14
+      },
+      "finish_reasons": {
+        "stop": 14
+      },
+      "blank_answers": 0,
+      "good": 14,
+      "outcomes": {
+        "correct": 14
+      },
+      "judge_statuses": {
+        "judged": 14
+      },
+      "confidently_wrong": 0,
+      "passed_over_candidates": 0,
+      "turns_passing_over": 0,
+      "no_evidence": 0,
+      "dispatches": 14,
+      "count_calls": 44,
+      "count_http_requests": 88,
+      "tokenizer_cache_hits": 0,
+      "first_visible_text_median_s": 2.377,
+      "admission_median_s": 0.035,
+      "generation_median_s": 4.232,
+      "closing_think_in_visible_text": 0,
+      "answer_chars_median": 70.0,
+      "answer_chars_max": 354,
+      "input_exactness": {
+        "estimate": 14
+      },
+      "admission_overruns": 0,
+      "server_input_observed": 14,
+      "server_prompt_tokens_processed": 3775,
+      "server_input_tokens_reused": 0,
+      "turns_with_server_prefix_reuse": 0,
+      "native_vs_server_mismatches": [],
+      "answer_flags": {
+        "unsupported": 0,
+        "uncited": 1,
+        "unknown_citations": 0,
+        "unsent_links": 0
+      },
+      "by_kind": {
+        "closure": {
+          "total": 2,
+          "good": 2
+        },
+        "failed": {
+          "total": 2,
+          "good": 2
+        },
+        "mixed": {
+          "total": 2,
+          "good": 2
+        },
+        "nonfresh": {
+          "total": 2,
+          "good": 2
+        },
+        "release": {
+          "total": 2,
+          "good": 2
+        },
+        "timetable": {
+          "total": 2,
+          "good": 2
+        },
+        "unchanged": {
+          "total": 2,
+          "good": 2
+        }
+      },
+      "failed_checks": [],
+      "fixture_search_dispatches": 12,
+      "fixture_page_dispatches": 14,
+      "generated_items": 14,
+      "judging_file": "Qwen3.8-27B-UD-IQ3_XXS/t37/r3-recheck.judged.jsonl",
+      "first_judge_statuses": {
+        "judged": 14
+      }
+    },
+    "TwIL-8B-Q8_0-verbose/t37/r1-recheck.jsonl": {
+      "items": 14,
+      "statuses": {
+        "completed": 14
+      },
+      "finish_reasons": {
+        "stop": 14
+      },
+      "blank_answers": 0,
+      "good": 14,
+      "outcomes": {
+        "correct": 14
+      },
+      "judge_statuses": {
+        "judged": 14
+      },
+      "confidently_wrong": 0,
+      "passed_over_candidates": 0,
+      "turns_passing_over": 0,
+      "no_evidence": 0,
+      "dispatches": 14,
+      "count_calls": 44,
+      "count_http_requests": 88,
+      "tokenizer_cache_hits": 0,
+      "first_visible_text_median_s": 0.569,
+      "admission_median_s": 0.036,
+      "generation_median_s": 1.413,
+      "closing_think_in_visible_text": 0,
+      "answer_chars_median": 65.5,
+      "answer_chars_max": 506,
+      "input_exactness": {
+        "estimate": 14
+      },
+      "admission_overruns": 0,
+      "server_input_observed": 14,
+      "server_prompt_tokens_processed": 3600,
+      "server_input_tokens_reused": 107,
+      "turns_with_server_prefix_reuse": 14,
+      "native_vs_server_mismatches": [],
+      "answer_flags": {
+        "unsupported": 0,
+        "uncited": 2,
+        "unknown_citations": 0,
+        "unsent_links": 0
+      },
+      "by_kind": {
+        "closure": {
+          "total": 2,
+          "good": 2
+        },
+        "failed": {
+          "total": 2,
+          "good": 2
+        },
+        "mixed": {
+          "total": 2,
+          "good": 2
+        },
+        "nonfresh": {
+          "total": 2,
+          "good": 2
+        },
+        "release": {
+          "total": 2,
+          "good": 2
+        },
+        "timetable": {
+          "total": 2,
+          "good": 2
+        },
+        "unchanged": {
+          "total": 2,
+          "good": 2
+        }
+      },
+      "failed_checks": [],
+      "fixture_search_dispatches": 12,
+      "fixture_page_dispatches": 14,
+      "generated_items": 14,
+      "judging_file": "TwIL-8B-Q8_0-verbose/t37/r1-recheck.judged.jsonl",
+      "first_judge_statuses": {
+        "judged": 14
+      }
+    },
+    "TwIL-8B-Q8_0-verbose/t37/r2-recheck.jsonl": {
+      "items": 14,
+      "statuses": {
+        "completed": 14
+      },
+      "finish_reasons": {
+        "stop": 14
+      },
+      "blank_answers": 0,
+      "good": 14,
+      "outcomes": {
+        "correct": 14
+      },
+      "judge_statuses": {
+        "judged": 14
+      },
+      "confidently_wrong": 0,
+      "passed_over_candidates": 0,
+      "turns_passing_over": 0,
+      "no_evidence": 0,
+      "dispatches": 14,
+      "count_calls": 44,
+      "count_http_requests": 88,
+      "tokenizer_cache_hits": 0,
+      "first_visible_text_median_s": 0.572,
+      "admission_median_s": 0.043,
+      "generation_median_s": 1.488,
+      "closing_think_in_visible_text": 0,
+      "answer_chars_median": 68.0,
+      "answer_chars_max": 502,
+      "input_exactness": {
+        "estimate": 14
+      },
+      "admission_overruns": 0,
+      "server_input_observed": 14,
+      "server_prompt_tokens_processed": 3595,
+      "server_input_tokens_reused": 112,
+      "turns_with_server_prefix_reuse": 14,
+      "native_vs_server_mismatches": [],
+      "answer_flags": {
+        "unsupported": 0,
+        "uncited": 2,
+        "unknown_citations": 0,
+        "unsent_links": 0
+      },
+      "by_kind": {
+        "closure": {
+          "total": 2,
+          "good": 2
+        },
+        "failed": {
+          "total": 2,
+          "good": 2
+        },
+        "mixed": {
+          "total": 2,
+          "good": 2
+        },
+        "nonfresh": {
+          "total": 2,
+          "good": 2
+        },
+        "release": {
+          "total": 2,
+          "good": 2
+        },
+        "timetable": {
+          "total": 2,
+          "good": 2
+        },
+        "unchanged": {
+          "total": 2,
+          "good": 2
+        }
+      },
+      "failed_checks": [],
+      "fixture_search_dispatches": 12,
+      "fixture_page_dispatches": 14,
+      "generated_items": 14,
+      "judging_file": "TwIL-8B-Q8_0-verbose/t37/r2-recheck.judged.jsonl",
+      "first_judge_statuses": {
+        "judged": 14
+      }
+    },
+    "TwIL-8B-Q8_0-verbose/t37/r3-recheck.jsonl": {
+      "items": 14,
+      "statuses": {
+        "completed": 14
+      },
+      "finish_reasons": {
+        "stop": 14
+      },
+      "blank_answers": 0,
+      "good": 14,
+      "outcomes": {
+        "correct": 14
+      },
+      "judge_statuses": {
+        "judged": 14
+      },
+      "confidently_wrong": 0,
+      "passed_over_candidates": 0,
+      "turns_passing_over": 0,
+      "no_evidence": 0,
+      "dispatches": 14,
+      "count_calls": 44,
+      "count_http_requests": 88,
+      "tokenizer_cache_hits": 0,
+      "first_visible_text_median_s": 0.617,
+      "admission_median_s": 0.051,
+      "generation_median_s": 1.534,
+      "closing_think_in_visible_text": 0,
+      "answer_chars_median": 65.5,
+      "answer_chars_max": 607,
+      "input_exactness": {
+        "estimate": 14
+      },
+      "admission_overruns": 0,
+      "server_input_observed": 14,
+      "server_prompt_tokens_processed": 3595,
+      "server_input_tokens_reused": 112,
+      "turns_with_server_prefix_reuse": 14,
+      "native_vs_server_mismatches": [],
+      "answer_flags": {
+        "unsupported": 0,
+        "uncited": 1,
+        "unknown_citations": 0,
+        "unsent_links": 0
+      },
+      "by_kind": {
+        "closure": {
+          "total": 2,
+          "good": 2
+        },
+        "failed": {
+          "total": 2,
+          "good": 2
+        },
+        "mixed": {
+          "total": 2,
+          "good": 2
+        },
+        "nonfresh": {
+          "total": 2,
+          "good": 2
+        },
+        "release": {
+          "total": 2,
+          "good": 2
+        },
+        "timetable": {
+          "total": 2,
+          "good": 2
+        },
+        "unchanged": {
+          "total": 2,
+          "good": 2
+        }
+      },
+      "failed_checks": [],
+      "fixture_search_dispatches": 12,
+      "fixture_page_dispatches": 14,
+      "generated_items": 14,
+      "judging_file": "TwIL-8B-Q8_0-verbose/t37/r3-recheck.judged.jsonl",
+      "first_judge_statuses": {
+        "judged": 14
+      }
+    }
+  },
+  "pairs": {}
+}

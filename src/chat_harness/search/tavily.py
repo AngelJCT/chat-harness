@@ -23,10 +23,10 @@ from chat_harness.domain import HarnessError
 _DETAIL_LIMIT = 300
 # Seen live on 2026-10-25: POST /search with a Bearer key returns
 # results[{url, title, content, score, raw_content, id}], and a refused key is HTTP 401.
-# UNVERIFIED: published_date, absent from every general-topic result seen; read when present. Tavily's API
-# reference as read on 2026-11-14: it is returned only when the request sets `include_published_date`
-# (boolean, default false), and is null when no date is detected. T37 sets it under
-# `[web] result_dates = "snippets"`. UNVERIFIED: the date's format, and that parameter on the live provider.
+# Seen live on 2026-11-25 (T52): general-topic search with `include_published_date: true` returned
+# RFC-style dates for three results; the same query with the parameter absent returned no dates.
+# T37 asks under `[web] result_dates = "snippets"`; the dates remain the provider's claims, not verified
+# publication or event dates. Record: evals/runs/2026-11-25-t52/provider.json.
 # `exclude_domains` (T22's second search) is in Tavily's API reference as read on 2026-11-10: an array of up
 # to 150 domains. UNVERIFIED: that a domain also excludes its subdomains (the reference does not say), so the
 # caller sends the site and each host it saw; and the parameter has not been sent to the live provider.

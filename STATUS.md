@@ -6,13 +6,28 @@ holds this file's text up to 2026-11-09).
 
 ## Default behavior today
 - **Chat**: `chat` (terminal) and `serve` (loopback page) through a binding
-  from the config. The local binding is llama-server: `detect = true` reads
-  the loaded model from `/props`; `[local_models]` loads a GGUF you pick, one
-  at a time.
+  from the config. In **Runtime → Models**, `[local_models]` loads a GGUF on
+  llama-server, `[mlx_models]` loads standard MLX folders, and `[lamq_models]`
+  loads packed Inkling folders with the separate `lamq serve` executable (T49).
+  The chat picker follows the selected model. The app runs one managed model at a time.
+  GGUF preflight now refuses known architecture/NariQ incompatibilities before
+  stopping the current model. macOS linked runtimes can be inspected; unavailable
+  checks stay explicitly unknown. llama.cpp was updated to b12774 and Inkling
+  IQ3_S loaded/chatted successfully before returning to the current Qwen GGUF,
+  using a synthetic store only. [Runtime smoke and limits](docs/runtime-compatibility-2026-11-27.md).
+  T56 adds opt-in `local_models.nari_executable`: Trellis GGUFs select the
+  separate Nari runtime; ordinary GGUFs retain the original executable/flags.
+  Qwen3.8 NariQ 3.0bpw loaded and chatted, then the original Qwen GGUF loaded
+  and chatted in a synthetic store. Both test-owned runtimes were stopped.
+  [Nari implementation and smoke](docs/nari-runtime-2026-11-27.md).
+  [T57](docs/tickets/T57.md) adds thinking choices to Models for this load/reload:
+  Runtime default starts selected and preserves configured settings. Supported
+  runtime controls are offered; explicit GGUF overrides have separate counting
+  qualifications. Wide code now scrolls inside its block without widening the answer.
 - **Every turn** runs under limits frozen at admission. A turn makes at most
   two generative attempts, retries included. Token counts are labeled exact
   or estimate; they are exact only after Verify counting passes on the
-  loaded file.
+  loaded file. Inkling uses native lamq counting and qualifies each managed load separately (T50).
 - **Web**: new conversations use Auto (`[web]`, Tavily). Passages are fitted
   to the evidence allowance. `coverage_trigger = "no_passages"` (D29, the
   default): when a key term of the message is in none of the fitted
@@ -21,10 +36,15 @@ holds this file's text up to 2026-11-09).
   (T43, D44): a name of several words is mentioned by a passage holding
   all its words, a sentence's first word is not part of a name, and an
   acronym matches with or without its dots. A retry resends what its turn
-  was sent.
+  was sent. Stale web copies carry explicit guidance to disclose a failed
+  refresh and avoid claiming the cached fact is current (T52). Mixed read
+  pages use their admitted aliases to retain the non-failed report and
+  scope the caveat to the failed copy (T54). T55 labels page retrieval as
+  not independently fact-checked, with a separate failed-refresh label
+  beside the old copy; retries keep that request.
 - **No-lookup note** (D28): when no web lookup runs and an earlier answer
   cited a stored source, the request says so.
-- **Answer check** (D8 rules 9, no model call): numbers, citations, citation
+- **Answer check** (D8 rules 10 since 2026-11-20, no model call): numbers, citations, citation
   ranges, and links that were in nothing sent to the model. Passing it is
   not verification. `[web] entity_check` (T24, off) also flags a name in
   a cited sentence that is in nothing sent.
@@ -77,7 +97,7 @@ holds this file's text up to 2026-11-09).
   whole; a larger one is selected against the message. The turn is not
   searched unless the message asks or Web is On, and the coverage
   trigger does not act on it.
-- **Store**: SQLite outside the repository, schema v23. An older store is
+- **Store**: SQLite outside the repository, schema v28. An older store is
   copied next to itself before it is upgraded. Delete clears a
   conversation's text from the store; it does not reach copies.
 - **Evaluation** (D12 runner): harness arms take chat's path, T18 guards
@@ -90,7 +110,14 @@ holds this file's text up to 2026-11-09).
 One partial answer-quality result: the 9B, bare against Web Auto with the
 trigger off, one run each (2026-11-11 history entry). One full row: the
 TwIL-8B on the T38 set (2026-11-15 history entry), and its row on one
-recording of that set (2026-11-17 history entry). None on the D12 set.
+recording of that set (2026-11-17 history entry). T53 adds three repeated
+T39 comparisons on that recording and controlled T37 freshness answers
+on both current GGUFs. T54 fixes the observed T37 mixed-source failure
+and passes its repeated synthetic conditions on both models. T55 passes
+22 targeted retrieval-versus-verification conditions per model, including
+200/304 initial/retry cases; broader prose limitations remain. T39's T53
+result still passes on Qwen and fails on TwIL. Shared defaults remain off.
+None on the D12 set.
 
 | Model file | Build | What was exercised | Date | Record |
 |---|---|---|---|---|
@@ -100,6 +127,14 @@ recording of that set (2026-11-17 history entry). None on the D12 set.
 | TwIL-8B-Q8_0-verbose.gguf | b11669-620d2225c | Full row on the T38 set (30 questions, D8 rules 9): answerable correct bare 0/21, Web Auto trigger off 19/22, trigger `no_passages` 17/22; judged by haiku, one run each | 2026-11-15 | measurements/2026-11-15-row-TwIL-8B-Q8_0-verbose.md |
 | TwIL-8B-Q8_0-verbose.gguf | b11669-620d2225c | T40 controlled T37/T39 mechanisms and answers: 14 attempts, one English/Spanish repetition; defaults remain off | 2026-11-15 | [Diagnostic review](docs/t37-t39-results-review-2026-11-15.md) |
 | Qwen3.8-27B-UD-IQ3_XXS.gguf | b11669-620d2225c | Same controlled T40 checks: 14 attempts, one English/Spanish repetition; defaults remain off | 2026-11-15 | [Diagnostic review](docs/t37-t39-results-review-2026-11-15.md) |
+| TwIL-8B-Q8_0-verbose.gguf | b11669-620d2225c | T52: synthetic PDF answer; T37/T39 rerun; final stale-source caveats and retries; 90 native-count T38 admissions without generation | 2026-11-25 | [T52 review](evals/runs/2026-11-25-t52/review.md) |
+| Qwen3.8-27B-UD-IQ3_XXS.gguf | b11669-620d2225c | Same T52 checks; both models' final 12 stale-source answers disclose the failed refresh; defaults remain off | 2026-11-25 | [T52 review](evals/runs/2026-11-25-t52/review.md) |
+| TwIL-8B-Q8_0-verbose.gguf | b11669-620d2225c | T53, reasoning off: 444 answers across three repeats; T37 recheck 37/42 fails mixed-source condition; T39 pressure pass_over 71/90 vs stop 73/90 fails improvement condition | 2026-11-26 | [T53 review](evals/runs/2026-11-26-t53/review.md) |
+| Qwen3.8-27B-UD-IQ3_XXS.gguf | b11669-620d2225c | T53, reasoning off: 444 answers; T37 recheck 42/42; T39 pressure pass_over 73/90 vs stop 69/90; passes measured gates, shared defaults unchanged | 2026-11-26 | [T53 review](evals/runs/2026-11-26-t53/review.md) |
+| TwIL-8B-Q8_0-verbose.gguf | b11669-620d2225c | T54 guidance 6, reasoning off: 42/42 primary; 6/6 mixed and 8/8 initial/retry answers preserve the fetched report and scope failed-copy uncertainty; broader wording limits remain | 2026-11-27 | [T54 review](evals/runs/2026-11-27-t54-v6/review.md) |
+| Qwen3.8-27B-UD-IQ3_XXS.gguf | b11669-620d2225c | T54: 41/42 primary (one valid abstention on a correct failed-refresh caveat); same 6/6 mixed and 8/8 retry conditions pass; defaults unchanged | 2026-11-27 | [T54 review](evals/runs/2026-11-27-t54-v6/review.md) |
+| TwIL-8B-Q8_0-verbose.gguf | b11669-620d2225c | T55 guidance 10, reasoning off: 40/42 primary, 22/22 targeted mixed conditions in independent review; retrieval distinguished from truth verification; agreement/closing prose limitations remain | 2026-11-27 | [T55 review](evals/runs/2026-11-27-t55-v10/review.md) |
+| Qwen3.8-27B-UD-IQ3_XXS.gguf | b11669-620d2225c | T55: 41/42 primary (one Spanish release abstention), 22/22 targeted mixed conditions, including unchanged 304 copies and reopened retries; defaults unchanged | 2026-11-27 | [T55 review](evals/runs/2026-11-27-t55-v10/review.md) |
 | TwIL-8B-Q8_0-verbose.gguf | b11669-620d2225c | T41 full matrix: 9 passed/9 skipped, 14 attempts; final coverage revision: 4 passed/4 skipped, 4 attempts; missing-term explanations correct, minor pronoun/grammar issues | 2026-11-15 | [T41 follow-up](docs/t41-followup-review-2026-11-15.md) |
 | Qwen3.8-27B-UD-IQ3_XXS.gguf | b11669-620d2225c | Same full/focused T41 checks and attempt counts; final coverage answers stay within the recorded count, missing term and no supplied text | 2026-11-15 | [T41 follow-up](docs/t41-followup-review-2026-11-15.md) |
 | TwIL-8B-Q8_0-verbose.gguf | b11669-620d2225c | T38 set, live, the run that made the recording (D43): answerable correct, Web Auto trigger off 20/22; judged by haiku, one run | 2026-11-17 | measurements/2026-11-17-row-TwIL-8B-Q8_0-verbose.md |
@@ -107,6 +142,51 @@ recording of that set (2026-11-17 history entry). None on the D12 set.
 | OpenRouter claude-haiku-5.5 and qwen3.8-27b (hosted: a convenience, not acceptance) | — | Provider suite 4/4; bare arm and judge | 2026-10-27 | status-history, "Qualified" |
 
 ## Pending (code exists, no local row)
+- **Repeated model/judge evaluations paused by Angel, 2026-11-27.**
+  Everyday reliability is the current focus; the remaining T55 prose
+  limitations do not block it. Fixture tests and build checks continue.
+  [First reliability fixes](docs/reliability-fixes-2026-11-27.md).
+- **T59 Build 1 hardened in-browser interactive preview built and Step 0 verified**
+  ([T59](docs/tickets/T59.md), D64, 2026-11-29): supersedes the memory-blocked
+  D63 Linux CPU VM spike (`tools/preview_cpu/` preserved as history). When
+  `[preview]` is configured, both single kept `html` code blocks and saved
+  combined HTML files offer an explicit opt-in **Run interactive** panel beside
+  the unchanged scripts-off static preview. Serves active sessions from an
+  ephemeral loopback origin (`127.0.0.1:<ephemeral>`) inside an opaque-origin
+  `<iframe sandbox="allow-scripts">` with strict CSP, pre-run egress/import
+  scanning, SHA-256-verified offline libraries under `src/chat_harness/web/vendor/`
+  (Three.js r180 + 75 addons, Chart.js 4.4.7, Mermaid 11.4.1, KaTeX 0.16.21 + 20
+  `.woff2` fonts, p5.js 1.11.3), exact source-line error reporting with manual
+  Copy and **Fix in chat** pre-fill, inference-aware `rAF` pause during local
+  model turns, and server-side revocation on Stop, file edit, archive, delete,
+  model load/switch, and shutdown. Passed **7/7** real-Chrome synthetic Step 0
+  checks ([record](measurements/2026-11-29-t59-interactive-libs-step0.json)),
+  **2,350** strict Python tests, and **421** frontend tests (0 Vite chunk
+  warnings after code-splitting). No new dependencies, schema changes, default
+  changes, or model dispatches; static preview remains default and broader
+  evaluations stay paused.
+- **T60 single-file iterative code editing built** ([T60](docs/tickets/T60.md),
+  D65, 2026-11-29): schema v28 adds `combined_file_revisions` (immutable
+  revision history cleared on delete per D27) and `conversation_workspace`
+  (active workspace file per conversation). The first complete closed `html`
+  answer block (or a combined/promoted file) becomes the conversation's active
+  file, shown as an `Editing: <name> · rev N` composer chip with Open and pause
+  (`×`) controls. Follow-up turns inject the current revision under counted
+  context admission, apply `SEARCH/REPLACE` patches (including unique
+  indentation-tolerant fallback) or full-HTML replacement atomically as `rev N+1`
+  with expandable **View diff**, 1-click **Undo/Restore**, **Retry as full file**
+  on missed patches, and interactive preview revocation. Prior assistant
+  complete/large HTML blocks are compacted in packed requests only while an
+  active file is attached; a split-pane `File` tab in the resizable inspector
+  shows live revision-keyed interactive preview, code editor, and revision
+  history side-by-side with chat; `POST /api/local-models/unload` and Models
+  **Unload** / composer **Switch model** allow unloading or switching app-started
+  GGUF/MLX/Inkling runtimes in place, and D66 adds explicit confirmation-gated
+  **Stop server** (`POST /api/local-models/stop-external`) for a verified
+  user-owned external loopback runtime without allowing `Load` to auto-stop
+  external processes. Verified with **424** frontend tests and **152** focused
+  strict Python tests (on top of the 2,350-test full baseline). No new
+  dependencies; broader evaluations remain paused.
 - **T15 baseline and T19 Stage B, in one command** (D26, D29):
   `evaluation row --models TwIL-8B-Q8_0-verbose.gguf Qwen3.8-27B-UD-IQ3_XXS.gguf`
   (docs/local-runs-checklist.md step 11). Since 2026-11-14 these two are
@@ -194,9 +274,9 @@ recording of that set (2026-11-17 history entry). None on the D12 set.
   coverage trigger, in force for chat. Over the 246 stored turns
   (`measurements/2026-11-17-t43-rule-r5-stored-runs.md`, no model call):
   r1 fires on 7 D12 unanswerable turns and 15 T38 turns, r5 on the same 7
-  and on none of the 15. Fixtures and stored runs only: no answer has been
-  generated under r5. Pending, yours: the `no_passages` arm again on the
-  recording, on both models.
+  and on none of the 15. T52's 30 native-count admissions per model with
+  r5 on the recording withheld no fitted passage; the requests matched
+  the trigger-off arm. A generated, judged comparison remains pending.
 - **T42 Stage A built 2026-11-17** (D43; `docs/tickets/T42.md`):
   `row --record` saves the baseline arm's search and page responses
   beside its run file; `row --replay <recording>` reruns every harness arm
@@ -212,6 +292,84 @@ recording of that set (2026-11-17 history entry). None on the D12 set.
   baseline answered correctly from the same pages (a name longer than the
   pages write it; a name that took in the question word "Cuántos").
   Stage B (no generation) is not built.
+- **T47 approved 2026-11-22** (D53; `docs/tickets/T47.md`): MLX models
+  through a second local runtime (`mlx_lm.server`): attach and identify,
+  counts from the model's own tokenizer, load from the page. An MLX
+  model is not an acceptance row. **Step 0 done 2026-11-22:**
+  `tools/mlx_probe.py` ran on all three MLX folders against mlx-lm
+  0.32.2 (the agent's run, on Angel's instruction); records in
+  `measurements/2026-11-22-mlx-probe-*.json`. The server loads all
+  three and the documented shape holds. A count from each folder's own
+  tokenizer and template matched the server's in 18 of 18 short
+  requests. **T47a built and checked live 2026-11-22:** a
+  `[bindings.<name>.mlx]` binding attaches to a server you start,
+  refuses one that is down or was started with another folder, and
+  records the folder, its template's hash and the server's version on
+  each turn; counts are byte estimates. Live on
+  Ornith-1.5-9B-uncensored-MLX-8bit (the agent's run, on Angel's
+  instruction): two turns through the page, the records, and the
+  refusal with the server stopped (README, "MLX models"). **T47b built
+  and checked live 2026-11-22:** input is counted with the folder's own
+  tokenizer and template, and Verify counting works on an MLX binding.
+  `tokenizers` and `jinja2` are dependencies now, with the Hub client
+  `tokenizers` asks for excluded. Live on all three folders (the
+  agent's run, on Angel's instruction; scratch stores): Verify counting
+  passed with thinking off and on, eight page turns were counted as the
+  server reported them, and a server started with its own template
+  flag gave a reported mismatch. **The 27B folder ran out of GPU
+  memory** at 5,624 input tokens on a fresh server and at 1,136 after
+  ten short requests (default flags; the server then answers 503 until
+  restarted). Two wording defects found there were fixed the same day
+  (a stale startup note after Verify counting; a dead server described
+  as a stopped one), and the same stale note on llama-server bindings
+  (detecting, and named in config after a contradiction), all on
+  fixtures and stand-ins
+  (`docs/tickets/T47.md`, "T47b live check"). A pass is stored per
+  store. [T48](docs/tickets/T48.md) adds tokenizer fingerprints, runtime
+  identity checks at verification and retry, and conditional cleanup
+  for failed attachment uploads. Upgraded MLX stores need a fresh
+  Verify counting pass. **T47c built and checked live 2026-11-22.** In a single
+  synthetic chat, the Models panel loaded TwIL-8B GGUF, switched to Ornith
+  9B MLX, then back to TwIL. Each selected model answered and its attempt
+  recorded the corresponding runtime and model.
+- **Combine into file built** ([T58](docs/tickets/T58.md), D62).
+  Select and order code blocks from kept answers to create one editable
+  HTML file. Reopen it under Files; save, download or use the existing
+  cleaned static preview. Source retries cannot replace it; stale saves
+  refuse. Archive is read-only and conversation deletion clears its files.
+  Synthetic lifecycle and Chrome create/edit/reopen/preview/narrow-layout
+  checks pass. No model calls, changed defaults or broader evaluation runs.
+  Scripts, including Three.js, still do not run inside preview.
+- **T51a, T51b and T51c built** ([T51](docs/tickets/T51.md), D56–D60).
+  Stored answers can be saved as Markdown, PDF and Word. Code blocks can
+  be saved separately. A kept answer cut off at its output cap says so.
+  Angel opened the saved PDF and the Word file in Pages.
+  The revised preview passed 17 checks in Chrome 158 on 2026-11-24.
+  DNS prefetch was unobserved. Angel's config enables Preview with
+  [the revised record](measurements/2026-11-24-t51a-step0-chrome-158-2.json).
+  The first T51b comparison ran on both row models with reasoning off
+  and on their config launches. All 28 counts matched. Form A joined
+  cleanly in 12 of 12 continuations. Both config runs used fixed
+  prefixes. Form B passed only on the TwIL-8B row launch.
+  In the [config-launch follow-up](docs/tickets/T51.md#config-launch-follow-up-2026-11-25),
+  Form A continued each model's own visible cutoff through 300.
+  The joined text matched the entire requested sequence on both models.
+  Continue is off by default. On a qualified app-launched GGUF it can extend
+  the latest kept cutoff under both frozen limits. Failed or empty attempts keep
+  the prior answer. [Both models passed the browser check on both launches](docs/tickets/T51.md#t51b-implementation-and-browser-results-2026-11-25).
+  In a [prose and code check](docs/tickets/T51.md#t51b-follow-up-on-prose-and-code)
+  on the row launches, both code joins parsed. TwIL restarted the prose
+  after its closing and hit the cap again. Qwen finished but missed the
+  requested format. All eight input counts matched.
+  The [configuration instructions](docs/tickets/T51.md#configuring-continue)
+  show how to opt in for new turns. **New document** is also off by default.
+  TwIL and Qwen each passed 4/4 in the latest English/Spanish comparison,
+  including repetition and instructional voice checks. No later-step
+  repetition, invented authorization check or first-person Spanish appeared
+  in the final jobs. All eight completed without retries and reopened intact.
+  All 40 final admission counts matched server input. Longer and unseen
+  briefs remain unverified.
+  [Scored answers and raw attempts](evals/runs/2026-11-25-t51c/section-scope.md)
 - **E16 drafted 2026-11-14** (`docs/tickets/E16.md`): a fixed local model
   proposes a diagnostic-context policy, then uses it to improve again,
   compared with the original selector. Synthetic tasks, sealed final
@@ -230,7 +388,9 @@ recording of that set (2026-11-17 history entry). None on the D12 set.
   Non-coverage generations belong to the preceding revision. All answers,
   failures and synthetic stores are preserved and reviewed.
   [Results and limits](docs/t41-followup-review-2026-11-15.md).
-  Tavily and T37/T39 defaults unchanged; broader validation remains pending.
+  Tavily and T37/T39 defaults unchanged; the
+  [T53 repeated evaluation](evals/runs/2026-11-26-t53/review.md) now records
+  separate results for both models without promoting shared defaults.
 - **T40 local runs reviewed 2026-11-15**: Angel ran `evaluation diagnose`
   on both current models; all checks and 28 attempts completed. The agent
   reviewed all answers and read the synthetic stores: updated facts and
@@ -243,9 +403,15 @@ recording of that set (2026-11-17 history entry). None on the D12 set.
   "pass_over"`: a passage that does not fit the evidence allowance is
   passed over and the next is tried, where the default ends the
   selection): T40 passed on both local models, including correct initial
-  answers and retries with contiguous source aliases. Broader comparisons
-  under the configured budget/coverage setting remain pending. A row can
-  compare it with `row --also-context evidence_fit=pass_over`; none has run.
+  answers and retries with contiguous source aliases. T52 reran those checks
+  and admitted the 30 T38 questions on both models: no passage was passed
+  over at the configured budgets, so requests matched stop. T53 generated
+  three repeats per policy/model at configured and 512-token pressure
+  allowances. At pressure Qwen improves 69/90 to 73/90 good answers and
+  passes its measured gate; TwIL falls from 73/90 to 71/90 and fails.
+  Configured-budget admissions still match. Two TwIL judge verdicts remain
+  unscored after the permitted repair. [Results and limits](evals/runs/2026-11-26-t53/review.md).
+  No shared default promotion.
 - **T38 built 2026-11-14; candidates await your confirmation** (D40;
   `evals/current/questions-2026-11.toml`): a second question set, for
   current facts and news. 30 entries in five kinds, each with two
@@ -259,15 +425,33 @@ recording of that set (2026-11-17 history entry). None on the D12 set.
   without an `--also-web` arm. Its two Web Auto runs differ on 7 of the
   28 questions the trigger did not fire on, so one run per arm does not
   show a difference of a few questions. `row --repeat N` (2026-11-15)
-  runs the baseline N times and reports the spread; no repeat has run.
+  runs the baseline N times and reports the spread. Repeats on the saved
+  recording are recorded on 2026-11-17 and in T53; T53 uses the original
+  recording time and gold, not a refreshed current-facts qualification.
 - **T37 built 2026-11-14, off** (D39; `[web] fresh_pages = "recheck"`:
   a recency question rechecks its page copies; `[web] result_dates =
   "snippets"`: the search asks for dates and a snippet shows the
-  provider's, marked as the provider's): Stage A passed T40 on both local
-  models with controlled pages. Actual HTTP revalidation/cost and generated
-  stale-source answers remain pending. Stage B is still fixtures only;
-  `include_published_date` has not been sent to the live provider. A
-  single-question factual row cannot measure warm-cache revalidation.
+  provider's, marked as the provider's): T52 passed controlled real HTTP
+  200/304/stale cases and a public-site full refresh. It fixed overlooked
+  stale-source labels with explicit guidance; the final 12 English/Spanish
+  answers and retries on both models disclose the failed refresh. Two live
+  Tavily requests verified the date option's compatibility, not its date
+  accuracy. T53 exposed TwIL's mixed-source suppression. T54 now scopes
+  guidance by admitted alias and separates source fetch and reference
+  clocks from unknown refresh time. Its final three repeats score TwIL
+  42/42 and Qwen 41/42 (one valid abstention on a correct failed-refresh
+  caveat). Both preserve the fetched report in 6/6 mixed and 8/8 focused
+  initial/retry answers, with no invented timestamp; changed facts remain
+  18/18, controls 12/12 and uncertain failed-refresh answers 6/6.
+  [Final run and retained failures](evals/runs/2026-11-27-t54-v6/review.md).
+  T55 then distinguishes retrieval from independent factual verification
+  with per-page metadata and concise source notes. Both pass 22/22
+  targeted mixed conditions across repeated and 200/304 initial/retry
+  answers. Primary scores are TwIL 40/42 and Qwen 41/42; all original
+  verdicts are preserved. [T55 report](evals/runs/2026-11-27-t55-v10/review.md).
+  These are known synthetic regressions; agreement wording, occasional
+  extra closing text and grammar remain limits. Shared defaults stay off;
+  Stage B date accuracy, held-out and combined-switch quality remain unqualified.
 - **T36 built 2026-11-14, off** (`[web] unread_page = "next_result"`,
   D38: a page that cannot be read gives its place to the next search
   result, once; every run record now lists each page with why it was not
@@ -287,10 +471,12 @@ recording of that set (2026-11-17 history entry). None on the D12 set.
   fixtures and a synthetic manual only; nothing on llama-server or your
   library. No row can measure it: the D12 questions are not how-to
   questions.
-- **Known defect, not fixed** (from the review of 2026-11-13): a PDF has
-  no page or text ceiling beyond `local_max_file_bytes`.
-- **T27** (a file with a message): fixtures and synthetic files only; no
-  real PDF, nothing on llama-server.
+- **T52 built 2026-11-25**: the shared PDF reader refuses over 200 pages
+  or 1,000,000 extracted characters, bounds stream/parsing work, and rejects
+  incomplete extractions. Library format 3 requires an explicit rebuild;
+  saved turn evidence is retained. 15 synthetic PDF regressions pass.
+- **T27** (a file with a message): a valid synthetic PDF answer passed on
+  both local GGUFs under T52. No personal documents or OCR were exercised.
 - **Built 2026-11-12, fixtures only** (T17c, T28, T29, T30, T31, the
   store export): nothing ran on llama-server, live Tavily or your store.
   No row can measure T28, T29 or T30: the D12 questions are single
@@ -340,6 +526,9 @@ the full statement.
 - search/passages.py:243: which second-level labels make a site's name
   three labels long (bbc.co.uk); not the public-suffix list.
 - counting.py:14: the UTF-8 byte estimate is never below the token count.
+- computed.py:411: folding a text character by character gives the whole
+  text's folding (the recall topic, T46); where it does not, the topic
+  is quoted in its folded form.
 - extraction.py:31: recall of the suggested-note cue phrases.
 - extraction.py:78, maintenance.py:97: a ~9B model follows the note formats.
 - local_models.py:57, :60: gguf-split part names; "mmproj" in projector names.

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>T59a synthetic rotating object</title>
+<style>html,body{margin:0;width:100%;height:100%;overflow:hidden}canvas{display:block}</style>
+<body><script type="module">
+// The guest execution copy supplies the pinned local import map. No CDN fallback.
+import * as THREE from 'three';
+const renderer = new THREE.WebGLRenderer({antialias: false});
+renderer.setPixelRatio(1);
+renderer.setSize(640, 480);
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x153149);
+const camera = new THREE.PerspectiveCamera(50, 640 / 480, 0.1, 20);
+camera.position.set(0, 0, 4);
+addEventListener('resize', () => {
+  renderer.setSize(innerWidth, innerHeight);
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+});
+const cube = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshNormalMaterial());
+scene.add(cube);
+window.t59 = {fixture: 'object', frames: 0, startedAt: performance.now()};
+function frame(now) {
+  cube.rotation.x = now / 1100;
+  cube.rotation.y = now / 1500;
+  renderer.render(scene, camera);
+  window.t59.frames += 1;
+  window.t59.lastFrameAt = performance.now();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script></body></html>

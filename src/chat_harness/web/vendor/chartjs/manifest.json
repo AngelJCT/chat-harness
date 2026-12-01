@@ -1,0 +1,16 @@
+{
+  "release": "4.4.7",
+  "library": "chartjs",
+  "assets": {
+    "chart.umd.min.js": {
+      "url": "https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js",
+      "bytes": 205889,
+      "sha256": "206b6e8bb00fc7bba2c7ee80ca41db3e9e05ba7be0aa35abeba9cfd5357f5d0e"
+    },
+    "LICENSE": {
+      "url": "https://raw.githubusercontent.com/chartjs/Chart.js/v4.4.7/LICENSE.md",
+      "bytes": 1093,
+      "sha256": "41a84aa2caba645f966a18d9c2056b73e6d3a81d80bc0046bc0011a2634d4cce"
+    }
+  }
+}

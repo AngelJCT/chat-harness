@@ -1,0 +1,674 @@
+{
+  "probe": {
+    "tool": "mlx_probe 1",
+    "run_at_utc": "2026-11-22T17:04:06+00:00",
+    "base_url": "http://127.0.0.1:8081",
+    "python": "3.13.12",
+    "httpx": "0.28.1",
+    "options": {
+      "max_tokens": 64,
+      "read_timeout_s": 300.0,
+      "missing_model": false
+    }
+  },
+  "folder": {
+    "path": "/Users/angelcarrion/.cache/lm-studio/models/osxest/Huihui-Ornith-1.5-9B-abliterated-mlx-8Bit",
+    "files": [
+      {
+        "name": "chat_template.jinja",
+        "size_bytes": 7593,
+        "modified_utc": "2026-08-21T17:51:51+00:00"
+      },
+      {
+        "name": "config.json",
+        "size_bytes": 3084,
+        "modified_utc": "2026-08-21T17:51:51+00:00"
+      },
+      {
+        "name": "model-00001-of-00002.safetensors",
+        "size_bytes": 5346606498,
+        "modified_utc": "2026-08-21T21:30:15+00:00"
+      },
+      {
+        "name": "model-00002-of-00002.safetensors",
+        "size_bytes": 4167925581,
+        "modified_utc": "2026-08-21T20:11:22+00:00"
+      },
+      {
+        "name": "model.safetensors.index.json",
+        "size_bytes": 95099,
+        "modified_utc": "2026-08-21T17:51:51+00:00"
+      },
+      {
+        "name": "tokenizer.json",
+        "size_bytes": 19989343,
+        "modified_utc": "2026-08-21T17:52:45+00:00"
+      },
+      {
+        "name": "tokenizer_config.json",
+        "size_bytes": 1135,
+        "modified_utc": "2026-08-21T17:52:45+00:00"
+      }
+    ],
+    "sha256": {
+      "chat_template.jinja": "9dd2fbd270feaa1fbef2d4f634d7887c9c506e3bde140f8e7351c8944e8fd235",
+      "tokenizer.json": "87a7830d63fcf43bf241c3c5242e96e62dd3fdc29224ca26fed8ea333db72de4",
+      "tokenizer_config.json": "b2bed5e033438f09f22b0ce9522115b4807d9bbcc3b82bf23372cb74d93ed081",
+      "config.json": "45e0cb999e819bb8394ac6ffc317683ca492ece1f6b2c86cefdd0e533919b395"
+    },
+    "config": {
+      "architectures": [
+        "Qwen3_5ForConditionalGeneration"
+      ],
+      "model_type": "qwen3_5",
+      "quantization_bits": 8,
+      "text_config_max_position_embeddings": 262144,
+      "has_vision_config": false
+    }
+  },
+  "steps": [
+    {
+      "step": "health",
+      "request": {
+        "method": "GET",
+        "path": "/health",
+        "body": null
+      },
+      "status": 200,
+      "result": {
+        "body": {
+          "status": "ok"
+        }
+      }
+    },
+    {
+      "step": "models",
+      "request": {
+        "method": "GET",
+        "path": "/v1/models",
+        "body": null
+      },
+      "status": 200,
+      "result": {
+        "top_level_keys": [
+          "object",
+          "data"
+        ],
+        "data_count": 3,
+        "entry_keys": [
+          "id",
+          "object",
+          "created"
+        ],
+        "ids": [
+          "nvidia/ChronoEdit-14B-Diffusers",
+          "unsloth/Qwen-Image-2.1",
+          "/Users/angelcarrion/.cache/lm-studio/models/osxest/Huihui-Ornith-1.5-9B-abliterated-mlx-8Bit"
+        ],
+        "id_matches_folder_path": true,
+        "id_matches_folder_name": false
+      }
+    },
+    {
+      "step": "answer",
+      "request": {
+        "method": "POST",
+        "path": "/v1/chat/completions",
+        "body": {
+          "model": "/Users/angelcarrion/.cache/lm-studio/models/osxest/Huihui-Ornith-1.5-9B-abliterated-mlx-8Bit",
+          "messages": [
+            {
+              "role": "user",
+              "content": "Name a color."
+            }
+          ],
+          "max_tokens": 64,
+          "stream": false
+        }
+      },
+      "status": 200,
+      "result": {
+        "top_level_keys": [
+          "id",
+          "system_fingerprint",
+          "object",
+          "model",
+          "created",
+          "choices",
+          "usage"
+        ],
+        "model": "/Users/angelcarrion/.cache/lm-studio/models/osxest/Huihui-Ornith-1.5-9B-abliterated-mlx-8Bit",
+        "system_fingerprint": "0.32.2-0.32.4-macOS-15.7.7-arm64-arm-64bit-Mach-O-applegpu_g16s",
+        "usage": {
+          "prompt_tokens": 14,
+          "completion_tokens": 64,
+          "total_tokens": 78,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "first_choice_keys": [
+          "index",
+          "finish_reason",
+          "message"
+        ],
+        "finish_reason": "length",
+        "message_keys": [
+          "role",
+          "content",
+          "reasoning"
+        ],
+        "message_text": {
+          "role": {
+            "chars": 9,
+            "head": "assistant"
+          },
+          "content": {
+            "chars": 78,
+            "head": "\n\n**Crimson**\n\nA rich, deep red color that sits between scarlet and maroon. It"
+          },
+          "reasoning": {
+            "chars": 172,
+            "head": "The user asked me to name a color. This is a simple, open-ended question. Let me just give a good color name, maybe with a little extra detail to make it more interesting.\n"
+          }
+        },
+        "think_tag_in_text": false
+      }
+    },
+    {
+      "step": "stream_usage",
+      "request": {
+        "method": "POST",
+        "path": "/v1/chat/completions",
+        "body": {
+          "model": "/Users/angelcarrion/.cache/lm-studio/models/osxest/Huihui-Ornith-1.5-9B-abliterated-mlx-8Bit",
+          "messages": [
+            {
+              "role": "system",
+              "content": "You answer in one short sentence."
+            },
+            {
+              "role": "user",
+              "content": "Name a color."
+            }
+          ],
+          "max_tokens": 64,
+          "stream": true,
+          "stream_options": {
+            "include_usage": true
+          }
+        }
+      },
+      "status": 200,
+      "result": {
+        "data_chunks": 26,
+        "chunk_keys": [
+          "id",
+          "system_fingerprint",
+          "object",
+          "model",
+          "created",
+          "choices",
+          "usage"
+        ],
+        "delta_keys": [
+          "role",
+          "reasoning",
+          "content"
+        ],
+        "delta_text": {
+          "role": {
+            "chars": 225,
+            "head": "assistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantas"
+          },
+          "reasoning": {
+            "chars": 77,
+            "head": "The user just wants me to name a color. Simple task. Let me pick a good one.\n"
+          },
+          "content": {
+            "chars": 7,
+            "head": "\n\nBlue."
+          }
+        },
+        "usage_seen": [
+          {
+            "chunk_index": 25,
+            "usage": {
+              "prompt_tokens": 26,
+              "completion_tokens": 26,
+              "total_tokens": 52,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            }
+          }
+        ],
+        "models_seen": [
+          "/Users/angelcarrion/.cache/lm-studio/models/osxest/Huihui-Ornith-1.5-9B-abliterated-mlx-8Bit"
+        ],
+        "system_fingerprints_seen": [
+          "0.32.2-0.32.4-macOS-15.7.7-arm64-arm-64bit-Mach-O-applegpu_g16s"
+        ],
+        "finish_reasons": [
+          "stop"
+        ],
+        "done_received": true,
+        "non_json_data_lines": {
+          "count": 0,
+          "first_head": null
+        },
+        "non_data_lines": 4,
+        "other_chunk_keys": {},
+        "truncated": false,
+        "think_tag_in_text": false
+      }
+    },
+    {
+      "step": "stream_follow_up",
+      "request": {
+        "method": "POST",
+        "path": "/v1/chat/completions",
+        "body": {
+          "model": "/Users/angelcarrion/.cache/lm-studio/models/osxest/Huihui-Ornith-1.5-9B-abliterated-mlx-8Bit",
+          "messages": [
+            {
+              "role": "system",
+              "content": "You answer in one short sentence."
+            },
+            {
+              "role": "user",
+              "content": "Name a color."
+            },
+            {
+              "role": "assistant",
+              "content": "Blue."
+            },
+            {
+              "role": "user",
+              "content": "Name another one."
+            }
+          ],
+          "max_tokens": 64,
+          "stream": true,
+          "stream_options": {
+            "include_usage": true
+          }
+        }
+      },
+      "status": 200,
+      "result": {
+        "data_chunks": 21,
+        "chunk_keys": [
+          "id",
+          "system_fingerprint",
+          "object",
+          "model",
+          "created",
+          "choices",
+          "usage"
+        ],
+        "delta_keys": [
+          "role",
+          "reasoning",
+          "content"
+        ],
+        "delta_text": {
+          "role": {
+            "chars": 180,
+            "head": "assistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistant"
+          },
+          "reasoning": {
+            "chars": 69,
+            "head": "The user wants another color. Let me give a different one from blue.\n"
+          },
+          "content": {
+            "chars": 6,
+            "head": "\n\nRed."
+          }
+        },
+        "usage_seen": [
+          {
+            "chunk_index": 20,
+            "usage": {
+              "prompt_tokens": 46,
+              "completion_tokens": 21,
+              "total_tokens": 67,
+              "prompt_tokens_details": {
+                "cached_tokens": 25
+              }
+            }
+          }
+        ],
+        "models_seen": [
+          "/Users/angelcarrion/.cache/lm-studio/models/osxest/Huihui-Ornith-1.5-9B-abliterated-mlx-8Bit"
+        ],
+        "system_fingerprints_seen": [
+          "0.32.2-0.32.4-macOS-15.7.7-arm64-arm-64bit-Mach-O-applegpu_g16s"
+        ],
+        "finish_reasons": [
+          "stop"
+        ],
+        "done_received": true,
+        "non_json_data_lines": {
+          "count": 0,
+          "first_head": null
+        },
+        "non_data_lines": 3,
+        "other_chunk_keys": {},
+        "truncated": false,
+        "think_tag_in_text": false
+      }
+    },
+    {
+      "step": "stream_no_options",
+      "request": {
+        "method": "POST",
+        "path": "/v1/chat/completions",
+        "body": {
+          "model": "/Users/angelcarrion/.cache/lm-studio/models/osxest/Huihui-Ornith-1.5-9B-abliterated-mlx-8Bit",
+          "messages": [
+            {
+              "role": "system",
+              "content": "You answer in one short sentence."
+            },
+            {
+              "role": "user",
+              "content": "Name a color."
+            }
+          ],
+          "max_tokens": 64,
+          "stream": true
+        }
+      },
+      "status": 200,
+      "result": {
+        "data_chunks": 25,
+        "chunk_keys": [
+          "id",
+          "system_fingerprint",
+          "object",
+          "model",
+          "created",
+          "choices"
+        ],
+        "delta_keys": [
+          "role",
+          "reasoning",
+          "content"
+        ],
+        "delta_text": {
+          "role": {
+            "chars": 225,
+            "head": "assistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantas"
+          },
+          "reasoning": {
+            "chars": 77,
+            "head": "The user just wants me to name a color. Simple task. Let me pick a good one.\n"
+          },
+          "content": {
+            "chars": 7,
+            "head": "\n\nBlue."
+          }
+        },
+        "usage_seen": [],
+        "models_seen": [
+          "/Users/angelcarrion/.cache/lm-studio/models/osxest/Huihui-Ornith-1.5-9B-abliterated-mlx-8Bit"
+        ],
+        "system_fingerprints_seen": [
+          "0.32.2-0.32.4-macOS-15.7.7-arm64-arm-64bit-Mach-O-applegpu_g16s"
+        ],
+        "finish_reasons": [
+          "stop"
+        ],
+        "done_received": true,
+        "non_json_data_lines": {
+          "count": 0,
+          "first_head": null
+        },
+        "non_data_lines": 1,
+        "other_chunk_keys": {},
+        "truncated": false,
+        "think_tag_in_text": false
+      }
+    },
+    {
+      "step": "thinking_off",
+      "request": {
+        "method": "POST",
+        "path": "/v1/chat/completions",
+        "body": {
+          "model": "/Users/angelcarrion/.cache/lm-studio/models/osxest/Huihui-Ornith-1.5-9B-abliterated-mlx-8Bit",
+          "messages": [
+            {
+              "role": "system",
+              "content": "You answer in one short sentence."
+            },
+            {
+              "role": "user",
+              "content": "Name a color."
+            }
+          ],
+          "max_tokens": 64,
+          "stream": true,
+          "stream_options": {
+            "include_usage": true
+          },
+          "chat_template_kwargs": {
+            "enable_thinking": false
+          }
+        }
+      },
+      "status": 200,
+      "result": {
+        "data_chunks": 4,
+        "chunk_keys": [
+          "id",
+          "system_fingerprint",
+          "object",
+          "model",
+          "created",
+          "choices",
+          "usage"
+        ],
+        "delta_keys": [
+          "role",
+          "content"
+        ],
+        "delta_text": {
+          "role": {
+            "chars": 27,
+            "head": "assistantassistantassistant"
+          },
+          "content": {
+            "chars": 5,
+            "head": "Blue."
+          }
+        },
+        "usage_seen": [
+          {
+            "chunk_index": 3,
+            "usage": {
+              "prompt_tokens": 28,
+              "completion_tokens": 3,
+              "total_tokens": 31,
+              "prompt_tokens_details": {
+                "cached_tokens": 25
+              }
+            }
+          }
+        ],
+        "models_seen": [
+          "/Users/angelcarrion/.cache/lm-studio/models/osxest/Huihui-Ornith-1.5-9B-abliterated-mlx-8Bit"
+        ],
+        "system_fingerprints_seen": [
+          "0.32.2-0.32.4-macOS-15.7.7-arm64-arm-64bit-Mach-O-applegpu_g16s"
+        ],
+        "finish_reasons": [
+          "stop"
+        ],
+        "done_received": true,
+        "non_json_data_lines": {
+          "count": 0,
+          "first_head": null
+        },
+        "non_data_lines": 2,
+        "other_chunk_keys": {},
+        "truncated": false,
+        "think_tag_in_text": false
+      }
+    },
+    {
+      "step": "thinking_on",
+      "request": {
+        "method": "POST",
+        "path": "/v1/chat/completions",
+        "body": {
+          "model": "/Users/angelcarrion/.cache/lm-studio/models/osxest/Huihui-Ornith-1.5-9B-abliterated-mlx-8Bit",
+          "messages": [
+            {
+              "role": "system",
+              "content": "You answer in one short sentence."
+            },
+            {
+              "role": "user",
+              "content": "Name a color."
+            }
+          ],
+          "max_tokens": 64,
+          "stream": true,
+          "stream_options": {
+            "include_usage": true
+          },
+          "chat_template_kwargs": {
+            "enable_thinking": true
+          }
+        }
+      },
+      "status": 200,
+      "result": {
+        "data_chunks": 26,
+        "chunk_keys": [
+          "id",
+          "system_fingerprint",
+          "object",
+          "model",
+          "created",
+          "choices",
+          "usage"
+        ],
+        "delta_keys": [
+          "role",
+          "reasoning",
+          "content"
+        ],
+        "delta_text": {
+          "role": {
+            "chars": 225,
+            "head": "assistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantas"
+          },
+          "reasoning": {
+            "chars": 77,
+            "head": "The user just wants me to name a color. Simple task. Let me pick a good one.\n"
+          },
+          "content": {
+            "chars": 7,
+            "head": "\n\nBlue."
+          }
+        },
+        "usage_seen": [
+          {
+            "chunk_index": 25,
+            "usage": {
+              "prompt_tokens": 26,
+              "completion_tokens": 26,
+              "total_tokens": 52,
+              "prompt_tokens_details": {
+                "cached_tokens": 25
+              }
+            }
+          }
+        ],
+        "models_seen": [
+          "/Users/angelcarrion/.cache/lm-studio/models/osxest/Huihui-Ornith-1.5-9B-abliterated-mlx-8Bit"
+        ],
+        "system_fingerprints_seen": [
+          "0.32.2-0.32.4-macOS-15.7.7-arm64-arm-64bit-Mach-O-applegpu_g16s"
+        ],
+        "finish_reasons": [
+          "stop"
+        ],
+        "done_received": true,
+        "non_json_data_lines": {
+          "count": 0,
+          "first_head": null
+        },
+        "non_data_lines": 1,
+        "other_chunk_keys": {},
+        "truncated": false,
+        "think_tag_in_text": false
+      }
+    },
+    {
+      "step": "cap",
+      "request": {
+        "method": "POST",
+        "path": "/v1/chat/completions",
+        "body": {
+          "model": "/Users/angelcarrion/.cache/lm-studio/models/osxest/Huihui-Ornith-1.5-9B-abliterated-mlx-8Bit",
+          "messages": [
+            {
+              "role": "user",
+              "content": "Count from one to twenty in words."
+            }
+          ],
+          "max_tokens": 1,
+          "stream": false
+        }
+      },
+      "status": 200,
+      "result": {
+        "top_level_keys": [
+          "id",
+          "system_fingerprint",
+          "object",
+          "model",
+          "created",
+          "choices",
+          "usage"
+        ],
+        "model": "/Users/angelcarrion/.cache/lm-studio/models/osxest/Huihui-Ornith-1.5-9B-abliterated-mlx-8Bit",
+        "system_fingerprint": "0.32.2-0.32.4-macOS-15.7.7-arm64-arm-64bit-Mach-O-applegpu_g16s",
+        "usage": {
+          "prompt_tokens": 18,
+          "completion_tokens": 1,
+          "total_tokens": 19,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "first_choice_keys": [
+          "index",
+          "finish_reason",
+          "message"
+        ],
+        "finish_reason": "length",
+        "message_keys": [
+          "role",
+          "content",
+          "reasoning"
+        ],
+        "message_text": {
+          "role": {
+            "chars": 9,
+            "head": "assistant"
+          },
+          "reasoning": {
+            "chars": 3,
+            "head": "The"
+          }
+        },
+        "think_tag_in_text": false
+      }
+    }
+  ]
+}

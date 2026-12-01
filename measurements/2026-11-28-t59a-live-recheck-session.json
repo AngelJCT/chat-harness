@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "stage": "t59a_conditional_live_recheck",
+  "tracking_started_at": "2026-11-28T17:23:38.930757+00:00",
+  "checkpoint_finished_at": "2026-11-28T17:23:59.789695+00:00",
+  "tracked_wall_seconds": 20.858938,
+  "prior_tracked_seconds": 2345.351559,
+  "cumulative_tracked_seconds": 2366.210497,
+  "timebox_seconds": 28800,
+  "tracking_scope": "Recorded live-admission check through documentation; initial brief reading preceded this clock; inherits prior accounting scope.",
+  "stop_reason": "reported_memory_below_unchanged_twenty_percent_gate",
+  "vm_launches": 0,
+  "real_browser_launches": 0,
+  "model_dispatches": 0,
+  "tests_run": 0,
+  "implementation_changed": false,
+  "defaults_changed": false,
+  "broader_evaluations_paused": true,
+  "gate": "live_qualification_unverified",
+  "t59b_started": false,
+  "resource_record": "2026-11-28-t59a-live-memory.json"
+}

@@ -18,14 +18,14 @@
       "output_reserve": 64,
       "input_allowance": 4000,
       "capacity_source": "llama-server /props slot context (n_ctx)",
-      "capacity_read_at": "2026-11-19T07:24:50+00:00",
+      "capacity_read_at": "2026-11-30T19:32:16+00:00",
       "profile_working": 4096,
       "profile_soft": null,
       "cut": false
     },
     "notes": [
       "llama-server: build b0000-fixture · slots 1 · slot context 8192",
-      "model: Orchard-3B-Q8_0.gguf · capacity 8192, read from llama-server at 2026-11-19T07:24:50+00:00 · working 4096",
+      "model: Orchard-3B-Q8_0.gguf · capacity 8192, read from llama-server at 2026-11-30T19:32:16+00:00 · working 4096",
       "input counting: llama_server_tokenize (estimate, not verified)"
     ],
     "detects": true,
@@ -33,15 +33,16 @@
       "file": "Orchard-3B-Q8_0.gguf",
       "path": "/fixture/models/fixture-pub/Orchard-3B/Orchard-3B-Q8_0.gguf",
       "size_bytes": 700,
-      "modified": "2026-11-19T07:24:50+00:00",
+      "modified": "2026-11-30T19:32:15+00:00",
       "build": "b0000-fixture",
       "template_sha256": "99ad1ebfd3350d60b6ea6c20ed011a46a8255eb6a9443d7444c8cb6fb487da83",
       "request_model": "/fixture/models/fixture-pub/Orchard-3B/Orchard-3B-Q8_0.gguf",
       "capacity": 8192,
       "slots": 1,
-      "read_at": "2026-11-19T07:24:50+00:00"
+      "read_at": "2026-11-30T19:32:16+00:00"
     },
     "counting_basis": "not verified",
+    "runtime": "llama-server",
     "endpoint": "http://127.0.0.1:8081/v1/chat/completions"
   },
   "local_models": {
@@ -58,7 +59,7 @@
       "serving": "/fixture/models/fixture-pub/Orchard-3B/Orchard-3B-Q8_0.gguf",
       "serving_file": "Orchard-3B-Q8_0.gguf",
       "pid": 4202,
-      "started_at": "2026-11-19T07:24:50+00:00",
+      "started_at": "2026-11-30T19:32:16+00:00",
       "command": [
         "/fixture/bin/llama-server",
         "-m",
@@ -81,7 +82,12 @@
         "size_bytes": 1000,
         "parts": null,
         "parts_found": null,
-        "loaded": false
+        "loaded": false,
+        "compatibility": {
+          "status": "unknown",
+          "architecture": null,
+          "message": "Compatibility unknown: unrecognized GGUF header version. Loading may fail."
+        }
       },
       {
         "path": "/fixture/models/fixture-pub/Orchard-3B/Orchard-3B-Q8_0.gguf",
@@ -90,7 +96,12 @@
         "size_bytes": 700,
         "parts": null,
         "parts_found": null,
-        "loaded": true
+        "loaded": true,
+        "compatibility": {
+          "status": "unknown",
+          "architecture": null,
+          "message": "Compatibility unknown: unrecognized GGUF header version. Loading may fail."
+        }
       }
     ]
   }

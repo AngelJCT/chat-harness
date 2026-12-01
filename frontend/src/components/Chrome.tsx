@@ -5,11 +5,11 @@ import { useEffect, useImperativeHandle, useRef, useState, type CSSProperties, t
 import { createPortal } from "react-dom";
 import { get, path, request } from "../api";
 import { NEW_DRAFT, readDraft, removeDraft, writeDraft } from "../drafts";
-import { THEME_LABELS, type Theme } from "../theme";
-import type { Binding, Conversation, ConversationSummary, DeletionPreview, DeletionResult, Diagnostics, HarnessSettings,
-  PendingAttachment, Verification, WebMode } from "../types";
-import { IconAttach, IconMore, IconNight, IconPaper, IconPlus, IconRailCollapse, IconRailExpand, IconSearch,
-  IconSliders, IconSystemTheme } from "./Icons";
+import { EDITION_LABELS, THEME_LABELS, type Edition, type Theme } from "../theme";
+import type { Binding, Conversation, ConversationSummary, DeletionPreview, DeletionResult, Diagnostics, Exactness,
+  HarnessSettings, MemoryItem, PendingAttachment, PinUsage, Verification, WebMode, ActiveFileSummary } from "../types";
+import { IconAttach, IconInk, IconMore, IconNight, IconPaper, IconPin, IconPlus, IconRailCollapse, IconRailExpand,
+  IconSearch, IconSliders, IconSystemTheme, IconZen } from "./Icons";
 import { MOD } from "./Log";
 import { plural } from "./MaintenancePanel";
 import { StatusLine, type Status } from "./MemoryPanel";
@@ -73,11 +73,12 @@ export function deletionText(targets: Target[], previews: DeletionPreview[]) {
   const one = targets.length === 1;
   const notes = previews.reduce((n, p) => n + p.notes, 0);
   const examples = previews.reduce((n, p) => n + p.examples, 0);
+  const files = previews.reduce((n, p) => n + (p.combined_files ?? 0), 0);
   const hosts = [...new Set(previews.flatMap((p) => p.hosts))];
   const learned = [notes > 0 && plural(notes, "note"), examples > 0 && plural(examples, "example")].filter(Boolean).join(" and ");
   return {
     heading: one ? `Delete "${targets[0].title}"?` : `Delete ${targets.length} conversations?`,
-    gone: `${one ? "Its" : "Their"} messages, answers, search queries and sources are removed from this app's database ` +
+    gone: `${one ? "Its" : "Their"} messages, answers, ${files > 0 ? plural(files, "combined file") : "combined files"}, search queries and sources are removed from this app's database ` +
       "and cannot be restored.",
     kept: notes + examples > 0
       ? `${learned} learned from ${one ? "it" : "them"} stay${notes + examples === 1 ? "s" : ""} in memory.` +
@@ -163,6 +164,7 @@ export function Sidebar({
   onOptions,
   onOpen,
   onCreate,
+  onDocument,
   onChanged = () => {},
   onDeleted = () => {},
   notify = () => {},
@@ -182,6 +184,7 @@ export function Sidebar({
   onOptions: (options: NextOptions) => void;
   onOpen: (id: string) => void;
   onCreate: () => void;
+  onDocument?: () => void;
   onChanged?: () => void; // after archive or unarchive
   onDeleted?: (ids: string[]) => void;
   notify?: (text: string, tone?: Status["tone"]) => void;
@@ -336,7 +339,7 @@ export function Sidebar({
         )}
         {open && (
           <span className="rail-mark" title={titleOf(open)} aria-label={`Open: ${titleOf(open)}`}>
-            <Sigil id={open.id} size={20} />
+            <Sigil id={open.id} size={20} project={open.project} />
           </span>
         )}
         {dialog}
@@ -360,7 +363,7 @@ export function Sidebar({
             })} />
         )}
         <button type="button" className="open" onClick={() => onOpen(c.id)}>
-          <Sigil id={c.id} />
+          <Sigil id={c.id} project={c.project} />
           {target.title}
           <small>
             {c.answered}/{c.turns} answered · {c.updated_at.slice(0, 16).replace("T", " ")}
@@ -409,6 +412,7 @@ export function Sidebar({
             </button>
           )}
         </div>
+        {onDocument && <button type="button" onClick={onDocument}>New document</button>}
         <details>
           <summary>Options for the next one</summary>
           <textarea aria-label="System prompt" rows={3} placeholder="System prompt (optional)" value={system}
@@ -506,9 +510,11 @@ export const MEMORY_OFF =
   "Remember across chats is off for this conversation: it retrieves no memory and saves none, and it is not read " +
   "for suggested notes; its own history is still kept";
 
-/** The picker's entry: a detecting binding names the file llama-server has loaded (T13a). */
+/** The picker's entry: a detecting binding names the file llama-server has loaded (T13a), an MLX binding its
+ * model folder (T47a). */
 export function bindingLabel(x: Binding): string {
-  const where = x.detects ? (x.model?.file ?? "model not read") : (x.destination ?? "?");
+  const names = x.detects || x.runtime === "mlx" || x.runtime === "lamq";
+  const where = names ? (x.model?.file ?? "model not read") : (x.destination ?? "?");
   return `${x.name} · ${where}${x.ready ? "" : " (not ready)"}`;
 }
 
@@ -518,6 +524,13 @@ export function bindingText(b: Binding | undefined): string {
   if (!b.ready || !b.context) return b.problem ?? "not ready";
   const c = b.context;
   const allowance = `input allowance ${c.input_allowance} of working ${c.working}`;
+  if ((b.runtime === "mlx" || b.runtime === "lamq") && b.model) {
+    const source = b.runtime === "lamq" ? "confirmed by lamq" : "from config";
+    return (
+      `${b.model.file} · answers generated: ${b.destination} · capacity ${c.capacity}, ${source} · ${allowance} · ` +
+      `counting ${b.input_counting} (${b.counting_basis})`
+    );
+  }
   if (!b.detects || !b.model) {
     return `${b.model_id} · answers generated: ${b.destination} · counting ${b.input_counting} · ${allowance}`;
   }
@@ -528,15 +541,32 @@ export function bindingText(b: Binding | undefined): string {
   );
 }
 
+/** Verify counting is offered for a ready binding that detects its model, or a ready MLX binding (T47b). */
+export function canVerify(b: Binding | undefined): boolean {
+  return Boolean(b?.ready && (b.detects || b.runtime === "mlx" || b.runtime === "lamq"));
+}
+
+export function verifyTitle(b: Binding): string {
+  if (b.runtime === "lamq") return "Compare lamq’s native token count with its reported input (two short requests)";
+  return b.runtime === "mlx"
+    ? "Compare the model folder's own count with the input the MLX server reports (two short requests)"
+    : "Compare llama-server's own count with what it processes, on the loaded model (two short requests)";
+}
+
 /** A Verify counting record, as the server stored it. */
 export function verificationLines(v: Verification): string[] {
   return [
     `Verify counting on ${v.binding_name}: ${v.model_file} · ${v.outcome} (${v.basis}) · ${v.dispatches} dispatches`,
-    ...v.probes.map(
-      (p, i) =>
-        `probe ${i + 1}: native ${p.native} · prompt_n ${p.prompt_n} + cache_n ${p.cache_n} = ` +
-        `${p.prompt_n + p.cache_n} · ${p.matches ? "match" : "MISMATCH"}`,
-    ),
+    ...v.probes.map((p, i) => {
+      const total = p.prompt_n + p.cache_n;
+      const verdict = p.matches ? "match" : "MISMATCH";
+      const probe = `probe ${i + 1}`;
+      if (v.runtime === "mlx" || v.runtime === "lamq")
+        return `${probe}: own count ${p.native} · server reported ${total} input tokens (${p.cache_n} reused) · ${verdict}`;
+      if (v.runtime === "llama-server")
+        return `${probe}: native ${p.native} · prompt_n ${p.prompt_n} + cache_n ${p.cache_n} = ${total} · ${verdict}`;
+      return `${probe}: own count ${p.native} · recorded input total ${total} · runtime unrecorded · ${verdict}`;
+    }),
   ];
 }
 
@@ -546,7 +576,65 @@ function ThemeIcon({ theme }: { theme: Theme }) {
   return <IconSystemTheme />;
 }
 
-/** The top bar (T17): the conversation's title, the status dot, the interactive runtime readout, theme, Proof view, Notices and Panels. */
+/** Active pinned notes pill in the running head (T44): shows when the open scope has pins. */
+function PinsPill({
+  pins,
+  usage,
+  onManage,
+}: {
+  pins: MemoryItem[];
+  usage: PinUsage[];
+  onManage?: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: MouseEvent) => {
+      if (!(e.target instanceof Node && root.current?.contains(e.target))) setOpen(false);
+    };
+    document.addEventListener("mousedown", away);
+    return () => document.removeEventListener("mousedown", away);
+  }, [open]);
+  if (!pins.length) return null;
+  const used = usage.reduce((sum, u) => sum + u.used, 0);
+  const limit = usage.reduce((sum, u) => sum + u.limit, 0);
+  return (
+    <div className={`pin-pill${open ? " open" : ""}`} ref={root}>
+      <button type="button" className="toggle pin-btn" aria-pressed={open}
+        title="Pinned notes sent with every turn in this scope (click to inspect)"
+        onClick={() => setOpen((o) => !o)}>
+        <IconPin size={12} />
+        <span>{pins.length} pin{pins.length === 1 ? "" : "s"}</span>
+        {limit > 0 && <span className="pin-chars">{used.toLocaleString("en-US")}/{limit.toLocaleString("en-US")}</span>}
+      </button>
+      {open && (
+        <div className="pin-pop" role="dialog" aria-label="Active pinned notes"
+          onKeyDown={(e) => e.key === "Escape" && setOpen(false)}>
+          <div className="pin-pop-head">
+            <span>Active pins in scope</span>
+            {limit > 0 && <span>{used.toLocaleString("en-US")} / {limit.toLocaleString("en-US")} chars</span>}
+          </div>
+          <div className="pin-pop-list">
+            {pins.map((p) => (
+              <div key={p.id} className="pin-pop-item">
+                <div className="meta">{p.short_id} · {p.scope}</div>
+                <div className="pin-pop-text">{p.original_text}</div>
+              </div>
+            ))}
+          </div>
+          {onManage && (
+            <button type="button" className="link pin-pop-manage" onClick={() => { setOpen(false); onManage(); }}>
+              Manage in Memory
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** The top bar (T17): the conversation's title, the status dot, the interactive runtime readout, theme, edition, Zen, Proof view, Notices and Panels. */
 export function Bar({
   bindings,
   binding,
@@ -562,6 +650,13 @@ export function Bar({
   onRuntime,
   theme = "system",
   onTheme,
+  edition = "cobalt",
+  onEdition,
+  zen = false,
+  onZen,
+  activePins = [],
+  pinUsage = [],
+  onOpenMemory,
   pendingCandidates = 0,
 }: {
   proof?: boolean;
@@ -570,6 +665,13 @@ export function Bar({
   onRuntime?: () => void;
   theme?: Theme;
   onTheme?: () => void;
+  edition?: Edition;
+  onEdition?: () => void;
+  zen?: boolean;
+  onZen?: () => void;
+  activePins?: MemoryItem[];
+  pinUsage?: PinUsage[];
+  onOpenMemory?: () => void;
   pendingCandidates?: number;
   bindings: Binding[];
   binding: string;
@@ -585,7 +687,7 @@ export function Bar({
     <header className="bar">
       <div className="bar-row">
         <span className={`dot ${busy ? "busy" : b?.ready ? "on" : "off"}`} aria-hidden="true" />
-        {conversation && <Sigil id={conversation.id} size={20} />}
+        {conversation && <Sigil id={conversation.id} size={20} project={conversation.project} />}
         <h1 className="title">{conversation ? (conversation.title ?? "(untitled)") : "No conversation open"}</h1>
         <div className="bar-end">
           {onPalette && (
@@ -595,11 +697,24 @@ export function Bar({
               <kbd>K</kbd>
             </button>
           )}
+          <PinsPill pins={activePins} usage={pinUsage} onManage={onOpenMemory} />
           {notices}
           {onTheme && (
             <button type="button" className="icon theme-btn" aria-label={`Theme: ${THEME_LABELS[theme]}`}
               title={`Theme: ${THEME_LABELS[theme]} (click to cycle System, Paper, Night)`} onClick={onTheme}>
               <ThemeIcon theme={theme} />
+            </button>
+          )}
+          {onEdition && (
+            <button type="button" className={`icon edition-btn ed-${edition}`} aria-label={`Ink edition: ${EDITION_LABELS[edition]}`}
+              title={`Ink edition: ${EDITION_LABELS[edition]} (click to cycle Cobalt, Copyedit Vermilion, Studio Brass)`} onClick={onEdition}>
+              <IconInk />
+            </button>
+          )}
+          {onZen && (
+            <button type="button" className="icon zen-btn" aria-pressed={zen} aria-label={zen ? "Exit focus reading" : "Focus reading"}
+              title={zen ? "Exit focus reading (Z)" : "Focus reading dossier (Z)"} onClick={onZen}>
+              <IconZen />
             </button>
           )}
           {onRuntime && (
@@ -636,7 +751,7 @@ export function Bar({
   );
 }
 
-/** Editorial Frontispiece shown when no conversation is open: active binding facts, inline project pills, and system prompt. */
+/** Editorial Frontispiece shown when no conversation is open: monograph broadsheet cover with active binding specs, pins, inline project pills, and system prompt. */
 export function Frontispiece({
   binding,
   settings,
@@ -644,6 +759,8 @@ export function Frontispiece({
   next,
   onNext,
   onOpenRuntime,
+  activePins = [],
+  pinUsage = [],
 }: {
   binding?: Binding;
   settings?: HarnessSettings | null;
@@ -651,13 +768,21 @@ export function Frontispiece({
   next?: NextOptions;
   onNext?: (next: NextOptions) => void;
   onOpenRuntime?: () => void;
+  activePins?: MemoryItem[];
+  pinUsage?: PinUsage[];
 }) {
   const [systemOpen, setSystemOpen] = useState(Boolean(next?.system));
   const library = settings?.web?.library ?? null;
   const knownProjects = [...new Set(projects.filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  const pinChars = pinUsage.reduce((n, u) => n + u.used, 0);
+  const pinLimit = pinUsage.reduce((n, u) => n + u.limit, 0);
 
   return (
     <section className="frontispiece" aria-label="New conversation sheet">
+      <div className="fp-eyebrow">
+        <span>chat-harness · local folio</span>
+        {binding?.destination && <span>{binding.destination}</span>}
+      </div>
       <div className="fp-lead">
         <span className="fp-mark" aria-hidden="true">¶</span>
         <div className="fp-copy">
@@ -670,36 +795,63 @@ export function Frontispiece({
       </div>
 
       {binding && (
-        <div className="fp-card">
-          <div className="fp-card-head">
-            <span className="fp-kicker">Active binding</span>
-            <span className="fp-model">{binding.detects ? (binding.model?.file ?? "no model loaded") : (binding.model_id ?? binding.name)}</span>
-            {binding.input_counting && (
-              <span className={`fp-badge ${binding.input_counting === "exact" ? "exact" : "estimate"}`}>
-                counting: {binding.input_counting}
-              </span>
-            )}
-            {onOpenRuntime && (
-              <button type="button" className="link fp-link" onClick={onOpenRuntime}>
-                Configure runtime
-              </button>
-            )}
+        <div className="fp-grid">
+          <div className="fp-card fp-primary">
+            <div className="fp-card-head">
+              <span className="fp-kicker">Active binding</span>
+              {binding.input_counting && (
+                <span className={`fp-badge ${binding.input_counting === "exact" ? "exact" : "estimate"}`}>
+                  counting: {binding.input_counting}
+                </span>
+              )}
+              {onOpenRuntime && (
+                <button type="button" className="link fp-link" onClick={onOpenRuntime}>
+                  Configure runtime
+                </button>
+              )}
+            </div>
+            <div className="fp-model">{binding.detects ? (binding.model?.file ?? "no model loaded") : (binding.model_id ?? binding.name)}</div>
+            <div className="fp-specs meta">
+              <span>destination: {binding.destination ?? "not recorded"}</span>
+              {binding.counting_basis && <span>{binding.counting_basis}</span>}
+            </div>
           </div>
-          <div className="fp-specs meta">
-            <span>destination: {binding.destination ?? "not recorded"}</span>
-            {binding.context && (
-              <>
-                <span>allowance: {binding.context.input_allowance.toLocaleString("en-US")} tokens</span>
+
+          {binding.context && (
+            <div className="fp-card">
+              <span className="fp-kicker">Frozen allowances</span>
+              <div className="fp-model">{binding.context.input_allowance.toLocaleString("en-US")} input tokens</div>
+              <div className="fp-specs meta">
                 <span>working: {binding.context.working.toLocaleString("en-US")}</span>
                 <span>reserve: {binding.context.output_reserve.toLocaleString("en-US")}</span>
-              </>
-            )}
-            {library && (
-              <span>
+                <span>margin: {binding.context.margin.toLocaleString("en-US")}</span>
+              </div>
+            </div>
+          )}
+
+          {library && (
+            <div className="fp-card">
+              <span className="fp-kicker">Local library</span>
+              <div className="fp-model">
                 library: {library.indexed ? `${library.files} file${library.files === 1 ? "" : "s"} (${library.passages} passages)` : "not indexed"}
-              </span>
-            )}
-          </div>
+              </div>
+              <div className="fp-specs meta">
+                <span>roots: {library.roots.join(", ")}</span>
+                {library.file_code && <span>code: {library.file_code}</span>}
+              </div>
+            </div>
+          )}
+
+          {activePins.length > 0 && (
+            <div className="fp-card">
+              <span className="fp-kicker">Pinned in scope</span>
+              <div className="fp-model">{activePins.length} note{activePins.length === 1 ? "" : "s"} pinned</div>
+              <div className="fp-specs meta">
+                {pinLimit > 0 && <span>{pinChars.toLocaleString("en-US")} of {pinLimit.toLocaleString("en-US")} characters</span>}
+                <span>sent on every turn</span>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -821,6 +973,7 @@ export function Chips({
   settings,
   next,
   onNext,
+  showColophon = true,
 }: {
   settings?: HarnessSettings | null;
   /** With no conversation open: the options the first message's conversation starts with (the sidebar's too). */
@@ -835,6 +988,8 @@ export function Chips({
   onWeb: (mode: WebMode) => void;
   onVerify: () => void;
   onLoadModel?: () => void;
+  /** False when the app renders ambient state in the bottom StatusFloor instead of inside the composer. */
+  showColophon?: boolean;
 }) {
   const b = bindings.find((x) => x.name === binding);
   const grants = conversation?.grants.filter((g) => g.revoked_at === null) ?? [];
@@ -847,7 +1002,7 @@ export function Chips({
       (settings.changed?.length ?? 0) > 0
     ),
   );
-  const hasColophon = Boolean(conversation) || hasSettingsColophon;
+  const hasColophon = showColophon && (Boolean(conversation) || hasSettingsColophon);
 
   return (
     <div className="chips-area">
@@ -868,9 +1023,11 @@ export function Chips({
             Load a model
           </button>
         )}
-        {b?.detects && b.ready && (
-          <button type="button" disabled={busy} onClick={onVerify}
-            title="Compare llama-server's own count with what it processes, on the loaded model (two short requests)">
+        {!unloaded && onLoadModel && bindings.some((x) => x.destination === "local") && (
+          <button type="button" disabled={busy} onClick={onLoadModel} title="Switch, reload, or unload local models">Switch model</button>
+        )}
+        {canVerify(b) && (
+          <button type="button" disabled={busy} onClick={onVerify} title={verifyTitle(b!)}>
             Verify counting
           </button>
         )}
@@ -935,6 +1092,53 @@ export function ContextMeter({ diagnostics, problem = false }: { diagnostics: Di
   );
 }
 
+/** Razor-thin running footer colophon along the bottom edge of the workspace: ambient scope, grants, library, computed, and reading shortcuts. */
+export function StatusFloor({
+  conversation,
+  settings,
+  activePins = 0,
+}: {
+  conversation: Conversation | null;
+  settings: HarnessSettings | null;
+  activePins?: number;
+}) {
+  const grants = conversation?.grants.filter((g) => g.revoked_at === null) ?? [];
+  const hasSettings = Boolean(
+    settings && (
+      (settings.web && (!settings.web.online || settings.web.library !== null)) ||
+      settings.computed.length > 0 ||
+      (settings.changed?.length ?? 0) > 0
+    ),
+  );
+  if (!conversation && !hasSettings && activePins === 0) return null;
+  return (
+    <footer className="status-floor" aria-label="Workspace status">
+      <div className="sf-left">
+        {conversation && (
+          <span className="chip static">scope: General{conversation.project ? ` + project ${conversation.project}` : ""}</span>
+        )}
+        {grants.length > 0 && <span className="chip static">granted: {grants.map((g) => g.host).join(", ")}</span>}
+        {activePins > 0 && <span className="chip static">pinned: {activePins} active</span>}
+        <SettingsChips settings={settings} />
+      </div>
+      <div className="sf-right" aria-hidden="true">
+        <span>j/k turns</span>
+        <span>[/] sentences</span>
+        <span>p proof</span>
+        <span>z focus</span>
+        <span>{MOD}K index</span>
+      </div>
+    </footer>
+  );
+}
+
+/** Living 2px hairline gauge integrated into the top border of the Drafting Dock. */
+export interface DockGauge {
+  share: number;
+  exactness: Exactness;
+  label: string;
+}
+
 export function Composer({
   busy,
   onSend,
@@ -943,11 +1147,16 @@ export function Composer({
   canRetry,
   chips,
   meter,
+  gauge,
   attachment,
   onAttach,
   onDetach,
   draft,
+  givenBack,
   attaching,
+  activeFile = null,
+  onOpenActiveFile,
+  onClearActiveFile,
 }: {
   busy: boolean;
   attachment?: PendingAttachment | null; // T27: the file waiting for the next message, as the server holds it
@@ -955,6 +1164,8 @@ export function Composer({
   onDetach?: () => void;
   /** Whose unsent message this box holds (drafts.ts): a conversation's id, or NEW_DRAFT. Absent: nothing is kept. */
   draft?: string;
+  /** A message handed back unsent, for the box whose draft key it names; a new object each time it is given back. */
+  givenBack?: { text: string; draft: string } | null;
   /** The name of a file still being sent to the server and read (T27); a message sent meanwhile waits for it. */
   attaching?: string | null;
   /** Whether a turn exists to retry; undefined in standalone tests keeps Retry shown. */
@@ -964,6 +1175,10 @@ export function Composer({
   onRetry: () => void;
   chips?: ReactNode;
   meter?: ReactNode;
+  gauge?: DockGauge | null;
+  activeFile?: ActiveFileSummary | null;
+  onOpenActiveFile?: () => void;
+  onClearActiveFile?: () => void;
 }) {
   const [text, setText] = useState(() => (draft ? readDraft(draft) : ""));
   const held = useRef(draft);
@@ -981,6 +1196,18 @@ export function Composer({
       });
     } else setText(stored);
   }, [draft]);
+  useEffect(() => {
+    if (!givenBack) return;
+    // The message goes back in front of anything typed since; into this box when it is the message's, else its draft.
+    const back = (typed: string) => (typed.trim() ? `${givenBack.text}\n${typed}` : givenBack.text);
+    if (givenBack.draft === held.current) {
+      setText((typed) => {
+        const value = back(typed);
+        writeDraft(givenBack.draft, value);
+        return value;
+      });
+    } else writeDraft(givenBack.draft, back(readDraft(givenBack.draft)));
+  }, [givenBack]);
   const type = (value: string) => {
     setText(value);
     if (draft) writeDraft(draft, value);
@@ -1022,6 +1249,19 @@ export function Composer({
           setDropping(false);
           take(e.dataTransfer.files);
         }}>
+        {gauge && (
+          <div className={`dock-gauge ${gauge.exactness}`} aria-hidden="true" title={gauge.label}>
+            <span className="dock-gauge-fill" style={{ "--share": gauge.share.toFixed(4) } as CSSProperties} />
+          </div>
+        )}
+        {activeFile && (
+          <div className="workspace-chip" role="status">
+            <span>Editing: {activeFile.name} · rev {activeFile.revision}</span>
+            <button type="button" onClick={onOpenActiveFile}>Open</button>
+            <button type="button" aria-label="Pause file editing" title="Pause editing this file in follow-up messages"
+              onClick={onClearActiveFile}>×</button>
+          </div>
+        )}
         {chips}
         {attaching && (
           <div className="attached pending" role="status">

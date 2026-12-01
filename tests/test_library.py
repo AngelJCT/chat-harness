@@ -209,6 +209,50 @@ def test_retargeting_a_root_symlink_keeps_the_display_name_and_excludes_the_old_
     assert source.url == "library:manuals/index.txt" and "edition-two" in source.passages[0].text
 
 
+@pytest.mark.parametrize("change", ["removed", "same_name", "retargeted", "renamed_alias"])
+async def test_library_status_counts_only_current_roots_without_reindexing(tmp_path, change):
+    kept, old, replacement = (tmp_path / name for name in ("kept", "old", "replacement"))
+    for folder in (kept, old, replacement):
+        folder.mkdir()
+    (kept / "manual.txt").write_text("The fixture dial is green.", encoding="utf-8")
+    (old / "manual.txt").write_text("The fixture dial is amber.", encoding="utf-8")
+    (old / "extra.txt").write_text("The fixture lever is blue.", encoding="utf-8")
+    alias = tmp_path / "manuals"
+    alias.symlink_to(old, target_is_directory=True)
+    indexed = Library([kept, alias], tmp_path / "index.db", passage_words=60, max_file_bytes=1_000_000)
+    indexed.index()
+    assert indexed.counts() == (3, 3)
+    before = indexed.index_path.read_bytes()
+    roots = [kept]
+    if change == "same_name":
+        new = replacement / "manuals"
+        new.mkdir()
+        roots.append(new)
+    elif change == "retargeted":
+        alias.unlink()
+        alias.symlink_to(replacement, target_is_directory=True)
+        roots.append(alias)
+    elif change == "renamed_alias":
+        renamed = tmp_path / "renamed"
+        renamed.symlink_to(old, target_is_directory=True)
+        roots.append(renamed)
+    current = Library(roots, indexed.index_path, passage_words=60, max_file_bytes=1_000_000)
+    assert {s.url for s in current.lookup("fixture", 10).sources} == {"library:kept/manual.txt"}
+    async with serving(tmp_path, synthetic=True) as h:
+        with_library(h, current)
+        response = await h.client.get("/api/settings")
+        assert response.status_code == 200
+        view = response.json()["web"]["library"]
+        assert (view["files"], view["passages"]) == (1, 1)
+        assert view["roots"] == [root.name for root in roots]
+        assert not h.searches.requests and not h.fetches.requests
+        assert all(wire.count == 0 for wire in h.transports.values())
+    assert current.counts() == (1, 1)
+    assert indexed.index_path.read_bytes() == before
+    empty = Library([], indexed.index_path, passage_words=60, max_file_bytes=1_000_000)
+    assert empty.counts() == (0, 0)
+
+
 def test_a_lookup_returns_a_source_per_file_and_says_when_a_file_changed(tmp_path):
     root = make_root(tmp_path)
     (root / "science").mkdir()

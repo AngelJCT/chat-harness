@@ -1,0 +1,15 @@
+{
+  "reason": "Before any T37 generation: remove an obsolete fixed-time Pipeline override so the controller and source current time both advance to 12:10 UTC. No case, reference, application or configuration changes. All 28 fixture arms revalidated.",
+  "before": {
+    "run_t39.py": "7028bd7c161fd6d8e045275b74a209495fa40c8bf861cd46e617cf34bc87b40d",
+    "run_t37.py": "e08f6a3570248a84f4c45fa8eb3e1314488e92ce49a01278fd3180a3bc17b00d",
+    "t37-cases.json": "24df6fc1b1988a422978c66aeaa50e6a8ab24b3e9b5872c31ed5aca30a2e31d0"
+  },
+  "after": {
+    "run_t39.py": "7028bd7c161fd6d8e045275b74a209495fa40c8bf861cd46e617cf34bc87b40d",
+    "run_t37.py": "a2804af9b1ef0b41f6d3bf6013f20690e33bb2d19596a35888bec8a2812734fc",
+    "t37-cases.json": "24df6fc1b1988a422978c66aeaa50e6a8ab24b3e9b5872c31ed5aca30a2e31d0"
+  },
+  "preserved_driver": "run_t37.pre-clock-fix.py",
+  "t37_answers_generated_before_fix": 0
+}

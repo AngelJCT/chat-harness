@@ -2,11 +2,14 @@
 // never rewritten: its Markdown is shown as layout (markdown.ts), with the marks' characters hidden, so the
 // citation and flag spans still cover the characters they name.
 
-import { memo, type ReactNode } from "react";
+import { Fragment, memo, useState, type ReactNode } from "react";
 import { knows, tokens } from "../highlight";
-import { parse, type Block, type Marks, type Span } from "../markdown";
+import { saveBlob, extensionOf } from "../download";
+import { codeBody, parse, type Block, type Marks, type Span } from "../markdown";
 import type { Check, Citation, Flag, Sentence } from "../types";
 import { CopyButton } from "./Copy";
+import { PreviewPanel } from "./PreviewPanel";
+import { InteractivePreviewPanel } from "./InteractivePreviewPanel";
 
 export interface Segment {
   text: string;
@@ -92,8 +95,23 @@ export const Answer = memo(function Answer({
   sourced = false,
   litCite = null,
   activeSentence = null,
+  answerId,
+  turnId,
+  previewOffered = false,
+  paused = false,
+  archived = false,
+  onPromoteBlock,
+  onPrefillComposer,
 }: {
   text: string;
+  /** The stored answer's message id (T51a): each fenced block gets Save, named by it. Absent while it streams. */
+  answerId?: string;
+  /** The stored turn's id: with `answerId`, it names a block for the preview routes. */
+  turnId?: string;
+  /** The settings say the preview is offered (T51a): an `html` block of a stored answer gets Preview. */
+  previewOffered?: boolean;
+  paused?: boolean;
+  archived?: boolean;
   check?: Check | null;
   citations?: Citation[];
   /** The answer's sentences and what each cites (the proof view). Each shown run carries its sentence. */
@@ -106,11 +124,30 @@ export const Answer = memo(function Answer({
   activeSentence?: number | null;
   className?: string;
   children?: ReactNode;
+  onPromoteBlock?: (turnId: string, answerId: string, n: number) => void;
+  onPrefillComposer?: (text: string) => void;
 }) {
   const segs = segments(text, check, citations);
   const segAt = new Int32Array(text.length);
   segs.reduce((at, s, k) => (segAt.fill(k, at, at + s.text.length), at + s.text.length), 0);
   const { blocks, marks } = parse(text);
+  const fenced = new Map<Block, number>(); // a code block's index among the fenced blocks, from zero
+  for (const b of blocks) if (b.kind === "code") fenced.set(b, fenced.size);
+  // The blocks whose preview is open, by fenced index; for this answer only, so a kept retry starts closed.
+  const [previews, setPreviews] = useState<{ answer?: string; open: ReadonlySet<number> }>({ open: new Set() });
+  const [interactives, setInteractives] = useState<{ answer?: string; open: ReadonlySet<number> }>({ open: new Set() });
+  const open = previews.answer === answerId ? previews.open : new Set<number>();
+  const interactiveOpen = interactives.answer === answerId ? interactives.open : new Set<number>();
+  const toggle = (n: number) => {
+    const next = new Set(open);
+    if (!next.delete(n)) { next.add(n); setInteractives({ answer: answerId, open: new Set() }); }
+    setPreviews({ answer: answerId, open: next });
+  };
+  const toggleInteractive = (n: number) => {
+    const next = new Set(interactiveOpen);
+    if (!next.delete(n)) { next.add(n); setPreviews({ answer: answerId, open: new Set() }); }
+    setInteractives({ answer: answerId, open: next });
+  };
 
   // Proof view: for each character, the sentence it belongs to (-1: none). Python offsets are code points.
   const sentenceAt = new Int32Array(text.length).fill(-1);
@@ -163,7 +200,8 @@ export const Answer = memo(function Answer({
 
   // Every shown range, in order; a flag's label goes after the last range that shows part of it.
   const spans: Span[] = blocks.flatMap((b) =>
-    b.kind === "code" ? b.lines : b.kind === "table" ? b.rows.flat() : b.kind === "hr" ? [] : [b.span],
+    b.kind === "code" ? b.lines : b.kind === "patch" ? [...b.search, ...b.replace]
+      : b.kind === "table" ? b.rows.flat() : b.kind === "hr" ? [] : [b.span],
   );
   const lastSpan = new Map<Flag, Span>();
   for (const s of spans) for (const r of runs(s)) for (const f of segs[r.seg].flags) lastSpan.set(f, s);
@@ -239,8 +277,10 @@ export const Answer = memo(function Answer({
         );
       case "quote":
         return <blockquote key={key} className={`md-quote${gap}`}>{inline(b.span)}</blockquote>;
-      case "code":
-        return (
+      case "code": {
+        const n = fenced.get(b)!;
+        const previewable = previewOffered && b.lang === "html" && answerId !== undefined && turnId !== undefined;
+        const codeblock = (
           <div key={key} className={`md-codeblock${gap}`} data-lang={b.lang}>
             <pre className="md-code">
               <code>
@@ -253,9 +293,73 @@ export const Answer = memo(function Answer({
               </code>
             </pre>
             {/* After the code in the document, so the block's text still starts with its first line. */}
-            <CopyButton className="md-copy" title="Copy this block"
-              text={b.lines.map((l) => runs(l).map((r) => text.slice(r.start, r.end)).join("")).join("\n")} />
+            <span className="md-tools">
+              {onPromoteBlock && b.lang === "html" && answerId !== undefined && turnId !== undefined && !archived && (
+                <button type="button" className="md-edit-file" title="Save as this conversation's active file for iterative edits"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onPromoteBlock(turnId, answerId, n);
+                  }}>
+                  Edit as file
+                </button>
+              )}
+              {answerId !== undefined && (
+                <button type="button" className="md-save" title="Save this block as a file"
+                  onClick={(e) => {
+                    e.stopPropagation(); // saving is not focusing the turn
+                    saveBlob(new Blob([codeBody(text, b.lines)], { type: "text/plain; charset=utf-8" }),
+                      `answer-${answerId}-block-${n}.${extensionOf(b.lang)}`);
+                  }}>
+                  Save
+                </button>
+              )}
+              <CopyButton className="md-copy" title="Copy this block" text={codeBody(text, b.lines)} />
+              {previewable && !archived && (
+                <button type="button" className="md-interactive" title="Run this HTML block in an isolated interactive sandbox"
+                  aria-expanded={interactiveOpen.has(n)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    toggleInteractive(n);
+                  }}>
+                  Run interactive
+                </button>
+              )}
+              {previewable && (
+                <button type="button" className="md-preview" title="Draw a cleaned copy of this page"
+                  aria-expanded={open.has(n)}
+                  onClick={(e) => {
+                    e.stopPropagation(); // previewing is not focusing the turn
+                    toggle(n);
+                  }}>
+                  Preview
+                </button>
+              )}
+            </span>
           </div>
+        );
+        if (!previewable) return codeblock;
+        return ( // the panel goes under its block, inside the answer
+          <Fragment key={key}>
+            {codeblock}
+            {open.has(n) && <PreviewPanel turnId={turnId} answerId={answerId} n={n} onClose={() => toggle(n)} />}
+            {interactiveOpen.has(n) && <InteractivePreviewPanel target={{ kind: "block", turnId, answerId, n }} paused={paused} onClose={() => toggleInteractive(n)} onFixError={onPrefillComposer} />}
+          </Fragment>
+        );
+      }
+      case "patch":
+        return (
+          <details key={key} className={`md-patch${gap}`} open={!b.closed}>
+            <summary className="md-patch-head">
+              <span>{b.closed ? "Code patch" : "Code patch (incomplete)"}</span>
+              <span className="md-patch-count">−{b.search.length} / +{b.replace.length} lines</span>
+              <CopyButton className="md-copy" title="Copy replacement code"
+                text={codeBody(text, b.replace.length ? b.replace : b.search)} />
+            </summary>
+            <pre className="md-patch-body"><code>
+              {b.search.map((l, i) => <span key={`s-${i}`} className="md-patch-del">{inline(l)}{"\n"}</span>)}
+              {b.replace.map((l, i) => <span key={`r-${i}`} className="md-patch-add">{inline(l)}{i + 1 < b.replace.length ? "\n" : ""}</span>)}
+            </code></pre>
+          </details>
         );
       case "hr":
         return <hr key={key} className={`md-hr${gap}`} />;

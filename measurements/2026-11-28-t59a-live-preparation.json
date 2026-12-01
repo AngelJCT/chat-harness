@@ -1,0 +1,17 @@
+{
+  "archive_url": "https://cloud.debian.org/images/cloud/trixie/latest/debian-13-generic-arm64.tar.xz",
+  "archive_bytes": 301879660,
+  "archive_sha512": "800e63be2901b32689ea00a4a6eaab0df5b7ef43eb543cf59627b575cd9c279d93d791be96ba9306617d28e1973f9222d3ab490138117ee41eb7432f61e5f55f",
+  "checksum_source": "official HTTPS SHA512SUMS; not independently signature-verified",
+  "provision_script_sha256": "49ff17fe473855b077060c3a5ff19c409e11012b7fe4ac1eb28de98aeef20de8",
+  "guest_disk_capacity_bytes": 8589934592,
+  "specification": {
+    "mode": "provision",
+    "disk": "/private/tmp/t59a-live-20261128/builder.raw",
+    "seed": "/private/tmp/t59a-live-20261128/provision.iso",
+    "nvram": "/private/tmp/t59a-live-20261128/provision.nvram",
+    "memoryMiB": 2048,
+    "cpus": 2,
+    "lifetimeSeconds": 1200
+  }
+}

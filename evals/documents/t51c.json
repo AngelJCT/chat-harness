@@ -1,0 +1,22 @@
+{
+  "cap": 384,
+  "job_attempts": 6,
+  "repetitions": 2,
+  "edit_rule": "Replace the generated outline with the fixed three lines for that task on every run. Continue an eligible cutoff, otherwise retry a failed section within both ceilings. No edits to generated bodies.",
+  "tasks": {
+    "en": {
+      "task": "Write a concise volunteer handover for the fictional Finch seed library in English. Use exactly these three level-two Markdown headings, once in order: Intake, Record, Handover. Write one short paragraph per section. On intake, returns go in the blue tray. The catalog is Ledger Fern. The batch code is FINCH-8. The closing key goes to the shift lead. Enter the batch in the catalog before shelving any packets. End with the key handoff. Use only the supplied facts.",
+      "outline": "Intake | Receive the returned packets.\nRecord | Record the batch before shelving.\nHandover | Hand over the closing key.",
+      "facts": ["returns in blue tray", "catalog named Ledger Fern", "batch FINCH-8", "key to shift lead"],
+      "dependency": "enter the batch before shelving any packets",
+      "handoff": "closing key to shift lead"
+    },
+    "es": {
+      "task": "Escribe en español una guía breve para abrir la sala vecinal ficticia Nube. Usa exactamente estos tres encabezados Markdown de nivel dos, una vez y en orden: Entrada, Registro, Entrega. Escribe un párrafo corto por sección. La lista de visitantes está en la carpeta verde. El registro se llama Libro Nube. El código de apertura es SALA-4. La llave se entrega a la coordinadora de turno. Anota el código en el registro antes de abrir la puerta. Termina con la entrega de la llave. Usa solo los datos proporcionados.",
+      "outline": "Entrada | Localizar la lista de visitantes.\nRegistro | Registrar el código antes de abrir la puerta.\nEntrega | Entregar la llave al cerrar el procedimiento.",
+      "facts": ["lista en carpeta verde", "registro Libro Nube", "código SALA-4", "llave a la coordinadora de turno"],
+      "dependency": "anotar el código antes de abrir la puerta",
+      "handoff": "llave a la coordinadora de turno"
+    }
+  }
+}

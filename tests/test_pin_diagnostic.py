@@ -309,6 +309,11 @@ def test_the_sentence_rule(text, sentences):
     ("It works (e.g. this) well.", 1),
     # A lowercase letter with a stop is no initial.
     ("Pick option b. Then wait.", 2),
+    # "num." is read as "núm." is: it ends nothing in mid-text, and ends the text when last.
+    ("El Num. 1 gano ayer. Hoy celebra.", 2),
+    ("El num. 1 gano ayer. Hoy celebra.", 2),
+    ("El Núm. 1 gano ayer. Hoy celebra.", 2),
+    ("Es el Num.", 1),
 ])
 def test_the_sentence_rule_skips_initials_dotted_abbreviations_and_no_before_a_number(text, sentences):
     assert count_sentences(text)["sentences"] == sentences
@@ -317,6 +322,11 @@ def test_the_sentence_rule_skips_initials_dotted_abbreviations_and_no_before_a_n
 def test_stated_limit_a_sentence_ending_on_an_initial_in_mid_text_is_not_ended():
     # Accepted limit of the rule, not a goal: "C." in mid-text is read as an initial.
     assert count_sentences("Take vitamin C. Then rest.")["sentences"] == 1
+
+
+def test_stated_limit_num_in_mid_text_ends_no_sentence():
+    # Accepted limit of the rule, not a goal: "Num." in mid-text is read as the abbreviation, as "núm." is.
+    assert count_sentences("El Num. Hoy celebra.")["sentences"] == 1
 
 
 def test_blank_refused_and_failed_answers_are_never_followed_or_not():

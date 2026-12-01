@@ -105,6 +105,8 @@ context_limit_source = "llama-server --ctx-size 32768 --parallel 1, tools/phase0
 
 [bindings.local.execution]
 max_attempts_per_turn = 2
+# max_document_attempts_per_job = 0  # T51c. Example opt-in: 6 shared across the outline and sections.
+# max_continuations_per_turn = 0  # T51b. Set to 1 for new turns on a qualified managed GGUF.
 max_output_tokens = 2048
 attempt_deadline_s = 600
 working_limit_tokens = 16384  # blueprint §10 balanced candidate, normal hard total
@@ -119,6 +121,61 @@ base_url = "http://127.0.0.1:8080"  # the native root, without /v1
 # "exact" only after qualification shows these counts equal what the server
 # processes; then also set input_counting_source to that measurement file.
 input_counting = "estimate"
+
+# Continue also needs a passing entry for each model and launch you want to use.
+# Copy the file identity, build and template hash from its T51b Step 0 record.
+# The launch hash is SHA-256 of the compact UTF-8 JSON array of argv after "-m <file>".
+# See docs/tickets/T51.md, "Configuring Continue", for the command that prints an entry.
+
+# --- mlx: an MLX model through mlx_lm.server (T47a, D53) -----------------------
+# Uncomment the MLX binding to use it. To start its server from the Models panel,
+# also enable [mlx_models] below. To attach to a server you start yourself:
+#   HF_HUB_OFFLINE=1 mlx_lm.server --model <folder> --host 127.0.0.1 --port 8081
+# Chat refuses a server that does not answer, or that was started with another
+# folder. Input is counted with the folder's own tokenizer and chat template;
+# counts are labeled exact only after Verify counting passes (T47b).
+# Seen on mlx-lm 0.32.2: measurements/2026-11-22-mlx-probe-*.json.
+#
+# [bindings.mlx.connection]
+# base_url = "http://127.0.0.1:8081/v1"  # loopback only
+# connect_timeout_s = 5
+# read_timeout_s = 300
+#
+# [bindings.mlx.model]
+# model_id = "CHANGE-ME"  # a readable name for records, for example the folder's name
+# usage_exactness = "estimate"
+# # A policy choice: mlx_lm.server reports no capacity and enforces none.
+# context_limit_tokens = 32768
+# context_limit_source = "policy: the capacity the llama-server baseline is launched with"
+#
+# [bindings.mlx.capabilities]
+# stream_usage = "supported"  # the server reports usage in a stream only when asked
+#
+# [bindings.mlx.execution]
+# max_attempts_per_turn = 2
+# max_output_tokens = 2048
+# attempt_deadline_s = 600
+# working_limit_tokens = 16384
+# soft_limit_tokens = 12288
+# safety_margin_tokens = 512
+# memory_limit_tokens = 1024
+# evidence_limit_tokens = 6656
+#
+# [bindings.mlx.mlx]
+# model_folder = "~/.cache/lm-studio/models/<publisher>/<folder>"
+# # Sent with every request. Leave it out to keep the template's own defaults
+# # (thinking is on by default in the three folders probed).
+# chat_template_args = { enable_thinking = false }
+
+# Optional: discover installed MLX folders and load a selected one from Runtime > Models.
+# Enable the mlx binding above as well. The launcher's port must differ from llama-server's.
+# [mlx_models]
+# binding = "mlx"
+# folders = ["~/.cache/lm-studio/models"]
+# executable = "mlx_lm.server"
+# args = ["--host", "127.0.0.1", "--port", "8081"]
+# startup_deadline_s = 300
+# stop_deadline_s = 10
 
 # --- web search (T7) -----------------------------------------------------------
 # The key is read from the environment variable named here; it never goes in this file.
@@ -263,6 +320,13 @@ release_model = false
 # history_digest = true
 # evidence_fit = "pass_over"
 
+# --- preview an HTML block (T51a, DECISIONS D57) -----------------------------------
+# Absent, no block is previewed. step0_record names, by its full path, the Step 0 record the preview rests
+# on. Use the completed Chrome preview record with no case errors and every required check held.
+# DNS prefetch may be marked "not seen".
+# [preview]
+# step0_record = "~/Documents/chat-harness/measurements/<the Step 0 record>.json"
+
 # --- maintenance (T10a) --------------------------------------------------------
 # Canonical English text and aliases for saved notes, filled in the background
 # by `serve` (or one pass with `maintain`). Policy values, not measurements.
@@ -297,6 +361,9 @@ max_candidates_per_message = 3   # blocks after this are dropped and counted
 # binding = "local"
 # folders = ["~/.lmstudio/models"]
 # executable = "llama-server"  # found on PATH (Homebrew: /opt/homebrew/bin/llama-server)
+# # Optional T56: only GGUFs containing NariQ/Trellis metadata use this fork.
+# # Ordinary GGUFs keep executable above; both use the same args, binding and port.
+# nari_executable = "~/.local/share/chat-harness-runtimes/nari-llama.cpp/build-metal/bin/llama-server"
 # # README's launch flags, without -m and --alias: the app passes -m with the file you load,
 # # and names the model by its file. An argument starting with ~/ is expanded.
 # args = ["--host", "127.0.0.1", "--port", "8080", "--parallel", "1", "--ctx-size", "32768",
@@ -304,3 +371,19 @@ max_candidates_per_message = 3   # blocks after this are dropped and counted
 #         "--slot-save-path", "~/.cache/chat-harness/slots", "--no-mmproj", "--no-webui"]
 # startup_deadline_s = 300  # from start until llama-server reports the model; a large file loads slowly
 # stop_deadline_s = 10      # from SIGTERM until SIGKILL
+
+# T49: packed Inkling on the separate local lamq executable.
+# [bindings.inkling]
+# connection = { base_url = "http://127.0.0.1:8082/v1", connect_timeout_s = 5, read_timeout_s = 300 }
+# model = { model_id = "Inkling-2-Mini-LookAtMyQuant-8.9GB", usage_exactness = "estimate", context_limit_tokens = 4096, context_limit_source = "local policy enforced by lamq --context" }
+# execution = { max_attempts_per_turn = 2, max_output_tokens = 1024, attempt_deadline_s = 600, working_limit_tokens = 4096, safety_margin_tokens = 128, memory_limit_tokens = 512, evidence_limit_tokens = 1536 }
+# capabilities = { stream_usage = "supported" }
+# mlx = { runtime = "lamq", model_folder = "~/.cache/lm-studio/models/shinmegamiboson/Inkling-2-Mini-LookAtMyQuant-8.9GB" }
+
+# [lamq_models]
+# binding = "inkling"
+# folders = ["~/.cache/lm-studio/models"]
+# executable = "~/.local/bin/lamq"
+# args = ["--host", "127.0.0.1", "--port", "8082", "--reasoning-effort", "none"]
+# startup_deadline_s = 300
+# stop_deadline_s = 10

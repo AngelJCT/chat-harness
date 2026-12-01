@@ -1,0 +1,13 @@
+{
+  "checked_at_utc": "2026-11-28T18:57:16.850355+00:00",
+  "inkling_process": {
+    "returncode": 0,
+    "stdout": "40735 /opt/homebrew/bin/llama-server\n",
+    "stderr": ""
+  },
+  "memory_pressure": {
+    "returncode": 0,
+    "stdout": "The system has 25769803776 (1572864 pages with a page size of 16384).\nSystem-wide memory free percentage: 18%\n",
+    "stderr": ""
+  }
+}

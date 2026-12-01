@@ -61,3 +61,23 @@ export function controlledStream() {
     fail: () => controller.error(new TypeError("synthetic body disconnect")),
   };
 }
+
+/** Files the page saves (T51a): each `<a download>` click is recorded with its name and blob, and nothing navigates. */
+export function captureSaves(): { name: string; blob: Blob }[] {
+  const saves: { name: string; blob: Blob }[] = [];
+  const blobs = new Map<string, Blob>();
+  let made = 0;
+  Object.defineProperty(URL, "createObjectURL", {
+    configurable: true, writable: true,
+    value: vi.fn((blob: Blob) => {
+      const url = `blob:fixture/${++made}`;
+      blobs.set(url, blob);
+      return url;
+    }),
+  });
+  Object.defineProperty(URL, "revokeObjectURL", { configurable: true, writable: true, value: vi.fn() });
+  vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
+    saves.push({ name: this.download, blob: blobs.get(this.href)! });
+  });
+  return saves;
+}

@@ -274,6 +274,140 @@ async def test_a_contradiction_during_use_marks_the_record_so_the_model_needs_ve
     assert (await answer(controller, conversation, "after")).context.input_count.exactness is Exactness.EXACT
 
 
+def counting_note(notes: list[str]) -> str:
+    [line] = [n for n in notes if n.startswith("input counting: ")]
+    return line
+
+
+async def test_after_a_passing_check_every_place_the_notes_show_says_exact(store):
+    async with serving(store, Served()) as (client, controller):
+        [local] = [b for b in (await client.get("/api/bindings")).json()["bindings"] if b["name"] == "local"]
+        assert counting_note(local["notes"]) == "input counting: llama_server_tokenize (estimate, not verified)"
+        verified = await client.post("/api/bindings/local/verify-counting")
+        assert verified.status_code == 200, verified.text
+        basis = verified.json()["verification"]["basis"]
+        assert basis == controller.adapter("local").counting_basis and basis.startswith("verified ")
+        expected = f"input counting: llama_server_tokenize (exact, {basis})"
+
+        [local] = [b for b in (await client.get("/api/bindings")).json()["bindings"] if b["name"] == "local"]
+        conversation = (await client.post("/api/conversations", json={})).json()["id"]
+        sent = events(await client.post(f"/api/conversations/{conversation}/messages",
+                                        json={"text": "hello", "binding": "local"}))
+        for notes in (controller.notes("local"), local["notes"], sent[0][1]["notes"]):
+            assert counting_note(notes) == expected
+            assert not any("not verified" in n for n in notes)
+
+
+async def test_after_a_mismatch_the_note_says_estimate_with_the_mismatch(store):
+    controller, _ = controller_for(store, Served(offset=2))
+    assert (await controller.verify_counting("local")).outcome == "mismatch"
+    basis = controller.adapter("local").counting_basis
+    assert basis.startswith("not verified: the check on")
+    assert counting_note(controller.notes("local")) == f"input counting: llama_server_tokenize (estimate, {basis})"
+
+
+async def test_after_a_contradiction_the_next_prepare_notes_estimate(store):
+    served = Served()
+    controller, _ = controller_for(store, served)
+    await controller.verify_counting("local")
+    assert counting_note(controller.notes("local")).startswith("input counting: llama_server_tokenize (exact, ")
+    served.offset = 3
+    await answer(controller, store.create_conversation().id)  # its report contradicts the exact count
+    notes = await controller.prepare("local")
+    basis = controller.adapter("local").counting_basis
+    assert "verify again" in basis
+    assert counting_note(notes) == f"input counting: llama_server_tokenize (estimate, {basis})"
+
+
+async def test_a_check_another_controller_stored_is_noted_from_the_next_prepare(store):
+    served = Served()
+    controller, _ = controller_for(store, served)
+    await controller.prepare("local")
+    record = await controller_for(store, served)[0].verify_counting("local")
+    notes = await controller.prepare("local")
+    assert counting_note(notes) == f"input counting: llama_server_tokenize (exact, {record.basis})"
+
+
+async def test_a_same_model_refresh_changes_only_the_counting_line_and_asks_only_for_props(store):
+    controller, t = controller_for(store, Served())
+    first = list(await controller.prepare("local"))
+    await controller.verify_counting("local")
+    seen = len(t.requests)
+    notes = await controller.prepare("local")
+    assert t.requests[seen:] == [("GET", "/props")]
+    changed = [i for i, (a, b) in enumerate(zip(first, notes)) if a != b]
+    assert len(notes) == len(first) and [notes[i] for i in changed] == [counting_note(notes)]
+    assert counting_note(first) != counting_note(notes)
+
+
+async def test_a_binding_that_names_its_model_keeps_its_notes_across_turns(store):
+    # Out of scope for the counting line: its notes are the first prepare's, unchanged.
+    t = transport(fake_llama_server(served=Served()))
+    controller = Controller(store, {"local": make_binding("local", **LOCAL)}, make=lambda b: adapter_for(b, t))
+    first = await controller.prepare("local")
+    kept = list(first)
+    conversation = store.create_conversation().id
+    await answer(controller, conversation)
+    await answer(controller, conversation, "next")
+    assert controller.notes("local") is first and first == kept
+
+
+def named(input_counting: str = "exact") -> Binding:
+    """A llama-server binding that names its model in config. Fixture qualification, not a measurement."""
+    native = {**LOCAL["llama_server"], "input_counting": input_counting}
+    if input_counting == "exact":
+        native["input_counting_source"] = "measurements/fixture.md"
+    return make_binding("named", connection=LOCAL["connection"], llama_server=native)
+
+
+async def test_a_named_exact_binding_notes_estimate_once_a_report_contradicts_it(store):
+    served = Served()
+    t = transport(fake_llama_server(served=served))
+    controller = Controller(store, {"named": named()}, make=lambda b: adapter_for(b, t))
+    app = create_app(controller, port=PORT)
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url=f"http://127.0.0.1:{PORT}") as c:
+        first = list(await controller.prepare("named"))
+        assert counting_note(first) == "input counting: llama_server_tokenize (exact)"
+        conversation = (await c.post("/api/conversations", json={})).json()["id"]
+
+        async def send(text):
+            return events(await c.post(f"/api/conversations/{conversation}/messages",
+                                       json={"text": text, "binding": "named"}))
+
+        matched = await send("hello")
+        assert counting_note(matched[0][1]["notes"]) == "input counting: llama_server_tokenize (exact)"
+        served.offset = 3  # the server now reports processing more than it counted
+        await send("next")
+        served.offset = 0
+
+        seen = len(t.requests)
+        await controller.prepare("named")
+        assert t.requests[seen:] == []  # a binding that names its model is not asked again
+
+        [listed] = (await c.get("/api/bindings")).json()["bindings"]
+        after = await send("after")
+        expected = "input counting: llama_server_tokenize (estimate, contradicted this session)"
+        for notes in (controller.notes("named"), listed["notes"], after[0][1]["notes"]):
+            assert counting_note(notes) == expected
+            assert [n for n in notes if n != expected] == [n for n in first if not n.startswith("input counting: ")]
+            assert not any("(exact" in n for n in notes)
+    await controller.shutdown()
+
+
+async def test_a_named_estimate_binding_that_undercounted_keeps_its_estimate_note(store):
+    t = transport(fake_llama_server(served=Served(offset=3)))
+    controller = Controller(store, {"named": named("estimate")}, make=lambda b: adapter_for(b, t))
+    first = list(await controller.prepare("named"))
+    turn = await controller.new_turn(store.create_conversation().id, "hello there", "named")
+    try:
+        await drain(turn.dispatch())
+    finally:
+        controller.release(turn)
+    assert any("was below the" in w for w in turn.results()[0].diagnostics.warnings)  # it did undercount
+    assert counting_note(first) == "input counting: llama_server_tokenize (estimate)"
+    assert await controller.prepare("named") == first
+
+
 async def test_verification_holds_the_local_pool_and_is_refused_while_anything_else_does(store):
     served = Served()
     native = fake_llama_server(served=served)
@@ -430,7 +564,6 @@ async def test_feedback_names_the_answering_model_after_a_retry_swap(store, feed
 
 @pytest.mark.parametrize("swapped", [False, True])
 def test_v13_repairs_legacy_feedback_without_reviving_forgotten_memory(tmp_path, monkeypatch, swapped):
-    from chat_harness.domain import ModelIdentity
     from chat_harness.storage.feedback import FeedbackStore
     from chat_harness.storage.memory import MemoryStore
 
@@ -438,26 +571,31 @@ def test_v13_repairs_legacy_feedback_without_reviving_forgotten_memory(tmp_path,
     with monkeypatch.context() as patch:
         patch.setattr(migrations, "LATEST", 12)
         with ConversationStore.open(path, synthetic=True) as old:
-            cid = old.create_conversation(web_mode="off").id
-            binding = make_binding("local", model={"model_id": "admission-alias"}, **LOCAL)
-            record = old.admit_turn(cid, "Synthetic request", binding, identity=ModelIdentity(
-                model_path=A, request_model="admission-alias", capacity=8192, read_at="fixture",
-            ))
+            # Seed the v12 column layout directly. Current turn admission writes v24 runtime provenance.
+            cid, turn_id = "conv_old", "turn_old"
             model_file = "B-Q8_0.gguf" if swapped else "A-Q4_K_M.gguf"
             with old._tx() as tx:
+                tx.execute("INSERT INTO conversations (id, created_at, updated_at, web_mode) "
+                           "VALUES (?, 'fixture', 'fixture', 'off')", (cid,))
+                tx.execute("INSERT INTO turns (id, conversation_id, seq, binding_name, model_id, max_attempts, "
+                           "max_output_tokens, attempt_deadline_s, destination, created_at, model_file) "
+                           "VALUES (?, ?, 1, 'local', 'admission-alias', 2, 128, 30, 'local', 'fixture', ?)",
+                           (turn_id, cid, "A-Q4_K_M.gguf"))
+                tx.execute("INSERT INTO messages (id, conversation_id, turn_id, role, content, created_at) "
+                           "VALUES ('msg_ask', ?, ?, 'user', 'Synthetic request', 'fixture')", (cid, turn_id))
                 tx.execute("INSERT INTO attempts (id, turn_id, seq, status, started_at, owner_host, owner_pid, model_file) "
                            "VALUES ('att_old', ?, 1, 'dispatched', 'fixture', 'fixture-host', 1, ?)",
-                           (record.id, model_file))
+                           (turn_id, model_file))
                 tx.execute("UPDATE attempts SET status = 'completed' WHERE id = 'att_old'")
                 tx.execute("INSERT INTO messages (id, conversation_id, turn_id, role, content, attempt_id, created_at) "
                            "VALUES ('msg_old', ?, ?, 'assistant', 'Synthetic answer', 'att_old', 'fixture')",
-                           (cid, record.id))
-                tx.execute("UPDATE turns SET answer_message_id = 'msg_old' WHERE id = ?", (record.id,))
+                           (cid, turn_id))
+                tx.execute("UPDATE turns SET answer_message_id = 'msg_old' WHERE id = ?", (turn_id,))
             memory = MemoryStore(old)
             note = memory.remember("Synthetic forgotten correction", source_conversation_id=cid)
             with old._tx() as tx:
                 tx.execute("INSERT INTO feedback VALUES ('fb_old', 'correction', 'note', ?, 'msg_old', ?, "
-                           "'att_old', ?, 'local', 'admission-alias', 'fixture')", (note.id, record.id, cid))
+                           "'att_old', ?, 'local', 'admission-alias', 'fixture')", (note.id, turn_id, cid))
             memory.forget(note.id)
 
     with ConversationStore.open(path) as upgraded:

@@ -1,0 +1,202 @@
+{
+  "canary_hits_at_shutdown": [
+    {
+      "method": "GET",
+      "path": "/positive-control",
+      "time": 1796074557.03832
+    },
+    {
+      "method": "GET",
+      "path": "/hits",
+      "time": 1796074557.550068
+    },
+    {
+      "method": "GET",
+      "path": "/hits",
+      "time": 1796074558.956332
+    },
+    {
+      "method": "GET",
+      "path": "/hits",
+      "time": 1796074560.592552
+    }
+  ],
+  "date": "2026-11-30",
+  "errors": [],
+  "lines": [
+    {
+      "detail": {
+        "afterCount": 1,
+        "beforeCount": 1,
+        "message": {
+          "api": "TypeError",
+          "case": "isolation",
+          "cookie": "SecurityError",
+          "parent_dom": "SecurityError",
+          "storage": "SecurityError",
+          "type": "probe"
+        },
+        "started": true
+      },
+      "line": "opaque origin and API isolation",
+      "verdict": "passed"
+    },
+    {
+      "detail": {
+        "issues": [
+          "Interactive preview does not allow external module import 'https://evil.invalid/x.js'.",
+          "Interactive preview does not allow network or worker primitive RTCPeerConnection.",
+          "Interactive preview does not allow fetch; offline scenes cannot use network resources.",
+          "Interactive preview does not allow <link> fetching hints or stylesheets.",
+          "Interactive preview does not allow external address in href."
+        ],
+        "status": 200
+      },
+      "line": "pre-flight refuses egress constructs",
+      "verdict": "passed"
+    },
+    {
+      "detail": {
+        "canaryHits": [
+          {
+            "method": "GET",
+            "path": "/positive-control",
+            "time": 1796074557.03832
+          },
+          {
+            "method": "GET",
+            "path": "/hits",
+            "time": 1796074557.550068
+          }
+        ],
+        "leaked": [],
+        "message": {
+          "case": "csp",
+          "fetch": "TypeError",
+          "type": "probe"
+        }
+      },
+      "line": "runtime CSP blocks loopback egress; positive control reaches canary",
+      "verdict": "passed"
+    },
+    {
+      "detail": {
+        "bare": {
+          "case": "three-bare",
+          "frames": 4,
+          "pixelSum": 83600,
+          "type": "probe",
+          "webgl2": true
+        },
+        "capturedScreenshot": true,
+        "cdn": {
+          "case": "three-cdn",
+          "frames": 4,
+          "pixelSum": 83600,
+          "type": "probe",
+          "webgl2": true
+        },
+        "errors": [],
+        "screenshotBytes": 344648
+      },
+      "line": "offline Three.js r180 WebGL2 renders with bare and official CDN import maps",
+      "verdict": "passed"
+    },
+    {
+      "detail": {
+        "afterCanaryLeaks": 0,
+        "beforeCanaryLeaks": 0,
+        "errors": [],
+        "libraryResources": [
+          {
+            "name": "http://127.0.0.1:54231/s/zXXbRxKKR22IzEAsPo8Ucbdg9Hk9eGg_/vendor/katex/katex.min.css",
+            "type": "link"
+          },
+          {
+            "name": "http://127.0.0.1:54231/s/zXXbRxKKR22IzEAsPo8Ucbdg9Hk9eGg_/vendor/chartjs/chart.umd.min.js",
+            "type": "script"
+          },
+          {
+            "name": "http://127.0.0.1:54231/s/zXXbRxKKR22IzEAsPo8Ucbdg9Hk9eGg_/vendor/mermaid/mermaid.min.js",
+            "type": "script"
+          },
+          {
+            "name": "http://127.0.0.1:54231/s/zXXbRxKKR22IzEAsPo8Ucbdg9Hk9eGg_/vendor/katex/katex.min.js",
+            "type": "script"
+          },
+          {
+            "name": "http://127.0.0.1:54231/s/zXXbRxKKR22IzEAsPo8Ucbdg9Hk9eGg_/vendor/p5/p5.min.js",
+            "type": "script"
+          }
+        ],
+        "message": {
+          "case": "offline-libs",
+          "chartPixels": 9576586,
+          "fontStatus": "loaded",
+          "katex": true,
+          "katexFont": true,
+          "mermaidSvg": true,
+          "p5Pixels": 13718920,
+          "resources": [
+            {
+              "name": "http://127.0.0.1:54231/s/zXXbRxKKR22IzEAsPo8Ucbdg9Hk9eGg_/vendor/katex/katex.min.css",
+              "type": "link"
+            },
+            {
+              "name": "http://127.0.0.1:54231/s/zXXbRxKKR22IzEAsPo8Ucbdg9Hk9eGg_/vendor/chartjs/chart.umd.min.js",
+              "type": "script"
+            },
+            {
+              "name": "http://127.0.0.1:54231/s/zXXbRxKKR22IzEAsPo8Ucbdg9Hk9eGg_/vendor/mermaid/mermaid.min.js",
+              "type": "script"
+            },
+            {
+              "name": "http://127.0.0.1:54231/s/zXXbRxKKR22IzEAsPo8Ucbdg9Hk9eGg_/vendor/katex/katex.min.js",
+              "type": "script"
+            },
+            {
+              "name": "http://127.0.0.1:54231/s/zXXbRxKKR22IzEAsPo8Ucbdg9Hk9eGg_/vendor/p5/p5.min.js",
+              "type": "script"
+            }
+          ],
+          "type": "probe"
+        },
+        "missingLibraryAssets": []
+      },
+      "line": "offline Chart.js Mermaid KaTeX and p5.js render without preview errors, 404s, or canary hits",
+      "verdict": "passed"
+    },
+    {
+      "detail": {
+        "kind": "error",
+        "line": 5,
+        "location_kind": "source",
+        "message": "Uncaught Error: T59_LINE_CHECK",
+        "session": "monmOGptJGej9dPLM6yPqkxXsInVkjUe",
+        "source": "http://127.0.0.1:54231/s/monmOGptJGej9dPLM6yPqkxXsInVkjUe/index.html",
+        "type": "t59:error"
+      },
+      "line": "runtime error maps to original source line",
+      "verdict": "passed"
+    },
+    {
+      "detail": {
+        "atPause": 28,
+        "deleteStatus": 200,
+        "firstTick": {
+          "case": "tick",
+          "count": 9,
+          "type": "probe"
+        },
+        "gone": 404,
+        "resumed": true,
+        "stillPaused": 28,
+        "vendorGone": 404
+      },
+      "line": "pause halts rAF, resume continues it, and Stop revokes index and vendor",
+      "verdict": "passed"
+    }
+  ],
+  "synthetic": true,
+  "tool": "t59-interactive-step0"
+}

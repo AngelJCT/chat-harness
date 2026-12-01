@@ -542,7 +542,8 @@ async def test_v16_scrubs_unowned_legacy_snapshots_and_preserves_live_sources(tm
 # Columns a written-once rule leaves out on purpose: the ones delete clears.
 CLEARABLE = {"messages": {"content"}, "turn_web": {"reason", "query", "search_error", "no_source_reason", "coverage"},
              "turn_notices": {"text"}, "answer_flags": {"detail"}, "evidence": {"url", "title", "published", "modified"},
-             "evidence_passages": {"text"}, "attempts": {"error_message"}, "extraction_attempts": {"error_message"}}
+             "evidence_passages": {"text"}, "extraction_attempts": {"error_message"},
+             "attempts": {"error_message", "base_messages_fingerprint", "producing_gguf_fingerprint"}}
 GUARDS = {"messages": "messages_fixed", "turn_web": "turn_web_recorded_once", "turn_notices": "turn_notices_fixed",
           "answer_flags": "answer_flags_written_once", "evidence": "evidence_written_once",
           "evidence_passages": "evidence_passages_written_once", "attempts": "attempts_finished_are_final",
@@ -556,5 +557,10 @@ def test_each_written_once_rule_names_every_column_except_the_cleared_ones(tmp_p
             sql = conn.execute("SELECT sql FROM sqlite_master WHERE type = 'trigger' AND name = ?",
                                (trigger,)).fetchone()[0]
             named = {c.strip() for c in re.search(r"UPDATE OF (.*?) ON", sql, re.S).group(1).split(",")}
+            if table == "attempts":
+                parent_guard = conn.execute(
+                    "SELECT sql FROM sqlite_master WHERE name = 'attempts_continuation_parent_fixed'"
+                ).fetchone()[0]
+                named.update(re.search(r"UPDATE OF (.*?) ON", parent_guard).group(1).split(","))
             columns = {r[1] for r in conn.execute(f"PRAGMA table_info({table})")}
             assert named == columns - CLEARABLE[table], table

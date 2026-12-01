@@ -1,0 +1,724 @@
+{
+  "probe": {
+    "tool": "mlx_probe 1",
+    "run_at_utc": "2026-11-22T17:04:24+00:00",
+    "base_url": "http://127.0.0.1:8081",
+    "python": "3.13.12",
+    "httpx": "0.28.1",
+    "options": {
+      "max_tokens": 64,
+      "read_timeout_s": 300.0,
+      "missing_model": false
+    }
+  },
+  "folder": {
+    "path": "/Users/angelcarrion/.cache/lm-studio/models/rapid-mlx/Qwen3.8-27B-mixed-3.5bpw-MLX",
+    "files": [
+      {
+        "name": "chat_template.jinja",
+        "size_bytes": 8952,
+        "modified_utc": "2026-08-16T19:32:59+00:00"
+      },
+      {
+        "name": "config.json",
+        "size_bytes": 30322,
+        "modified_utc": "2026-08-16T19:32:59+00:00"
+      },
+      {
+        "name": "eval.png",
+        "size_bytes": 58101,
+        "modified_utc": "2026-08-16T19:32:59+00:00"
+      },
+      {
+        "name": "generation_config.json",
+        "size_bytes": 202,
+        "modified_utc": "2026-08-16T19:32:59+00:00"
+      },
+      {
+        "name": "memory.png",
+        "size_bytes": 48351,
+        "modified_utc": "2026-08-16T19:32:59+00:00"
+      },
+      {
+        "name": "merges.txt",
+        "size_bytes": 3353259,
+        "modified_utc": "2026-08-16T19:33:06+00:00"
+      },
+      {
+        "name": "model-00001-of-00003.safetensors",
+        "size_bytes": 5368226965,
+        "modified_utc": "2026-08-16T23:47:07+00:00"
+      },
+      {
+        "name": "model-00002-of-00003.safetensors",
+        "size_bytes": 5342267585,
+        "modified_utc": "2026-08-17T00:15:41+00:00"
+      },
+      {
+        "name": "model-00003-of-00003.safetensors",
+        "size_bytes": 3198378661,
+        "modified_utc": "2026-08-16T22:15:22+00:00"
+      },
+      {
+        "name": "model.safetensors.index.json",
+        "size_bytes": 233025,
+        "modified_utc": "2026-08-16T20:35:36+00:00"
+      },
+      {
+        "name": "preprocessor_config.json",
+        "size_bytes": 390,
+        "modified_utc": "2026-08-16T20:35:36+00:00"
+      },
+      {
+        "name": "processor_config.json",
+        "size_bytes": 991,
+        "modified_utc": "2026-08-16T20:35:36+00:00"
+      },
+      {
+        "name": "sweetspot.png",
+        "size_bytes": 70173,
+        "modified_utc": "2026-08-16T19:32:59+00:00"
+      },
+      {
+        "name": "tokenizer.json",
+        "size_bytes": 19989325,
+        "modified_utc": "2026-08-16T20:36:54+00:00"
+      },
+      {
+        "name": "tokenizer_config.json",
+        "size_bytes": 1165,
+        "modified_utc": "2026-08-16T20:35:36+00:00"
+      },
+      {
+        "name": "video_preprocessor_config.json",
+        "size_bytes": 385,
+        "modified_utc": "2026-08-16T20:35:37+00:00"
+      },
+      {
+        "name": "vocab.json",
+        "size_bytes": 6722759,
+        "modified_utc": "2026-08-16T20:36:03+00:00"
+      }
+    ],
+    "sha256": {
+      "chat_template.jinja": "c3cf9e34abf4f9e36c2d72165aa9c132d3e2a725b6c2586aaa3a8af9d7a81041",
+      "tokenizer.json": "06b9509352d2af50381ab2247e083b80d32d5c0aba91c272ca9ff729b6a0e523",
+      "tokenizer_config.json": "792fa3f0cb88b111e54ef3134c873531008c4df471d108da17903426e308aa7b",
+      "config.json": "82eb3a40d289d363b3f5f7c1cda54b2fc6186db09e95045116d37e287aa9e2ba"
+    },
+    "config": {
+      "architectures": [
+        "Qwen3_5ForConditionalGeneration"
+      ],
+      "model_type": "qwen3_5",
+      "quantization_bits": 4,
+      "text_config_max_position_embeddings": 262144,
+      "has_vision_config": true
+    }
+  },
+  "steps": [
+    {
+      "step": "health",
+      "request": {
+        "method": "GET",
+        "path": "/health",
+        "body": null
+      },
+      "status": 200,
+      "result": {
+        "body": {
+          "status": "ok"
+        }
+      }
+    },
+    {
+      "step": "models",
+      "request": {
+        "method": "GET",
+        "path": "/v1/models",
+        "body": null
+      },
+      "status": 200,
+      "result": {
+        "top_level_keys": [
+          "object",
+          "data"
+        ],
+        "data_count": 3,
+        "entry_keys": [
+          "id",
+          "object",
+          "created"
+        ],
+        "ids": [
+          "unsloth/Qwen-Image-2.1",
+          "nvidia/ChronoEdit-14B-Diffusers",
+          "/Users/angelcarrion/.cache/lm-studio/models/rapid-mlx/Qwen3.8-27B-mixed-3.5bpw-MLX"
+        ],
+        "id_matches_folder_path": true,
+        "id_matches_folder_name": false
+      }
+    },
+    {
+      "step": "answer",
+      "request": {
+        "method": "POST",
+        "path": "/v1/chat/completions",
+        "body": {
+          "model": "/Users/angelcarrion/.cache/lm-studio/models/rapid-mlx/Qwen3.8-27B-mixed-3.5bpw-MLX",
+          "messages": [
+            {
+              "role": "user",
+              "content": "Name a color."
+            }
+          ],
+          "max_tokens": 64,
+          "stream": false
+        }
+      },
+      "status": 200,
+      "result": {
+        "top_level_keys": [
+          "id",
+          "system_fingerprint",
+          "object",
+          "model",
+          "created",
+          "choices",
+          "usage"
+        ],
+        "model": "/Users/angelcarrion/.cache/lm-studio/models/rapid-mlx/Qwen3.8-27B-mixed-3.5bpw-MLX",
+        "system_fingerprint": "0.32.2-0.32.4-macOS-15.7.7-arm64-arm-64bit-Mach-O-applegpu_g16s",
+        "usage": {
+          "prompt_tokens": 56,
+          "completion_tokens": 60,
+          "total_tokens": 116,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "first_choice_keys": [
+          "index",
+          "finish_reason",
+          "message"
+        ],
+        "finish_reason": "stop",
+        "message_keys": [
+          "role",
+          "content",
+          "reasoning"
+        ],
+        "message_text": {
+          "role": {
+            "chars": 9,
+            "head": "assistant"
+          },
+          "content": {
+            "chars": 7,
+            "head": "\n\nBlue."
+          },
+          "reasoning": {
+            "chars": 193,
+            "head": "The user asks me to \"Name a color.\" This is a very simple, open-ended request. I just need to name a color. I'll pick one, like \"blue\" or \"red\" or \"green\". Let me just go with a simple answer.\n"
+          }
+        },
+        "think_tag_in_text": false
+      }
+    },
+    {
+      "step": "stream_usage",
+      "request": {
+        "method": "POST",
+        "path": "/v1/chat/completions",
+        "body": {
+          "model": "/Users/angelcarrion/.cache/lm-studio/models/rapid-mlx/Qwen3.8-27B-mixed-3.5bpw-MLX",
+          "messages": [
+            {
+              "role": "system",
+              "content": "You answer in one short sentence."
+            },
+            {
+              "role": "user",
+              "content": "Name a color."
+            }
+          ],
+          "max_tokens": 64,
+          "stream": true,
+          "stream_options": {
+            "include_usage": true
+          }
+        }
+      },
+      "status": 200,
+      "result": {
+        "data_chunks": 39,
+        "chunk_keys": [
+          "id",
+          "system_fingerprint",
+          "object",
+          "model",
+          "created",
+          "choices",
+          "usage"
+        ],
+        "delta_keys": [
+          "role",
+          "reasoning",
+          "content"
+        ],
+        "delta_text": {
+          "role": {
+            "chars": 342,
+            "head": "assistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantas"
+          },
+          "reasoning": {
+            "chars": 151,
+            "head": "The user asks to \"Name a color.\" and the system prompt says to answer in one short sentence. I need to provide a single short sentence naming a color.\n"
+          },
+          "content": {
+            "chars": 7,
+            "head": "\n\nBlue."
+          }
+        },
+        "usage_seen": [
+          {
+            "chunk_index": 38,
+            "usage": {
+              "prompt_tokens": 64,
+              "completion_tokens": 39,
+              "total_tokens": 103,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            }
+          }
+        ],
+        "models_seen": [
+          "/Users/angelcarrion/.cache/lm-studio/models/rapid-mlx/Qwen3.8-27B-mixed-3.5bpw-MLX"
+        ],
+        "system_fingerprints_seen": [
+          "0.32.2-0.32.4-macOS-15.7.7-arm64-arm-64bit-Mach-O-applegpu_g16s"
+        ],
+        "finish_reasons": [
+          "stop"
+        ],
+        "done_received": true,
+        "non_json_data_lines": {
+          "count": 0,
+          "first_head": null
+        },
+        "non_data_lines": 4,
+        "other_chunk_keys": {},
+        "truncated": false,
+        "think_tag_in_text": false
+      }
+    },
+    {
+      "step": "stream_follow_up",
+      "request": {
+        "method": "POST",
+        "path": "/v1/chat/completions",
+        "body": {
+          "model": "/Users/angelcarrion/.cache/lm-studio/models/rapid-mlx/Qwen3.8-27B-mixed-3.5bpw-MLX",
+          "messages": [
+            {
+              "role": "system",
+              "content": "You answer in one short sentence."
+            },
+            {
+              "role": "user",
+              "content": "Name a color."
+            },
+            {
+              "role": "assistant",
+              "content": "Blue."
+            },
+            {
+              "role": "user",
+              "content": "Name another one."
+            }
+          ],
+          "max_tokens": 64,
+          "stream": true,
+          "stream_options": {
+            "include_usage": true
+          }
+        }
+      },
+      "status": 200,
+      "result": {
+        "data_chunks": 44,
+        "chunk_keys": [
+          "id",
+          "system_fingerprint",
+          "object",
+          "model",
+          "created",
+          "choices",
+          "usage"
+        ],
+        "delta_keys": [
+          "role",
+          "reasoning",
+          "content"
+        ],
+        "delta_text": {
+          "role": {
+            "chars": 387,
+            "head": "assistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantas"
+          },
+          "reasoning": {
+            "chars": 179,
+            "head": "The user wants another color name. I should provide a single color name in one short sentence, as per the system prompt. I'll pick a different color from the previous one (Blue).\n"
+          },
+          "content": {
+            "chars": 6,
+            "head": "\n\nRed."
+          }
+        },
+        "usage_seen": [
+          {
+            "chunk_index": 43,
+            "usage": {
+              "prompt_tokens": 84,
+              "completion_tokens": 44,
+              "total_tokens": 128,
+              "prompt_tokens_details": {
+                "cached_tokens": 63
+              }
+            }
+          }
+        ],
+        "models_seen": [
+          "/Users/angelcarrion/.cache/lm-studio/models/rapid-mlx/Qwen3.8-27B-mixed-3.5bpw-MLX"
+        ],
+        "system_fingerprints_seen": [
+          "0.32.2-0.32.4-macOS-15.7.7-arm64-arm-64bit-Mach-O-applegpu_g16s"
+        ],
+        "finish_reasons": [
+          "stop"
+        ],
+        "done_received": true,
+        "non_json_data_lines": {
+          "count": 0,
+          "first_head": null
+        },
+        "non_data_lines": 3,
+        "other_chunk_keys": {},
+        "truncated": false,
+        "think_tag_in_text": false
+      }
+    },
+    {
+      "step": "stream_no_options",
+      "request": {
+        "method": "POST",
+        "path": "/v1/chat/completions",
+        "body": {
+          "model": "/Users/angelcarrion/.cache/lm-studio/models/rapid-mlx/Qwen3.8-27B-mixed-3.5bpw-MLX",
+          "messages": [
+            {
+              "role": "system",
+              "content": "You answer in one short sentence."
+            },
+            {
+              "role": "user",
+              "content": "Name a color."
+            }
+          ],
+          "max_tokens": 64,
+          "stream": true
+        }
+      },
+      "status": 200,
+      "result": {
+        "data_chunks": 38,
+        "chunk_keys": [
+          "id",
+          "system_fingerprint",
+          "object",
+          "model",
+          "created",
+          "choices"
+        ],
+        "delta_keys": [
+          "role",
+          "reasoning",
+          "content"
+        ],
+        "delta_text": {
+          "role": {
+            "chars": 342,
+            "head": "assistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantas"
+          },
+          "reasoning": {
+            "chars": 151,
+            "head": "The user asks to \"Name a color.\" and the system prompt says to answer in one short sentence. I need to provide a single short sentence naming a color.\n"
+          },
+          "content": {
+            "chars": 7,
+            "head": "\n\nBlue."
+          }
+        },
+        "usage_seen": [],
+        "models_seen": [
+          "/Users/angelcarrion/.cache/lm-studio/models/rapid-mlx/Qwen3.8-27B-mixed-3.5bpw-MLX"
+        ],
+        "system_fingerprints_seen": [
+          "0.32.2-0.32.4-macOS-15.7.7-arm64-arm-64bit-Mach-O-applegpu_g16s"
+        ],
+        "finish_reasons": [
+          "stop"
+        ],
+        "done_received": true,
+        "non_json_data_lines": {
+          "count": 0,
+          "first_head": null
+        },
+        "non_data_lines": 1,
+        "other_chunk_keys": {},
+        "truncated": false,
+        "think_tag_in_text": false
+      }
+    },
+    {
+      "step": "thinking_off",
+      "request": {
+        "method": "POST",
+        "path": "/v1/chat/completions",
+        "body": {
+          "model": "/Users/angelcarrion/.cache/lm-studio/models/rapid-mlx/Qwen3.8-27B-mixed-3.5bpw-MLX",
+          "messages": [
+            {
+              "role": "system",
+              "content": "You answer in one short sentence."
+            },
+            {
+              "role": "user",
+              "content": "Name a color."
+            }
+          ],
+          "max_tokens": 64,
+          "stream": true,
+          "stream_options": {
+            "include_usage": true
+          },
+          "chat_template_kwargs": {
+            "enable_thinking": false
+          }
+        }
+      },
+      "status": 200,
+      "result": {
+        "data_chunks": 4,
+        "chunk_keys": [
+          "id",
+          "system_fingerprint",
+          "object",
+          "model",
+          "created",
+          "choices",
+          "usage"
+        ],
+        "delta_keys": [
+          "role",
+          "content"
+        ],
+        "delta_text": {
+          "role": {
+            "chars": 27,
+            "head": "assistantassistantassistant"
+          },
+          "content": {
+            "chars": 5,
+            "head": "Blue."
+          }
+        },
+        "usage_seen": [
+          {
+            "chunk_index": 3,
+            "usage": {
+              "prompt_tokens": 28,
+              "completion_tokens": 3,
+              "total_tokens": 31,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            }
+          }
+        ],
+        "models_seen": [
+          "/Users/angelcarrion/.cache/lm-studio/models/rapid-mlx/Qwen3.8-27B-mixed-3.5bpw-MLX"
+        ],
+        "system_fingerprints_seen": [
+          "0.32.2-0.32.4-macOS-15.7.7-arm64-arm-64bit-Mach-O-applegpu_g16s"
+        ],
+        "finish_reasons": [
+          "stop"
+        ],
+        "done_received": true,
+        "non_json_data_lines": {
+          "count": 0,
+          "first_head": null
+        },
+        "non_data_lines": 4,
+        "other_chunk_keys": {},
+        "truncated": false,
+        "think_tag_in_text": false
+      }
+    },
+    {
+      "step": "thinking_on",
+      "request": {
+        "method": "POST",
+        "path": "/v1/chat/completions",
+        "body": {
+          "model": "/Users/angelcarrion/.cache/lm-studio/models/rapid-mlx/Qwen3.8-27B-mixed-3.5bpw-MLX",
+          "messages": [
+            {
+              "role": "system",
+              "content": "You answer in one short sentence."
+            },
+            {
+              "role": "user",
+              "content": "Name a color."
+            }
+          ],
+          "max_tokens": 64,
+          "stream": true,
+          "stream_options": {
+            "include_usage": true
+          },
+          "chat_template_kwargs": {
+            "enable_thinking": true
+          }
+        }
+      },
+      "status": 200,
+      "result": {
+        "data_chunks": 39,
+        "chunk_keys": [
+          "id",
+          "system_fingerprint",
+          "object",
+          "model",
+          "created",
+          "choices",
+          "usage"
+        ],
+        "delta_keys": [
+          "role",
+          "reasoning",
+          "content"
+        ],
+        "delta_text": {
+          "role": {
+            "chars": 342,
+            "head": "assistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantas"
+          },
+          "reasoning": {
+            "chars": 151,
+            "head": "The user asks to \"Name a color.\" and the system prompt says to answer in one short sentence. I need to provide a single short sentence naming a color.\n"
+          },
+          "content": {
+            "chars": 7,
+            "head": "\n\nBlue."
+          }
+        },
+        "usage_seen": [
+          {
+            "chunk_index": 38,
+            "usage": {
+              "prompt_tokens": 64,
+              "completion_tokens": 39,
+              "total_tokens": 103,
+              "prompt_tokens_details": {
+                "cached_tokens": 62
+              }
+            }
+          }
+        ],
+        "models_seen": [
+          "/Users/angelcarrion/.cache/lm-studio/models/rapid-mlx/Qwen3.8-27B-mixed-3.5bpw-MLX"
+        ],
+        "system_fingerprints_seen": [
+          "0.32.2-0.32.4-macOS-15.7.7-arm64-arm-64bit-Mach-O-applegpu_g16s"
+        ],
+        "finish_reasons": [
+          "stop"
+        ],
+        "done_received": true,
+        "non_json_data_lines": {
+          "count": 0,
+          "first_head": null
+        },
+        "non_data_lines": 2,
+        "other_chunk_keys": {},
+        "truncated": false,
+        "think_tag_in_text": false
+      }
+    },
+    {
+      "step": "cap",
+      "request": {
+        "method": "POST",
+        "path": "/v1/chat/completions",
+        "body": {
+          "model": "/Users/angelcarrion/.cache/lm-studio/models/rapid-mlx/Qwen3.8-27B-mixed-3.5bpw-MLX",
+          "messages": [
+            {
+              "role": "user",
+              "content": "Count from one to twenty in words."
+            }
+          ],
+          "max_tokens": 1,
+          "stream": false
+        }
+      },
+      "status": 200,
+      "result": {
+        "top_level_keys": [
+          "id",
+          "system_fingerprint",
+          "object",
+          "model",
+          "created",
+          "choices",
+          "usage"
+        ],
+        "model": "/Users/angelcarrion/.cache/lm-studio/models/rapid-mlx/Qwen3.8-27B-mixed-3.5bpw-MLX",
+        "system_fingerprint": "0.32.2-0.32.4-macOS-15.7.7-arm64-arm-64bit-Mach-O-applegpu_g16s",
+        "usage": {
+          "prompt_tokens": 60,
+          "completion_tokens": 1,
+          "total_tokens": 61,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "first_choice_keys": [
+          "index",
+          "finish_reason",
+          "message"
+        ],
+        "finish_reason": "length",
+        "message_keys": [
+          "role",
+          "content",
+          "reasoning"
+        ],
+        "message_text": {
+          "role": {
+            "chars": 9,
+            "head": "assistant"
+          },
+          "reasoning": {
+            "chars": 3,
+            "head": "The"
+          }
+        },
+        "think_tag_in_text": false
+      }
+    }
+  ]
+}

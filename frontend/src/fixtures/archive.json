@@ -1,25 +1,26 @@
 {
-  "id": "conv_2fea097eed23452ebb0b7a029b1473dd",
+  "id": "conv_e87d7b2cc36a4a12996189c481e96b0a",
   "title": "Answer slowly please",
   "system_prompt": null,
-  "created_at": "2026-11-19T07:24:50.113+00:00",
-  "updated_at": "2026-11-19T07:24:50.129+00:00",
+  "created_at": "2026-11-30T19:32:15.693+00:00",
+  "updated_at": "2026-11-30T19:32:15.717+00:00",
   "project": null,
   "memory_enabled": false,
   "web_mode": "off",
-  "archived_at": "2026-11-19T07:24:50.285+00:00",
+  "archived_at": "2026-11-30T19:32:16.316+00:00",
   "deleted_at": null,
+  "active_file": null,
   "grants": [
     {
       "host": "fixture.invalid",
       "granted_by": "first_turn",
-      "granted_at": "2026-11-19T07:24:50.129+00:00",
+      "granted_at": "2026-11-30T19:32:15.717+00:00",
       "revoked_at": null
     }
   ],
   "turns": [
     {
-      "id": "turn_700270f0d9c54145b5456a9ff4f87c5d",
+      "id": "turn_eb56a3eea08a4e3d8dd9683998ce5220",
       "seq": 1,
       "binding": "hosted",
       "model_id": "fixture-model",
@@ -32,6 +33,8 @@
       "max_attempts": 2,
       "last_attempt_status": "cancelled",
       "answered_by": null,
+      "answer_finish_reason": null,
+      "max_output_tokens": 64,
       "memory_used": [],
       "pinned_used": [],
       "feedback": null,
@@ -49,7 +52,7 @@
         "passages_sent": 0,
         "from_sources": null,
         "no_source_reason": null,
-        "as_of_utc": "2026-11-19T07:24:50+00:00",
+        "as_of_utc": "2026-11-30T19:32:15+00:00",
         "timezone": "Etc/UTC",
         "coverage": null,
         "library": null,

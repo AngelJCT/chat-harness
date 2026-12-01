@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "stage": "t59a_prerequisites",
+  "created_at": "2026-11-28T16:03:16.755762+00:00",
+  "execution_context": "authorized-host",
+  "host": {
+    "system": "Darwin",
+    "machine": "arm64"
+  },
+  "source_sha256": "f57418c8606dd7e1610312d65eba28b9558fac18b12daef8a3d715d319f8d6c3",
+  "entitlements_sha256": "71b58d0af6a31957de993934e94ad7c9e238a435994b3ac98a607b89c7a316c6",
+  "commands": [
+    {
+      "argv": [
+        "/private/var/folders/sz/glcjkrvn0ss3yhdjsysqbf8m0000gn/T/t59a-preflight-l1fyely4/host-probe"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.0107978330925107,
+      "stdout": "{\"architecture\":\"arm64\",\"kind\":\"t59a_host_capability\",\"logical_cpu_count\":14,\"os\":\"Version 15.7.7 (Build 24G720)\",\"physical_memory_bytes\":25769803776,\"schema\":1,\"virtualization_supported\":true,\"vm_maximum_cpu_count\":64,\"vm_maximum_memory_bytes\":25769803776,\"vm_minimum_cpu_count\":1,\"vm_minimum_memory_bytes\":4194304,\"vm_started\":false}\n",
+      "stderr": ""
+    }
+  ],
+  "host_capability": {
+    "architecture": "arm64",
+    "kind": "t59a_host_capability",
+    "logical_cpu_count": 14,
+    "os": "Version 15.7.7 (Build 24G720)",
+    "physical_memory_bytes": 25769803776,
+    "schema": 1,
+    "virtualization_supported": true,
+    "vm_maximum_cpu_count": 64,
+    "vm_maximum_memory_bytes": 25769803776,
+    "vm_minimum_cpu_count": 1,
+    "vm_minimum_memory_bytes": 4194304,
+    "vm_started": false
+  },
+  "probe_status": "available_in_this_context",
+  "gate": "blocked",
+  "t59b_permitted": false,
+  "vm_launches": 0,
+  "model_dispatches": 0,
+  "cases": {
+    "linux_guest_boot": "not_run",
+    "software_webgl2": "not_run",
+    "browser_sandbox": "not_run",
+    "dom_marker": "not_run",
+    "three_object": "not_run",
+    "three_pond_orbit": "not_run",
+    "independent_egress_observation": "not_run",
+    "host_filesystem_isolation": "not_run",
+    "bounded_guest_protocol": "not_run",
+    "runaway_guest_stop": "not_run",
+    "resident_model": "not_run",
+    "active_inference_overlap": "not_run",
+    "performance_acceptance": "not_run"
+  },
+  "blockers": [
+    "No pinned, approved Linux guest/browser/Three.js bundle is provisioned."
+  ],
+  "binary_sha256": "1e3240a2acd02504e7eefcc8d3b3180e71daa1e4bd6888a215415ac031de9587"
+}

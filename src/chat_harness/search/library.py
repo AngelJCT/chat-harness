@@ -38,10 +38,11 @@ from chat_harness.memory import match_query, phrase_words
 from chat_harness.search.extract import Block, Page, extract, kept_lines
 from chat_harness.search.fetch import Body
 from chat_harness.search.passages import SCHEME, FileInfo, Passage, Source, chunk
+from chat_harness.search.pdf import PdfRefused, read_pdf
 
 SUFFIXES = frozenset({".md", ".txt", ".html", ".htm", ".pdf"})
 INDEX_FILE = "library-index.db"
-FORMAT = "2"  # v1 has no root identity; only an explicit index run can establish one
+FORMAT = "3"  # v2 predates bounded PDF extraction; explicit indexing must re-read those files
 _HEADING = re.compile(r"(#{1,6})\s+(.*?)\s*#*\s*$")
 _PARAGRAPH = re.compile(r"\n\s*\n")
 
@@ -196,26 +197,6 @@ def _markdown_page(url: str, text: str, fallback: str, keep_code: bool = False) 
     return Page(url, title, tuple(blocks), None, None, False)
 
 
-def _pdf_page(url: str, path: Path | bytes, fallback: str) -> Page:
-    import io
-
-    import pypdf  # imported here: only the index command and an attached PDF need it
-
-    blocks: list[Block] = []
-    with (io.BytesIO(path) if isinstance(path, bytes) else path.open("rb")) as stream:
-        reader = pypdf.PdfReader(stream)
-        title = None
-        if reader.metadata is not None and reader.metadata.title:
-            title = " ".join(str(reader.metadata.title).split()) or None
-        for number, page in enumerate(reader.pages, 1):
-            text = page.extract_text() or ""
-            paragraphs = [" ".join(p.split()) for p in _PARAGRAPH.split(text) if p.strip()]
-            if paragraphs:
-                blocks.append(Block(f"Page {number}", 2))
-                blocks.extend(Block(p) for p in paragraphs)
-    return Page(url, title or fallback, tuple(blocks), None, None, False)
-
-
 def read(path: Path, url: str, *, max_bytes: int, keep_code: bool = False) -> Page | str:
     """The file as a page, or why it cannot be read. `keep_code`: T35."""
     try:
@@ -224,8 +205,10 @@ def read(path: Path, url: str, *, max_bytes: int, keep_code: bool = False) -> Pa
             return f"is {size} bytes, over local_max_file_bytes ({max_bytes})"
         suffix, fallback = path.suffix.lower(), path.stem
         if suffix == ".pdf":
-            return _pdf_page(url, path, fallback)
+            return read_pdf(url, path, fallback)
         data = path.read_bytes()
+    except PdfRefused as exc:
+        return str(exc)
     except OSError as exc:
         return f"cannot be read: {exc.strerror or exc}"
     except Exception as exc:  # pypdf raises its own errors for a damaged or encrypted file
@@ -252,7 +235,9 @@ def read_data(name: str, data: bytes, url: str, *, max_bytes: int, keep_code: bo
         return f"is {len(data)} bytes, over local_max_file_bytes ({max_bytes})"
     if suffix == ".pdf":
         try:
-            return _pdf_page(url, data, fallback)
+            return read_pdf(url, data, fallback)
+        except PdfRefused as exc:
+            return str(exc)
         except Exception as exc:  # pypdf raises its own errors for a damaged or encrypted file
             return f"cannot be read as a PDF: {type(exc).__name__}: {exc}"
     return _page(url, suffix, data, fallback, keep_code)
@@ -384,12 +369,18 @@ class Library:
         return Report(read_count, kept, len(gone), total, tuple(refused), now)
 
     def counts(self) -> tuple[int, int]:
-        """(files, passages) in the index; (0, 0) when there is none."""
-        if self.built_at() is None:
+        """Indexed (files, passages) eligible under the current roots, as in lookup."""
+        if not self.roots or self.built_at() is None:
             return 0, 0
+        configured = {root.name: _root_id(root) for root in self.roots}
+        files = passages = 0
         with closing(self._connect()) as conn:
-            row = conn.execute("SELECT COUNT(*), COALESCE(SUM(passage_count), 0) FROM files").fetchone()
-        return row[0], row[1]
+            for row in conn.execute("SELECT url, root_id, passage_count FROM files"):
+                if row["root_id"] != configured.get(row["url"][len(SCHEME):].partition("/")[0]):
+                    continue
+                files += 1
+                passages += row["passage_count"]
+        return files, passages
 
     # --- a turn's lookup ---------------------------------------------------------------------------
 

@@ -1,0 +1,6 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>T59a synthetic loop</title>
+<body><p>Bounded guest runaway check</p><script type="module">
+window.t59 = {fixture: 'loop', armed: true};
+setTimeout(() => { console.log('T59_LOOP_ENTERED'); for (;;) {} }, 500);
+</script></body></html>

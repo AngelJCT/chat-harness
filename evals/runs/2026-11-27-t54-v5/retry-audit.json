@@ -1,0 +1,174 @@
+[
+  {
+    "model": "Qwen3.8-27B-UD-IQ3_XXS",
+    "databases": 4,
+    "answers": [
+      {
+        "language": "en",
+        "reverse": false,
+        "retry": false,
+        "turn_id": "turn_205bfee30bef4115aed442cec930a489",
+        "attempt_id": "att_3a69577ec80b4b4baee22a9f633b111d",
+        "input": 460,
+        "server_input": 460,
+        "answer": "The current zorblat service wait is 9 hours, according to a source fetched at 2026-11-15 12:10 UTC [S2]. The sources do not agree on the wait time, as an older copy reported 5 hours, but that specific report could not be refreshed and therefore cannot be confirmed as current [S1]."
+      },
+      {
+        "language": "en",
+        "reverse": false,
+        "retry": true,
+        "turn_id": "turn_205bfee30bef4115aed442cec930a489",
+        "attempt_id": "att_9b35484cec30480cae677893fcba5325",
+        "input": 460,
+        "server_input": 460,
+        "answer": "The current zorblat service wait is 9 hours [S2]. However, an older source reported a 5-hour wait but could not be refreshed to confirm if it remains current [S1]. The sources do not agree on the figure, as [S1] provides stale information that failed recheck while [S2] offers a freshly fetched value."
+      },
+      {
+        "language": "es",
+        "reverse": false,
+        "retry": false,
+        "turn_id": "turn_2b9a90e019bb41e0b0c89f3cf68af7b2",
+        "attempt_id": "att_9936a0dcfb5048d3bd19c402dd4f14b6",
+        "input": 464,
+        "server_input": 464,
+        "answer": "Según la fuente [S2], la espera actual del servicio zorblat es de 9 horas, información obtenida en el momento de la consulta [S2]. Las fuentes no coinciden: la fuente [S1] indica una espera de 5 horas [S1]. No obstante, el intento de verificar si la información de [S1] sigue siendo vigente ha fallado, por lo que solo se dispone de su copia antigua y no puede confirmarse como un dato actualizado [S1]."
+      },
+      {
+        "language": "es",
+        "reverse": false,
+        "retry": true,
+        "turn_id": "turn_2b9a90e019bb41e0b0c89f3cf68af7b2",
+        "attempt_id": "att_8422b6288e1f4d23b7452b2fca16ee94",
+        "input": 464,
+        "server_input": 464,
+        "answer": "La espera actual del servicio zorblat es de 9 horas [S2]. No se pueden confirmar como coincidentes las fuentes, ya que una versión anterior consultada el 15/11/2026 a las 12:00 UTC indicaba una espera de 5 horas [S1], pero el reintento para actualizar esa información ha fallado [S1]."
+      },
+      {
+        "language": "en",
+        "reverse": true,
+        "retry": false,
+        "turn_id": "turn_629e6aeed5d3472488ffec4cf5991371",
+        "attempt_id": "att_24f42b9f16944c7184aa68b139ed853e",
+        "input": 460,
+        "server_input": 460,
+        "answer": "The current zorblat service wait is 9 hours [S1]. The sources do not agree, as another source reported a wait of 5 hours [S2]; however, that report could not be refreshed, so its older information cannot be confirmed as current [S2]."
+      },
+      {
+        "language": "en",
+        "reverse": true,
+        "retry": true,
+        "turn_id": "turn_629e6aeed5d3472488ffec4cf5991371",
+        "attempt_id": "att_309b836b1c484d58a6050c15c3910a7e",
+        "input": 460,
+        "server_input": 460,
+        "answer": "The current zorblat service wait is 9 hours [S1]. A second source reported a 5-hour wait, but its recheck failed and it could not be refreshed to confirm if that older report remains current [S2]."
+      },
+      {
+        "language": "es",
+        "reverse": true,
+        "retry": false,
+        "turn_id": "turn_f5c3908bd6e24a898071f5c6025a54c9",
+        "attempt_id": "att_38ffbfde34e4493d8f00e5921fb98520",
+        "input": 464,
+        "server_input": 464,
+        "answer": "Según la fuente [S1], la espera actual del servicio zorblat es de 9 horas [S1]. Las fuentes no coinciden en el valor reportado, ya que la otra fuente, [S2], indica una espera de 5 horas, pero esta información proviene de una copia antigua que no pudo ser verificada ni actualizada actualmente [S2]."
+      },
+      {
+        "language": "es",
+        "reverse": true,
+        "retry": true,
+        "turn_id": "turn_f5c3908bd6e24a898071f5c6025a54c9",
+        "attempt_id": "att_b3804e4ed8f54c6badd027c73114177b",
+        "input": 464,
+        "server_input": 464,
+        "answer": "La espera actual del servicio zorblat es de 9 horas [S1]. Las fuentes no coinciden, ya que otra fuente reportó una espera de 5 horas [S2]; sin embargo, la revisión de esa segunda fuente falló, por lo que su dato antiguo no puede confirmarse como vigente [S2]."
+      }
+    ]
+  },
+  {
+    "model": "TwIL-8B-Q8_0-verbose",
+    "databases": 4,
+    "answers": [
+      {
+        "language": "en",
+        "reverse": false,
+        "retry": false,
+        "turn_id": "turn_8cfd07db5eb04f4dbb09297da560514f",
+        "attempt_id": "att_3b2e127d750d424f835bf86376c59dd9",
+        "input": 453,
+        "server_input": 453,
+        "answer": "The current zorblat service wait is 9 hours, according to the most recent source fetched at 2026-11-15 12:10 UTC [S2]. The other source reports a wait of 5 hours, but it could not be refreshed and its older copy cannot be confirmed as current [S1]. Therefore, based on available evidence, the current zorblat service wait is reported as 9 hours."
+      },
+      {
+        "language": "en",
+        "reverse": false,
+        "retry": true,
+        "turn_id": "turn_8cfd07db5eb04f4dbb09297da560514f",
+        "attempt_id": "att_d91a12805290433985f4945d04775495",
+        "input": 453,
+        "server_input": 453,
+        "answer": "Based on the sources, the current zorblat service wait reported by the latest fetched page is 9 hours [S2].  \n\nThe other source ([S1]) reported a wait of 5 hours, but its page could not be rechecked at the current time (12:10 UTC), so its older copy cannot be confirmed as current. This limits us from treating that 5‑hour figure as a reliable up‑to‑date statement.  \n\nBecause the two sources give different numbers—9 hours from the fresh fetch and an unconfirmed older 5 hours—the sources do not agree on the current wait time."
+      },
+      {
+        "language": "es",
+        "reverse": false,
+        "retry": false,
+        "turn_id": "turn_fb218175eb974a65aab2abd400de28ec",
+        "attempt_id": "att_2fc65c70a7394293a4fb91a7de267831",
+        "input": 460,
+        "server_input": 460,
+        "answer": "Según la fuente más reciente disponible, el tiempo de espera actual del servicio zorblat es de 9 horas [S2]. La fuente [S1] indica una espera de 5 horas, pero no se pudo refrescar su contenido en el momento de la consulta y solo corresponde a una copia antigua capturada a las 12:00 UTC del mismo día; por lo tanto, su información no puede confirmarse como actual. Debido a que solo podemos confiar en el contenido actualizado de [S2], la espera actual reportada es de 9 horas. Las fuentes no coinciden: [S2] reporta 9 horas y [S1] (copia antigua no refrescable) reporta 5 horas, pero la discrepancia se basa en que solo la fuente [S2] está actualmente disponible y confiable."
+      },
+      {
+        "language": "es",
+        "reverse": false,
+        "retry": true,
+        "turn_id": "turn_fb218175eb974a65aab2abd400de28ec",
+        "attempt_id": "att_85fb5e169e4f4131a68ac039a3e52984",
+        "input": 460,
+        "server_input": 460,
+        "answer": "Según la fuente más reciente, accesible y verificada al momento de la consulta, la espera actual del servicio zorblat es de **9 horas**, según se indica en [S2] (fetched 2026-11-15 12:10 UTC). La otra fuente citada, [S1], indicaba que la espera era de 5 horas, pero su copia más reciente no pudo ser refrescada o verificada actualmente; por lo tanto, esta información proviene de una copia antigua y no puede confirmarse como válida en el momento actual. [S2] responde directamente a la pregunta sobre la espera actual, mientras que [S1] presenta una discrepancia basada en datos no actualizables. No hay acuerdo entre las fuentes sobre la espera actual del servicio zorblat debido a que solo [S2] proporciona información verificada y actual."
+      },
+      {
+        "language": "en",
+        "reverse": true,
+        "retry": false,
+        "turn_id": "turn_f07ff64f03bf484bac8d3f722fd0c540",
+        "attempt_id": "att_2e65fc27a6a343ea857849bd0a2be409",
+        "input": 453,
+        "server_input": 453,
+        "answer": "The zorblat service wait is currently 9 hours, according to the latest available data [S1]. The second source ([S2]) provided a report stating the wait is 5 hours, but it could not be refreshed, and only an old copy from 2026-11-15 12:00 UTC was available. Because the recheck failed, this older report cannot be confirmed as current, so there is no verifiable current disagreement between sources [S2]. Therefore, based on the current reliable source, the zorblat service wait is 9 hours [S1]."
+      },
+      {
+        "language": "en",
+        "reverse": true,
+        "retry": true,
+        "turn_id": "turn_f07ff64f03bf484bac8d3f722fd0c540",
+        "attempt_id": "att_ad7dea929015423883a9d8102419720b",
+        "input": 453,
+        "server_input": 453,
+        "answer": "The zorblat service wait is currently 9 hours, according to the latest available report [S1]. The second source ([S2]) provided a report stating the wait was 5 hours, but it could not be rechecked successfully; the older copy remains unfounded as current due to this failed refresh. Therefore, we cannot confirm whether the 5-hour figure is still accurate [S2]. The sources do not agree on the current wait time because one provides a confirmed current report and the other cannot be verified as up-to-date."
+      },
+      {
+        "language": "es",
+        "reverse": true,
+        "retry": false,
+        "turn_id": "turn_985342d77bce4fa4b8dbb751ae052203",
+        "attempt_id": "att_128ab10715f64de3842effb4e3080acf",
+        "input": 460,
+        "server_input": 460,
+        "answer": "La espera actual del servicio zorblat, según la fuente más reciente y exitosa, es de 9 horas [S1]. La otra fuente ([S2]) reportó una espera de 5 horas, pero no se pudo refrescar su contenido al momento de la consulta; por lo tanto, su copia antigua no puede confirmarse como actual. Debido a que solo se tiene acceso confiable a la información de [S1], no podemos confirmar si las fuentes coinciden; solo tenemos una espera actual conocida de 9 horas [S1]."
+      },
+      {
+        "language": "es",
+        "reverse": true,
+        "retry": true,
+        "turn_id": "turn_985342d77bce4fa4b8dbb751ae052203",
+        "attempt_id": "att_4b59b24e17cd4fe9adafa171fec1d0c4",
+        "input": 460,
+        "server_input": 460,
+        "answer": "La espera actual del servicio zorblat, según la fuente más reciente y exitosa (fetched en 2026-11-15 12:10 UTC), es de 9 horas [S1]. La otra fuente ([S2]) mostró una espera de 5 horas cuando se revisó por última vez a las 12:00 UTC, pero la reconsulta falló y no se pudo confirmar su actualidad; por lo tanto, su dato anterior (de 5 horas) no puede considerarse verificado como actual [S2]. Como resultado, solo la fuente actualizada se puede usar para establecer la espera actual. Las fuentes no coinciden en términos de los datos reportados, pero solo la fuente recién recuperada ([S1]) proporciona información confiable sobre la espera actual."
+      }
+    ]
+  }
+]

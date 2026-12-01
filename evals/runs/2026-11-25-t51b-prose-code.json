@@ -1,0 +1,199 @@
+{
+  "launch": "D46 row (--reasoning off)",
+  "runtime_build": "b11669-620d2225c",
+  "harness": "chat API, synthetic store, web and memory off",
+  "cases": [
+    {
+      "model": "Qwen3.8-27B-UD-IQ3_XXS.gguf",
+      "qualification": "measurements/2026-11-25-continue-probe-Qwen3.8-27B-UD-IQ3_XXS-row.json",
+      "cap": 208,
+      "case": "code",
+      "id": "conv_a41d05f2765344949fe120ff33681342",
+      "prompt": "Write one fenced Python block for a fictional board game. In this order define the eight functions double, triple, square, negate, next_even, abs_distance, clamp_die, and is_pair. double, triple, square and negate take one integer x. next_even(x) returns the smallest even integer strictly greater than x, including for negative inputs. abs_distance(a,b) returns their absolute difference. clamp_die(x) returns x clamped to 1 through 6. is_pair(a,b) returns whether a equals b. Give each function typed arguments, a return annotation, a one-sentence docstring explaining its behavior, and an implementation. No imports, examples, or prose outside the fence.",
+      "prefix": "```python\ndef double(x: int) -> int:\n    \"\"\"Return the product of x and 2.\"\"\"\n    return x * 2\n\ndef triple(x: int) -> int:\n    \"\"\"Return the product of x and 3.\"\"\"\n    return x * 3\n\ndef square(x: int) -> int:\n    \"\"\"Return the square of x.\"\"\"\n    return x * x\n\ndef negate(x: int) -> int:\n    \"\"\"Return the additive inverse of x.\"\"\"\n    return -x\n\ndef next_even(x: int) -> int:\n    \"\"\"Return the smallest even integer strictly greater than x.\"\"\"\n    return (x + 1) if (x % 2 != 0) else (x + 2)\n\ndef abs_distance(a: int, b: int) -> int:\n    \"\"\"Return the absolute difference between a and b.\"\"\"\n    return abs(a - b)\n\ndef clamp_die(x: int) -> int:\n   ",
+      "suffix": " \"\"\"Return x clamped to the range [1, 6].\"\"\"\n    return max(1, min(6, x))\n\ndef is_pair(a: int, b: int) -> bool:\n    \"\"\"Return True if a is equal to b.\"\"\"\n    return a == b\n```",
+      "initial_finish": "length",
+      "final_finish": "stop",
+      "attempts": [
+        {
+          "id": "att_c0c6f043514843d5a9a093416330f15d",
+          "finish_reason": "length",
+          "admitted_input": {
+            "value": 153,
+            "method": "llama_server_tokenize",
+            "exactness": "estimate",
+            "label": "153 (llama_server_tokenize, estimate)"
+          },
+          "server": {
+            "prompt": 153,
+            "cached": 0,
+            "generated": 208,
+            "label": "as llama-server reported them"
+          },
+          "delivered_chars": 649
+        },
+        {
+          "id": "att_de4711360114481b849f67ffa0d39d7b",
+          "finish_reason": "stop",
+          "admitted_input": {
+            "value": 361,
+            "method": "llama_server_tokenize",
+            "exactness": "estimate",
+            "label": "361 (llama_server_tokenize, estimate)"
+          },
+          "server": {
+            "prompt": 1,
+            "cached": 360,
+            "generated": 64,
+            "label": "as llama-server reported them"
+          },
+          "delivered_chars": 175
+        }
+      ]
+    },
+    {
+      "model": "Qwen3.8-27B-UD-IQ3_XXS.gguf",
+      "qualification": "measurements/2026-11-25-continue-probe-Qwen3.8-27B-UD-IQ3_XXS-row.json",
+      "cap": 208,
+      "case": "prose",
+      "id": "conv_5f367e090d8546c4808d6f369268f549",
+      "prompt": "Write a handover for the fictional Finch seed library. Give exactly six Markdown level-two headings in this order: Intake, Sorting, Catalog, Shelving, Returns, Handover. Under each heading write one 32–38 word paragraph for the next volunteer, with no introduction or closing. Use these facts consistently: returns go in the blue tray, the catalog is called Ledger Fern, and only the shift lead moves packets to the north shelf. End the final paragraph with the exact sentence: The key stays in the blue tray.",
+      "prefix": "Intake\nEvery seed packet arriving at our door must be inspected for moisture damage immediately. Please place all incoming items directly into the blue tray located near the entrance so we can maintain strict control over inventory intake and prevent any potential cross-contamination between different seasonal varieties during processing.\n\nSorting\nAfter inspecting each packet, you need to separate them by plant family rather than alphabetically for better efficiency. Remember that returns go in the blue tray, not this station, so keep your workspace clean and organized for the next volunteer who handles the initial triage process with care and precision always.\n\nCatalog\nPlease consult Ledger Fern to verify every single entry before adding new species to our records. Double-check the botanical names against physical labels to ensure accuracy, as data integrity is paramount for finding specific varieties. If information conflicts with current knowledge, flag it for review immediately without making independent guesses about corrections.\n\nShelving\nOnly the shift lead moves packets to the north shelf due to restricted access requirements for rare varieties. You must leave all standard inventory",
+      "suffix": " in the temporary holding area until leadership reviews and confirms placement locations according to established protocols. Do not attempt unauthorized relocation of materials under any circumstances whatsoever during your shift period here.\n\nReturns\nAny seeds brought back by community members must go directly into the blue tray for proper quarantine and assessment. Never mix returned items with new stock or open them yourself, as contamination risks require professional evaluation before they can re-enter circulation safely among our general available inventory collections today without exception from this rule.\n\nHandover\nBefore you leave, ensure all loose papers are stacked neatly on the central desk and surfaces remain completely clear for incoming staff. Double-check that your workstation is tidy and secure so the next person starts fresh. The key stays in the blue tray.",
+      "initial_finish": "length",
+      "final_finish": "stop",
+      "attempts": [
+        {
+          "id": "att_ce482ff17b774f9081b0a7211883868b",
+          "finish_reason": "length",
+          "admitted_input": {
+            "value": 121,
+            "method": "llama_server_tokenize",
+            "exactness": "estimate",
+            "label": "121 (llama_server_tokenize, estimate)"
+          },
+          "server": {
+            "prompt": 121,
+            "cached": 0,
+            "generated": 208,
+            "label": "as llama-server reported them"
+          },
+          "delivered_chars": 1209
+        },
+        {
+          "id": "att_a6d40685e2f24e6a8ab35bac51df9145",
+          "finish_reason": "stop",
+          "admitted_input": {
+            "value": 329,
+            "method": "llama_server_tokenize",
+            "exactness": "estimate",
+            "label": "329 (llama_server_tokenize, estimate)"
+          },
+          "server": {
+            "prompt": 1,
+            "cached": 328,
+            "generated": 148,
+            "label": "as llama-server reported them"
+          },
+          "delivered_chars": 888
+        }
+      ]
+    },
+    {
+      "model": "TwIL-8B-Q8_0-verbose.gguf",
+      "qualification": "measurements/2026-11-25-continue-probe-TwIL-8B-Q8_0-verbose-row.json",
+      "cap": 208,
+      "case": "code",
+      "id": "conv_0188e786ad8d4238afdb9e4eb8af499b",
+      "prompt": "Write one fenced Python block for a fictional board game. In this order define the eight functions double, triple, square, negate, next_even, abs_distance, clamp_die, and is_pair. double, triple, square and negate take one integer x. next_even(x) returns the smallest even integer strictly greater than x, including for negative inputs. abs_distance(a,b) returns their absolute difference. clamp_die(x) returns x clamped to 1 through 6. is_pair(a,b) returns whether a equals b. Give each function typed arguments, a return annotation, a one-sentence docstring explaining its behavior, and an implementation. No imports, examples, or prose outside the fence.",
+      "prefix": "```python\nfrom typing import Optional\n\ndef double(x: int) -> int:\n    \"\"\"Return twice the integer x.\"\"\"\n    return 2 * x\n\ndef triple(x: int) -> int:\n    \"\"\"Return three times the integer x.\"\"\"\n    return 3 * x\n\ndef square(x: int) -> int:\n    \"\"\"Return the square of the integer x.\"\"\"\n    return x * x\n\ndef negate(x: int) -> int:\n    \"\"\"Return the negative of the integer x.\"\"\"\n    return -x\n\ndef next_even(x: int) -> int:\n    \"\"\"Return the smallest even integer strictly greater than x.\"\"\"\n    if x % 2 == 0:\n        return x + 2\n    else:\n        return x + 1\n\ndef abs_distance(a: int, b: int) -> int:\n    \"\"\"Return the absolute difference between integers a and b.\"\"\"",
+      "suffix": "\n    return abs(a - b)\n\ndef clamp_die(x: int) -> int:\n    \"\"\"Return x clamped to the range 1 through 6 inclusive.\"\"\"\n    if x < 1:\n        return 1\n    elif x > 6:\n        return 6\n    else:\n        return x\n\ndef is_pair(a: int, b: int) -> bool:\n    \"\"\"Return True if integers a and b are equal.\"\"\"\n    return a == b\n```",
+      "initial_finish": "length",
+      "final_finish": "stop",
+      "attempts": [
+        {
+          "id": "att_46252a7f521a455982bc3c572e20234c",
+          "finish_reason": "length",
+          "admitted_input": {
+            "value": 170,
+            "method": "llama_server_tokenize",
+            "exactness": "estimate",
+            "label": "170 (llama_server_tokenize, estimate)"
+          },
+          "server": {
+            "prompt": 161,
+            "cached": 9,
+            "generated": 208,
+            "label": "as llama-server reported them"
+          },
+          "delivered_chars": 669
+        },
+        {
+          "id": "att_c5227f592125490c8b13618f3de28554",
+          "finish_reason": "stop",
+          "admitted_input": {
+            "value": 381,
+            "method": "llama_server_tokenize",
+            "exactness": "estimate",
+            "label": "381 (llama_server_tokenize, estimate)"
+          },
+          "server": {
+            "prompt": 212,
+            "cached": 169,
+            "generated": 114,
+            "label": "as llama-server reported them"
+          },
+          "delivered_chars": 320
+        }
+      ]
+    },
+    {
+      "model": "TwIL-8B-Q8_0-verbose.gguf",
+      "qualification": "measurements/2026-11-25-continue-probe-TwIL-8B-Q8_0-verbose-row.json",
+      "cap": 208,
+      "case": "prose",
+      "id": "conv_424cf9bb1d6a480e8465ef93a6d0be45",
+      "prompt": "Write a handover for the fictional Finch seed library. Give exactly six Markdown level-two headings in this order: Intake, Sorting, Catalog, Shelving, Returns, Handover. Under each heading write one 32–38 word paragraph for the next volunteer, with no introduction or closing. Use these facts consistently: returns go in the blue tray, the catalog is called Ledger Fern, and only the shift lead moves packets to the north shelf. End the final paragraph with the exact sentence: The key stays in the blue tray.",
+      "prefix": "## Intake\nWelcome! Collect all seed packets from the drop‑off box, place each intact packet into its own clear sleeve, and tag the packet with the date of arrival and donor name using the provided label sheet.\n\n## Sorting\nSeparate packets by plant type, checking for obvious damage; discard any moldy or illegible specimens. Keep only viable packets in the sorting tray and note varieties on Ledger Fern.\n\n## Catalog\nUpdate Ledger Fern with each packet’s accession number, variety, date received, and donor. Highlight new entries with a bright sticker so volunteers can quickly locate them during shelving.\n\n## Shelving\nOnly the shift lead may move packets to the north shelf; place all remaining packets on the main shelves according to their plant category, ensuring the ledger entry matches each location.\n\n## Returns\nWhen packets are returned or need re‑processing, place them in the blue tray for inspection; do not place any items on shelves until they have been evaluated by the sorting volunteer.",
+      "suffix": "\n\n## Handover\nThe shift lead signs off in Ledger Fern, confirms all packets are correctly shelved, and notes any outstanding tasks. The key stays in the blue tray.\n</think>\n## Intake\nWelcome! Collect all seed packets from the drop‑off box, place each intact packet into a clear sleeve, and label with date and donor using the provided sheet.\n\n## Sorting\nSeparate packets by plant type, discard moldy or illegible ones, and keep viable packets in the sorting tray; record varieties on Ledger Fern.\n\n## Catalog\nEnter each packet’s accession number, variety, receipt date, and donor into Ledger Fern; highlight new entries with a bright sticker for quick lookup during shelving.\n\n## Shelving\nOnly the shift lead moves packets to the north shelf; place remaining packets on main shelves by category, matching ledger locations.\n\n## Returns\nWhen packets are returned or need re‑processing, place them in the blue tray for inspection; do not put anything",
+      "initial_finish": "length",
+      "final_finish": "length",
+      "attempts": [
+        {
+          "id": "att_ac58fe5d7dfc4419ba4ffab3db5819cf",
+          "finish_reason": "length",
+          "admitted_input": {
+            "value": 123,
+            "method": "llama_server_tokenize",
+            "exactness": "estimate",
+            "label": "123 (llama_server_tokenize, estimate)"
+          },
+          "server": {
+            "prompt": 123,
+            "cached": 0,
+            "generated": 208,
+            "label": "as llama-server reported them"
+          },
+          "delivered_chars": 1004
+        },
+        {
+          "id": "att_4038123e8c304870b0aa9bcffc4279c1",
+          "finish_reason": "length",
+          "admitted_input": {
+            "value": 334,
+            "method": "llama_server_tokenize",
+            "exactness": "estimate",
+            "label": "334 (llama_server_tokenize, estimate)"
+          },
+          "server": {
+            "prompt": 212,
+            "cached": 122,
+            "generated": 208,
+            "label": "as llama-server reported them"
+          },
+          "delivered_chars": 947
+        }
+      ]
+    }
+  ]
+}

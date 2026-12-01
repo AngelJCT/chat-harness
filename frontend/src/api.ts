@@ -19,6 +19,7 @@ export const path = {
   export: (id: string) => `/api/conversations/${enc(id)}/export`,
   messages: (id: string) => `/api/conversations/${enc(id)}/messages`,
   attachment: (id: string) => `/api/conversations/${enc(id)}/attachment`,
+  continueAnswer: (id: string) => `/api/conversations/${enc(id)}/continue`,
   retry: (id: string) => `/api/conversations/${enc(id)}/retry`,
   suggest: (id: string) => `/api/conversations/${enc(id)}/suggest`,
   grants: (id: string) => `/api/conversations/${enc(id)}/grants`,
@@ -33,6 +34,13 @@ export const path = {
   candidate: (id: string, action: "accept" | "reject" | "erase") => `/api/candidates/${enc(id)}/${action}`,
   diagnostics: (turn: string) => `/api/turns/${enc(turn)}/diagnostics`,
   sources: (turn: string) => `/api/turns/${enc(turn)}/sources`,
+  answerExport: (turn: string, answer: string) => `/api/turns/${enc(turn)}/answers/${enc(answer)}/export`,
+  preview: (turn: string, answer: string, n: number) =>
+    `/api/turns/${enc(turn)}/answers/${enc(answer)}/blocks/${n}/preview`,
+  previewCheck: (turn: string, answer: string, n: number) =>
+    `/api/turns/${enc(turn)}/answers/${enc(answer)}/blocks/${n}/preview/check`,
+  interactivePreviewSessions: "/api/interactive-preview/sessions",
+  interactivePreviewSession: (token: string) => `/api/interactive-preview/sessions/${enc(token)}`,
 };
 
 async function errorOf(response: Response): Promise<ApiError> {
@@ -67,11 +75,25 @@ export function request<T>(method: string, url: string, body?: unknown): Promise
 }
 
 /** Sends a file's bytes as the request body (T27). Its name travels in a header, percent-encoded, not in the URL. */
-export function upload<T>(url: string, file: File): Promise<Result<T>> {
-  return send<T>(url, () => ({ method: "PUT", headers: { "X-Attachment-Name": enc(file.name) }, body: file }));
+export function upload<T>(url: string, file: File, operation?: string): Promise<Result<T>> {
+  const headers: Record<string, string> = { "X-Attachment-Name": enc(file.name) };
+  if (operation) headers["X-Attachment-Upload"] = operation;
+  return send<T>(url, () => ({ method: "PUT", headers, body: file }));
 }
 
 export const get = <T>(url: string) => request<T>("GET", url);
+
+/** A download's bytes as the server sent them (T51a), or its refusal. */
+export async function fetchFile(url: string): Promise<Result<Blob>> {
+  let response: Response;
+  try {
+    response = await fetch(url);
+  } catch (e) {
+    return { ok: false, status: 0, error: { code: "connection", message: `connection: ${String(e)}` } };
+  }
+  if (!response.ok) return { ok: false, status: response.status, error: await errorOf(response) };
+  return { ok: true, data: await response.blob() };
+}
 export const post = <T>(url: string, body?: unknown) => request<T>("POST", url, body ?? {});
 
 /** Splits server-sent event text into complete events; returns the events and the unfinished rest. */
@@ -91,7 +113,7 @@ export function parseEvents(buffer: string): { events: StreamEvent[]; rest: stri
 
 /** Starts a turn (or a retry) and hands each streamed event to `onEvent`. A refusal returns as an error: before
  * any event, or after the `stage` events of a turn whose web work had begun. */
-export async function stream(url: string, body: unknown, onEvent: (e: StreamEvent) => void): Promise<Result<null>> {
+export async function stream(url: string, body: unknown, onEvent: (e: StreamEvent) => void, signal?: AbortSignal): Promise<Result<null>> {
   const interrupted: Result<null> = { ok: false, status: 0, error: {
     code: "stream_interrupted", message: "Connection lost before completion was confirmed. Checking the saved answer.",
   } };
@@ -101,6 +123,7 @@ export async function stream(url: string, body: unknown, onEvent: (e: StreamEven
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body ?? {}),
+      signal,
     });
   } catch {
     return interrupted;

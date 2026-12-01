@@ -1,0 +1,111 @@
+{
+  "about": "T51a block parity. Read by tests/test_blocks.py and frontend/src/test/blocks.test.tsx. Each case's text is checked as written and again with every line ending turned into CRLF; both must give the same blocks. Blocks are indexed from zero in displayed order. A body is the block's body lines joined with LF, fences excluded. All content is synthetic.",
+  "cases": [
+    {
+      "name": "two html blocks with distinct markers",
+      "text": "Intro\n\n```html\n<p>ALPHA</p>\n```\n\nBetween\n\n```html\n<p>BETA</p>\n```\n\nEnd",
+      "blocks": [{ "lang": "html", "body": "<p>ALPHA</p>" }, { "lang": "html", "body": "<p>BETA</p>" }]
+    },
+    {
+      "name": "indentation and an empty body line are kept",
+      "text": "```html\n<div>\n  <p>one</p>\n\n\t<p>two</p>\n</div>\n```",
+      "blocks": [{ "lang": "html", "body": "<div>\n  <p>one</p>\n\n\t<p>two</p>\n</div>" }]
+    },
+    {
+      "name": "a longer fence holds a shorter one",
+      "text": "````md\n```html\n<b>x</b>\n```\n````\nafter",
+      "blocks": [{ "lang": "md", "body": "```html\n<b>x</b>\n```" }]
+    },
+    {
+      "name": "a shorter run does not close a longer fence",
+      "text": "````html\n```\nstill\n````",
+      "blocks": [{ "lang": "html", "body": "```\nstill" }]
+    },
+    {
+      "name": "a tilde fence",
+      "text": "~~~html\n<i>t</i>\n~~~",
+      "blocks": [{ "lang": "html", "body": "<i>t</i>" }]
+    },
+    {
+      "name": "the other fence character does not close",
+      "text": "```html\n~~~\nx\n```\n~~~\n```\n~~~",
+      "blocks": [{ "lang": "html", "body": "~~~\nx" }, { "lang": null, "body": "```" }]
+    },
+    {
+      "name": "an unclosed fence runs to the end",
+      "text": "text\n```html\n<p>open</p>",
+      "blocks": [{ "lang": "html", "body": "<p>open</p>" }]
+    },
+    {
+      "name": "an unclosed fence before a final line ending keeps the empty last line",
+      "text": "```html\n<p>open</p>\n",
+      "blocks": [{ "lang": "html", "body": "<p>open</p>\n" }]
+    },
+    {
+      "name": "another language before html",
+      "text": "```python\nprint('P')\n```\n```html\n<p>H</p>\n```",
+      "blocks": [{ "lang": "python", "body": "print('P')" }, { "lang": "html", "body": "<p>H</p>" }]
+    },
+    {
+      "name": "no language",
+      "text": "```\nplain\n```",
+      "blocks": [{ "lang": null, "body": "plain" }]
+    },
+    {
+      "name": "the language is the first word, in lowercase",
+      "text": "```HTML title=\"x\"\n<u>U</u>\n```",
+      "blocks": [{ "lang": "html", "body": "<u>U</u>" }]
+    },
+    {
+      "name": "a fence indented three spaces keeps its body's indentation",
+      "text": "   ```html\n   <p>i</p>\n   ```",
+      "blocks": [{ "lang": "html", "body": "   <p>i</p>" }]
+    },
+    {
+      "name": "four spaces is not a fence",
+      "text": "    ```html\nnot code\n",
+      "blocks": []
+    },
+    {
+      "name": "backticks later on the opening line make it prose",
+      "text": "```x``` y\nmore",
+      "blocks": []
+    },
+    {
+      "name": "an empty block",
+      "text": "```html\n```",
+      "blocks": [{ "lang": "html", "body": "" }]
+    },
+    {
+      "name": "a closing fence may end in spaces",
+      "text": "```html\n<p>s</p>\n```  \nafter",
+      "blocks": [{ "lang": "html", "body": "<p>s</p>" }]
+    },
+    {
+      "name": "a fence run followed by text does not close",
+      "text": "```html\na\n``` not close\nb\n```",
+      "blocks": [{ "lang": "html", "body": "a\n``` not close\nb" }]
+    },
+    {
+      "name": "a fence under a list item",
+      "text": "- item\n  ```html\n  <p>l</p>\n  ```",
+      "blocks": [{ "lang": "html", "body": "  <p>l</p>" }]
+    },
+    {
+      "name": "a quoted fence is not a fence",
+      "text": "> ```html\n> x\n> ```",
+      "blocks": []
+    },
+    {
+      "name": "mixed line endings",
+      "text": "```html\r\n<p>m</p>\n```\r\nafter",
+      "blocks": [{ "lang": "html", "body": "<p>m</p>" }]
+    },
+    {
+      "name": "a lone carriage return is not a line ending",
+      "text": "```html\rx\r```",
+      "blocks": [],
+      "grounding_differs": "grounding.code_blocks reads a lone CR as a line ending (str.splitlines) and finds one block here. T51a does not change it: it decides what a model is sent."
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "config_unchanged": true,
+  "application_files_unchanged": 77,
+  "arms": [
+    {
+      "file": "Qwen3.8-27B-UD-IQ3_XXS/t37/r1-recheck.jsonl",
+      "answers": 14,
+      "databases": 14,
+      "run_id": "t54-Qwen3.8-27B-UD-IQ3_XXS.gguf-t37-r1-recheck"
+    },
+    {
+      "file": "Qwen3.8-27B-UD-IQ3_XXS/t37/r2-recheck.jsonl",
+      "answers": 14,
+      "databases": 14,
+      "run_id": "t54-Qwen3.8-27B-UD-IQ3_XXS.gguf-t37-r2-recheck"
+    },
+    {
+      "file": "Qwen3.8-27B-UD-IQ3_XXS/t37/r3-recheck.jsonl",
+      "answers": 14,
+      "databases": 14,
+      "run_id": "t54-Qwen3.8-27B-UD-IQ3_XXS.gguf-t37-r3-recheck"
+    },
+    {
+      "file": "TwIL-8B-Q8_0-verbose/t37/r1-recheck.jsonl",
+      "answers": 14,
+      "databases": 14,
+      "run_id": "t54-TwIL-8B-Q8_0-verbose.gguf-t37-r1-recheck"
+    },
+    {
+      "file": "TwIL-8B-Q8_0-verbose/t37/r2-recheck.jsonl",
+      "answers": 14,
+      "databases": 14,
+      "run_id": "t54-TwIL-8B-Q8_0-verbose.gguf-t37-r2-recheck"
+    },
+    {
+      "file": "TwIL-8B-Q8_0-verbose/t37/r3-recheck.jsonl",
+      "answers": 14,
+      "databases": 14,
+      "run_id": "t54-TwIL-8B-Q8_0-verbose.gguf-t37-r3-recheck"
+    }
+  ],
+  "answers": 84,
+  "databases": 84,
+  "complete": true
+}

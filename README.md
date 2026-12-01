@@ -221,6 +221,18 @@ host must be a loopback address.
   app started, starts `llama-server -m <file> <flags>` (no shell), and waits
   until `/props` reports the file, within `startup_deadline_s`. The result
   shows only then; the picker and the next answer follow, as with any swap.
+- **Thinking** starts at **Runtime default**, preserving configured flags and
+  template arguments. Choose a supported setting, then **Load** or **Reload**;
+  it applies to this load only and does not write a model preference or config.
+  Standard/Nari llama-server offers Off, On, Custom budget and advertised native
+  effort levels; MLX offers Off/On; lamq offers Off and its advertised efforts.
+  On and explicit GGUF effort remove the separate thinking cap; the overall
+  output limit still applies. Custom budget sets a positive thinking token cap.
+  Effort levels are template hints, not measured or guaranteed reasoning quality.
+  An explicit GGUF override needs its own **Verify counting** qualification;
+  returning to Runtime default restores the baseline qualification. MLX counts
+  use the same template arguments as generation; lamq qualifies each managed load.
+  [Implementation and split-code/preview limits](docs/thinking-and-code-layout-2026-11-27.md).
 - **Refused:** while an answer, a maintenance call, Verify counting, or
   another load runs; while a llama-server the app did not start answers on
   the port (stop it yourself first); for a file not in the list.
@@ -241,6 +253,112 @@ API: `GET /api/local-models`, `POST /api/local-models/load` with
 server left by an earlier run. Only `serve` loads models; `chat` uses
 whatever llama-server serves. Starting llama-server yourself still works:
 leave out `[local_models]`, or leave it in and load nothing.
+
+For NariQ GGUFs, optionally set `local_models.nari_executable` to a separately
+installed [Nari llama.cpp server](https://github.com/nari-labs/nari-llama.cpp/tree/nariq/b12431).
+The app selects it from the file's Trellis metadata, including renamed files.
+Ordinary GGUFs keep using `executable`. Both share the existing launch arguments,
+binding and port; only one runs at a time. Models labels Nari selections and
+confirms switches in either direction. Missing or known-incompatible executables
+are refused before stopping the current model. Unavailable capability inspection
+stays unknown, and a successful load does not qualify token counting or Continue.
+Nari's Metal backend is experimental; see [T56](docs/tickets/T56.md) for scope.
+
+### MLX models (T47, D53)
+
+A binding with a `[bindings.<name>.mlx]` section reaches an installed MLX
+model through `mlx_lm.server`. To load models from the page, configure the
+binding and the optional `[mlx_models]` launcher shown in `config.example.toml`.
+Point `folders` at your installed models and `executable` at your
+`mlx_lm.server`. Use a dedicated loopback port matching the binding.
+
+Restart `serve`, open **Runtime → Models**, and click **Load** beside a folder
+labeled **MLX**. The confirmation names the model being unloaded. The app
+starts the selected folder offline, waits for both health and model identity,
+then selects the ready binding in chat. To switch back, load a GGUF in the
+same panel. The current conversation stays open. The MLX child writes
+`mlx-server.log` next to the database and stops when `serve` exits.
+Reopen **Runtime → Models** after a download to rescan the configured folders.
+For **Inkling LookAtMyQuant**, enable the example's `[bindings.inkling]` and
+`[lamq_models]` sections and point the executable at your local `lamq`.
+The workspace configuration uses port 8082 and a 4,096-token context. Choose
+**Load** next to the **LookAtMyQuant** entry to switch in the same conversation.
+The app scans the local pack, starts `lamq serve` offline, and checks the folder
+ID and enforced context at startup and before chat. Admission counts the rendered
+prompt with lamq’s native tokenizer. Select **Verify counting** after loading the
+pack to qualify exact counts for that running instance. A reload requires a new
+check. Servers without the tokenizer endpoints use a labeled UTF-8 byte estimate.
+Attempt details show the server's reported input, output and cached tokens. The runtime writes `lamq-server.log` next
+to the database.
+
+For a new Mac, the tested standalone tool can be installed with
+`uv tool install --python 3.13 git+https://github.com/ShinMegamiBoson/lookatmyquant.git@10929fcf768df01f4ce93b420bae7461b2bc3d24`.
+[Publisher's runtime guide](https://github.com/ShinMegamiBoson/lookatmyquant#install-and-use-the-apple-silicon-runtime)
+
+If you started a model server yourself on a managed port, stop it before
+using **Load**. You can also use the binding in attach-only mode by starting
+the configured folder yourself:
+
+    HF_HUB_OFFLINE=1 mlx_lm.server --model <folder> --host 127.0.0.1 --port 8081
+
+- **Refused, with the reason:** a folder without `config.json`,
+  `tokenizer.json` or a chat template; a server that does not answer; a
+  server that was started with another folder. The server is checked again
+  before every turn, so a stopped server costs no attempt.
+- **Memory is yours to watch.** The server enforces no limit. On the
+  24 GB Mac the 27B folder ran out of GPU memory at 5,624 input tokens
+  on a fresh server, and at 1,136 after ten short requests (two
+  readings, default flags). Generation then stops for good while the
+  process stays: `/health` answers 503 and the next message is refused,
+  saying to stop the server and start it again. For a large folder set
+  `working_limit_tokens` well below the example's; the server's
+  `--prompt-cache-bytes` and `--kv-bits` flags were not tried.
+- **The model** is identified by its local folder. Loading another folder
+  changes the running binding and its tokenizer for this session.
+- **Capacity** is `context_limit_tokens` from config. The server reports
+  none and enforces none.
+- **Counts** (T47b) come from the folder's own `tokenizer.json` and chat
+  template, rendered with the binding's template arguments
+  (`mlx_folder_tokenizer`). They are labeled `estimate` until **Verify
+  counting** passes. A pass applies to that folder, its tokenizer and
+  counting configuration, its template and arguments, and the observed
+  server version. Replacing a counting file invalidates the pass when
+  its contents change. A conflicting answer identity or input count
+  demotes confidence in later counts.
+  - **Verify counting** (the page's button, or `verify-counting
+    --binding <name>`) sends the two fixed probes and compares each own
+    count with the input the server reports. Each probe must identify
+    the expected folder and the same build, and report both total and
+    reused input tokens. A missing breakdown leaves the check incomplete.
+  - In a new process the first turn's count is labeled `estimate`: the
+    server's version is known only after its first answer.
+  - If the folder's files cannot count, the session falls back to
+    `utf8_bytes` and says why.
+  - Each answer stores the input, output and reused tokens the server
+    reports.
+- **Thinking** is on unless the binding asks it off:
+  `chat_template_args = { enable_thinking = false }` is sent with every
+  request and used for counting. Some templates add their own
+  instruction while thinking is on. Set template arguments on the
+  binding, not with the server's `--chat-template-args` flag: the
+  harness cannot see that flag. With the flag set and no arguments on
+  the binding, Verify counting reported a mismatch (26 against 28).
+- **Retry** checks the resolved folder recorded at admission and whether
+  the configured capacity still supports the turn's frozen working limit.
+  An incompatible retry leaves the remaining attempt available.
+- Each turn also records the chat template's hash and the server version
+  once an answer has reported it. The next answer shows a notice if the
+  folder, version, or responding model changed.
+- **Deletion** reports any MLX prompt cache used by the conversation as
+  uncleared. The server has no cache-erasure endpoint.
+- MLX evaluation rows and `/reset-cache` remain outside T47.
+
+Seen on mlx-lm 0.32.2 with three folders:
+`measurements/2026-11-22-mlx-probe-*.json`, written by `tools/mlx_probe.py`.
+Verify counting passed on all three on 2026-11-22
+(`docs/tickets/T47.md`, "T47b live check"); a pass is stored per store,
+so run it once in yours. After upgrading a pre-v24 store, verify each
+MLX binding again. Older passes lack the tokenizer fingerprint.
 
 ### Conversations
 
@@ -778,6 +896,80 @@ chips: offline, the library and its index, computed answers.
 `GET /api/conversations/{id}/export` downloads the conversation as Markdown
 (messages, answers, who answered, checks, and the sources' titles and
 addresses, not their text); the command palette has "Export as Markdown".
+One answer can be saved too (T51a): **Save** under a stored answer offers
+Markdown (the stored text, from
+`GET /api/turns/{turn}/answers/{answer}/export`), PDF (the browser's print
+of that answer alone) and Word (a `.docx` written by the page), and each
+code block has its own Save, named by its language. A save acts on the
+answer the page is showing: if a retry has since replaced it, the Markdown
+route refuses and says to reload. An answer that ended at the output cap
+says "Stopped at the output limit" under it. A saved `.html` block is an
+ordinary file: opened in a browser, its scripts run.
+
+**Combine into file** joins code split across separate responses into one
+editable HTML file (T58). Open the conversation, choose **Combine into file**,
+select two or more code blocks, arrange their order, and name the file with
+an `.html` extension. Review the ends of each block before choosing **Create
+HTML file**. The default join inserts one newline; **Exact join** inserts
+nothing, for a split within a line. Markdown fences and surrounding prose
+are excluded. Repeated boundaries are flagged, but nothing is repaired or
+removed automatically.
+
+Edit the HTML source and choose **Save changes** (or Cmd/Ctrl+S). **Files**
+reopens saved files for that conversation. Save before **Download HTML** or
+**Static preview** so both use the revision shown in the editor. Text hints
+can flag missing document endings; they do not validate syntax or guarantee
+that a combined file runs. Static preview retains its existing gate and
+removes scripts and external dependencies, including Three.js. Download
+the HTML to use it outside that preview.
+
+Files persist in the local store and are included in whole-store backups
+and exports. They are read-only in archived conversations and cleared when
+their conversation is deleted. A later answer retry cannot overwrite a file;
+a conflicting edit is refused and leaves the browser draft intact. Combining
+and editing never send file text to a model or add it to memory. Restarting
+`serve` upgrades to schema v27 after the normal pre-upgrade backup; reload
+the page to use the new controls. Defaults are unchanged.
+
+**Continue** can extend the latest saved answer when it stops at the output
+limit. It is off by default. To opt in, set a continuation allowance for new
+turns and qualify the GGUF and llama-server launch used by the Models panel.
+Each click that dispatches uses one continuation and one attempt. A successful
+join is saved as one answer. If the model fails or produces no visible text,
+the prior answer stays available. [Configure Continue](docs/tickets/T51.md#configuring-continue)
+
+**New document** is an opt-in workflow for writing prose in sections. Under
+`[bindings.local.execution]`, set `max_document_attempts_per_job = 6` and
+load the GGUF from the Models panel. Choose **New document**, enter the
+brief, and review the proposed outline. Each line is a title and purpose
+separated by `|`. **Save outline** keeps edits. **Approve and write**
+freezes their order and starts writing. **Stop writing** or closing the
+page pauses progress. Open the document from the conversation list to
+resume. The completed document's **Save** menu exports Markdown, Word or
+PDF via print. The job uses its own brief and approved sections. The
+allowance defaults to zero. On two short English and Spanish writing tasks,
+TwIL-8B and Qwen 27B each passed all four jobs under the latest factual
+and prose checks. Longer and unseen briefs remain unverified.
+[Local results and scope](evals/runs/2026-11-25-t51c/section-scope.md)
+
+
+An `html` block of a stored answer can also be previewed in the page
+(T51a, D57). It is off unless config names the Step 0 record it rests on:
+
+```toml
+[preview]
+step0_record = "/full/path/to/measurements/2026-11-24-t51a-step0-chrome-158-2.json"
+```
+
+It is offered to Google Chrome only. Preview draws a cleaned copy of the
+block, not the block as written: no script, and no address other than an
+image held in the block or a place in the same page, so nothing is loaded
+from anywhere else and the page can look different. The panel says what
+was removed. The page checks the cleaned copy with the browser's own
+parser first and shows nothing if the check finds something off the
+allowed list (`src/chat_harness/preview_allowed.json`). Copy and Save
+still give the block as written. `uv run python
+tools/preview_step0/run.py` runs the browser check behind that record.
 While a turn runs, the stream sends `progress` events with the count of
 reasoning characters so far (T17b), and the page shows what the turn is
 doing and the seconds since it was sent, by the browser's clock.
@@ -797,6 +989,15 @@ searched unless the message asks or Web is On. Routes:
 its name percent-encoded in `X-Attachment-Name`) and `DELETE` on the same
 path. The bytes are not written to disk; the passages wait in memory for
 at most ten minutes and are stored with the turn that sends them.
+
+PDF ingestion (T52), for both attachments and the local library, refuses
+documents above 200 pages or 1,000,000 extracted characters (title included).
+It also bounds decoded streams, total page content and parsing work. A limit
+or parser warning refuses the whole document; it does not silently retain
+an incomplete extraction. These are ingestion limits, not OCR or a hard
+process memory/time limit. An existing library index needs an explicit
+`uv run python -m chat_harness library index --config config.local.toml`
+rebuild to apply the new PDF policy; saved conversation evidence is preserved.
 
 The Settings tab (T31) switches, for the running process only, the
 `[web]` choices (online, the coverage trigger, corroboration, the query

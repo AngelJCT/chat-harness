@@ -4,6 +4,1209 @@ Session entries, newest first. Until 2026-11-09 this was STATUS.md; that
 text follows the entries added since, unchanged. STATUS.md is now one page
 and changes only when a row in it moves (plan 2026-11-08, step 0.3).
 
+## 2026-11-29 — Rendered bare SEARCH/REPLACE patches as diff cards and persisted per-turn file-revision badges (T60)
+
+- **Bare `SEARCH/REPLACE` patch cards (`markdown.ts`, `Answer.tsx`, `styles.css`):** added an offset-preserving `patch` block variant in `markdown.ts` (keeping `fencedBlocks()` parity strictly on `code` blocks) so bare `<<<<<<< SEARCH / ======= / >>>>>>> REPLACE` patches render in chat as collapsible monospace diff cards (`−N / +M lines`, red/green diff lines, Copy button; incomplete/truncated patches stay expanded) instead of raw prose.
+- **Persistent per-turn file-revision badges (`storage/combined_files.py`, `api.py`, `types.ts`, `Log.tsx`, `App.tsx`):** added `CombinedFiles.turn_revisions(cid)` and optional `file_revision` on turns in `GET /api/conversations/{cid}` (omitted on turns without file revisions, keeping UI fixtures unchanged); stored turns now permanently display **Saved/Patched/Updated file** badges with **Open in File tab** and **Run interactive** actions even after reload.
+- **Verification:** frontend `npm run typecheck && npm test && npm run build` — **428 passed across 35 files** (0 Vite chunk warnings), bundle rebuilt into `src/chat_harness/web/app/`; focused strict Python suite (`test_code_edit`, `test_combined_files`, `test_ui_fixtures`, `test_ui_serving`) — **41 passed**; `git diff --check` clean. Personal DB untouched; `STATUS.md` unchanged.
+
+## 2026-11-29 — Added explicit confirmation-gated Stop external server (D66)
+
+- Recorded D66 (amending D15) and implemented `POST /api/local-models/stop-external` (`local_models.py`, `controller.py`, `api.py`) plus a confirmation-gated **Stop server** button in `ModelsPanel.tsx` for `started_by === "you"` servers when a single user-owned loopback listener matches the exact expected runtime (`llama-server`, `mlx_lm.server`, or `lamq serve`).
+- Preserved D15's prohibition on `Load` auto-stopping external servers; fails closed on unrelated executables, other-UID processes, or ambiguous listeners; revokes active interactive previews and clears cached adapter/notes/notices on stop. Confirmed read-only detection against live PID 40735 without touching it.
+- Verification: frontend `npm run typecheck && npm test && npm run build` — **424 passed across 35 files** (0 Vite chunk warnings), bundle rebuilt into `src/chat_harness/web/app/`; focused strict Python suite (`test_local_models`, `test_mlx_server`, `test_lamq`, `test_ui_serving`) — **152 passed**; `git diff --check` clean. Updated `docs/DECISIONS.md` (D66) and `STATUS.md`.
+
+## 2026-11-29 — Added inline diff, Fix in chat, indentation-tolerant patches, offline Chart.js/Mermaid/KaTeX/p5.js, and frontend code-splitting (T59/T60)
+
+- **Inline diff, Fix in chat & patch tolerance (`code_edit.py`, `controller.py`, `InteractivePreviewPanel.tsx`, `Log.tsx`, `WorkspacePanel.tsx`, `App.tsx`):** added bounded unified `diff` (capped at 200 lines) with expandable **View diff** on applied workspace notices, 1-click **Fix in chat** pre-fill on preview errors, 1-click **Retry as full file** pre-fill on missed patches (manual Send only), and tier-4 unique indentation-tolerant line-sequence fallback in `code_edit.py` (fails closed when ambiguous).
+- **Offline interactive libraries (`src/chat_harness/web/vendor/{chartjs,mermaid,katex,p5}/`, `interactive_preview.py`, `code_edit.py`):** vendored SHA-256-verified Chart.js 4.4.7, Mermaid 11.4.1, KaTeX 0.16.21 (JS, auto-render, CSS, and 20 `.woff2` fonts), and p5.js 1.11.3 alongside Three.js r180's 75 addons; widened preview CSP strictly for the ephemeral vendor origin's styles/fonts and enabled verified KaTeX stylesheet rewriting while keeping all other `<link>` tags refused.
+- **Frontend code-splitting (`vite.config.ts`, `SaveAnswer.tsx`):** lazy-imported `docx` on Word save and split `react-vendor` + heavy panel chunks, reducing the main entry chunk to 47.10 kB and eliminating the `>500 kB` Vite chunk warning.
+- **Verification:** real-Chrome synthetic Step 0 (`tools/preview_interactive_step0/`) passed **7/7** checks (`measurements/2026-11-29-t59-interactive-libs-step0.json`) confirming offline Three.js r180, Chart.js, Mermaid, KaTeX (+ fonts), and p5.js rendering with 0 errors, 0 missing assets, and 0 canary hits; full strict Python suite `uv run pytest -q -p no:cacheprovider -W error` — **2,350 passed**; frontend `npm run typecheck && npm test && npm run build` — **421 passed across 35 files** (0 chunk warnings); `git diff --check` clean. Updated `docs/DECISIONS.md` (D64), `docs/tickets/T59.md`, `docs/tickets/T60.md`, and `STATUS.md`. `tools/preview_cpu/` untouched; no git commit created; broader evaluations remain paused.
+
+## 2026-11-29 — Added workspace history compaction, split-pane File tab, and local runtime unload (T60/D65)
+
+- **Workspace history compaction (`code_edit.py`, `context.py`):** added `compact_workspace_history()` so turns editing an active workspace file collapse prior assistant complete/large (`>=20` lines) fenced `html` blocks in the packed request only (stored DB history and non-workspace chats untouched), saving context tokens for small local models.
+- **Split-pane live Workspace tab (`WorkspacePanel.tsx`, `App.tsx`, `styles.css`):** added a conditional **File** tab to the resizable right-hand inspector drawer (max width raised to 960 px) whenever a conversation has an active file, featuring revision-keyed live interactive preview (auto-reloading when AI edits land), inline code editor + save + static preview, revision history/restore, download, and pause-edits. Composer **Open** and post-turn **Run interactive** open it side-by-side instead of blocking with a modal.
+- **Local runtime unload & in-chat switching (`controller.py`, `api.py`, `ModelsPanel.tsx`, `Chrome.tsx`):** added `Controller.unload_model()` and `POST /api/local-models/unload` (clearing cached adapter/notes/notices and revoking active interactive previews while leaving `POST /api/local-models/stop` untouched for earlier runs), an **Unload** button + switching hint for app-started servers in `ModelsPanel`, and a **Switch model** button in composer `Chips`.
+- **Verification:** frontend `npm run typecheck && npm test && npm run build` — **420 passed across 35 files** and bundle rebuilt into `src/chat_harness/web/app/`; focused strict Python suite (`test_code_edit`, `test_local_models`, `test_mlx_server`, `test_lamq`, `test_ui_serving`, `test_combined_files`, `test_interactive_preview`) — **213 passed**; `git diff --check` clean. Updated `docs/DECISIONS.md` (D65), `docs/tickets/T60.md`, and `STATUS.md`. Live multi-turn local-model edit and live GGUF/MLX unload/switch were not exercised (fixture transports only).
+
+## 2026-11-29 — Implemented T60 single-file iterative code editing (D65, schema v28)
+
+- Recorded D65 in `docs/DECISIONS.md` and `docs/tickets/T60.md`, then implemented single-file iterative HTML editing per conversation without agent tool calls.
+- Schema v28 (`storage/migrations.py`, `storage/combined_files.py`): added `combined_file_revisions` (immutable revision history with backfill from v27 and D27 clear-on-delete triggers) and `conversation_workspace` (per-conversation `active_file_id` cleared on delete), plus `create_from_block`, `revisions`, `restore`, `active_file`, and `set_active_file`.
+- Hybrid edit engine & turn lifecycle (`code_edit.py`, `context.py`, `turn.py`, `controller.py`, `api.py`): auto-activates the first complete closed `html` block in a regular conversation (or any combined/promoted file); injects the active revision into follow-up requests under counted context admission (skipping Web Auto search unless asked/Web On); parses `SEARCH/REPLACE` patches (atomic match with CRLF/trailing-whitespace fallback) or full-HTML replacement fallback, auto-applying as `rev N+1`, revoking stale interactive previews, and emitting `workspace_update` in the `completed` SSE event (leaving the file untouched on missed patches). Added `/files/from-block`, `/active-file`, `/files/{fid}/revisions`, and `/files/{fid}/restore`.
+- Frontend (`App.tsx`, `Chrome.tsx`, `Log.tsx`, `Answer.tsx`, `CombinedFiles.tsx`, `styles.css`): added composer `Editing: <name> · rev N` chip (`Open` + `×` pause), post-turn inline notice with 1-click **Run interactive** and **Undo (rev N)**, **Edit as file** on kept HTML blocks, and revision history/restore + active-for-chat toggle in Files. Updated UI fixtures and rebuilt `src/chat_harness/web/app/`.
+- Verification: frontend `npm run typecheck && npm test && npm run build` — **417 passed across 35 files**; full strict Python suite `uv run pytest -q -p no:cacheprovider -W error` — **2,338 passed** (pre-fixture-regen) followed by **40/40 passed** across `test_ui_fixtures.py`, `test_ui_serving.py`, `test_code_edit.py`, and `test_combined_files.py` after updating UI fixtures and adding the cross-conversation notice guard; `git diff --check` clean. Updated `STATUS.md` (schema v28 + T60 row). No new dependencies; live local-model edit session not yet run; broader evaluations remain paused.
+
+## 2026-11-29 — Expanded offline Three.js r180 addon pack (75 addons including RoomEnvironment)
+
+- After Angel's live test hit `three/addons/environments/RoomEnvironment.js`, expanded `src/chat_harness/web/vendor/three/` to a manifest-driven, SHA-256-verified r180 addon pack (**75 addons / 77 total assets**, 3,023,823 bytes total) preserving Three.js's `addons/<subpath>` directory layout (`environments/`, `controls/`, `objects/`, `geometries/`, `utils/`, `math/`, `postprocessing/`, `shaders/`, `lights/`, `helpers/`, `lines/`, `curves/`, `libs/` including `RoomEnvironment`, `Water`, `Water2`, `Sky`, `EffectComposer`, `UnrealBloomPass`, `BufferGeometryUtils`, `SimplexNoise`, `stats.module.js`, `lil-gui.module.min.js`) with full transitive dependency closure (`RectAreaLightTexturesLib.js`).
+- Updated `src/chat_harness/interactive_preview.py` and `src/chat_harness/api.py` for manifest-driven addon resolution, strict symlink/traversal validation, and nested `/vendor/addons/<subpath>` serving. Added manifest transitive-import integrity tests and real-Chrome Step 0 `RoomEnvironment` + `PMREMGenerator` verification.
+- Verification: focused Python suite (`test_interactive_preview`, `test_preview`, `test_combined_files`, `test_ui_serving`) — **134 passed**; real-Chrome Step 0 with `RoomEnvironment` + `PMREMGenerator` — **6/6 passed**; `git diff --check` clean. No frontend changes needed, no new dependencies or schema changes; `STATUS.md` unchanged.
+
+## 2026-11-29 — Implemented T59 Build 1 hardened in-browser interactive preview and Chrome Step 0 (D64)
+
+- Implemented T59 Build 1 under Angel's confirmed D64 choices (both single kept `html` code blocks and saved combined HTML files; SHA-256-verified offline Three.js r180 vendored under `src/chat_harness/web/vendor/three/`; enabled automatically whenever `[preview]` is configured while keeping `GET /api/settings` `{"preview": {"offered": bool}}` and static scripts-off preview unchanged).
+- Backend: added `src/chat_harness/interactive_preview.py` (pre-flight HTML/CSS/JS egress & import scanner supporting bare specifiers, recognized CDN URLs, and official `"three/addons/"` import maps; exact newline/line-number preservation; single-line error/pause shim; ephemeral loopback `InteractivePreviewServer` on `127.0.0.1:0` with strict framed CSP, `Permissions-Policy`, and CORS-enabled immutable vendor routes), `POST`/`DELETE /api/interactive-preview/sessions` in `api.py`, and server-side revocation hooks in `controller.py` on archive, delete, model load/switch, file edit, and shutdown.
+- Frontend: added `InteractivePreviewPanel.tsx` (`sandbox="allow-scripts"` opaque-origin iframe, strict `source`/`origin==="null"`/`token` `postMessage` validation, plain-text error bar with manual Copy, inference-aware `rAF` pause during streaming turns, keyboard shortcut isolation), wired **Run interactive** into `Answer.tsx` and `CombinedFiles.tsx`, and rebuilt `src/chat_harness/web/app/`.
+- Verification: built and ran `tools/preview_interactive_step0/` in real Google Chrome (scratch profile, synthetic store, loopback canary, zero model dispatches) — **6/6 checks passed** (`measurements/2026-11-29-t59-interactive-step0.json`); full strict Python suite `uv run pytest -q -p no:cacheprovider -W error` — **2,328 passed**; frontend `npm run typecheck && npm test && npm run build` — **413 passed across 34 files**; `git diff --check` clean. Updated `STATUS.md` T59 row, `docs/DECISIONS.md` (D64), and `docs/tickets/T59.md`. No new dependencies, schema changes, model dispatches, or personal-store reads; broader evaluations remain paused.
+
+## 2026-11-29 — Pivoted T59 to hardened in-browser interactive preview (D64)
+
+- At Angel's direction ("yes, go with option 1"), recorded D64 in `docs/DECISIONS.md` and revised `docs/tickets/T59.md` to supersede the D63 Linux CPU VM path with a hardened in-browser interactive preview architecture: separate ephemeral loopback preview origin (`127.0.0.1:<ephemeral>`), opaque-origin `<iframe sandbox="allow-scripts">`, strict CSP + pre-run static scan closing known preconnect/WebRTC/external-URL gaps, pinned offline Three.js r180 ES-module import maps, inference-aware WebGL pause during local model turns, server-side session revocation, and a bounded plain-text error bar with manual Copy.
+- Preserved D56/D57/D62 static scripts-off preview as the default, schema v27, all defaults, `tools/preview_cpu/` historical records, and the broader-evaluation pause. **0 tests run**; plan/decision docs only, no code, dependency, or runtime changes, no evaluation row IDs. `STATUS.md` is unchanged. Open Build 1 scoping choices (targets, vendor asset location, config gating) remain awaiting Angel's confirmation before coding.
+
+## 2026-11-29 — Reviewed lower-memory preview architectures
+
+- At Angel's request, reviewed the current runner and researched prebuilt minimal images, a native WebKit helper, bounded declarative scenes, QuickJS/Wasm, browser frames and a separate renderer machine. Distinguished setup cost, runtime working set and the existing 20% admission policy; no measured savings or native isolation equivalence claimed. [Analysis and primary references](t59a-memory-alternatives-2026-11-29.md).
+- **0 tests run**, no evaluation row IDs, runtime/guest/model action or new dependencies. Alternatives remain proposals; no T59 acceptance substitution, default/gate change or T59b work. Inkling was untouched and broader evaluations remain paused. STATUS is unchanged.
+
+## 2026-11-29 — T59a third live recheck remained at 17%
+
+- Requested recheck reported **17% at 2:47:21 a.m. Puerto Rico time**, below the unchanged **20%** launch gate. Inkling PID 40735 remained running. No download, provisioning, guest/browser launch, model dispatch or runtime change occurred; opt-in reductions were not exercised. [Admission/runtime record](../measurements/2026-11-29-t59a-live-recheck-3.json).
+- **0 tests run**; documentation/record checks only, no evaluation row IDs. Live resource savings and all outstanding T59a checks remain unverified. STATUS, defaults and safety gates remain unchanged, broader evaluations remain paused, and T59b is untouched. [Continued accounting](../measurements/2026-11-29-t59a-live-recheck-3-session.json).
+
+## 2026-11-29 — T59a second live recheck refused at 17%
+
+- Requested recheck reported **17% at 2:43:57 a.m. Puerto Rico time**, below the unchanged **20%** launch gate. Inkling PID 40735 was confirmed running. No provisioning, download, guest/browser launch, model dispatch or runtime change occurred; the opt-in reductions were not exercised. [Admission/runtime record](../measurements/2026-11-29-t59a-live-recheck-2.json).
+- **0 tests run**; record/document checks only, no evaluation row IDs. Live resource savings, provisioning, port mapping, rendering/containment and model-coexistence checks remain unverified. STATUS and all defaults/safety gates remain unchanged, broader evaluations remain paused, and T59b is untouched. [Continued accounting](../measurements/2026-11-29-t59a-live-recheck-2-session.json).
+
+## 2026-11-29 — T59a live recheck refused at 16%
+
+- On Angel's request to resume with opt-in provisioning reductions only at or above the existing gate, memory reported **16% at 2:39:54 a.m. Puerto Rico time**, below the unchanged **20%** launch threshold. Inkling PID 40735 remained running. No preparation download, provisioning, guest/browser launch, model dispatch, personal-store access or runtime reconfiguration occurred. [Admission/runtime record](../measurements/2026-11-29-t59a-live-recheck.json).
+- **0 tests run**; documentation/record checks only. The earlier 154-test VM-free result remains historical. No evaluation row IDs. STATUS is unchanged because the live gate remains unverified. Opt-in resource savings, dedicated port mapping, provisioning completion and all live containment/rendering/performance/model-coexistence checks remain unverified. Defaults, safety gates and the broader-evaluation pause are unchanged; T59b is untouched. [Continued accounting](../measurements/2026-11-29-t59a-live-recheck-session.json).
+
+## 2026-11-28 — Implemented five T59a diagnostic fixes without a VM
+
+- Added bounded stage/failure reporting and exit traps to generated provisioning/bootstrap scripts; preserved failure status through sync/poweroff and refused ambiguous completion. Fixed experiment cleanup's SIGKILL-before-exit race while continuing memory/Stop/deadline checks after EOF. Split native experiment diagnostics (hvc0/stderr) from protocol (hvc1/stdin/stdout), retaining the combined output limit and refusing missing dedicated-port support.
+- Added explicit recorded memory/cache choices to both preparation paths with receipt/hash validation. Defaults remain **2,048 MiB**, two vCPUs and runtime disk behavior; `uncached-full` and lean provisioning are opt-in. Lean mode verifies disk-backed temporary storage, skips translations, prevents new automatic apt jobs without killing active transactions, separates download/install and cleans its data. Stage output/failure tails and guest memory/process-name sampling are bounded. No ballooning, app/dependency/schema/provider/default change or T59b work.
+- **154 focused synthetic tests passed**, native compilation, generated shell syntax, Python parsing and whitespace checks passed. The initial new-fixture mapping errors were corrected before the final run. No VM, real browser, package installation, personal-store access, model request, broader evaluation or quality row IDs. Inkling PID 40735 remained running; final reported headroom was **18% at 2:57:16 p.m. Puerto Rico time**. The 20%/below-10% gates and cumulative cap are unchanged.
+- STATUS reflects the completed VM-free fixes and expanded regression count, not live qualification. Actual resource savings, hvc1 mapping, provisioning completion and all rendering/containment/performance/active-model checks remain unverified. [Report and artifacts](t59a-feasibility-2026-11-28.md), [continued accounting](../measurements/2026-11-28-t59a-hardening-session.json). Broader evaluations remain paused.
+
+## 2026-11-28 — Checked external T59a diagnosis; reproduced runner failures
+
+- Reviewed Angel's pasted analysis against the source, preserved measurements and primary platform documentation. Confirmed early provisioning/bootstrap failures skip poweroff, experiment cleanup can SIGKILL a successful child after pipe EOF, shared hvc0 traffic can corrupt protocol messages, and experiment bundles/validation also require 2,048 MiB. [Review and proposed next scope](t59a-peer-review-2026-11-28.md). Corrected the earlier report's provisioning-only emphasis; no implementation changed.
+- **Four standalone synthetic diagnostic probes reproduced the failure modes; 0 regression-suite tests run.** Stubbed apt/mount failures skipped stubbed poweroff; a child that exits 0 independently returned -9 under the actual runner after a valid done message; injected console noise produced a protocol error. These are bug reproductions, not fixed-code regressions, VM performance or qualification results. [Probe record](../measurements/2026-11-28-t59a-peer-review-probes.json). The earlier 116-test suite result remains historical.
+- Rough memory arithmetic is informative but does not establish specific package stages, guest page-cache occupancy, host caching mode, or ownership of wired RAM. Cloud-init's documented tee output is not inherently file-only. A fresh read was **14% at 2:44:43 p.m. Puerto Rico time**; no VM launched. No model dispatch, personal-store read, app stop, default/gate/dependency change or evaluation row. STATUS remains unchanged, Inkling untouched, broader evaluations paused, T59b unstarted. [Continued accounting](../measurements/2026-11-28-t59a-peer-review-session.json).
+
+## 2026-11-28 — T59a provisioning memory diagnosis; no new launch
+
+- Reconstructed the 20% → 9% setup drop and 23% post-stop recovery. Provisioning likely contributed, but the original logs contain no package-stage or guest/process-memory samples; the specific cause remains unverified. At **1:40:40 p.m. Puerto Rico time**, current headroom was **23%** and Inkling PID 40735 remained running. Preserved a read-only host-memory/app-aggregate [snapshot](../measurements/2026-11-28-t59a-memory-diagnosis.json), without command arguments or environments.
+- [Analysis and proposed reductions](t59a-provisioning-memory-2026-11-28.md): bounded phase/host/guest telemetry first; explicit uncached VM disk access with full synchronization; disk-backed installer temporary files after checking Debian 13 mounts; prevent competing guest package work and unnecessary translations; consider a separately recorded smaller provisioning-only VM if needed. No candidate is implemented or credited with measured savings. Current source already uses `--no-install-recommends`.
+- **0 tests run**; documentation/record checks only. The previous 116-test result remains historical. No guest/browser/model launched, app stopped, personal store read, implementation/default/dependency/gate changed or evaluation row created. STATUS remains unchanged; broader evaluations remain paused and T59b untouched. Exact past attribution, provisioning completion and all live rendering/containment/performance/model-coexistence qualification remain unverified. [Continued accounting](../measurements/2026-11-28-t59a-memory-diagnosis-session.json).
+
+## 2026-11-28 — First T59a Linux boot; memory guard stopped provisioning
+
+- Both initial and immediate pre-launch checks reached **20%**. Recreated the approved pinned Debian/Three.js inputs, compiled/signed the launcher, and started one disposable 2 GiB/two-vCPU guest. Its provisioning configuration validated with one NAT device and no graphics/shared directories/host sockets; the serial console reached Debian 13's `t59-builder` login prompt. This was trusted setup, not no-NIC fixture execution.
+- The **below-10%** guard fired at **9%** after **201.69 seconds** of provisioning. The owned VM process exited with status 0; provisioning remained correctly incomplete. The installed package subset was not inspected or frozen. Inkling PID 40735 remained running; after shutdown memory read 23%, and no process held the guest disk open. No rendering fixture, model request, personal-store read, default change, broader evaluation or T59b work occurred. No model-quality row IDs. Disposable inputs were removed after preserving [setup/resource/native/console records](t59a-feasibility-2026-11-28.md).
+- Found that the provisioning supervisor waited for Stop but closed its pipes without retaining the native shutdown messages. Added bounded draining of both streams and tests for a normal shutdown tail and a shutdown flood; also handled the process-exit signalling race found by the strict tests. **116 focused tests passed**, native compilation and whitespace checks passed. Original live logs are unchanged; the logging fix has not run in a real guest, and the live native Stop callback was not retained. The observed owner-process exit does not qualify runaway Stop.
+- STATUS now records the actual boot and running-resource stop. No automatic live retry after that stop. Actual no-NIC execution, browser/driver/sandbox, WebGL, independent containment, animation/performance, runaway Stop and test-owned active-model coexistence remain unverified. [Report](t59a-feasibility-2026-11-28.md), [continued time accounting](../measurements/2026-11-28-t59a-live-session.json). The 20% start gate, below-10% stop gate and eight-hour cumulative cap remain unchanged.
+
+## 2026-11-28 — Live T59a recheck refused at 18%
+
+- On Angel's request to run live checks only at or above the unchanged 20% gate, the host reported **18% at 1:23:38 p.m. Puerto Rico time**. [Raw observation](../measurements/2026-11-28-t59a-live-memory.json). Inkling PID 40735 was confirmed running. No setup download, VM/browser launch, model dispatch, store access or runtime reconfiguration occurred.
+- **0 tests run**; the prior 114-test VM-free result remains historical. Documentation whitespace check passed. Live backend/rendering/containment/Stop/performance/model-coexistence checks remain unrun, T59b remains unstarted, defaults and broader-evaluation pause are unchanged. STATUS is unchanged because the live gate remains unverified. No evaluation row IDs. [Continued accounting](../measurements/2026-11-28-t59a-live-recheck-session.json).
+
+## 2026-11-28 — T59a VM-free runner and synthetic regressions completed
+
+- On Angel's explicit follow-up, finished the offline diagnostic path under `tools/preview_cpu/`: successful-provisioning freeze, image/launcher/dependency verification, private disk/read-only seed preparation, explicit launch CLI, bounded serial input/frame protocol and guest-local Chromium pipe driver. Added nine synthetic fixture cases in total, including DOM/object/pond, attempted egress and bounded failure workloads. No app routes, frontend, store schema, dependencies or defaults changed; T59b remains unstarted.
+- The host takes a fresh **20%** admission sample after input verification and retains the **below-10%** running stop policy. Unknown headroom, timebox/deadline, output/response faults and operator Stop fail closed and clean only the owned process/files. Session/sequence/expiry, input bounds/reset, fixed asset maps, PNG dimensions/CRC/decompression and immutable records have synthetic coverage. CPU/backend and sandbox contradictions refuse before fixture load. Guest claims and normal transport completion cannot qualify T59b.
+- **114 focused tests passed** with `uv run --offline pytest -q -p no:cacheprovider -W error` (disposable UV cache), plus native compilation, nine non-executing module syntax checks, two shell syntax checks and whitespace checks. The first run caught already-exited process-group signalling behavior on macOS; cleanup was corrected and the final strict run passed. No full app suite, real browser, VM, model dispatch, personal store, broader evaluation or model-quality row IDs. Inkling PID 40735 was confirmed running after the checks.
+- [Updated report](t59a-feasibility-2026-11-28.md), [runner commands](../tools/preview_cpu/README.md) and [session/test/source record](../measurements/2026-11-28-t59a-host-only-session.json). STATUS now distinguishes completed VM-free tooling from the unverified live gate. Deferred: actual guest boot/driver fields, WebGL and sandbox observations, independent containment/egress and positive controls, runaway-guest Stop, performance targets/acceptance rerun and test-owned active-model coexistence. Guest assumptions remain marked `UNVERIFIED`; no rendering capacity, latency or FPS is guessed. Broader evaluations stay paused.
+
+## 2026-11-28 — T59a briefly admitted; launch-time headroom refused again
+
+- On Angel's conditional resume request, the first read was 17%; the recorded follow-up at **12:57:58 p.m. Puerto Rico time** reached the unchanged **20%** start gate. Recreated the approved disposable Debian inputs, verified the archive matches the original pinned SHA-512, compiled/signed the existing native launcher, and downloaded the upstream Three.js r180 module/core/OrbitControls assets with a recorded hash manifest. No guest package installation or fixture execution occurred.
+- The supervisor's fresh launch-time observation at **1:00:01 p.m.** was **18%**, so it refused before creating any VM process. This supersedes the earlier admission observation; the threshold was not weakened. Preserved [admission](../measurements/2026-11-28-t59a-resume-2-admission.json), [setup](../measurements/2026-11-28-t59a-resume-2-preparation.json), [dependency hashes](../measurements/2026-11-28-t59a-three-r180-manifest.json) and [time/cleanup](../measurements/2026-11-28-t59a-resume-2-session.json) records, then removed this session's disposable workspace. Cumulative tracked work is 1,327.656168 seconds under the existing eight-hour cap and inherited tracking scope.
+- **0 tests run**, native compilation and documentation whitespace check only. No runner implementation changed, VM launched, model dispatched, store opened or evaluation row created. Inkling PID 40735 remained running. Defaults and broader-evaluation pause remain unchanged. STATUS stays at the same blocked gate; remaining runner/guest/backend/containment/performance/model checks are unfinished, and T59b has not started. [Updated checkpoint](t59a-feasibility-2026-11-28.md).
+
+## 2026-11-28 — T59a read-only memory diagnosis
+
+- Inspected host memory and process totals at Angel's request, without stopping or reconfiguring anything. At **12:35 p.m. Puerto Rico time**, reported memory availability was **14%**, below the unchanged **20%** admission threshold. Browser and development-app processes are candidates for manual closure; compressed/shared accounting means their reported footprints are not guaranteed reclaimable RAM. The current Inkling runtime remains running; no VM or model request was launched.
+- **0 tests run**; documentation whitespace check only. No evaluation row IDs. STATUS, defaults and the broader-evaluation pause remain unchanged. Reaching the threshold after closing apps is unverified; T59a remains blocked and T59b has not started.
+
+## 2026-11-28 — T59a requested recheck remains below admission threshold
+
+- Rechecked host memory on Angel's request to resume only if the existing threshold holds. At **12:24 p.m. Puerto Rico time**, the host again reported **17%**, below the unchanged **20%** admission policy. [Recorded check](../measurements/2026-11-28-t59a-resume-memory.json). No VM, browser or model started; no current app/model was changed. The remaining runner and synthetic guest checks stay pending, and T59b has not started.
+- Read-only resource check and documentation only; **0 tests run**. Whitespace check passed. STATUS is unchanged because T59a remains blocked at the same gate. Defaults and broader-evaluation pause remain unchanged. Previous tracked work is carried forward in the [resume session record](../measurements/2026-11-28-t59a-resume-session.json); no model-quality row IDs.
+
+## 2026-11-28 — T59a started; host resource gate refused first boot
+
+- Angel authorized the Linux CPU-only synthetic experiment and separately approved isolated guest dependencies (D63). Added `tools/preview_cpu/` host capability inspection, native VM launcher, trusted image preparation/admission and synthetic DOM/object/pond fixtures. The same signed inspector reports virtualization unavailable inside the workspace sandbox and available in the authorized host context. The native programs compiled; no VM configuration or lifecycle operation ran.
+- Downloaded Debian 13 generic ARM64 `20261123-2671` and matched its official HTTPS SHA-512 checksum, then prepared disposable disk/ISO inputs. The provisioning supervisor refused launch at **19% reported free memory** against its predeclared **20%** minimum for a 2 GiB/two-vCPU guest; a recheck fell to **17%**. No guard was lowered and no current app/model was stopped or reconfigured. No guest/browser/model launched, packages installed or personal store read. Setup files were removed after preserving the records.
+- [T59a checkpoint](t59a-feasibility-2026-11-28.md): incomplete and blocked at resource admission. WebGL, containment, Stop, frames/input, performance and idle/resident/active-model checks remain unrun; the guest driver/protocol is not finished. T59b has not started. STATUS now records this state. Diagnostic records: `measurements/2026-11-28-t59a-*`; no model-quality row IDs or Phase 0 results.
+- **23 focused Python tests passed**, covering environment/output/time bounds, malformed records, immutable result files, archive integrity/path guards and admission/mode refusal. Native compilation, three non-executing JS module syntax checks, Python/shell syntax and whitespace checks passed. No full app suite, model call or broader evaluation. Defaults, static preview, Tavily, schemas and app dependencies are unchanged; broader evaluations remain paused.
+
+## 2026-11-28 — T59 review findings incorporated, plan only
+
+- Revised [T59](tickets/T59.md) with all three P2 findings from the [review](t59-review-2026-11-28.md): CPU-only rendering/stress scope and a separate bounded synthetic active-inference check; pinned software WebGL configuration and explicit security/failure policy; supported module-entry/import-map forms and truthful source-location mapping. Clarified that the independent preview lock guarantees no `LocalPool` acquisition, not zero resource contention, and that model switches stop preview before replacement with bounded failure handling.
+- Added acceptance cases for unavailable/unexpected graphics backends, transformed maps and external entries, unsupported workers, original-line errors, idle/resident/active evidence, headroom refusals, switch cleanup failure and input cancellation. Specified an eight-hour cumulative feasibility timebox as a proposed work limit and replaced assumed VM size/memory/startup costs with selected-image evidence requirements.
+- Documentation only: no implementation, runtime launch, installation, personal-store access, model call or decision/config/schema/default change. STATUS remains unchanged because T59 is still a draft. Broader evaluations remain paused. **0 tests run**; documentation whitespace check only. No measurement or evaluation row IDs. Backend/pond compatibility, active-inference coexistence and runtime costs remain unverified.
+
+## 2026-11-28 — T59 revised-plan review
+
+- Reviewed the revised [T59](tickets/T59.md) against the current preview, lifecycle, HTTP middleware and frontend interaction code, plus primary browser/platform documentation. The Linux-first experiment, HTTP transport, offline dependency scope and server-side cleanup are sound improvements. [Review](t59-review-2026-11-28.md) records three remaining P2 issues: resident versus active-inference qualification and safe stress-test scope; explicit software WebGL backend/security qualification; and import-map entry-point/error-line handling. It also notes the missing concrete timebox and unverified platform cost assumptions.
+- Review only: T59, STATUS, decisions, implementation and defaults are unchanged. No personal-store access, runtime launch, installation or model call; broader evaluations remain paused. **0 tests run**; documentation whitespace check only. No new measurement or evaluation row IDs. Exact pond compatibility and runtime feasibility remain unverified.
+
+## 2026-11-27 — Reliability fixes and static-preview hardening
+
+- Fixed local-model bookkeeping and admission edges without changing defaults, schemas, dependencies or model payloads. Natural exit/Stop now clears the started record, loaded GGUF identity and launch-options knowledge; scoped counting identities apply only to the same running llama-server GGUF and survive path-resolution failures unchanged; `LLAMA_ARG_*` inspection uses the launcher's configured environment. Runtime help inspection accepts bounded output up to 512 KiB and refuses larger output explicitly. New documents preflight an enabled, app-loaded, running local GGUF and blank/misidentified launches before spending preparation, while remaining able to prepare an already loaded model. lamq transient native-counting failures return unavailable without discarding a verified exact tokenizer; unsupported utilities still demote to estimates.
+- Document conversations can no longer create unreachable combined files. Deletion previews now include their combined-file count and the confirmation names nonzero counts; zero-count wording is unchanged.
+- Tightened T51a static preview against external CSS fetchers. Python and browser checks share `preview_allowed.json`, including raster-image/data-URL allowance with SVG data images blocked, and shared cleaned cases. CSS comments, escapes, `@import`, `url(...)`, `image-set(...)` and `-webkit-image-set(...)` are scanned without treating safe quoted content as markup. Unescaped newlines end CSS strings as bad-string tokens in both scanners, while escaped newlines remain part of safe multiline strings. Unsafe fetchers in `<style>` are replaced or the style fails closed; unsafe style attributes are removed. Safe fragment URLs, raster data images and literal CSS strings remain. Meta handler removal is counted accurately. The Step 0 fixture's external CSS is cleaned while its safe marker survives and cleaning is idempotent.
+- Revised [T59](tickets/T59.md) as a plan-only document: Apple Silicon VM guest-OS/GPU-sharing tradeoffs, Metal watchdog risk, SSE/chunked frame transport, importmap-based module mapping, input-shortcut/pointer/DPR/visibility constraints, server-side lifecycle revocation outside `LocalPool`, and the T59a stop rule are now explicit. No implementation, runtime launch, installation, schema/config/default change or decision amendment is authorized.
+- Verification: strict full Python suite **2,143 passed** before the CSS bad-string follow-up; after that follow-up, the affected Python modules passed **199 focused tests** and frontend **405 passed** across 33 files. TypeScript check and production build passed. The shipped frontend bundle was rebuilt; the existing larger-than-500 kB chunk warning remains. No live Chrome Step 0 re-run, live model call, personal-store access, measurement or evaluation row ID. Broader evaluations remain paused.
+
+## 2026-11-27 — T59 draft: isolated JavaScript and Three.js preview
+
+- Drafted [T59](tickets/T59.md) after reviewing T58, current preview code, T51's earlier egress findings and primary HTML/Three.js/runtime documentation. Recommended an opt-in isolated local renderer that returns frames/input through a narrow broker, with pinned offline dependencies and a containment/WebGL feasibility gate before UI integration. A normal script-enabled iframe or separate localhost port does not meet the existing no-network requirement.
+- The proposal covers saved-revision binding, dependency/version compatibility, bounded resource use, independent Stop, lifecycle revocation, explicit errors, malicious synthetic fixtures and focused browser/packet observations. Native helper isolation, no-NIC VM WebGL performance and the personal pond's exact dependency compatibility remain unverified. It proposes no automatic repair, CDN access, model calls, schema change or desktop conversion.
+- Plan only: no implementation, installed dependency, runtime launch, config/default change, new decision approval or personal-store mutation. Broader evaluations remain paused. **0 tests run**; documentation whitespace check only. No measurement or evaluation row IDs. Existing D56/D57/D62 and static preview remain in force.
+
+## 2026-11-27 — T58: Combine split code into an editable HTML file
+
+- Implemented [T58](tickets/T58.md), recorded in D62. **Combine into file** selects and orders kept-answer code blocks, shows each join, and creates one editable HTML file. Newline/exact joins remove fences and surrounding prose only. Repeated-boundary and text-completeness hints do not repair or validate code. **Files** reopens the current saved revision; download and preview require saved edits. Added dirty-draft protection and kept long lines inside the editor.
+- Added schema v27 and transaction/database guards for ownership, immutable source references, monotonic revisions and conversation lifecycle. A stale create/save refuses; retries cannot replace created files. Archive is read-only; deletion clears names, source bodies and provenance, including on stale writes. The delete confirmation now names combined files. Pre-upgrade backup and whole-store SQLite/JSONL exports cover the new table. File content is not added to model prompts, memory or retrieval.
+- Saved-file preview reuses the existing browser/off gates, cleaner, independent browser parser check, sandbox and headers. Changed revision URLs withhold the frame until the new check passes. Static preview still removes scripts and external dependencies, including Three.js. No provider/default/config/dependency changes; Tavily is unchanged and broader evaluations remain paused.
+- Added **23 Python** and **9 frontend** regressions. Final strict full suite: **2,130 passed**; full frontend: **394 passed**. TypeScript/shipped build and whitespace checks pass. Existing large-bundle warning remains. No live generation, benchmark measurements or evaluation row IDs.
+- Chrome check used `tools/combined_file_fixture.py`, a disposable synthetic store, fixture transport and an explicitly test-only preview gate record. Created from mixed HTML/JS fragments, edited, saved revision 2, reopened, downloaded and previewed. Both downloads matched the saved **1,135-byte** source exactly. The frame showed the edited heading and reported one removed script. At **390 × 844**, the dialog's visible/scroll widths were both **372 pixels**; long code scrolled inside the **342-pixel** editor. Restored the viewport, closed the tab/server, and removed temporary stores/downloads. Personal chat/store and current model were untouched.
+- Deferred: executable preview, automatic code repair and historical revision browsing. Concatenation does not guarantee runnable code. Restart `serve` and reload the page; the normal pre-upgrade backup precedes v27. No new guessed measurements or model qualifications.
+
+## 2026-11-27 — T57: Models thinking controls and bounded code layout
+
+- Implemented [T57](tickets/T57.md), recorded in D61. Models starts with Runtime default and offers supported per-load/reload choices: standard/Nari Off, On, Custom budget and native effort hints; MLX Off/On; lamq Off/native efforts. Actual installed executable help advertises the offered standard/Nari/lamq flags. Bounded help inspection is cached by executable identity; invalid, unsupported or changed choices refuse before stopping peers. No config, schema, dependency, per-model preference or default changed; Tavily and broader evaluations remain unchanged/paused.
+- Managed process records retain explicit choices. Each load gets a fresh adapter/count cache, preserving existing model/context-change notices. GGUF override verification is separate from baseline and contradictions target the matching record; original model and Continue launch identity retain their meaning. MLX counting and generation share selected template arguments; lamq native counting follows the child defaults. Existing busy, ownership, failed-load cleanup and Continue qualification guards remain.
+- Read the requested personal Inkling pond conversation and inspected its browser layout/preview without editing it. The first answer reached its 8,192-token output ceiling; the follow-up is a separate turn and source fragment. The second answer expanded to 1,084 pixels inside an 800-pixel turn. Static preview reported two removed scripts and cannot execute Three.js even after joining the file. No personal content entered fixtures. [Diagnosis, consolidation proposal, controls and reproduction](thinking-and-code-layout-2026-11-27.md).
+- Bounded the log/turn grid tracks and assistant/code wrappers while preserving local code scrolling. A persistent synthetic browser fixture using the real Answer renderer passed in Chrome at thread widths 1,234, 400 and 320 pixels: log scroll width equals visible width, both code blocks scroll locally, tables remain bounded. Test browser tab and temporary fixture server were closed; the user's app/model were not restarted or reloaded.
+- Added **27 Python** and **6 frontend** regressions. Strict full suite: **2,106 passed** (collected before the final additional context-notice case); final T57 suite: **27 passed**, covering that final change. Focused runtime lifecycle group: **102 passed** before that additional case. Frontend: **385 passed**; TypeScript/shipped build and whitespace checks pass. The first full run caught a dropped model-change notice, restored and rechecked. Existing large-bundle warning remains. Ruff was unavailable in this environment and was not run. No live model generation, performance measurement or evaluation row IDs.
+- Deferred: artifact consolidation/editing, interactive script preview and dependency/network policy, saved per-model preferences, T26 per-request control/quality work, live thinking-mode/count qualification and fresh Continue/document qualifications. Local model-specific behavior and speed remain unverified; no new guessed measurements or capacities were introduced. Restart `serve` and reload the page to use the new controls; the current personal-store session was preserved.
+
+## 2026-11-27 — Reviewed thinking controls and remaining T51 work
+
+- Read the current Models UI, config, adapters, continuation qualification, document controller/UI, T26, T51 and retained results. Thinking/effort selection is still absent from Models. T26 Stage A covers evaluation launch flags; Stage B's per-request control remains unbuilt. Current local configuration has a 4,096-token GGUF/Nari reasoning budget, MLX `enable_thinking=false`, and lamq `--reasoning-effort none`; these are config/launch choices, not a model-selection control. Per-model request profiles remain unbuilt.
+- T51a, T51b and T51c are implemented. Preview is enabled by the saved Chrome record. Continue and document-job allowances remain zero on the local bindings, and the GGUF continuation qualification list is empty. T51c's final short English/Spanish comparison passed 4/4 on each original row model; the retained earlier "outline" sections are historical. Longer/unseen documents, reasoning-on jobs, other models/builds and MLX/lamq document workflows remain unqualified or outside the first-build scope. T51b's separate prose check still records TwIL repetition and Qwen format misses.
+- All six saved Continue probes identify `b11669-620d2225c`; `qualified_for_continue` compares the build and launch as well as model/template identity. Those old records cannot qualify the newly installed standard `b12774-171527522` or Nari `b1-2644f7d`. Recommended next sequence: expose supported thinking choices when loading a model, add explicit per-model preferences without claiming measured optimal profiles, then do focused continuation/document compatibility checks for the chosen current launches before opting in. No broad quality loop is needed for this status review.
+- Review only: no application/config/default changes, tests, model dispatches, browser run or new evaluation rows. Latest prior validation remains T56's 2,080 Python and 379 frontend passes; those suites were not rerun here. No STATUS row moved. Broader evaluations, E16 and desktop packaging remain paused/deferred as previously requested.
+
+## 2026-11-27 — T56: NariQ selection, native Metal runtime and synthetic switch smoke
+
+- Implemented [T56](tickets/T56.md): optional `local_models.nari_executable` routes actual Trellis GGUF metadata to a separate Nari llama.cpp executable. Ordinary GGUFs retain the original executable. Per-executable preflight refuses missing/known-incompatible runtimes before stopping GGUF or MLX peers; metadata changes during inspection refuse safely. Models labels Nari and confirms switches in both directions. Same binding, protocol, arguments, port, limits and ownership rules; attempts retain actual file/build/template identities.
+- Built the publisher's Metal fork at `2644f7de461c27675eef373faa1776f20b393004` under `~/.local/share/chat-harness-runtimes/nari-llama.cpp`; reported build is **b1-2644f7d**. Installed CMake 4.5.1 as the native build tool; no Python dependency, schema, prompt or model download. The fork's synthetic `test-trellis MTL0` correctness check passed. Homebrew llama.cpp remains **b12774-171527522**. Added only the optional Nari executable to the local config; parsed comparison confirms all previous values are identical. Tavily and all feature defaults remain unchanged.
+- Through the normal Models API and a new synthetic store, loaded the original Qwen GGUF, switched to **Qwen3.8-27B-NariQ-3.0bpw**, received **`Hello!`**, switched back to **Qwen3.8-27B-UD-IQ3_XXS**, and received **`Hello!`**. Exactly two completed attempts, no retries. Saved answers/identities survive reopening; integrity and foreign-key checks pass, with zero memory/document-job rows. Both native/server input totals are 59 with zero cached tokens; count labels remain estimates. Exact conversation/turn/attempt IDs and commands are in the [smoke record](nari-runtime-smoke-2026-11-27.json); no evaluation row IDs. Both test-owned runtimes stopped, restoring the initially idle endpoint.
+- Added **10 Python** and **two frontend** synthetic regressions. Focused compatibility: **32 passed**; final strict suite: **2,080 passed**; frontend: **379 passed**; separate opt-in live roundtrip: **1 passed**. TypeScript/build and whitespace checks pass. New tests pass Ruff; five existing findings across config/launcher and the existing large-bundle warning remain. The initial fixture run's new usage assertion was corrected to use native counters, since this binding has null OpenAI usage fields.
+- Broader evaluations remain paused. Long context, other Nari quantizations, vision, performance, general answer quality, exact counting and Continue/document jobs remain unqualified; Metal support is experimental. Start/restart the app and reload the page to use the new panel. [Implementation, installation, validation and limits](nari-runtime-2026-11-27.md).
+
+## 2026-11-27 — Updated llama.cpp; protected model switches with compatibility preflight
+
+- On Angel's instruction, updated Homebrew llama.cpp from 0.7.0 / `b11669-620d2225c` to **1.1.0 / `b12774-171527522`**, with its required runtime dependencies. Kept the configured executable, launch arguments, Tavily and all harness defaults unchanged; config SHA-256 is unchanged. Nari's fork was not installed.
+- Added bounded GGUF-header inspection and an isolated macOS probe of the configured executable's linked architecture/format registry. The Models panel explains and disables known incompatibilities, including NariQ on ordinary llama.cpp. The API repeats preflight before stopping any GGUF/MLX peer, detects selection/runtime changes during inspection, and invalidates caches when files or libraries change. Unavailable inspection stays explicitly unknown. Status snapshots are taken after inspection so a concurrent switch cannot mix the previous model name with the replacement process. Rebuilt the frontend bundle; no schema, prompt or application dependency changed.
+- Through the existing app's Models API, loaded Inkling IQ3_S and then restored the original Qwen3.8-27B-UD-IQ3_XXS file. A separate synthetic store/chat controller received **`Hello!`** from Inkling and **`Hello.`** from Qwen: **two generative dispatches, one completed attempt per model, no retries**. Both report b12774. The store reopened with clean integrity/foreign-key checks and zero attempt-memory/document-job rows. Native/server input totals matched, but remain labeled estimates; Verify counting and broader evaluations did not run. The original GGUF is running again. Exact conversation/turn/attempt IDs are in the [smoke record](local-runtime-smoke-2026-11-27.json); no evaluation row IDs were created.
+- Added **22 Python** and **three frontend** synthetic regressions. Final strict suite: **2,070 passed**; frontend: **377 passed**; TypeScript/build and whitespace checks passed. New Python modules/tests pass Ruff; three pre-existing launcher findings remain. The initial full run exposed the new API field missing from two UI fixtures; those were refreshed and all final checks pass. The existing large-bundle warning remains.
+- Limits: native inspection currently covers inspectable macOS dynamic runtimes; unknown/static/wrapped runtimes retain a warning and normal load behavior. No tensor integrity, broad answer quality, NariQ live runtime, new counting qualification or Continue qualification is claimed. The already running app used its existing launcher for the live switches; restart its server and reload the page to activate the new guard. [Implementation, validation and limitations](runtime-compatibility-2026-11-27.md).
+
+## 2026-11-27 — Diagnosed the two new GGUF runtime incompatibilities
+
+- The configured GGUF command resolves to Homebrew's llama.cpp 0.7.0, build 11669, commit `620d2225c`, built for Darwin arm64. Read-only inspection confirms the local Inkling IQ3_S file declares `inkling2_loop`; its [publisher requires build 12611 or newer](https://huggingface.co/ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF). The reported unknown-architecture failure precedes context allocation and chat.
+- The local Qwen3.8 NariQ 3.0bpw file declares `qwen35` and contains `trellis.*` descriptors/version metadata. Its [publisher's custom runtime](https://github.com/nari-labs/nari-llama.cpp) implements the NariQ representation; an ordinary upstream runtime upgrade alone is insufficient. The fork documents [experimental Apple Silicon support requiring a source build](https://github.com/nari-labs/nari-llama.cpp/blob/nariq/b12431/nariq/README-metal.md). The exact Qwen failure log was not retained in the current shared server log, so that failure was not reproduced or attributed to a specific loader check.
+- Discovery currently lists GGUF files independently of runtime compatibility and launches them with one configured executable; reading LM Studio's model folder does not use LM Studio's runtime. Recommended follow-up: update the upstream runtime for Inkling, then consider separate explicit runtime selection for NariQ and clearer compatibility diagnostics. No application code, runtime installation, model file, configuration or default changed. No model was loaded/stopped and no generation, evaluation or test ran (zero new test results or row IDs). Full-file integrity, successful loading and chat remain unverified. STATUS has no row change.
+
+## 2026-11-27 — Evaluation pause; everyday reliability fixes
+
+- Angel paused repeated local-model/judge evaluations and selected everyday chat, model switching and saved-document reliability. Remaining T55 wording limitations are not a blocker. The pause is recorded in STATUS and the T37/T39 guide; no evaluation, model, judge or live-provider call ran in this session.
+- Fixed stale model-status and binding responses overwriting a completed model load; load/stop/failed-replacement actions now keep the UI busy until their binding refresh settles. A canceled or closed New document form ignores a late creation response instead of opening and starting it. Pending print actions stay bound to the chosen answer ID and cancel if a retry replaces it. The frontend bundle was rebuilt. No request payload, instruction, policy, dependency, schema or default changed.
+- Before the focus selection arrived, fixed library counts including folders retrieval already excluded. Counts use the same root-name/resolved-identity eligibility as lookup; reads leave the index untouched. Four synthetic cases cover removed roots, same-named replacement folders, retargeted symlinks and renamed aliases, including the `/api/settings` result and zero provider calls.
+- Tests: **48 Python library checks**, **9 Python UI-serving/build-digest checks**, **374 frontend tests** (eight new delayed-response/lifecycle regressions); all passed. New failing cases were reproduced before their fixes. TypeScript and production build passed; existing large-chunk warning remains. Full Python suite and real browser/runtime/print checks were not rerun. No new row IDs or model-quality claims. Tavily and all defaults remain unchanged; schema v26. [Full change report and limits](reliability-fixes-2026-11-27.md).
+
+## 2026-11-27 — T55 retrieval-versus-verification wording fixed and rerun
+
+- Added the [T55 brief](tickets/T55.md). Mixed admitted web pages now carry retrieval-only/no-independent-fact-check metadata beside the non-failed copy and an explicit failed-refresh/old-copy label beside the failed page. The answer instruction asks for two concise attributed source notes. Final aliases and normal counting include the metadata; stored source text/times remain unchanged. Snippets/files are excluded, and non-mixed instructions retain their previous behavior. Evaluation guidance version is 10.
+- Added **nine synthetic regression cases**: four 304 fixture/live cases spanning English/Spanish and both source orders, one mixed-kind admission case, and four old-guidance reuse cases. Strengthened existing counting, budget/coverage, source-order and initial/reopened-retry assertions; the new metadata checks failed before the fix. Fixture transports and opt-in `--binding` use the same test. **57 focused tests**, **28 fixture arms**, and **2,044 strict tests** pass. Scoped Ruff introduces no findings; eight pre-existing pipeline findings remain.
+- Final D46 reasoning-off run on TwIL-8B-Q8_0-verbose and Qwen3.8-27B-UD-IQ3_XXS: **22/22 targeted mixed conditions per model** across six repeated answers and sixteen focused initial/retry answers. All preserve the relevant report and failed-copy limitation without positive factual-verification/reliability claims or invented refresh/publication times. Independently read all **116 answers**. Primary scores remain **TwIL 40/42, Qwen 41/42**: two valid TwIL negatives on qualified mixed answers and one Qwen Spanish release abstention are preserved, not repaired or replaced. Changed facts are 18/18 and 17/18 respectively; both have 12/12 controls and 6/6 explicit failed-refresh caveats. Broader agreement phrasing, extra closing text, citation placement and Spanish grammar remain documented limitations.
+- Audited **100 synthetic stores**, matching native/server counts, source identities/states/times, attempt ceilings, saved answers and retry requests. Counts remain estimates. All **72 non-mixed requests match T54 byte-for-byte** and twelve mixed source payloads match; only mixed guidance/metadata differs. Final run: **120 local dispatches** (116 answers plus four probes), **84 valid judge verdicts**, no repairs. Both runtimes stopped; config, driver, tests and 77 application Python files stayed frozen during the run.
+- Preserved all unsuccessful revisions: guidance 7 retained one TwIL reliability claim; 8 introduced four contradictory verified/valid claims; 9 eliminated those claims but one TwIL Spanish 304 answer reversed the failed refresh. Across all four complete revisions: **480 local dispatches**, **464 answers**, sixteen probes, **400 audited synthetic stores** and **336 valid judge verdicts**. No failed revision was discarded.
+- Tavily and every saved/default setting remain unchanged: `fresh_pages="cached"`, `result_dates="off"`, `evidence_fit="stop"`. No personal memory/library, dependency, schema or extra production generation. Reused cases are not held-out evidence; live-web generalization, provider dates, combined switches, MLX and default promotion remain unqualified. T39 was not rerun. [Final report and retained revisions](../evals/runs/2026-11-27-t55-v10/review.md) · [Six run IDs/main audit](../evals/runs/2026-11-27-t55-v10/audit.json) · [Focused attempt IDs/retry audit](../evals/runs/2026-11-27-t55-v10/retry-audit.json). Run IDs: `t55-guidance10-{model}.gguf-t37-r{1,2,3}-recheck`; exact turn/attempt IDs are retained with every answer.
+
+## 2026-11-27 — T54 mixed-source freshness wording fixed and rerun
+
+- Added the [T54 brief](tickets/T54.md). Mixed admitted web pages now get alias-specific guidance after the quoted passages: retain the relevant non-failed report, scope uncertainty to the failed old copy, and distinguish source fetch/reference clocks from the unknown failed-refresh time. Snippets/files do not count as another read web page; removed evidence cannot leak status into the request. All-stale guidance is unchanged. Evaluation reuse records guidance version 6.
+- Added **18 synthetic regression cases** for alias order, budget exclusion, coverage withholding/recounting, snippet/file distinctions, initial/reopened retry requests and old-guidance result reuse. Provider-facing tests use fixture transport and support `--binding`. Focused tests: **48 passed**; fixture preflight: **28 arms passed**; strict suite: **2,035 passed**. Scoped Ruff found eight existing pipeline findings, no new ones and none in the two test files.
+- Final live run on TwIL-8B-Q8_0-verbose and Qwen3.8-27B-UD-IQ3_XXS uses D46 reasoning-off launches, unchanged T53 cases/references/clock, three repetitions, synthetic stores and controlled Tavily/page transports. **TwIL 42/42, Qwen 41/42** primary scores. Qwen's valid abstention on an explicitly uncertain failed-refresh answer stays unchanged. Both meet the targeted conditions: **6/6 mixed cases**, **8/8 initial/retry answers**, **18/18 changed facts**, **12/12 controls**, **6/6 failed-refresh caveats**; no invented refresh/publication timestamp in the mixed answers. Independently read all 100 final answers. Some verification/disagreement wording and an unsupported timetable supporting detail remain documented.
+- Audited **92 synthetic stores**, native/server count equality, aliases, attempts, saved text and source states. Count labels remain estimates. All **72 non-mixed requests match T53 byte-for-byte** and twelve mixed source payloads match; guidance alone differs. Final local dispatches: **104** (100 answers plus four probes); primary judging: **84 valid verdicts**, no repairs. Both local runtimes stopped; configuration and all 77 application Python files stayed frozen during the run.
+- Retained all three unsuccessful revisions: stale-first wording in guidance 3, an invented failure time in guidance 4, and reference-clock attribution in a guidance-5 retry. Across four complete revisions: **416 local dispatches**, **368 audited synthetic stores**, **337 judge attempts**, including one permitted malformed-response repair in guidance 3. No valid verdict was rerun and no failed revision was overwritten.
+- Tavily, `fresh_pages="cached"`, `result_dates="off"`, `evidence_fit="stop"` and every saved/default setting remain unchanged. No personal store/library, new dependency, schema or extra production generation. T39 was not rerun; its TwIL failure remains. Held-out/live-web generalization, provider dates, combined switches and MLX remain unqualified. [Full review and retained runs](../evals/runs/2026-11-27-t54-v6/review.md) · [Six run IDs and audit](../evals/runs/2026-11-27-t54-v6/audit.json) · [Focused attempt IDs and retry audit](../evals/runs/2026-11-27-t54-v6/retry-audit.json). Run IDs: `t54-guidance6-{model}.gguf-t37-r{1,2,3}-recheck`; exact turn/attempt IDs remain with each answer.
+
+## 2026-11-26 — T53 repeated T37/T39 quality evaluation completed
+
+- Ran the [T53 protocol](tickets/T53.md) on TwIL-8B-Q8_0-verbose and Qwen3.8-27B-UD-IQ3_XXS with their D46 reasoning-off launches: three repeats of both policies, 36 arms and **888 saved answers**. T39 contributes 720 answers on the approved T38 recording at its original time/gold, split between configured and 512-token pressure evidence allowances. T37 contributes 168 English/Spanish answers against controlled warm-cache sources. Four startup counting-probe generations bring local dispatches to 892. No local answer was regenerated.
+- **T37 freshness:** recheck scores TwIL 37/42 and Qwen 42/42, against 12/42 cached each. Both pass all 18 changed facts, twelve unchanged/non-fresh controls and six failed-refresh caveats. TwIL fails mixed-source handling, including an explicit denial of a supplied fresh source; Qwen distinguishes fresh and failed copies in all six cases. Qwen passes the measured Stage A gate; TwIL does not. Provider-date accuracy remains unqualified.
+- **T39:** at the configured allowance no candidate is skipped and paired admissions match. Under pressure TwIL pass_over scores 71/90 versus stop 73/90 and fails improvement; Qwen scores 73/90 versus 69/90 and passes. A documented Bank Rate source/reference conflict affects two Qwen gains; excluding that question from both arms still leaves 70/87 versus 68/87. Original verdicts are preserved. Shared defaults remain off; the positive recommendation is limited to isolated Qwen trials.
+- The existing D12 judge received normal public/synthetic question/reference/answer payloads. Of 888 primary verdicts, three were malformed; one identical-payload repair each resolved one, leaving two TwIL GDP answers unscored and 891 total judge attempts. Independently read all temporal answers and reviewed T39 failures, citations and paired disagreements. No prompt or application tuning during the evaluation.
+- The completed audit reopens **192 synthetic databases**, preserves attempt/identity/budget/source/count invariants, and verifies unchanged configuration and all 77 application Python files. Native/server counts match without upgrading estimate labels. All **28 T37 fixture arms** validate; strict Python suite **2,017 passed**. The obsolete fixed source-clock override was corrected and all fixtures revalidated before any T37 generation; both driver hashes are retained. The launched local model endpoint is closed.
+- Tavily remains the provider; `fresh_pages = "cached"`, `result_dates = "off"` and `evidence_fit = "stop"` remain unchanged. No personal store/library, new dependency, schema, production code or default change. Combined switches, MLX, live-source variability and date accuracy remain unverified. [Full review, measured costs and limitations](../evals/runs/2026-11-26-t53/review.md) · [All 36 run IDs and audit](../evals/runs/2026-11-26-t53/audit.json) · [Per-arm scores and pairs](../evals/runs/2026-11-26-t53/summary.json). Raw question/turn/attempt IDs and answers remain in the model directories.
+
+## 2026-11-25 — T52: bounded PDF ingestion and fixed stale-source answers
+
+- Added the [T52 brief](tickets/T52.md). Attachments and library indexing share a PDF reader with page/text, stream and parsing bounds. Overflow or parser warnings refuse the whole file. Format 3 invalidates older library indexes until explicit rebuilding; refused replacements remove old passages, and refused uploads preserve the pending file without dispatch.
+- Real HTTP regressions exercise gzip 200 replacement, ETag/Last-Modified 304 and failed-refresh stale fallback. Two live Tavily requests verified the existing date option; a public-site fetch/cache/recheck sequence worked. Tavily, fresh-pages/date/pass-over defaults and the saved configuration remain unchanged.
+- The initial local failed-refresh check exposed missing caveats in three of four answers. Added conditional, counted stale-web guidance and a refinement preventing invented refresh timestamps. The final four recheck answers plus eight initial/retry answers on TwIL and Qwen disclose the failure and uncertain currency, with no invented refresh time. Evaluation headers version the instruction and reject reuse of earlier-policy harness answers.
+- Both local models passed a synthetic PDF answer and the existing T37/T39 diagnostics. The two counting probes matched per model without upgrading estimate labels. The approved T38 recording replayed all 30 questions without misses; 180 native-count admissions across three arms retained answer literals for all 22 answerable items and produced identical requests per model. These are evidence-presence/admission results, not factual accuracy or a pass-over benefit.
+- Strict Python suite: **2,017 passed**, including **29 new regressions**. Scoped Ruff and whitespace checks passed. Live PDF tests passed on both bindings, as did the final stale/retry test module. Across all initial, revision and final checks: 49 local generative dispatches per model (98 total), including Verify counting; admission-only audits generated nothing. All launched model processes stopped.
+- Results and limitations: [T52 review](../evals/runs/2026-11-25-t52/review.md). Core diagnostic ids: `t37-t39_f6f58134d8c448129c169a544a5ab711` (TwIL) and `t37-t39_19fd77ba9619471ba236517e58dcc696` (Qwen); final stale checks are in each model's `stale-final/`. No personal store/library or hosted model was used. Broader repeated judged quality validation, OCR/layout reconstruction and hard PDF process resource isolation remain outside this work.
+
+## 2026-11-25 — Reviewed the backlog after T51c's local pass
+
+- Reviewed STATUS, current decisions, the T51 results and ticket inventory. T51 is the latest numbered brief. Remaining work includes Continue's prose quality, broader two-model web/evidence evaluations, MLX operating-limit validation and unfinished optional stages. E16 and desktop packaging remain deferred.
+- Confirmed that the shared PDF reader still iterates every page and retains all extracted text without a page or text ceiling. No implementation or setting changed. No tests or model rows were run for this backlog review; the last strict suite result remains 1,988 passing tests. No STATUS row moved.
+
+## 2026-11-25 — T51c scoped each section and removed inferred authorization checks
+
+- Section requests put the approved purpose in the system instruction and restate it after the full reference. Unrelated synthetic examples demonstrate one section's scope, and a resource's name or location supplies no inferred permission rule. Explicit checks remain allowed. Prior ordinary and corrected cutoffs reconstruct their original counted requests. Five new synthetic cases bring the document suite to 40; the strict full suite passed 1,988 tests. Scoped Ruff checks passed.
+- TwIL-8B and Qwen 27B each passed 4/4 in the final frozen English/Spanish comparison, without retries. No later-step repetition, invented authorization check or first-person Spanish recurred. Ordinary chat passed 0/4 and 2/4 respectively. A failed first revision is retained: moving the purpose only into the system instruction scored 1/4 on TwIL and 4/4 on Qwen. [Answers, costs and limitations](../evals/runs/2026-11-25-t51c/section-scope.md)
+- All 83 attempts across 32 synthetic conversations matched server input counts and respected the frozen ceilings. All four stores reopened with accepted bodies and reconstructed job fingerprints intact, clean integrity and foreign-key checks, and no notes, pins, web evidence or maintenance calls. All 40 final attempts stopped normally. Both document defaults remain zero. The local runs used the chat API; no browser or Step 0 rerun. [Final conversation and attempt IDs](../evals/runs/2026-11-25-t51c/section-scope.jsonl)
+
+## 2026-11-25 — T51c repetition and voice follow-up remains partial
+
+- Section prompts distinguish the full-document reference from the current paragraph, request each action with its details once, and use reader-directed procedural language unless narration was explicitly requested. Colon and pipe title labels now pause the job for explicit Retry. Existing cutoff requests remain reconstructible. Eight synthetic cases cover both voices, four inline-label forms and two previous request shapes. The document suite has 35 cases; the strict full suite passed 1,983 tests. Scoped Ruff checks passed.
+- Six paired comparisons used the frozen English/Spanish tasks and both D46 GGUFs. The final score is 3/4 for each model. First-person Spanish did not recur. TwIL repeated later actions in one Intake paragraph; Qwen added an authorization check in one Entrada paragraph. Ordinary chat passed 0/4 and 2/4 respectively. The original factual threshold is met, but the requested repetition fix is not complete. [Scored answers and all development results](../evals/runs/2026-11-25-t51c/section-prose.md)
+- All 246 attempts across 96 synthetic conversations matched server input counts and respected the frozen budgets. Reopening all twelve stores preserved accepted sections and request fingerprints, with clean integrity and foreign-key checks and no notes, pins, web evidence or maintenance calls. All 40 final attempts stopped normally. Both document defaults remain zero. The live path was the chat API; there was no new browser or Step 0 run. [Final conversation and attempt IDs](../evals/runs/2026-11-25-t51c/section-prose.jsonl)
+
+## 2026-11-25 — T51c kept later results out of intake checks
+
+- Section instructions keep later actions and results in their assigned sections and allow a current check when the brief explicitly requests it there. Synthetic cases cover both forms of intake through counting, dispatch and reopen. Continue also reconstructs the prior ordinary and heading-retry requests. The document suite passed 27 tests and the strict full suite passed 1,975.
+- TwIL and Qwen each passed 4/4 in the frozen English/Spanish comparison, with no recurrence of the early catalog check. Qwen recovered one rejected heading on explicit retry. Ordinary chat passed 0/4 and 1/4 respectively. TwIL repeated some wording and Qwen used first-person phrasing once. [Scored answers and costs](../evals/runs/2026-11-25-t51c/premature-check.md)
+- Reopened both synthetic stores and verified every accepted section and request fingerprint. All 41 counts matched server input, every dispatch respected the frozen ceilings, and no notes, pins, web evidence or maintenance calls were sent. Both document defaults resolve to zero. [All 16 conversations and attempt IDs](../evals/runs/2026-11-25-t51c/premature-check.jsonl)
+
+## 2026-11-25 — T51c kept recording fields scoped and recovered heading retries
+
+- Section requests put earlier prose before the original brief, ask for the supplied recording value and destination, and carry the named recipient into the final handoff. An explicit retry after an outline heading receives counted formatting feedback. The rejected draft stays visible. Continue verifies the original base for corrected retries and cutoffs from both earlier prompt versions.
+- In the final paired comparison, both TwIL Spanish guides entered only SALA-4 in Libro Nube before opening and handed the key to the coordinator. TwIL scored 3/4 because one English guide added a catalog check. Qwen scored 4/4. Ordinary chat scored 0/4 and 1/4 respectively. All 125 counts across the three paired comparisons matched server input. Both example and local document allowances resolve to zero. [Scored answers, costs and row IDs](../evals/runs/2026-11-25-t51c/entries-and-retries.md)
+- Qwen recovered five natural heading rejections in the two development comparisons. A controlled final-version job, `conv_4b691f868aee4d62bf6288634a22a259`, preserved a deliberately elicited three-heading draft and accepted a clean paragraph on explicit Retry. All five counts matched. Eight additional synthetic cases brought the document suite to 23, and the full strict Python suite passed 1,971 tests. [Controlled job and attempts](../evals/runs/2026-11-25-t51c/qwen-heading-challenge.jsonl)
+
+## 2026-11-25 — T51c passed the two-model section-order and handoff comparison
+
+- The final writing instruction repeats the approved purpose after earlier excerpts, marks later sections, and limits the final action to the requested outcome. Continue can reconstruct a previous-version cutoff with the same admitted excerpts and original request fingerprint. Five new synthetic regression cases cover the reordered outline, both meanings of closure, and matching or unrecognized old requests. The strict Python suite passed 1,963 tests.
+- In the final paired run TwIL and Qwen each passed three of four jobs, including both languages. TwIL put logging before opening both times. Qwen ended at the requested key handoff both times. TwIL added a visitor-name entry once and Qwen lost one English job to duplicated headings. Ordinary chat passed 0/4 on TwIL and 2/4 on Qwen. Both the local and example bindings resolve the document allowance to zero.
+- Reopened the four synthetic stores from the intermediate and final runs. All 77 dispatches matched server input counts and respected frozen ceilings. The local comparison used the chat API. [Scores and costs](../evals/runs/2026-11-25-t51c/section-order.md) · [Intermediate row IDs](../evals/runs/2026-11-25-t51c/purpose.jsonl) · [Final row IDs](../evals/runs/2026-11-25-t51c/section-order.jsonl)
+
+## 2026-11-25 — Implemented T51c and ran both local document rows
+
+- D60 records Angel's approval. Schema v26 adds document jobs and sections, a frozen dispatch ceiling and accepted answer references. The page supports editable outlines, bounded sequential section writing, explicit recovery and revision-specific document export. Both the example and local binding have a zero document allowance.
+- The agent ran the English and Spanish paired comparison on both D46 GGUF launches, twice per language and model. The first row exposed a heading conflict on Qwen. The revised section instruction yielded eight complete jobs. Qwen passed 3/4 and TwIL 2/4. Both TwIL Spanish answers instructed opening before recording. All 79 dispatch counts across both rows matched reported input. [Raw row IDs, costs and scored answers](../evals/runs/2026-11-25-t51c/review.md).
+- Strict Python suite 1,958 passed. Frontend 366 passed, production build passed. An isolated Chrome session exercised creation, review, section writing, Markdown and Word downloads, print targeting and reopen on a synthetic fixture. Live model runs used separate synthetic stores. T51c's two-model quality gate remains open.
+
+## 2026-11-25 — Checked T51b on prose and code and proposed the first T51c build
+
+- Four synthetic chats ran through the chat API on the two D46 row launches. In the [raw record](../evals/runs/2026-11-25-t51b-prose-code.json), Qwen prose is `conv_5f367e090d8546c4808d6f369268f549` and code is `conv_a41d05f2765344949fe120ff33681342`. TwIL prose is `conv_424cf9bb1d6a480e8465ef93a6d0be45` and code is `conv_0188e786ad8d4238afdb9e4eb8af499b`.
+- Verified all four saved joins on reopen and all eight input counts. Both Python blocks parsed. Qwen completed the prose with formatting and length errors. TwIL emitted a reasoning delimiter, restarted the prose and cut off again. Each task ran once per model. See the [answer review](tickets/T51.md#t51b-follow-up-on-prose-and-code).
+- The [T51c proposal](tickets/T51.md#t51c-proposal-for-approval) specifies the editable outline, section requests, proposed v26 schema, frozen job budget, recovery, deletion, exports, and an English/Spanish local acceptance row. D56 leaves approval of these choices to Angel. The current schema remains v25.
+- The focused continuation, probe, answer-save, backup and store-export suites passed 82 tests. The local model process stopped. The change consists of the synthetic run record and documentation.
+
+## 2026-11-25 — Shipped T51b and exercised Continue on both local models
+
+- Angel approved the post-probe scope and v25 migration in D59. The chat action uses Form A on a qualified app-launched llama-server. Its default allowance is zero. The dispatch transaction checks the kept parent, latest turn, base and producing GGUF fingerprints, both frozen ceilings and sent note revisions. The store preserves the parent and checks on an unsuccessful continuation.
+- The [browser report](tickets/T51.md#t51b-implementation-and-browser-results-2026-11-25) identifies four synthetic conversations in Chrome 158. TwIL-8B and Qwen 27B each completed the exact sequence through 300 on both their row and configured launches. Reload preserved all four joins. All eight admission counts matched processed plus cached input. The earlier 400-token Qwen case kept a clean second cutoff through 227.
+- The strict Python suite passed 1,948 tests, including 32 T51b regressions. The frontend passed 362 tests and built successfully. The native prefix-count regression also passed live on each configured GGUF. Both loopback ports were released. The operator's store and config were outside the test. T51c remains an outline.
+
+## 2026-11-25 — Prepared T51b's implementation scope and migration for approval
+
+- The [post-probe proposal](tickets/T51.md#post-probe-implementation-proposal) specifies how Continue identifies a qualified app-launched llama-server, counts the full Form A request, checks the displayed parent at dispatch, and publishes the joined answer and its grounding checks.
+- Rechecked the six saved November 25 records for TwIL-8B and Qwen 27B. All 34 dispatch counts equal processed plus cached input. All 14 Form A joins passed. Both config-launch follow-ups reproduce the sequence through 300 from the model's own cutoff.
+- Rehearsed the four proposed columns on a populated temporary synthetic v24 store. An old turn received a zero limit, SQLite rejected a missing parent, and the valid link survived reopen with a clean foreign-key check. The existing probe and store-backup tests passed, 43 in total. The migration and chat action await approval under D56. No new measurement row.
+
+## 2026-11-25 — Fixed the T51 Step 0 review findings and checked completion on both models
+
+- Preview config now requires the revised Chrome driver's full checklist and zero case errors. Only the DNS prefetch check may be unobserved. The approved Chrome 158 record still loads. The wheel and the driver share the checklist.
+- The continuation probe refuses inline credentials before launch, uses the Models panel's switch lock and checks all configured local runtimes. Its extra native counts use the adapter's authenticated requests. A capped final line must match the beginning of the next expected number. The provider test requires count equality on its live and fixture paths.
+- On the configured reasoning-on launches, the [TwIL-8B record](../measurements/2026-11-25-continue-probe-TwIL-8B-Q8_0-verbose-config-2.json) and [Qwen 27B record](../measurements/2026-11-25-continue-probe-Qwen3.8-27B-UD-IQ3_XXS-config-2.json) each contain three synthetic dispatches. All counts matched. Form A finished each model's own cutoff with the exact requested sequence through 300. Form B omitted the newline at each join. Both probe servers stopped.
+- The strict Python suite passed 1,916 tests, including 128 focused preview and probe tests. The frontend passed 360 tests and typechecking. The wheel included the checklist and the browser driver's syntax checked cleanly. No new browser run. Continue's controller and schema are pending approval, and T51c remains an outline.
+
+## 2026-11-25 — Reviewed the T51 Step 0 records and implementation
+
+- Compared the four saved continuation records with the current probe. Its hash matches all four. The admission count equals processed plus cached input in all 28 dispatches. All 12 Form A joins preserve the requested sequence. On both reasoning-off launches the six continuations of actual cut-offs hit the cap again. On both config launches the six completions to 300 began with the fixed prefix. Neither model has the cut-off-to-completion example required for T51b's exit.
+- Checked both preview records. Chrome 158 held 17 checks on the revised design, with DNS prefetch unobserved. The local config names that record. The config validator also accepts unrelated records with no failed line, including the TwIL continuation row. The ticket header and STATUS still describe earlier states as current.
+- The continuation probe stores raw launch arguments, omits binding authentication in its extra native calls and starts llama-server without the app's cross-runtime switch guard. Its join scorer accepts an impossible last digit when the continuation hits the cap. The live provider test skips its count-equality assertion. These are review findings. The saved counts and Form A texts above were checked independently.
+- The strict Python suite passed all 1,889 tests with loopback access for the fixture servers. All 360 frontend tests passed and TypeScript checked cleanly. Review only. No live model or browser run, new measurement row, or implementation change.
+
+## 2026-11-25 — T51b Step 0: form A passed on both row models and both launches
+
+- Angel: "You run Step 0 for T51b" (D58). `tools/continue_probe.py` and `tests/test_continue_probe.py` were built by the Opus 5.5 subagent from a written spec, without a server; read and rerun here. Suite: `uv run pytest -q -p no:cacheprovider -W error`: 1889 passed (1867 before). No other file changed; no page source changed.
+- **Runs:** one dry run on TwIL-8B (record in the scratchpad; the tool needed no change), then four recorded runs on llama-server b11669-620d2225c: TwIL-8B-Q8_0-verbose and Qwen3.8-27B-UD-IQ3_XXS, each on the row launch (`--reasoning off`) and on the launch in `config.local.toml` (reasoning on). Records: `measurements/2026-11-25-continue-probe-{TwIL-8B-Q8_0-verbose,Qwen3.8-27B-UD-IQ3_XXS}-{row,config}.json`, written by the tool, not edited. The tool started and stopped its own server each time; nothing is left running.
+- **A first attempt at the four runs did nothing:** my shell loop passed an empty `--launch`, and the tool refused all four before starting anything.
+- **Count:** the harness's count equalled the server's input total in all 28 dispatches, with the adapter unchanged.
+- **Form A** (the server goes on from a final assistant message): works on this build with no extra field; every join clean, including from a partial that stopped inside a number; no reasoning on either launch.
+- **Form B** (a user message asking to continue): clean only on TwIL-8B's row launch, where the partial ended on a line. Elsewhere the number was started again or the next line begun, and on the config launch it reasons again.
+- **With reasoning on,** the 64-token cut-off left no answer text on either model; those two runs used the tool's fixed partial for the forms.
+- **`/props`** gives the same generation settings on both launches, so it does not show the reasoning mode. The template's rendering does.
+- **Not established:** more than one prompt, more than three repetitions, form A from a real cut-off on the config launch, a continuation of a continuation, anything about speed.
+- [T51](tickets/T51.md) has the run under T51b; STATUS row and `measurements/README.md` updated. T51b's in-scope list and schema change are not approved; nothing of T51b is built.
+
+## 2026-11-25 — T51 decision 7 settled for T51b; D58 recorded
+
+- Angel: "You run Step 0 for T51b". Recorded as D58 in `docs/DECISIONS.md` and under decision 7 in [T51](tickets/T51.md): the agent runs the continuation probe on the two row models, on the row launch and on the launch in Angel's config. T51c's row is still open.
+- **What the run needs:** `tools/continue_probe.py`, which the brief names and which did not exist. It is being built by the Opus 5.5 subagent from a written spec, without a server.
+- **Read for the spec:** both row model files are on this Mac; llama-server is build 11669 (620d2225c), the rows' build; the launch in `config.local.toml` has reasoning on (`--reasoning-budget 4096`), so it differs from the row launch and decision 13 asks for both. That is four runs: two models, two launches.
+
+## 2026-11-25 — T51a: the preview is on in Angel's config
+
+- Angel: "Turn it on", answering "Should I name the Step 0 record in your config.local.toml to turn the preview on?". A `[preview]` section naming `measurements/2026-11-24-t51a-step0-chrome-158-2.json` by its full path was appended to `config.local.toml` (ignored by git; no other line changed). The file loads, with every other section as before.
+- No repository file changed but the STATUS row and [T51](tickets/T51.md)'s header; no suite was run. Nothing was listening on the `serve` port, so it takes effect at the next start.
+- The gate is the browser's brand, not its version (D57): any Google Chrome is offered the preview, and the record is from 158.0.8127.37.
+
+## 2026-11-25 — T51a: the Preview panel
+
+- Angel: "Build the panel". Built by the Opus 5.5 subagent from a written spec; reviewed, rerun and looked at here.
+- **New:** `frontend/src/components/PreviewPanel.tsx`, `frontend/src/test/preview.test.tsx`. **Changed:** `Answer.tsx` (the Preview action and the panel under its block), `Log.tsx`, `api.ts` (`path.preview`, `path.previewCheck`), `types.ts`, `styles.css`, `api.py` (`GET` and `PATCH /api/settings` carry `preview.offered`), `tests/test_preview.py` (the settings key; block parity of the preview body with LF and CRLF).
+- **Suites:** `uv run pytest -q -p no:cacheprovider -W error`: 1867 passed (1863 before). `npm run typecheck` clean; `npm test`: 360 passed (351 before). Bundle rebuilt: `index-hIqIwmaR.js`, `index-D6Oi4Xl0.css`.
+- **Seen in Chrome 158** (scratch check, a window with a new empty profile; not a Step 0 record), on the real page from a scratch config naming the real record: the action on `html` blocks only; a frame with an empty `sandbox` on the right block's route; the framed page styled, with no script and no `link`; the removed line; Reload, Close and two panels; a stale view refused after a retry with no frame left; no policy violation.
+- **Not verified:** the withheld message in a real browser; the panel in print; the panel's own frame under Step 0 (the record's frame was inserted by the tool).
+- `tests/test_pins.py::test_pins_take_no_room_from_the_evidence_or_memory_allowances` failed once in the subagent's first full run and passed in two full runs since. Its error was not kept; it does not touch the preview.
+- README gained the preview paragraph and how to turn it on. [T51](tickets/T51.md) has "Built 2026-11-25: the Preview panel". STATUS row updated. The preview is off until config names the record. Scratch server and Chrome are stopped.
+
+## 2026-11-24 — T51a Step 0 on the revised design: held in Chrome 158
+
+- Angel: "Run it". The agent ran `tools/preview_step0/run.py` in the installed Chrome 158.0.8127.37, in a window with a new empty profile.
+- **Dry run first** (about 26 minutes, record in the scratchpad): the tool ran end to end; one fault, in the tool: a control that opens a new tab on purpose read its own page as hidden afterwards. The Opus 5.5 subagent changed `driver.mjs` to count that control's reading before the press. Suite after the change: 1863 passed.
+- **Record:** `measurements/2026-11-24-t51a-step0-chrome-158-2.json` (sha256 `9c392e54…2626`), written by the tool with `--record`, not edited. No case errored. 17 lines held; the `dns-prefetch` lookup is "not seen", as the brief expects without a capture.
+- **Held:** cleaned copies of 27 blocks reached nothing (no request, datagram or connection) over 75 windows; all 18 blocks expected to reach as written did; the page's check, in Chrome, passed 27 cleaned copies and refused 23 blocks as written; `DOMParser` on a block as written reached nothing; the frame stayed in place; the page was visible in 208 readings; the first run's lines held again.
+- **Not established:** eighteen probes no case showed reaching anything; Tab then Enter reached four elements; loopback addresses only; one Chrome version in an empty profile; the Preview panel, which is not built.
+- **Seen in a browser for the first time:** the `style` inside SVG block does send its request as written in Chrome 158.
+- [T51](tickets/T51.md) has the run ("Step 0 again, run 2026-11-24"); STATUS row and `measurements/README.md` updated. The preview is still off: no config names the record. Everything the runs started is stopped.
+
+## 2026-11-24 — T51a: the Step 0 tool is in the repository, not yet run
+
+- Decision 17a (D57). `tools/preview_step0/` (`run.py`, `harness.py`, `observer.py`, `fixture.py`, `driver.mjs`, `README.md`) and `tests/test_preview_step0_tool.py`, ported by the Opus 5.5 subagent from the scratch files and extended for "Step 0 again". No other file changed.
+- **Never run.** The subagent may not start a browser or a server, and a run here waits for Angel's instruction. Read here; the type-stripping of `previewCheck.ts` was checked to parse; the driver passes `node --check`.
+- **Suite:** `uv run pytest -q -p no:cacheprovider -W error`: 1863 passed (1832 before; 31 are the tool's). No page source changed, so the page suite and the bundle are as in the entry below.
+- **What it is:** one command; a dry run unless `--record`; the real routes and the real page's check; 27 fixture blocks, 24 of them written against the cleaner; 18 lines by fixed rules. Details and its four differences from the brief are in [T51](tickets/T51.md), "Built 2026-11-24: `tools/preview_step0/`".
+- `measurements/README.md` names the command as where later records come from.
+- **Not known until it runs:** whether it starts, whether Chrome sends the brand header on both requests, whether focus shows inside the frame, how long a run takes.
+
+## 2026-11-24 — T51a: the cleaner, the two routes and the page's check, off
+
+- After D57. Built by the Opus 5.5 subagent from a written spec; reviewed, fuzzed and rerun here. The preview is off and has no interface.
+- **New:** `src/chat_harness/preview_allowed.json` (the one list, written here), `src/chat_harness/preview.py` (the cleaner), `frontend/src/previewCheck.ts` (the page's check, not yet called), `tests/test_preview.py`, `frontend/src/test/previewCheck.test.ts`, and 20 shared cases in `frontend/src/test/preview_clean.cases.json` (written here).
+- **Changed:** `api.py` (the preview route and the check route; refusals `preview_off`, `preview_browser`, `preview_refused`, `no_such_block`; the page's policy gains `frame-src 'self'`), `config.py` (`[preview] step0_record`, absent by default; loading fails on a missing record or one with a failed line), `cli.py` (`serve` passes the setting), `config.example.toml` (a commented-out section).
+- **Suites:** `uv run pytest -q -p no:cacheprovider -W error`: 1832 passed (1788 before). `npm run typecheck` clean; `npm test`: 351 passed (318 before). Bundle rebuilt; its file names did not change.
+- **Checked here beyond the suites:** 60,000 random blocks through the cleaner: none changed when cleaned again, none held a tag off the list. Seven blocks written against it (an address behind character references, a `data:text/html` link, a style inside SVG, an unclosed attribute, control characters) came out with no address.
+- **Not verified:** anything in a browser. The page's check ran with jsdom's parser only. The `Sec-CH-UA` reading has not met real Chrome traffic.
+- **Differs from the brief:** a self-closed `style`, `textarea` or `title` is written closed; a malformed reference is written as text; the record's path must be full; `create_app` takes the setting as an argument. All in [T51](tickets/T51.md), "Built 2026-11-24: the cleaner…".
+- **Not built:** the Preview panel, `tools/preview_step0/`. Step 0 has not run on the revised design.
+
+## 2026-11-24 — T51a's revised design approved; D57 recorded
+
+- Angel: "Approve them", answering "Approve the proposals for decisions 14–17 and 10 as written?". Recorded as D57 in `docs/DECISIONS.md`; [T51](tickets/T51.md) marks 10 and 14–17 approved and the STATUS row is updated.
+- **Decided:** the preview draws a cleaned copy (14a); the frame is `sandbox` only, so the previewed page scrolls and can be used (15a); the page checks the cleaned copy with the browser's own parser before showing it (16a); Step 0's tool moves to `tools/preview_step0/` and the agent runs it on Angel's instruction each time, never in Angel's own profile (17a); the preview is offered to Chrome on a named Step 0 record, off with none, and Step 0 is rerun when Angel asks (10).
+- **Still open:** decision 7, who runs Step 0 of T51b and T51c's row.
+- The preview stays off until Step 0 holds on the revised design.
+
+## 2026-11-24 — T51a brief revised: the preview draws a cleaned copy (proposed)
+
+- Angel: "Revise the brief". Documentation only: [T51](tickets/T51.md) and its STATUS row. No repository code changed and no suite was run. The revision is proposed; nothing in it is approved or built.
+- **The design:** the preview route serves a cleaned copy of the block, written by the cleaner from what it parsed: elements and attributes from one allowed list, text escaped, `style` kept only without a `<`, an address only as `data:image/…` on an image or `#…` on a link. The page asks a new check route for the cleaned text, parses it with `DOMParser` and shows the frame only if nothing is outside the list. The policy, the frame check and the refusals are unchanged.
+- **Why a list of what is allowed:** three blocks get past the probe's scratch cleaner, checked in Python only: a `style` inside SVG whose content a browser reads as markup, an address in an unlisted attribute, and an SVG `animate` that sets `href`. A scratch prototype of the revised rule stopped all three. None was shown in a browser.
+- **New decisions, all open:** 14 what the preview draws (proposed: the cleaned copy), 15 whether the person can use the previewed page (proposed: `sandbox` only, so it scrolls; `inert` guards pressed links only), 16 a second check in the page (proposed: yes), 17 Step 0's tool in `tools/preview_step0/` and who runs it (proposed: the agent, on instruction each time). A proposal for decision 10 rides on 17: offer the preview to Chrome on a named Step 0 record, and rerun on request.
+- **"Step 0 again"** is written: the page must be visible and say so, the fixture gains the probe's elements and blocks written against each rule, every block's control must show the cleaner did the silencing, and the second check has its own control.
+- **Proposed D57** is in the brief and not in `docs/DECISIONS.md`. D56 is unchanged.
+- Scratch copy of the brief before this revision: `T51.before-cleaned-block.md` in the session's scratchpad.
+
+## 2026-11-24 — T51a: a scratch probe of a fix
+
+- Angel: "Probe a fix". A scratch check in Chrome 158.0.8127.37, same setup as Step 0, one observer port per element, the page kept visible (`--disable-backgrounding-occluded-windows`; `visibilityState` read as `visible` in each case). Not a Step 0 record; nothing written to `measurements/` but two lines in its README. No repository code changed and no suite was run.
+- **Which element reached its port** from the sandboxed frame under both policies: `rel=prerender` sent a request (`Sec-Purpose: prefetch`); `rel=preconnect`, `iframe src` and an `iframe srcdoc` holding a preconnect hint each opened a connection with nothing sent. Twenty-seven other elements and CSS forms were silent.
+- **A cleaned block** (scratch cleaner on Python's `html.parser`: no `link`, `base`, `script`, `iframe`, `object`, `embed`, `meta http-equiv`; an address kept only as `data:image/…` or `#…`) reached nothing on load, its style applied, and its links did nothing.
+- **The frame, on links as written:** `inert` stopped a press and the keyboard, and the wheel no longer scrolled; `pointer-events: none` stopped a press but Tab then Enter still followed the link.
+- **Two limits of the Step 0 record** written into [T51](tickets/T51.md) and `measurements/README.md`: its fixture had no `rel=prerender`, and it does not say whether the page was visible. A covered Chrome window is hidden and is not laid out; the first two probe runs hit that and their link cases gave nothing, which is how it was found. Their on-load results matched the third run's.
+- **Not shown:** that the cleaner survives a block written to defeat it; other elements; named or TLS destinations; Safari, Firefox.
+- T51 gains "Seen in a scratch probe" and says what in the brief changes if Angel takes this direction. Nothing is built. Scratch servers and the scratch Chrome are stopped.
+
+## 2026-11-24 — T51a Step 0 in Chrome 158: two lines failed
+
+- Angel: "Run it". The agent ran T51a's Step 0 in the installed Chrome (158.0.8127.37), in a window with a new scratch profile, driven over its debugging port. Record: `measurements/2026-11-24-t51a-step0-chrome-158.json`, written by the scratch driver and not edited (sha256 `f8d323dd…1dd6`). `measurements/README.md` gained a section for it and names the exception.
+- **Setup:** the real app on a synthetic store behind a stand-in for llama-server; the proposed route and the page's `frame-src 'self'` added in the scratchpad only. No repository code changed. The driver inserted `<iframe sandbox>` into the harness page, since the panel is not built. The observer listened on loopback ports, one per mechanism.
+- **Held:** direct navigation refused; the inline style applied; no script form ran (all five ran with no policy); opaque origin (`Sec-Fetch-Site: cross-site` from the frame, `same-origin` from the control); no request and no datagram reached a destination, each one seen in the control; top window stayed; no state-changing request reached the harness; `Origin: null` refused with 403; no download and no change when the frame was sent to another harness address.
+- **Failed, connections with nothing sent:** from the preview Chrome opened TCP connections to hosts the markup names: on load, one to the `preconnect` hint's port and one to the subresources' port; on a pressed link, two (same frame), one (`target=_blank`), one (`target=_top`). No request was sent on any. None on hover.
+- **Failed, the frame stays in place:** a pressed link replaced the preview with Chrome's error page (another host; the app), an API route's JSON (the conversation list), or the route's refusal (another preview).
+- **Not seen:** the `dns-prefetch` lookup; destinations by name or over TLS; Safari, Firefox; Angel's profile and extensions.
+- **Also found:** Angel's open Chrome reported 154.0.8037.58 while the app on disk was 158.0.8127.37. The run used 158.
+- Two dry runs to the scratchpad came first. The first read the frame's origin from a field that only repeats the URL, and its top-level control presses did not land after the control began three downloads; both were faults of the check and were fixed before the recorded run. Both dry runs showed the same two failures.
+- [T51](tickets/T51.md) has the run and three ways forward for Angel (accept the egress, change the design and rerun, or leave the preview out). STATUS row updated. The preview is not built. Scratch servers and the scratch Chrome are stopped. No suite was run: no repository code changed.
+
+## 2026-11-24 — T51 decision 10: Angel reads the harness in Chrome
+
+- Angel: "Chrome", answering "Which browser do you read the harness in?". Recorded under decision 10 in [T51](tickets/T51.md) and in the STATUS row. Documentation only; no code changed and no suite was run.
+- The Chrome installed on this Mac is 158.0.8127.37, read from the app bundle.
+- **Decision 10 is still open:** who runs T51a's Step 0, what a version is, where passed versions are listed and where the Step 0 record is kept, and whether a per-version gate stays now that no script runs. The brief now names a third way to run the checks: the agent driving the installed Chrome in a scratch profile over its debugging port, as it did for the single-answer PDF (that run was headless; a Step 0 run would open a window). Not chosen.
+- Step 0 has not been run. The preview is not built.
+
+## 2026-11-24 — T51a: Angel opened the PDF
+
+- Angel: "PDF is fine", answering "Does the PDF open and show only that one answer?", for the single-answer PDF made from a synthetic answer. Recorded in [T51](tickets/T51.md) ("Built 2026-11-24") and the STATUS row. Documentation only; no code changed and no suite was run.
+- With the Word file opened in Pages (entry below), the exit lines for T51a's three built pieces hold. T51a is not done: the preview waits on decision 10 and its Step 0.
+- **Not checked:** Word, LibreOffice, Safari, Firefox, and the print dialog itself. The four build choices are not yet confirmed. Decisions 7 and 10 are open.
+
+## 2026-11-24 — T51a: the Word file opens in Pages
+
+- Angel: "the world file open in pages", after being sent the Word file the page saved from a synthetic answer. Recorded in [T51](tickets/T51.md) ("Not known" and "Built 2026-11-24") and the STATUS row.
+- The `UNVERIFIED:` note in `frontend/src/docx.ts` now names Word and LibreOffice only. A comment, so no behaviour changed; the bundle was rebuilt because its digest covers that file.
+- **Still owed:** Angel's opening of a saved PDF. **Not checked:** Word, LibreOffice, Safari, Firefox. The four build choices are not yet confirmed.
+
+## 2026-11-24 — T51a: block parsing, save, the cut-off notice
+
+- Angel: "Start it", for the three pieces of T51a that wait on neither decision 10 nor Step 0. Built by the Opus 5.5 subagent from a written spec; reviewed, rerun and checked here. The preview is not built.
+- **Block parsing:** the page reads CRLF as a line ending, so a CRLF answer's fences close where Python closes them. New `src/chat_harness/blocks.py` (`fenced_blocks`) follows the same rule; nothing calls it yet. Both are held to `frontend/src/test/code_blocks.cases.json`, 21 cases written here. `grounding.code_blocks` is unchanged.
+- **Save:** `GET /api/turns/{turn}/answers/{answer}/export` returns the kept answer's stored text byte for byte, and answers 409 `answer_replaced` for an answer no longer kept. The page has Save under a stored answer (Markdown, PDF as a print of that answer alone, Word from `frontend/src/docx.ts` with its own zip writer) and on each code block.
+- **Cut-off notice:** the turn view gains `answer_finish_reason` and `max_output_tokens`; the page shows "Stopped at the output limit (configured limit: N tokens)". Seven UI fixtures got the two keys by hand.
+- **Suites:** `uv run pytest -q -p no:cacheprovider -W error`: 1788 passed (1740 before). `npm run typecheck` clean; `npm test`: 318 passed (263 before). Bundle rebuilt: `index-B_W4Qb66.js`, `index-poXU4Utk.css`.
+- **Seen in a browser** against a scratch stand-in server and store (the app's pane, Chromium 156): a CRLF answer drew its two blocks and table; the notice showed; the saved Markdown kept its CRLF; block files held LF bodies; no policy violation was reported. After a retry replaced the answer, the stale view's Markdown save was refused and saved nothing, and its Word and block files held the answer it showed.
+- **Files and PDF** (Chrome 158, headless, driven over its debugging port into the scratchpad): the three files were saved through the page's own actions. The Word file passed Python's `zipfile` test and macOS `textutil` read all of it. The single-answer PDF held the second answer's marker and none of the other three; the whole-conversation print held all four. `window.print` was replaced for this, so the print dialog was not driven.
+- **Not verified:** the Word file in Word, Pages or LibreOffice, and Angel's own opening of a PDF (both owed by the exit condition); Safari and Firefox.
+- **Choices to confirm:** US Letter for the Word page; the PDF keeps flag labels and the Word file has none; neither file says the answer was cut off; a saved `.html` block runs its scripts when opened in a browser.
+- README gained a paragraph on Save. STATUS row updated. Scratch servers stopped; no measurement row.
+
+## 2026-11-23 — T51 approved in part; D56 recorded
+
+- Angel: "Approve them", answering "Approve the proposals for decisions 1–6, 9 and 13 as written?". Documentation only: [T51](tickets/T51.md), `docs/DECISIONS.md` and the STATUS row. No code changed and no suite was run.
+- **Made:** 1 (preview in a frame in the page), 2 (no network), 3 (`html` blocks only), 4 (Word written by the page, no dependency), 5 (Continue off by default, counted under both frozen ceilings), 6 (T51c's direction only), 9 (qualification as config entries), 13 (Step 0 probes the row launch and the launch in Angel's config). With 8, 11 and 12 from earlier in the day, eleven of thirteen.
+- **D56 recorded** for what is decided. It names as not decided: who runs Step 0 of T51b and T51c's row (decision 7), and which browsers the preview supports, what a version is and whether a per-version gate stays with scripts off (decision 10).
+- **Not approved by this:** T51b's schema change. It comes with T51b's in-scope list after its Step 0.
+- **What waits on what:** the preview waits on decision 10 and T51a's Step 0. T51b waits on decision 7 and its Step 0. T51a's save actions, block parsing and cut-off notice depend on neither. Nothing is built.
+
+## 2026-11-23 — T51 decision 12: scripts off
+
+- Angel: "Scripts off". Documentation only: [T51](tickets/T51.md) and its STATUS row. No code changed and no suite was run.
+- **Revised to match, each line marked "decision 12a":** the preview policy is `sandbox` with no allowance and `script-src 'none'`; the frame is `<iframe sandbox>`; Step 0's separate WebRTC check and the WebRTC exit line are replaced by "no script runs", with a positive control; D56's first proposed bullet says the HTML is drawn and its scripts do not run; "Not in T51a" names running a page's scripts.
+- **Scratch observation, not a Step 0 record:** under that policy an inline script, an `onerror` handler, an SVG `onload` handler and a script inside inline SVG did not run, the style applied, and 0 packets reached the listener. Served with no policy, all four ran and 40 packets arrived. Chromium 156.0.8078.100 in the Claude app's browser pane, top-level document; the frame was not seen. A clicked `javascript:` link did nothing under the policy; its control was not clicked.
+- T51: decisions 8, 11 and 12 made, ten open. D56 not recorded. Not approved. Nothing is built. The scratch server is stopped and its launch file removed.
+
+## 2026-11-23 — T51: five points added after the second review
+
+- Angel: "Add them". Documentation only: [T51](tickets/T51.md) and its STATUS row. No code changed and no test was run. Each addition is marked "Added after the second review"; the reviewed text is otherwise unchanged.
+- **Decision 12, scripts in a preview:** scripts off (proposed), scripts on with the WebRTC egress accepted, or the brief as it stood. D56's first bullet and T51a's WebRTC exit line depend on it.
+- **Decision 13, which launch T51b's Step 0 qualifies:** the row launch and the launch in Angel's config (proposed), or the row launch only.
+- **Decision 10 gained four open items:** who can run the frame checks (the app's pane refuses frames), which browser comes first, what a version is, and where passed versions are listed and what an update does.
+- **Also added:** the scratch observation and what was read on the web, each labelled; the observer to name on each egress line; resource hints in the Step 0 fixture; that ordinary retry keeps the latest-turn gap and no ticket schedules its fix.
+- T51 now has thirteen decisions: 8 and 11 made, eleven open. Not approved. Nothing is built.
+
+## 2026-11-23 — T51 after the second review: checked, one scratch observation
+
+- Angel: "t51 is revised, check it first". The brief was read against the store, the retry path and the launch code. T51 was not edited. No code changed and no suite was run.
+- **Holds:** an attempt stores the model's file name, build and template hash only (`ModelOnRecord`), while `ModelIdentity` already carries path, size and modification time. `record_dispatch` checks the ceiling, deletion and another answer in flight, and has no latest-turn check. The reviewer's two-controller case was not rerun here.
+- **Scratch observation, not a Step 0 record:** a page served with the brief's candidate preview headers ran its script with origin `null` and sent STUN binding requests to a loopback UDP listener (18 datagrams), as the control page without a policy did (10). Chromium 156.0.8078.100 in the Claude app's browser pane, as a top-level document. The pane refused the frame itself (`net::ERR_BLOCKED_BY_CLIENT`), so the framed case was not seen.
+- **Open, reported to Angel:** the candidate policy does not stop WebRTC, so T51a's zero-packet line is unlikely to pass with scripts allowed; the app's pane cannot run the frame checks; what "browser version" means and who requalifies after an update; Step 0 probes the row launch (`--reasoning off`) while the app's own launch in the example config has no reasoning flag; the retry timing gap stays in ordinary retry and is not in the problem ledger.
+- The scratch server is stopped and its launch file removed. No measurement row.
+
+## 2026-11-23 — Revised T51 after the second review
+
+- [T51a](tickets/T51.md#exit-condition-t51a) now requires a tested browser version for active preview and a separate WebRTC packet observation with a positive control.
+- [T51b](tickets/T51.md#exit-condition-t51b) adds synthetic cases for packed messages across continuations and reopen, effective launch settings, a newer turn arriving before dispatch, and a model switch after the kept answer. Angel selected llama-server first and requires numerical equality with the server's input total.
+- Documentation only. Tests run: 0. Both Step 0 checks are pending. No measurement rows. D56 remains proposed and T51c remains an outline.
+
+## 2026-11-23 — Reviewed the additions to T51
+
+- Checked decisions 8–11 and the proposed continuation request against the store, retry controller, model identity and row qualification code. The draft still needs a persisted comparison for the original packed messages across a chain, a launch-specific qualification, a rule for model switches, and an atomic check that the target is still the last turn. The preview decision leaves active HTML available on untested browsers.
+- Eight existing fixture tests passed. Two controllers on a temporary synthetic store demonstrated the timing gap in the existing retry path. A retry prepared on turn 1 dispatched after turn 2 had completed. T51 remains a draft. Neither Step 0 ran and no measurement row was created.
+
+## 2026-11-23 — T51: the revision checked, open points added
+
+- Angel: "t51 is revised. check it first", then "Add them". Documentation only; no code changed and no test was run.
+- **Checked and holds:** the CRLF finding reproduces (an answer with two HTML fences and CRLF gives two blocks from `grounding.code_blocks` and one from `markdown.ts`), and the invented-link finding agrees with `grounding.unsent_links`, which compares an answer with what the attempt sent.
+- **Added to [T51](tickets/T51.md), each marked "added":**
+  - Decision 5's consequence: at `max_attempts_per_turn = 2` a turn can be continued once, and not at all after a retry.
+  - Decision 8: which runtimes get Continue (llama-server only proposed; it would be absent on Inkling and MLX).
+  - Decision 9: how a binding carries its Continue qualification (config entries proposed; the app does not read `measurements/`).
+  - Decision 10: which browsers the preview supports, and the candidate frame check (`Sec-Fetch-Dest: iframe`, `Sec-Fetch-Site: same-origin`).
+  - Decision 11: whether a form must match the server's count exactly (proposed for the first build) or only not undercount.
+  - T51b scope 6: Continue on the last turn only, packed as a retry is, refused if the request before the tail changed. A retry reads memory, examples and pinned notes again (`controller._pack`).
+  - Smaller: a Step 0 line for the frame going to another harness address, how the PDF text check is done, and that the CRLF rule changes how stored answers with CRLF are drawn.
+- STATUS row updated: eleven decisions, not approved. The version as revised by the review is unchanged apart from these additions.
+
+## 2026-11-23 — Revised T51 acceptance criteria after review
+
+- [T51a](tickets/T51.md#exit-condition-t51a) now covers frame-only preview, independent browser and API checks, exact block contents on LF and CRLF input, answer-version selection after a retry, and the contents of a single-answer PDF.
+- [T51b](tickets/T51.md#exit-condition-t51b) now covers both frozen ceilings, competing requests, stale parents, preservation of grounding warnings across a join, and counting for the actual continuation form on each row model. T51c's job-wide budget remains an open outline question. D56 awaits approval.
+- Documentation revision. Tests run: 0. Both Step 0 checks are pending. No evaluation or measurement rows.
+
+## 2026-11-23 — Reviewed the T51 draft
+
+- Reviewed the preview boundary, single-answer exports, continuation admission, answer versioning and grounding. The draft still awaits approval. Browser isolation and live model continuation remain open.
+- Two synthetic checks found that a CRLF response containing two HTML fences yielded two Python blocks and one frontend block, and that an invented link lost its warning when the assistant prefix became part of the continuation request. Twenty existing grounding and code-block tests passed. No evaluation or measurement row.
+
+## 2026-11-23 — T51 drafted: a preview, a file, a longer piece
+
+- Angel asked for rendering model-written code, creating documents (md, pdf, word), and noted that long jobs would have to be made part by part; then "Write the brief". `docs/tickets/T51.md`, three parts. No code changed and no test was run.
+- **What the reading found:** the first limit is the output cap (`execution.max_output_tokens`, 2,048 in the example), not the context. A cut-off answer is stored as an answer and the thread does not say so. The page's policy allows no frame. The API has no login, so model-written code must not run on the page's origin.
+- **T51a:** a preview of an `html` block served from its own sandboxed route, saving an answer as Markdown, PDF or Word, and a line on a cut-off answer. Its Step 0 checks the sandbox in a browser before any interface.
+- **T51b:** Continue for a cut-off answer, off unless a continuation ceiling is set; each continuation is a counted dispatch. Its Step 0 probes llama-server on the row models for the request form.
+- **T51c:** a document job run by the controller, in outline. Its in-scope list comes back after T51a and T51b have records.
+- Not approved: seven decisions are Angel's; D56 is proposed in the brief, not recorded. STATUS row added.
+
+## 2026-11-23 — Focus reading fills the window again
+
+- Angel: "Fix it". Built by the Opus 5.5 subagent, reviewed here. CSS only: three rules in `frontend/src/styles.css`, after the narrow-window blocks.
+- **The defect:** focus reading (`Z`) showed an empty page. With the sidebar and inspector hidden, `main` was the only grid item and was placed in the first track, which is 0 wide. At 1100px and below the narrow-window rules gave it the rail's track, or an `auto` row it could not scroll in. With panels open at 1100px and below, the panels' blurred scrim also stayed over the page.
+- **The fix:** in focus reading the app is one full-height row with `main` in the middle track, and the scrim is hidden. Nothing is set on `main` outside focus reading.
+- Checks: `npm run typecheck` clean; `npm test` 263 passed. Bundle rebuilt (`index-DePcYisw.js`, `index-CdMjf-t7.css`); `uv run pytest -q -p no:cacheprovider -W error`: 1740 passed.
+- Looked at in a browser against the scratch stand-in at 1500px, 1000px and 700px: the thread fills the window and scrolls, the composer and the Exit pill are in place, and leaving focus reading gives back the layout measured before it, at each width. With panels open at 1000px the page is readable and the panels and scrim return on leaving.
+- Not looked at: the rail collapsed, and print.
+
+## 2026-11-23 — Thread reading rhythm: a question slip, a stronger turn line, a plain sources row
+
+- Angel: the chat area "may need improvement in the way it separates both messages and cleanliness for reading", "not too far from the current design". Designed here, built by an Opus 5.5 subagent, reviewed here. Presentational only: `frontend/src/styles.css` and `frontend/src/components/Log.tsx`. Every line a turn showed is still shown, with the same text.
+- **The question is a slip:** `.msg.user` has a soft fill, a hairline border and its own width, so each question can be found by shape. The answer stays open serif text.
+- **The line that opens a turn is the strongest one:** the dateline's rule no longer fades out, turns stand 56px apart (44px before), and the rule above the footer is gone. Before, the strongest line in a turn was the one above its footer.
+- **The sources row lost its box:** the kicker and the chips stay; one fewer bordered block between question and answer.
+- **One footer for stored and live turns:** seals on the first line, the turn line and the actions on the next, provenance below. `LiveTurn` now uses `StoredTurn`'s structure (`.foot-row`, which had no style rule, is gone); `StoredTurn`'s markup is unchanged.
+- Checks: `npm run typecheck` clean; `npm test` 263 passed (the subagent saw one failure in its first run and did not capture which test; no later run here or there failed). Bundle rebuilt (`index-DyWnTCWT.js`, `index-CYwhsAKN.css`). `uv run pytest -q -p no:cacheprovider -W error`: 1740 passed.
+- Looked at in a browser against a scratch stand-in (not a model) with a synthetic local library, on a six-turn conversation: dark and light, 1500px with margin notes, panels open, 700px, and a turn held open while it waited for its first text.
+- Not looked at: print, Proof view, the Copyedit and Brass editions.
+- **Found here, fixed in the entry above:** focus reading (`Z`) showed an empty page. `.app[data-zen="on"]` hides the sidebar, so `main` was placed in the first grid column, which is 0 wide.
+
+## 2026-11-23 — Native counting for packed Inkling (T50)
+
+- Inkling admission uses lamq’s rendered chat prompt and native token IDs. A matching verification qualifies the current managed load. The adapter demotes a contradictory count and preserves byte estimation for older servers without the utilities.
+- The public Verify counting route matched **27/27** and **40/40** on the local 8.9 GB Inkling pack, with zero reported reuse on each probe. A separate synthetic chat returned `HARBOR` and matched **20/20** admitted and reported input tokens. Verification `verify_d3da30cd0a8144fca187f55c4bb92371` and attempt `att_68fe90c743604893a1d7883d480796ff` belong to the synthetic store. [Ticket and repeat command](tickets/T50.md)
+- The managed fixtures cover exact admission, reloading, partial failures and demotion. The live runner attached to the existing model. All 1,740 Python tests and 263 frontend tests passed, along with TypeScript and the production build. No evaluation or measurement row.
+
+## 2026-11-23 — Five-dimension UI/UX editorial polish on the React workbench
+
+- Applied five UI/UX improvements to `frontend/src/` while keeping all API contracts, offset-preserving Markdown/citation spans, CSP policy (`default-src 'none'`), and zero-dependency self-hosted assets intact:
+  1. Spatial layout: subtle sheet-on-desk framing, Tufte floating marginalia sidenotes beside sourced turns on wide viewports when Panels is closed, draggable inspector split-resize handle (persisted per browser), Zen focus mode (`Z`), bottom Status Floor colophon, and `@media print` dossier rules.
+  2. Epistemic craft: ruled turn datelines, clickable Evidence Ribbon above sourced answers, live SVG curved citation threading (`CitationThread.tsx`), Colophon Seal turn footer with origin dots, interactive Live Margin phase tooltips, and a running-head Active Pins pill/popover backed by `GET /api/memory/pins`.
+  3. Drafting Dock composer: 2px top-edge living hairline context gauge (solid exact vs. dashed estimate) and compacted single-row controls with ambient state moved to the bottom Status Floor.
+  4. Typography & identity: monograph broadsheet Frontispiece, Booktabs Markdown tables, project-family outer framing on conversation `Sigil` marks, and Press Ink Editions (`Cobalt`, `Copyedit` vermilion, `Studio Brass`) alongside `System`/`Paper`/`Night` themes.
+  5. Local latency & reading flow: animated hairline sweep in `ResearchLedger` while live (real observed stages only, no fake percentages), ink-settle reveal during streaming (honoring `prefers-reduced-motion`), and `[`/`]` spotlight sentence stepping synced with source highlighting.
+- Verified live in headless Chrome against a synthetic store across Frontispiece, open/closed Panels, Tufte marginalia, SVG citation threading, and Press Editions.
+- 1,726 Python tests and 262 frontend tests passed. TypeScript and the production build (`src/chat_harness/web/app`) passed. No backend, schema, model payload, evaluation, or measurement rows changed.
+
+## 2026-11-23 — Loaded packed Inkling with lamq serve (T49)
+
+- Enabled the optional local launcher in the workspace's private configuration and installed the publisher's pinned LookAtMyQuant 0.3.0 as a separate executable. The Models panel discovers complete Inkling packs and switches the existing conversation to the ready binding. The launcher and chat check the absolute model ID and enforced context. Admission uses a byte estimate.
+- Live browser test in synthetic conversation `conv_29702cfc4dc94b44a25a0a0a9d5686cd`. TwIL returned `RIVER`, Inkling returned `HARBOR`, and TwIL returned `CEDAR` after switching back. Each had one completed attempt on the expected runtime. The opt-in API regression repeated the round trip in a second synthetic store. Both runs stopped their child servers. [Ticket and saved turn IDs](tickets/T49.md#implementation-and-live-check)
+- 1,726 Python tests and 258 frontend tests passed. TypeScript and the production build passed. No evaluation or measurement row.
+
+## 2026-11-23 — Explained packed model downloads in the Models panel (T47c)
+
+- Reproduced the silent omission of the Inkling 8.9 GB LookAtMyQuant download in the configured LM Studio folder. The installed mlx-lm 0.32.2 loader rejected its packed NPZ weights. Discovery now names the affected folder and the weight layout the managed server requires.
+- Verified the panel API on the actual directory using a synthetic store. It reported Inkling and continued to offer the three standard MLX folders. Synthetic regressions cover rescanning, the panel explanation and refusal to displace an active GGUF.
+- 1,715 Python tests and 257 frontend tests passed. TypeScript and the production build passed. No generation, evaluation or measurement rows. [Ticket](tickets/T47.md#packed-lm-studio-download-2026-11-23)
+
+## 2026-11-22 — Loaded GGUF and MLX from the Models panel (T47c)
+
+- Added the opt-in `[mlx_models]` launcher and enabled it in the workspace's private config. **Runtime → Models** now discovers installed MLX folders, confirms a runtime switch and selects the ready binding. The launchers share the local pool, check ownership before stopping a child and keep separate logs. The MLX binding's 4,096-token working limit is a configured policy.
+- Live browser check in one synthetic conversation on this Mac. TwIL-8B GGUF returned `RIVER`, Ornith 9B MLX returned `HARBOR`, and the original TwIL returned `CEDAR`. Each persisted attempt identified the selected model and runtime. The [ticket](tickets/T47.md#t47c-implementation-and-live-check-2026-11-22) records the three turn IDs. The other two installed MLX folders appeared in the panel.
+- 1,714 Python tests and 256 frontend tests passed. TypeScript and the production bundle built. The opt-in switch-and-chat regression also passed against the real servers in a second synthetic store. No evaluation or measurement row.
+
+## 2026-11-22 — Fixed the ten MLX and attachment review findings (T48)
+
+- MLX admission counts full, unpadded input. Verification checks each probe's answering folder, build and cache breakdown, and a content fingerprint identifies the tokenizer files. Retry checks the resolved folder and current capacity before it spends an attempt.
+- Superseded uploads cannot publish late results. Cleanup of a failed upload checks ownership and whether the conversation was used in the same transaction as deletion. Runtime provenance travels with the stored records, and deletion identifies an uncleared MLX prompt cache. Schema v24 preserves existing history. Older MLX verification records require a fresh check.
+- 1,704 Python tests and 254 frontend tests passed. TypeScript and the production bundle built. With a synthetic tokenizer that saved a 128-token limit, the harness and the installed Transformers tokenizer both counted 7 and 5,006 tokens on the short and long inputs.
+- Live on Ornith-1.5-9B-uncensored-MLX-8bit with thinking off and a temporary synthetic store. Both probes matched at 28 and 48 input tokens. A whole 19-passage attachment produced 2,391 admitted and server-reported tokens, 0 reused, and the correct cited answer. The temporary server stopped. No evaluation or measurement row. [Ticket](tickets/T48.md)
+
+## 2026-11-22 — Reviewed MLX counting, runtime changes and shared chat paths
+- [Review and proposed regressions](mlx-codebase-review-2026-11-22.md).
+  Three P1s reproduced on fixtures: a late file refusal can delete a chat
+  that has been used, saved tokenizer truncation can admit an oversized
+  prompt as exact, and an MLX retry can dispatch past the replacement
+  binding's capacity. Seven P2s cover identity, upload ordering and
+  runtime or cache reporting.
+- Python: 1,683 passed. Frontend: 250 passed; type checking passed.
+  Additional scratch probes used synthetic data, including two component
+  checks and an offline comparison with the installed Transformers tokenizer.
+  No live model calls or measurement rows. Review only.
+
+## 2026-11-22 — Timed 512 → 256 → 512 on fresh and cached synthetic chat turns
+- Ran TwIL-8B and Qwen-27B on the M4 Pro, six matched evidence prompt
+  pairs per block. The server confirmed each microbatch size, zero
+  prompt reuse on every fresh turn and prefix reuse on every follow-up.
+- Neither model cleared the predeclared comparison rule. The smallest
+  27B cached-follow-up median was at 256 (0.873 s), 20 ms ahead of the
+  faster control, with 39 ms between controls. Defaults stayed unchanged.
+- [Run report and records](../evals/runs/2026-11-22-ubatch-visible/report.md).
+  Run ID `2026-11-22-ubatch-visible`. 72 measured turns, 12 excluded
+  warm-ups. An interrupted setup warm-up is recorded separately.
+  Automated tests run: 0.
+
+## 2026-11-22 — A llama-server binding named in config drops "(exact)" after a contradiction
+- Angel: "Fix it". Built by the Opus 5.5 subagent, reviewed here. Read
+  in the code while fixing the detecting binding's note; not seen on a
+  server.
+- **What changed:** a binding with its model in config and
+  `input_counting = "exact"` kept the note "input counting:
+  llama_server_tokenize (exact)" after an answer contradicted a count.
+  From the next turn it now reads "(estimate, contradicted this
+  session)". Without a contradiction the note is unchanged, and a
+  configured estimate that undercounted keeps "(estimate)".
+- **What did not:** the requests made (none added), what the model is
+  sent, every count and label. `providers/llama_server.py` and
+  `controller.py`.
+- Tests: two added in `tests/test_detect.py`. `uv run pytest -q -p
+  no:cacheprovider -W error`: 1683 passed (1681 before). 6 of 6
+  changes broken on purpose fail a test.
+- Checked in a browser against the scratch stand-in: after a
+  contradicted turn and a page reload, the next turn's notice read
+  "(estimate, contradicted this session)". Not run on a real
+  llama-server.
+- Known: `/api/bindings` `notes` for such a binding catches up at the
+  next turn; the page does not show that field. Detail:
+  `docs/tickets/T47.md`, "T47b live check".
+
+## 2026-11-22 — A detecting llama-server binding's counting note follows its label
+- Angel: "Fix it". Built by the Opus 5.5 subagent, reviewed here. The
+  defect was read in the code while fixing the MLX one; it was not seen
+  on a server.
+- **What changed:** with `model.detect = true`, the "input counting:
+  llama_server_tokenize (…)" line in the turn's notices and in
+  `/api/bindings` now says the current label and basis after Verify
+  counting, after a contradiction, and after another process stored a
+  pass. Before, it kept what the first read wrote ("estimate, not
+  verified", or "exact" after a contradiction).
+- **What did not:** every other note line, the requests made before a
+  turn (`/props` only), what the model is sent, and every count and
+  label. `providers/llama_server.py` and `controller.py`.
+- Tests: six added in `tests/test_detect.py`, one removed from
+  `tests/test_mlx_server.py` (it pinned the stale behaviour). `uv run
+  pytest -q -p no:cacheprovider -W error`: 1681 passed (1676 before).
+  7 of 7 changes broken on purpose fail a test.
+- Checked in a browser against a scratch stand-in built on the suite's
+  synthetic llama-server: the notice read "exact, verified 2026-11-22"
+  after a pass. Not run on a real llama-server.
+- Left alone: a binding that names its model in config and is
+  configured exact keeps its "(exact)" note after a contradiction
+  (read in the code; a new test pins its notes as unchanged). Detail:
+  `docs/tickets/T47.md`, "T47b live check".
+
+## 2026-11-22 — T47b: the two wording defects from the live check fixed
+- Angel: "Fix both". Built by the Opus 5.5 subagent, reviewed here.
+  MLX only: `providers/mlx_server.py` and the MLX branches of
+  `controller.py`. No page code changed; the bundle is the same.
+- **The startup note follows the count's label.** After Verify
+  counting, after the first answer makes the server's version known,
+  and after a contradiction, the "input counting" note in the turn's
+  notices and in `/api/bindings` says what the header says.
+- **A `/health` 503 has its own refusal:** the server is running but
+  can no longer generate; stop it and start it again, with the start
+  command. Other failures keep "Start it first".
+- Tests: six added and one edited in `tests/test_mlx_server.py` (68).
+  `uv run pytest -q -p no:cacheprovider -W error`: 1676 passed (1670
+  before). 6 of 7 changes broken on purpose fail a test; the other
+  changes nothing that can be seen.
+- Checked in a browser against the scratch stand-in (not MLX): the
+  notice read "exact, verified 2026-11-22" after a pass, and a 503 gave
+  the new refusal. Not looked at again on a real server.
+- Left alone: a detecting llama-server binding's note goes stale the
+  same way after Verify counting (read in the code; a new test pins
+  today's behaviour). Detail: `docs/tickets/T47.md`, "T47b live check".
+
+## 2026-11-22 — T47b live check: Verify counting passes on all three MLX folders
+- Angel: "Run it". The agent's run, on mlx-lm 0.32.2, one folder at a
+  time on `127.0.0.1:8081`, with scratch stores and configs. Every
+  server was stopped afterwards; nothing under `evals/` or
+  `measurements/` changed. No code changed: Python still 1670 passed.
+- **Verify counting passed** on Ornith 9B, Huihui 9B and Qwen 27B, with
+  thinking off and with the template's default: six records, both
+  numbers reported for each probe (`verify-counting`, and the page's
+  button once). The two live-capable tests passed on each folder.
+- **Counts were exact after a pass.** Eight turns through the page on
+  the three folders, with history, Spanish, code and an emoji: each
+  admitted count equalled the input the server reported (22 to 274
+  tokens). In a new process the first turn was labeled estimate and
+  the next exact, as designed.
+- **A mismatch was reported.** A server started with
+  `--chat-template-args '{"enable_thinking":false}'` and a binding
+  with no arguments: 26 against 28, counts stay estimate. A binding
+  that sets the argument, either way, matched.
+- **Long prompts, sent to the server directly:** the built counter
+  equalled the server on a 9B at 1,134 to 5,624 tokens (4 of 4), and
+  on the 27B at 1,136 and 1,172.
+- **The 27B server ran out of GPU memory twice** (default flags): at
+  5,624 input tokens on a fresh server, and at 1,136 on one that had
+  answered ten requests. Generation stops for good, `/health` answers
+  503, the process stays, and the harness refuses the next message
+  without sending it.
+- **Found, not fixed:** the startup note still said "estimate, not
+  verified" on the first answer after Verify counting passed in the
+  same process; and with `/health` at 503 the refusal says "Start it
+  first".
+- Not covered: web evidence, memory, an attached file, thinking on
+  through the page, a real contradiction after a pass, any server flag
+  for memory. Records are in scratch stores, so Angel's own store has
+  none yet. Detail: `docs/tickets/T47.md`, "T47b live check". README
+  ("MLX models") and the STATUS row updated.
+
+## 2026-11-22 — T47b built: an MLX folder counts with its own tokenizer
+- Angel: "Build T47b". Built by an Opus 5.5 subagent in five passes,
+  reviewed here. Fixtures only: Verify counting has not been run on a
+  real MLX server.
+- **Dependencies** (D53): `tokenizers` 0.23.3 and `jinja2` 3.1.6. The
+  lock gained those two and `markupsafe`. `tokenizers` lists
+  `huggingface-hub` as a requirement, which would bring ten more
+  packages; `pyproject.toml` excludes it, since the harness reads
+  `tokenizer.json` from the folder only.
+- **Counts:** the folder's template rendered with the messages and the
+  binding's template arguments, tokenized with its `tokenizer.json`
+  (`mlx_folder_tokenizer`, new `providers/mlx_counting.py`). A folder
+  whose files cannot count falls back to `utf8_bytes` and says why.
+- **Verify counting on an MLX binding:** the two fixed probes, each own
+  count against the input total the server reports. Counts are `exact`
+  only with a passing record for the folder, the template with its
+  arguments and the server's version; a contradiction demotes them and
+  marks the record. The first turn of a process is `estimate`, because
+  the version is known only after an answer.
+- **No schema change.** With template arguments set, the record's
+  template hash covers the template and the arguments, so it is not the
+  file's hash. A probe's "newly processed" count is the reported total
+  minus the reused part; the page and the CLI word an MLX probe by
+  what the server reported.
+- **Four T47a tests were edited:** they asserted the byte-estimate note
+  and the refusal of Verify counting on an MLX binding, which T47b
+  replaces. No llama-server or hosted test changed.
+- **Checks:** `uv run pytest -q -p no:cacheprovider -W error`: 1670
+  passed (1644 before). `npm run typecheck` clean; `npm test`: 250
+  passed (244 before). 26 of 27 changes broken on purpose fail a test.
+  The bundle was rebuilt (`index-CdvrNNUC.js`).
+- **Against the real server's records, with no server running:** the
+  built counter gave the recorded `prompt_tokens` in 18 of 18 requests
+  across the three folders.
+- **In a browser against a scratch stand-in** that counts as the real
+  server does: the button, a pass with the next count labeled exact, a
+  contradiction, and a mismatch record. Found there and fixed: the
+  probe lines showed the computed "prompt_n" as if the server had
+  reported it.
+- README ("MLX models") and the example config say how counts work
+  now. Written into `docs/tickets/T47.md` ("T47b as built"); STATUS's
+  T47 row follows.
+- **Not done:** the live Verify counting; T47c. **Not known:** counts
+  on real turns (long, non-English, with history or evidence); a server
+  started with `--chat-template-args`.
+- Not committed.
+
+## 2026-11-22 — T47a live check: two turns on a real MLX folder
+- Angel: "Run it", answering "Should I run the live check on a 9B MLX
+  folder now?". The agent's run, on mlx-lm 0.32.2 with
+  `junafinity/Ornith-1.5-9B-uncensored-MLX-8bit` on `127.0.0.1:8081`
+  (`HF_HUB_OFFLINE=1`), a scratch store, and a scratch config made from
+  the example's `mlx` block (thinking off, web off). The server is
+  stopped, nothing is left listening, the scratch store is deleted.
+- **The live half of T47a's exit holds.** The picker named the folder.
+  Two turns answered through the page with counts labeled estimate.
+  Stored: admitted 53 and 166 (`utf8_bytes`), reported input 22 and 61,
+  output 13 and 327, reused 0 and 35; the version string NULL on the
+  first attempt and the server's on the second. With the server
+  stopped, the next message was refused with the start command and
+  nothing was stored.
+- **Also on the real server:** the provider test passed live
+  (`--binding=mlx`, 1 passed). A binding naming the other 9B folder was
+  refused, naming the folder the server was started with. `/health`
+  answered 200 in 33 of 33 requests made while a stream was open.
+- The byte estimate was 2.4 and 2.7 times the reported input on these
+  two turns. Two readings, not a measurement.
+- **Found and fixed:** Details labeled an MLX attempt's server counters
+  "as llama-server reported them". `api.py` now gives "as the MLX
+  server reported them" for a turn on an MLX binding; one test added.
+  Built by the Opus 5.5 subagent, reviewed here. Shown by the test, not
+  looked at again on the page.
+- `uv run pytest -q -p no:cacheprovider -W error`: 1644 passed (1643
+  before). No frontend source changed, so the bundle and its 244 tests
+  stand.
+- Written into `docs/tickets/T47.md` ("T47a live check"); STATUS's T47
+  row follows.
+- **Not covered:** a long conversation, web evidence, memory, the other
+  9B and the 27B through the binding, thinking on, `chat` in the
+  terminal, a changed version string on the real server.
+- Not committed.
+
+## 2026-11-22 — T47a built: an MLX binding that attaches and identifies
+- Angel: "Build T47a". Built by an Opus 5.5 subagent in two passes,
+  reviewed here. Fixtures only: no real MLX server was run for it.
+- **What it does:** a `[bindings.<name>.mlx]` section names a model
+  folder. Chat reaches an `mlx_lm.server` you started on loopback. It
+  refuses a folder without `config.json`, `tokenizer.json` or a
+  template, a server that does not answer, and a server started with
+  another folder. The server is checked again before every turn.
+- **What a turn records:** the folder's name, its template's hash, and
+  the server's version string once an answer has reported it (NULL on
+  the first attempt of a process), in T13a's columns. No schema change.
+  Input, output and reused tokens as the server reports them.
+- **What is sent:** `model` is the folder's path;
+  `chat_template_kwargs` only when the binding sets template arguments.
+  Nothing else differs from the plain adapter's request. Counts are
+  byte estimates.
+- **Unchanged:** the llama-server and hosted paths; every earlier test
+  passes unmodified. An MLX binding is a plain binding for maintenance,
+  Verify counting, `/reset-cache` and evaluation.
+- **Differs from the brief** (listed in T47.md, "T47a as built"): the
+  refusal of a server started with another folder; the check before
+  every turn; a different answer warns on that attempt and notices on
+  the next; reused tokens in `server_cached_tokens`; a `runtime` key on
+  every `/api/bindings` entry, with three UI fixtures updated.
+- **Checks:** `uv run pytest -q -p no:cacheprovider -W error`: 1643
+  passed (1608 before). `npm run typecheck` clean; `npm test`: 244
+  passed (239 before). 30 of 30 changes broken on purpose fail a test.
+  The bundle was rebuilt (`index-B7IGY-4Z.js`). In a browser against a
+  scratch stand-in server: turns, records, the refusal with the server
+  stopped, and the changed-version notice.
+- **Docs and config:** a commented `mlx` binding in
+  `config.example.toml` (it loads when uncommented), "MLX models" in
+  the README, STATUS's T47 row.
+- **Not done:** the live check on a real MLX folder; T47b; T47c.
+  **Not known:** a folder path that differs as a string from the one
+  the server was started with; `/health` while the server generates.
+- Not committed.
+
+## 2026-11-22 — T47 Step 0 run: mlx_lm.server loads all three MLX folders
+- Angel: "You run it", answering "Will you install mlx-lm and run the
+  probe, or should I?". The agent installed and ran; an exception to
+  measurements/README.md, noted there.
+- **Installed** as a uv tool: mlx-lm 0.32.2, mlx 0.32.4, transformers
+  5.24.0, tokenizers 0.23.3, jinja2 3.1.6. Nothing was added to the
+  project.
+- **Run** on the M4 Pro (24 GB), one folder at a time, the server on
+  `127.0.0.1:8081` with `HF_HUB_OFFLINE=1`. LM Studio was open with no
+  model loaded and was not touched. Each server was stopped; nothing is
+  left listening.
+- **Records**, written by the probe and not edited:
+  `measurements/2026-11-22-mlx-probe-Ornith-1.5-9B-uncensored-MLX-8bit.json`,
+  `…-Huihui-Ornith-1.5-9B-abliterated-mlx-8Bit.json`,
+  `…-Qwen3.8-27B-mixed-3.5bpw-MLX.json`.
+- **Result:** all three folders load and answer, so D53's choice of
+  server stands. The documented shape holds: usage in a stream only
+  when asked, reused tokens reported inside `prompt_tokens`, the model
+  and one `system_fingerprint` named in every answer, reasoning in
+  `reasoning`, and `enable_thinking` false removes it.
+- **Not in the documentation:** thinking is on unless asked off;
+  `/v1/models` lists the Hugging Face cache beside the folder, so it
+  does not say what is loaded; the 27B's template adds a paragraph
+  about reasoning effort to the system message while thinking is on
+  (64 tokens against 28 for the same probe).
+- **A count from the folder's own files matched** the server's
+  `prompt_tokens` in 18 of 18 recorded requests, with the tool's jinja2
+  and tokenizers and no model loaded. Short English prompts; not a
+  verification.
+- Single readings, not measurements: with the 27B loaded the server
+  held 13,511,280 KB and 10 to 14% of memory was free.
+- Written into `docs/tickets/T47.md` ("Step 0's record"); STATUS's T47
+  row follows. No code changed since the entry below; tests not rerun
+  (1608 passed stands).
+- **Not done:** T47a. **Not known:** counts on real turns, the 27B with
+  a useful context, whether `HF_HUB_OFFLINE=1` stops a download (no
+  request reached it), any other mlx-lm version.
+- Not committed.
+
+## 2026-11-22 — T47 approved (D53); Step 0's probe built, not run
+- Angel: "Approve as proposed", for T47's six decisions. Recorded as
+  D53 in DECISIONS.md, which amends D13 and D15. The brief's status and
+  STATUS's T47 row follow. D26 and AGENTS.md are unchanged: an MLX
+  model is not an acceptance row.
+- **Step 0's probe:** `tools/mlx_probe.py` and
+  `tests/test_mlx_probe.py` (20 tests), built by an Opus 5.5 subagent,
+  reviewed here. Ten fixed requests to an MLX server on loopback; it
+  writes what the server answered to
+  `measurements/<date>-mlx-probe-<folder>.json`, with no timings, and
+  never overwrites a file. Angel runs it; it has not been run against
+  an MLX server, and none is installed.
+- **Differs from the brief's list:** the request naming a folder that
+  does not exist is sent only with `--missing-model`, and the probe
+  does not start the server. Written into the brief under "Step 0 as
+  built", with the steps to run it.
+- **Checks:** 20 of 20 changes broken on purpose fail a test (18 at
+  first; two tests added). One run over a real loopback socket against
+  a scratch stand-in server. `uv run pytest -q -p no:cacheprovider -W
+  error`: 1608 passed (1588 before). Frontend untouched: 239 passed
+  stands from the entry of the page's Stop fix.
+- `measurements/README.md` gained a section naming the probe's file.
+  No result file was created. No dependency was added: `tokenizers`
+  and `jinja2` are approved for T47b only and come with it.
+- **Not done:** no adapter code (T47a waits for the probe's record).
+  **Not known:** whether `mlx_lm.server` loads any of the three
+  folders; the command's name and flags are from its documentation.
+- Not committed.
+
+## 2026-11-22 — T47 drafted: MLX models through a second local runtime
+- Angel asked whether MLX models can be loaded in the chat, then "Write
+  the brief". `docs/tickets/T47.md` is a draft. Nothing is built,
+  installed or run; no code, config, test or decision changed. Tests
+  were not run: 1588 and 239 passed stand from the entry below.
+- **Today's route**, untried: the plain OpenAI-shaped adapter can reach
+  an MLX server on loopback. It gives byte estimates for counts, no
+  record of which model answered, and no loading from the page.
+- **Read on this Mac:** LM Studio 0.4.28+2 with three MLX folders in
+  its models folder (a 27B and two 9B, all
+  `Qwen3_5ForConditionalGeneration` with a `vision_config`). Each holds
+  `tokenizer.json` and `chat_template.jinja`. No `mlx_lm` outside LM
+  Studio.
+- **Read in documentation only:** mlx-lm's server and LM Studio's. No
+  call in either tokenizes or applies the template without generating.
+  mlx-lm reports no context size. Part of mlx-lm's `server.py` reached
+  me as a summary, and the brief marks those items.
+- **The brief:** Step 0 is a probe Angel runs, before any adapter code.
+  Then T47a (attach and identify), T47b (counts from the folder's own
+  tokenizer, exact only with a Verify counting record), T47c (load from
+  the page, in outline).
+- **Angel's six decisions:** the server (`mlx_lm.server` proposed, LM
+  Studio the other choice); an MLX model is usable but not an
+  acceptance row; D13 amended (a proposed D53, not recorded);
+  `tokenizers` and `jinja2` as new dependencies; template arguments
+  sent with each request; a configured capacity and no downloads.
+- **Not known:** whether `mlx_lm.server` loads any of the three
+  folders, whether the 27B fits in memory with a useful context, and
+  everything read in documentation until the probe runs.
+- STATUS: one row added under Pending (T47 drafted). Not committed.
+
+## 2026-11-22 — The page: Stop while a message waits, a file's line in its own conversation, unsent text kept
+- Angel: "Yes, fix both". No brief: the page only; nothing a model is
+  sent, no outside payload, no default, no server change (plan
+  2026-11-08, step 0.4).
+- Built by an Opus 5.5 subagent in three passes, reviewed here:
+  `frontend/src/App.tsx` and `test/attachment.test.tsx`. The `Composer`
+  was not changed by this.
+- **Stop while a message waits** (for its file, or for its conversation
+  to start). The message is not sent, then or when the file arrives.
+  Its text is back at once in the conversation it was typed in, the
+  page is free at once, and one notice says so. The file is not
+  stopped: it is read, attached, and waits for the next message. With
+  an attempt running, Stop cancels it as before.
+- **A file being read is its conversation's.** Its "reading the file…"
+  line shows only there (and in the empty view while the attach is
+  still starting the conversation). Another conversation shows its own
+  held file. A message sent from another conversation does not wait
+  for it. Two files for two conversations are each shown and waited
+  for by their own.
+- **Corrects the entry below.** It said the page is busy while a file
+  is read, so nothing could go wrong elsewhere. The page is busy only
+  while a message waits. With only a file being read, the old code made
+  a message from any other conversation wait for that file (one slot
+  for the whole page). Read in the old code; with that one rule put
+  back, the new test fails.
+- **Unsent text is kept (a loss the fix of 2026-11-21 introduced).**
+  When a refused file removes the conversation the attach had started,
+  what its box held goes back to the empty view's box: text typed and
+  not sent, a stopped message, text typed while a message waited. Since
+  2026-11-21 it was deleted with the conversation. Found by the
+  subagent while testing Stop.
+- Choices made here, yours to undo: Stop leaves the file alone; the
+  notice's wording; a message still waits for a file whose
+  conversation is not known yet.
+- Checks: 14 new tests and one extended. Run on the code before their
+  fix, 9 new ones and the extended one failed, and 2 passed (they guard
+  behavior that already held). The other 3 were written after, each
+  seen to fail under its own breakage. 13 of 15 behaviors broken on
+  purpose fail a test (those three had none at first). The two
+  that fail none change nothing that can be reached: a refusal of
+  another conversation's file among a message's own files, and Stop's
+  wait handle after the message is posted.
+- Frontend **239 passed** in 23 files (225 before), type check clean.
+  **1588 passed** under the strict command. The committed bundle was
+  rebuilt (`pnpm build`), its test passing.
+- Seen in a browser, set up as in the entry below: Stop while a
+  message waited; the line and the waiting staying with one
+  conversation while a message in another went at once; unsent text
+  kept after a refused file from the empty view, typed only and
+  stopped.
+- Seen and not changed, older than this: a click made right after
+  switching conversations is ignored while the switch's transition
+  runs. One Enter in the check was lost to it. In the pane the
+  transition does not end until a frame is drawn; how long it lasts in
+  an ordinary window was not measured.
+- Not covered: Stop between a message's POST and the stream's first
+  event still does nothing. While a message waits, Send is off in
+  every conversation, and another conversation's box no longer says
+  why. With browser storage blocked, drafts keep nothing, so the kept
+  text is not kept either.
+- A temporary `.claude/launch.json` served the check and was removed.
+  `evals/`, `measurements/` and both configs unchanged by fingerprint.
+  No row ids. Not committed.
+
+## 2026-11-22 — The two attach fixes seen in a browser
+- Angel: "Yes, check it". A check only: no file under `src/`,
+  `frontend/` or `tests/` changed. Tests run: 0 (both suites as on
+  2026-11-21: 1588 and 225 passed).
+- **How.** `serve` with the rebuilt bundle, on a throwaway synthetic
+  store and a scratch config with one binding, answered by
+  `tests/fake_llama_server.py` on a scratch port. No llama-server, no
+  hosted provider, web off. Driven in the app's browser pane with real
+  keys and clicks. Two things were scripted in the page: the file was
+  put into the page's own file input (the pane cannot use the system
+  file dialog), and the attach request was held 12 to 15 s so there was
+  time to act while it ran.
+- **A message that waits for a file: holds.**
+  - From the empty view: the first Enter emptied the box, the page went
+    busy, and a second Enter kept its text. When the file arrived the
+    message went with it ("file attached … sent whole, 1 passage").
+  - With another conversation opened during the upload: the message
+    went to the conversation it was typed in; the other was not
+    touched, and the view stayed where it was.
+- **A refused file: holds.** The file was an empty `.txt` (422).
+  - From the empty view, with project "Boats" and web Off picked: the
+    conversation was created, the file refused, the conversation
+    deleted; the empty view came back with both options as picked. A
+    message then sent from there started a conversation in Boats with
+    web off.
+  - The same with a message typed during the upload: not sent; its
+    text was back in the empty view's box, with the notice.
+  - In a conversation that was already open, and in one with a turn:
+    the conversation stayed. A message that had waited came back in
+    front of the text typed since, on its own line.
+- Console: the four 422 responses of the refusals and nothing else.
+- Seen and left as it is (not part of the fix, older than it): while
+  one conversation's file is read, the "reading the file…" line shows
+  in whichever conversation is open. The page is busy meanwhile, so
+  nothing can be sent to the wrong one.
+- Not covered: a real file picked through the system dialog, drag and
+  drop, paste, a PDF, a real model, Angel's own store, and Stop while
+  a message waits (still enabled, still does nothing).
+- A temporary `.claude/launch.json` served the check and was removed;
+  the fake server and `serve` were stopped. `evals/`, `measurements/`
+  and both configs are unchanged by fingerprint. No row ids. Not
+  committed.
+
+## 2026-11-21 — Reviewed the inference optimisation skill for the M4 Pro
+- Compared the upstream benchmark with the local launcher, Phase 0 probes and
+  recorded 8B and 27B rows. With reasoning off, median time to first visible
+  text closely tracked server prompt time on both models. Suggested a
+  one-variable prefill comparison with fresh controls and recorded web evidence.
+- The upstream timer includes reasoning, its retrieval check can credit hidden
+  text, and its supplied memory probe targets Linux containers. Review only.
+  Tests run: 0. Model calls: 0. New measurement rows: none.
+
+## 2026-11-21 — The page: a message that waits for a file, and a refused file from the empty view
+- Angel: "Yes, fix them". No brief: the page only; nothing a model is
+  sent, no outside payload, no default, no server change (plan
+  2026-11-08, step 0.4).
+- Built by an Opus 5.5 subagent, reviewed here: `frontend/src/App.tsx`,
+  the `Composer` in `components/Chrome.tsx`, and
+  `test/attachment.test.tsx`.
+- **A message accepted while a file is read.** The page is busy from the
+  moment the message is accepted, so a second Enter is not taken and
+  keeps its text. The message goes to the conversation it was typed in,
+  whatever is opened while the file is read.
+- **A file refused from the empty view.** The conversation the attach
+  had started is deleted with the existing delete, the empty view comes
+  back, and the new-conversation options return to what was picked. Not
+  when a conversation was already open, when it has a turn, or when
+  another was opened meanwhile; if the delete is refused it stays.
+- Choices made here, yours to undo:
+  - A message that waited for a file the server then refused is not
+    sent. Its text goes back into the box, in front of anything typed
+    since, with a notice. Before, it was sent without the file.
+  - The page deletes that empty conversation on its own. The store's
+    delete keeps the row (D27); it is not listed.
+  - A message whose conversation could not be started is given back
+    too. Before, it went to the conversation open before.
+- The committed bundle was rebuilt (`pnpm build`).
+- Checks: each new test for a changed behavior was seen to fail first;
+  10 of 10 behaviors broken on purpose fail a test. Tested in jsdom,
+  not seen in a browser.
+- Not covered: Stop is enabled while a message waits for its file and
+  does nothing until the attempt exists.
+- Tests: frontend 225 passed (218 before), typecheck clean. Python 1588
+  passed, two of two runs. Nothing under `evals/` or `measurements/`
+  changed. Not committed.
+
+## 2026-11-21 — The outside analysis's untested claims, run: 17 hold (most only under settings that are off), 2 do not
+- Angel: "Yes, verify them". Read-only: nothing under `src/`, `tests/`,
+  `docs/` or `evals/` changed while it ran. Four Opus 5.5 subagents
+  wrote one script per claim, fixtures only; every script was run again
+  here with the same result. No model was run.
+- **Do not hold.** A store error in a slash command does not end `chat`:
+  `run_chat` catches `StoreError` around all five handlers (exit code 0,
+  the refusal printed). A gzip page cut at the size limit replays the
+  same in 16 of 16 combinations.
+- **Hold under the defaults.**
+  - A message sent while a file is still being read: a second message
+    can be sent and is lost, and switching conversation sends the
+    message to one and the file to another (`App.tsx`).
+  - A refused file attached from the empty view leaves an empty
+    conversation in the list.
+  - Nested fences in a local Markdown file split into code and prose
+    pieces; an inner `#` line becomes a heading.
+  - A PDF has no page, text or time cap (2,000 synthetic pages all
+    read). It is read off the event loop.
+  - The fetcher builds two SSL contexts per round of fetches, and sends
+    no conditional request for a URL that redirects; the page is still
+    downloaded again, so nothing is stale.
+- **Hold only under settings that are off, or a narrower case.**
+  - `history_window = "stepped"`: one computed turn raises the history
+    floor for the rest of the conversation; and after a web turn the
+    next turn can drop exchanges with no digest though one fits.
+  - `[computed]` recall: a quoted link from a failed or left-out turn is
+    flagged "unsent".
+  - `selection = "anchors"`: `anchor_sets` is not rule r5.
+    `coverage-report`'s summary counts rule r1.
+  - `file_code = "kept"`: a lone fence piece, when a code line of 250
+    words or more follows a blank line.
+  - `unread_page = "next_result"` or `corroboration = "search"`: pages
+    are extracted again each round, up to three times.
+  - `[maintenance]` (not in `config.local.toml`): native calls go to
+    llama-server while the pool is held, which no stated rule forbids;
+    with the server down it asks `/props` every `poll_s` and marks
+    nothing failed, against the module's own rule.
+  - A launch flag holding a tab or a newline (two spaces are fine):
+    after a restart the app no longer knows its own server and will
+    neither stop it nor load another model.
+  - The pin readout of a failed retry, only when that retry sent pins.
+  - The stage race: 0 of 150 web and library streams lost a stage. It
+    shows only on a turn with a file and no lookup, when counting
+    returns within one loop pass (fixtures; not seen on a real server).
+- One slip: a subagent's first Vitest run wrote 38 cache files into
+  `frontend/node_modules/.vitest-cache/`, which git ignores. Left there.
+- Scripts and their outputs are in the session scratchpad, under
+  `verify/`; it is temporary.
+- Tests: not rerun; no source or test changed. Not committed.
+
+## 2026-11-21 — STATUS: two lines T46 left stale
+- "Default behavior today" said D8 rules 9; it is 10 since T46 (D50).
+  The T38 row in "Qualified on" keeps "rules 9": it was checked under 9.
+- "Unverified assumptions" now lists `computed.py:411`, the marker T46
+  added. No source or test changed. Not committed.
+
+## 2026-11-21 — T38: "answer text sent" finds a string only whole; no stored verdict changes (D52)
+- Angel: "Yes, fix and recount". Recorded as D52.
+- The check, in `evaluation/sent.py`: a `must_contain` or gold string
+  is found only with no letter or digit beside it, and a string with a
+  digit at an end is not found where "." or ":" joins it to another
+  digit there. Before, any substring counted: "1.9" in "11.95", "4%"
+  in "2024", "Lula" in "célula".
+- Two choices were not in the question asked: an underscore is not a
+  letter (`_Title_` holds its title), and the digit rule. Yours to undo.
+- Built by an Opus 5.5 subagent, reviewed here: `sent.py` and
+  `tests/test_current_set.py`, 26 test cases added, 8 of 8 behaviors
+  broken on purpose fail a test. One case I had specified was wrong
+  ("hurricane" does not hold "kane"); the subagent said so and it was
+  replaced with cases that do sit inside a longer word.
+- Recount of the 23 stored runs from their databases, read only, by the
+  code before and after: 453 of 466 counted answers found both times; no
+  verdict changes in any run. The stored reports' counts stand.
+- Read in the baseline run `2026-11-17-local-web_auto-59f6017f`: 39 of
+  465 hits of a question's strings are inside a longer string, 31 of
+  them the "4" of "4%". Each question still has a whole hit, or another
+  gold form that stands whole, so its verdict does not move.
+- It does not close P9's open item: "0.5" and "1.9" matched other
+  figures that stand whole. One sentence added there and in T38.md.
+- STATUS and README not changed: no number in them moves.
+- Tests: 1588 passed (1562 before), two of two runs. Nothing under
+  `evals/` or `measurements/` changed. Not committed.
+
+## 2026-11-21 — T45: the sentence rule reads "num." and an em-dash marker; no stored count changes (D51)
+- Angel: "Yes, fix and recount". Recorded as D51.
+- The rule, in `evaluation/pin_diagnostic.py`: "num." is in the
+  abbreviation list beside "núm."; `[S1—S3]` is a source marker as
+  `[S1-S3]` and `[S1–S3]` are. The rule text in a run's header names
+  the em dash.
+- Built by an Opus 5.5 subagent, reviewed here: three files changed
+  (`pin_diagnostic.py`, `tests/test_pin_diagnostic.py`,
+  `tests/test_pin_replay.py`), 16 test cases added, 4 of 4 behaviors
+  broken on purpose fail a test.
+- Recount of the 244 stored answers of the four pin runs from
+  `records.jsonl`, no model, no run file rewritten: none holds "num." or
+  an em-dash group, and no sentence or marker count changes. Length pin
+  followed stays 19 of 30 on the 8B and 30 of 30 on the 27B. Run ids
+  `t44-pins_ffd28400…`, `t44-pins_651d4e2c…`, `t44-pins_8ed5fc21…`,
+  `t44-pins_b486be9f…`.
+- Docs: `docs/tickets/T45.md` ("Second rule change and recount"), one
+  line in T44.md. STATUS and README not changed: no number in them
+  moves.
+- Tests: 1562 passed (1546 before), two of two runs. Not committed.
+
 ## 2026-11-20 — T46 built: four reading fixes; D8 rules 10 (D50)
 - Angel: "Approve as proposed". Recorded as D50.
 - Built by an Opus 5.5 subagent, reviewed here: `storage/evidence.py`,

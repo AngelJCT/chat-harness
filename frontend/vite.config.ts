@@ -56,5 +56,14 @@ export default defineConfig({
     emptyOutDir: true,
     modulePreload: { polyfill: false },
     sourcemap: false,
+    rollupOptions: {
+      output: {
+        manualChunks(id: string) {
+          if (/node_modules[\/](react|react-dom|scheduler)[\/]/.test(id)) return "react-vendor";
+          const heavy = id.match(/src[\/]components[\/](CombinedFiles|DocumentPanel|RuntimeSheet|ModelsPanel|WorkspacePanel|InteractivePreviewPanel|MemoryPanel|SuggestionsPanel)\.tsx$/);
+          if (heavy) return `panel-${heavy[1].toLowerCase()}`;
+        },
+      },
+    },
   },
 });

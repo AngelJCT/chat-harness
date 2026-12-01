@@ -24,8 +24,10 @@ def older_store(path, version=OLD) -> str:
     with pytest.MonkeyPatch.context() as m:
         m.setattr(migrations, "MIGRATIONS", migrations.MIGRATIONS[:version])
         m.setattr(migrations, "LATEST", version)
-        with ConversationStore.open(path) as store:
-            return store.create_conversation("synthetic system prompt").id
+        with ConversationStore.open(path) as store, store._tx() as tx:
+            tx.execute("INSERT INTO conversations (id, system_prompt, created_at, updated_at) "
+                       "VALUES ('conv_old', 'synthetic system prompt', 'fixture', 'fixture')")
+            return "conv_old"
 
 
 def schema(path) -> int:

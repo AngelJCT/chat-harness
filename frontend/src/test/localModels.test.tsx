@@ -28,6 +28,118 @@ function panel(state: LocalModels, routes: Record<string, unknown> = {}, notify 
 afterEach(() => vi.restoreAllMocks());
 
 describe("the Models panel", () => {
+  it.each([false, true])("identifies and confirms a Nari switch (returning: %s)", async returning => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    const candidate = { ...running.models[0], runtime: "llama-server" as const,
+      ...(returning ? {} : { backend: "nari" as const }) };
+    const state: LocalModels = { ...running, models: [candidate],
+      server: { ...running.server!, ...(returning ? { backend: "nari" as const } : {}) } };
+    const calls = panel(state);
+    fireEvent.click(await screen.findByRole("button", { name: `Load ${candidate.name}` }));
+    const from = returning ? "Nari llama.cpp" : "llama-server";
+    const to = returning ? "llama-server" : "Nari llama.cpp";
+    expect(confirm.mock.calls[0][0]).toContain(`stops ${from} serving Orchard-3B-Q8_0.gguf and starts ${to} with ${candidate.name}`);
+    expect(screen.getByText(new RegExp(`^${from.replace(".", "\\.")} \\(pid`))).toBeTruthy();
+    expect(screen.getByText(new RegExp(returning ? "^GGUF · 1,000 bytes" : "^GGUF · Nari · 1,000 bytes"))).toBeTruthy();
+    expect(calls.filter(c => c.method === "POST")).toHaveLength(0);
+  });
+
+  it("shows why a custom format is blocked and never sends its load", async () => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+    const candidate = { ...listed.models[0], compatibility: {
+      status: "blocked" as const, architecture: "qwen35", message: "NariQ needs the Nari runtime.",
+    } };
+    const calls = panel({ ...listed, models: [candidate] } as LocalModels);
+    expect(await screen.findByText(candidate.compatibility.message)).toBeTruthy();
+    const button = screen.getByRole("button", { name: `Load ${candidate.name}` });
+    expect((button as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(button);
+    expect(confirm).not.toHaveBeenCalled();
+    expect(calls.filter(c => c.method === "POST")).toHaveLength(0);
+  });
+
+  it.each(["unknown", "recognized"] as const)("keeps %s compatibility distinct from a loaded model", async status => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    const candidate = { ...listed.models[0], compatibility: {
+      status, architecture: "fixture", message: status === "unknown" ? "Compatibility is unknown." : "Architecture recognized; loading is not verified.",
+    } };
+    panel({ ...listed, models: [candidate] } as LocalModels);
+    expect(await screen.findByText(candidate.compatibility.message)).toBeTruthy();
+    const button = screen.getByRole("button", { name: `Load ${candidate.name}` });
+    expect((button as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.click(button);
+    expect(confirm).toHaveBeenCalledOnce();
+    expect(screen.queryByText("loaded")).toBeNull();
+  });
+
+  it.each(["before", "during"])("ignores a delayed refresh started %s a load", async timing => {
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    const pending = deferred<Response>();
+    const loading = deferred<Response>();
+    let reads = 0;
+    mockFetch({
+      "GET /api/local-models": () => ++reads === 1 ? json(listed) : pending.promise,
+      "POST /api/local-models/load": () => loading.promise,
+    });
+    const props = { busy: false, onBusy: noop, onLoaded: noop, notify: noop };
+    const { rerender } = render(<ModelsPanel {...props} reloadKey={0} />);
+    await screen.findByText("Models (none loaded)");
+    if (timing === "before") rerender(<ModelsPanel {...props} reloadKey={1} />);
+    fireEvent.click(screen.getByRole("button", { name: "Load Orchard-3B-Q8_0.gguf" }));
+    if (timing === "during") rerender(<ModelsPanel {...props} reloadKey={1} />);
+    await waitFor(() => expect(reads).toBe(2));
+    await act(async () => loading.resolve(json(loaded)));
+    await screen.findByText("Models (Orchard-3B-Q8_0.gguf · started by the app)");
+    await act(async () => pending.resolve(json(listed)));
+    expect(screen.getByText("Models (Orchard-3B-Q8_0.gguf · started by the app)")).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Load Orchard-3B-Q8_0.gguf" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it.each(["success", "failure"])("keeps chat busy until a load's %s refresh settles", async outcome => {
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    const refreshed = deferred<void>();
+    const onBusy = vi.fn();
+    const onLoaded = vi.fn(() => refreshed.promise);
+    mockFetch({
+      "GET /api/local-models": running,
+      "POST /api/local-models/load": outcome === "success" ? loaded : refusal(failed, 502),
+    });
+    render(<ModelsPanel busy={false} reloadKey={0} onBusy={onBusy} onLoaded={onLoaded} notify={noop} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Load Garden-7B-Q4_K_M.gguf" }));
+    await waitFor(() => expect(onLoaded).toHaveBeenCalledOnce());
+    expect(onBusy.mock.calls).toEqual([[true]]);
+    expect((screen.getByRole("button", { name: "Load Garden-7B-Q4_K_M.gguf" }) as HTMLButtonElement).disabled).toBe(true);
+    await act(async () => refreshed.resolve());
+    expect(onBusy.mock.calls).toEqual([[true], [false]]);
+  });
+
+  it("explains an installed packed model when there are no loadable models", async () => {
+    const problem = "/fixture/models/Fixture-Packed contains packed NPZ weights. mlx_lm.server requires model*.safetensors to load it.";
+    const state = listed as LocalModels;
+    panel({ ...state, models: [], problems: [problem], servers: [{ ...state, runtime: "mlx" }] });
+    expect(await screen.findByText(problem)).toBeTruthy();
+    expect(screen.getByText(/^no loadable models in /)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Load/ })).toBeNull();
+  });
+
+  it.each([
+    { runtime: "mlx" as const, name: "Ornith-9B", label: "MLX", server: "mlx_lm.server", binding: "mlx" },
+    { runtime: "lamq" as const, name: "Packed-Inkling", label: "LookAtMyQuant", server: "lamq serve", binding: "inkling" },
+  ])("labels $name, confirms the runtime switch and selects $binding", async ({ runtime, name, label, server, binding }) => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+    const pick = vi.fn();
+    const folder = { ...running.models[0], runtime, name, path: "/fixture/models/" + name };
+    const dual: LocalModels = { ...running, models: [...running.models, folder], servers: [
+      { binding: running.binding, runtime: "llama-server", server: running.server, exited: null },
+      { binding, runtime, server: { ...listed.server, started_by: null }, exited: null },
+    ] };
+    panel(dual, { "POST /api/local-models/load": { ...loaded, binding: { ...loaded.binding, name: binding } } }, noop, pick);
+    expect(await screen.findByText(label + " · 1,000 bytes · " + name)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Load " + name }));
+    expect(confirm.mock.calls[0][0]).toContain("stops llama-server serving Orchard-3B-Q8_0.gguf and starts " + server + " with " + name);
+    await waitFor(() => expect(pick).toHaveBeenCalledWith(binding));
+  });
+
   it("lists each file with its size in bytes, and says nothing answers before a load", async () => {
     panel(listed as LocalModels);
     await screen.findByText("Models (none loaded)");
@@ -37,6 +149,14 @@ describe("the Models panel", () => {
     expect((screen.getByRole("button", { name: "Load Garden-7B-Q4_K_M.gguf" }) as HTMLButtonElement).disabled).toBe(false);
   });
 
+  it("refreshes the chat bindings after a failed replacement of a running model", async () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    const refresh = vi.fn();
+    panel(running, { "POST /api/local-models/load": refusal(failed, 502) }, noop, refresh);
+    fireEvent.click(await screen.findByRole("button", { name: "Load Garden-7B-Q4_K_M.gguf" }));
+    await waitFor(() => expect(refresh).toHaveBeenCalledWith());
+  });
+
   it("names the loaded file and that the app started its server", async () => {
     panel(running);
     await screen.findByText("Models (Orchard-3B-Q8_0.gguf · started by the app)");
@@ -44,6 +164,32 @@ describe("the Models panel", () => {
     expect(screen.getByText(new RegExp(`^llama-server \\(pid ${pid}, started by the app at .*\\) serves Orchard-3B-Q8_0.gguf$`))).toBeTruthy();
     expect((screen.getByRole("button", { name: "Load Orchard-3B-Q8_0.gguf" }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.queryByRole("button", { name: "Stop" })).toBeNull();
+  });
+
+  it("confirms and posts an explicit stop for a verified external server", async () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    const done = vi.fn();
+    const server = { ...listed.server!, started_by: "you" as const, answering: true, pid: 4321,
+      serving: "/models/yours/Yours-1B.gguf", serving_file: "Yours-1B.gguf", stoppable_external: true };
+    const state = { ...listed, server, servers: [{ binding: listed.binding, runtime: "llama-server" as const, server, exited: null }] } as LocalModels;
+    const stoppedServer = { ...server, started_by: null, stoppable_external: false };
+    const stopped = { lines: ["stopped external llama-server"], local_models: { ...state, server: stoppedServer,
+      servers: [{ binding: listed.binding, runtime: "llama-server" as const, server: stoppedServer, exited: null }] } };
+    const calls = panel(state, { "POST /api/local-models/stop-external": stopped }, noop, done);
+    fireEvent.click(await screen.findByRole("button", { name: "Stop server" }));
+    expect(window.confirm).toHaveBeenCalledWith("Stop external llama-server (pid 4321) serving Yours-1B.gguf?");
+    await waitFor(() => expect(done).toHaveBeenCalled());
+    const post = calls.find(c => c.method === "POST" && c.url === "/api/local-models/stop-external");
+    expect(post?.body).toEqual({ binding: listed.binding });
+  });
+
+  it.each([undefined, false])("hides Stop server when external ownership is not verified (%s)", value => {
+    const server = { ...listed.server!, started_by: "you" as const, answering: true, pid: 4321,
+      serving_file: "Yours-1B.gguf", ...(value === undefined ? {} : { stoppable_external: value }) };
+    panel({ ...listed, server } as LocalModels);
+    return screen.findByText(/you started answers/).then(() => {
+      expect(screen.queryByRole("button", { name: "Stop server" })).toBeNull();
+    });
   });
 
   it("asks first, naming the model the load unloads, and sends nothing when declined", async () => {
@@ -114,14 +260,14 @@ describe("the Models panel", () => {
     mockFetch({ "GET /api/local-models": () => answer.promise });
     render(<ModelsPanel busy={false} reloadKey={0} onBusy={noop} onLoaded={noop} notify={noop} />);
     expect(screen.getByText("Models")).toBeTruthy();
-    expect(screen.queryByText(/no \[local_models\] section/)).toBeNull();
+    expect(screen.queryByText(/Configure \[local_models\]/)).toBeNull();
     await act(async () => answer.resolve(json(listed)));
     await screen.findByText("Models (none loaded)");
   });
 
   it("explains when no model can be loaded here", async () => {
     panel({ ...(listed as LocalModels), configured: false, server: null, models: [] });
-    await screen.findByText("no [local_models] section in the config: no model can be loaded here");
+    await screen.findByText("Configure [local_models] for GGUF, [mlx_models] for MLX, or [lamq_models] for packed Inkling.");
   });
 });
 
@@ -133,6 +279,25 @@ describe("loading in the app", () => {
     "GET /api/candidates": candidates,
     "GET /api/local-models": listed,
   };
+
+  it("does not replace the newly loaded chat binding with a delayed startup snapshot", async () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    const pending = deferred<Response>();
+    let reads = 0;
+    mockFetch({ ...routes,
+      "GET /api/bindings": () => ++reads === 1 ? pending.promise : json(bindings),
+      "POST /api/local-models/load": loaded,
+    });
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: "Runtime" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Load Orchard-3B-Q8_0.gguf" }));
+    await waitFor(() => expect((screen.getByLabelText("Model") as HTMLSelectElement).value).toBe(loaded.binding.name));
+    const stale = { ...bindings, bindings: bindings.bindings.map(b =>
+      b.name === loaded.binding.name ? { ...b, ready: false, model: null, problem: "old startup snapshot" } : b) };
+    await act(async () => pending.resolve(json(stale)));
+    expect(screen.getByRole("option", { name: "detected · Orchard-3B-Q8_0.gguf" })).toBeTruthy();
+    expect((screen.getByLabelText("Model") as HTMLSelectElement).value).toBe(loaded.binding.name);
+  });
 
   it("reads the bindings again after the load, and picks the binding the model was loaded for", async () => {
     vi.spyOn(window, "confirm").mockReturnValue(true);
@@ -170,6 +335,27 @@ describe("loading in the app", () => {
     mockFetch({ ...routes, "GET /api/bindings": bindings });
     render(<App />);
     await screen.findByRole("option", { name: "detected · Orchard-3B-Q8_0.gguf" });
+    expect(screen.queryByRole("button", { name: "Load a model" })).toBeNull();
+  });
+});
+
+describe("unloading and switching local models", () => {
+  it("unloads an app-started server", async () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    const onLoaded = vi.fn();
+    const calls = panel(running, {
+      "POST /api/local-models/unload": { lines: ["stopped"], local_models: listed },
+    }, noop, onLoaded);
+    fireEvent.click(await screen.findByRole("button", { name: "Unload" }));
+    await waitFor(() => expect(calls.some(c => c.method === "POST" && c.url === "/api/local-models/unload")).toBe(true));
+    expect(onLoaded).toHaveBeenCalled();
+  });
+
+  it("offers Switch model without reintroducing Load a model when a local model is ready", async () => {
+    mockFetch({ "GET /api/bindings": bindings, "GET /api/conversations": conversations,
+      "GET /api/maintenance": maintenance, "GET /api/memory": memory, "GET /api/candidates": candidates });
+    render(<App />);
+    expect(await screen.findByRole("button", { name: "Switch model" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Load a model" })).toBeNull();
   });
 });

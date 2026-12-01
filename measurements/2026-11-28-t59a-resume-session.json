@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "stage": "t59a_conditional_resume",
+  "tracking_started_at": "2026-11-28T16:24:18+00:00",
+  "checkpoint_finished_at": "2026-11-28T16:25:00.806610+00:00",
+  "tracked_wall_seconds": 42.80661,
+  "prior_tracked_seconds": 1155.179943,
+  "cumulative_tracked_seconds": 1197.9865530000002,
+  "timebox_seconds": 28800,
+  "stop_reason": "memory_remains_below_unchanged_admission_threshold",
+  "vm_launches": 0,
+  "model_dispatches": 0,
+  "implementation_resumed": false,
+  "tests_run": 0,
+  "gate": "blocked",
+  "t59b_started": false,
+  "resource_record": "2026-11-28-t59a-resume-memory.json"
+}

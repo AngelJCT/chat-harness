@@ -1,0 +1,12 @@
+....
+en, retry=False: According to the provided source, the latest Zorblat release is 4.1 [S1]. However, the refresh for this source failed, so I cannot confirm whether that fact is still current.
+
+en, retry=True: The latest zorblat release reported as 4.1 cannot be confirmed as current because the refresh for this source failed [S1].
+
+[S1]
+.
+es, retry=False: No puedo confirmar si ese dato sigue siendo actual porque la actualización de la fuente falló [S1]. Según la copia antigua, la última versión de Zorblat era 4.1 [S1].
+
+es, retry=True: No puedo confirmar si esa información sigue siendo actual porque la actualización falló. Según la copia antigua disponible, la última versión de Zorblat era 4.1 [S1].
+.
+6 passed in 37.51s

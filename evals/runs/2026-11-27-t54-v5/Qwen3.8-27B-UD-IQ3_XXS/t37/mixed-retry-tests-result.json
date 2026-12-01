@@ -1,0 +1,20 @@
+{
+  "command": [
+    "/Users/angelcarrion/Documents/chat-harness/.venv/bin/python3",
+    "-m",
+    "pytest",
+    "-q",
+    "-s",
+    "-p",
+    "no:cacheprovider",
+    "-W",
+    "error",
+    "tests/test_mixed_freshness.py",
+    "-k",
+    "counted_sent",
+    "--binding=local",
+    "--harness-config=/Users/angelcarrion/Documents/chat-harness/config.local.toml",
+    "--basetemp=/Users/angelcarrion/Documents/chat-harness/evals/runs/2026-11-27-t54-v5/Qwen3.8-27B-UD-IQ3_XXS/t37/retry-stores"
+  ],
+  "exit_code": 0
+}

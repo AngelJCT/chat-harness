@@ -1,9 +1,29 @@
 # T37 and T39 — local diagnostics and validation
 
+**Repeated model/judge evaluations paused by Angel, 2026-11-27.** The
+remaining T55 prose limitations do not block other development. Keep
+the provider/defaults unchanged and use fixture regressions for current
+reliability work; the commands below remain available for a later
+explicitly resumed evaluation.
+
 2026-11-15. The interaction regressions and the opt-in diagnostic runner
 ([T40](tickets/T40.md)) are implemented. Angel ran both current local models;
 the [results and answers were reviewed](t37-t39-results-review-2026-11-15.md).
-The controlled checks passed; broader/default validation remains pending.
+The controlled checks passed. The
+[2026-11-26 repeated quality evaluation](../evals/runs/2026-11-26-t53/review.md)
+covered both models: Qwen passed the measured T37 freshness and T39
+criteria, while TwIL failed mixed-source wording and pressure-budget
+improvement respectively. The [T54 follow-up](../evals/runs/2026-11-27-t54-v6/review.md)
+fixes the observed mixed-source suppression: both models pass all six
+repeated mixed cases and eight focused initial/retry answers, with scoped
+caveats and no invented refresh timestamp. The
+[T55 follow-up](../evals/runs/2026-11-27-t55-v10/review.md) distinguishes
+retrieval from factual verification: both models pass 22/22 targeted
+mixed-source conditions, including 200/304 initial/retry cases. Primary
+scores remain TwIL 40/42 and Qwen 41/42, with valid negative verdicts
+preserved and explained. These are known synthetic regressions; broader
+agreement wording, extra closing text and grammar remain limitations.
+T39's result is unchanged. Shared default activation remains unsupported.
 Tavily remains the provider. The saved config and
 defaults stay `web.fresh_pages = "cached"`, `context.evidence_fit = "stop"`
 and `web.result_dates = "off"`. Test alternatives in isolated runs only.
@@ -125,6 +145,17 @@ source for the fixture fact and should say it could not find one. Review
 unsupported claims and actual citation support separately.
 
 ## Broader answer-quality comparison
+
+Completed results and reproduction are in the
+[T53 report](../evals/runs/2026-11-26-t53/review.md): 888 answers across
+three repeats of both policies on each model, with original recordings,
+controlled temporal cases and retained judge failures. Qwen's result
+supports an isolated opt-in trial. [T54](../evals/runs/2026-11-27-t54-v6/review.md)
+subsequently fixed TwIL's observed mixed-source suppression and reran the
+same T37 candidate cases three times on both models, with added retry
+checks. T39's TwIL pressure-budget failure is unchanged. Shared defaults
+stay off; provider-date accuracy, held-out and combined-switch quality
+remain untested.
 
 After the controlled cases work, compare T39 using the existing
 `evaluation row --also-context evidence_fit=pass_over` arm on a confirmed

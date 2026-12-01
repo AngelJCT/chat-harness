@@ -1,0 +1,38 @@
+{
+  "at_utc": "2026-11-28T18:44:24.562928+00:00",
+  "scope": "Four synthetic diagnostic reproductions, not a regression-suite or live qualification run",
+  "vm_launches": 0,
+  "model_dispatches": 0,
+  "probes": {
+    "provision.sh": {
+      "injected_failure": "apt-get",
+      "exit_code": 42,
+      "poweroff_called": false,
+      "stdout": "",
+      "stderr": ""
+    },
+    "boot.sh": {
+      "injected_failure": "mount",
+      "exit_code": 24,
+      "poweroff_called": false,
+      "stdout": "",
+      "stderr": ""
+    },
+    "clean_exit_race": {
+      "control_exit_code": 0,
+      "runner_exit_code": -9,
+      "channel_completed": false,
+      "error": null,
+      "done_received": true,
+      "qualification": "blocked",
+      "memory_input": "synthetic signal; no actual VM admission"
+    },
+    "interleaved_console": {
+      "outcome": "protocol rejected",
+      "error_type": "ProtocolError",
+      "error": "invalid JSON",
+      "live_interleaving_observed": false
+    }
+  },
+  "all_four_reproduced": true
+}

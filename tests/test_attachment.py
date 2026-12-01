@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
 import sqlite3
@@ -39,6 +40,67 @@ def long_file(sections: int = 60) -> bytes:
 async def upload(h, conversation: str, name: str, data: bytes):
     return await h.client.put(f"/api/conversations/{conversation}/attachment", content=data,
                               headers={"X-Attachment-Name": quote(name)})
+
+
+@pytest.mark.parametrize("later", ["replace", "remove"])
+async def test_a_slow_upload_cannot_replace_or_resurrect_the_selected_file(tmp_path, later):
+    async with serving(tmp_path, synthetic=True) as h:
+        cid = await h.conversation()
+        url = f"/api/conversations/{cid}/attachment"
+        reading, finish = asyncio.Event(), asyncio.Event()
+
+        async def slow_file():
+            reading.set()
+            await finish.wait()
+            yield b"The first file should never be sent."
+
+        first = asyncio.create_task(h.client.put(url, content=slow_file(), headers={"X-Attachment-Name": "first.md"}))
+        try:
+            await asyncio.wait_for(reading.wait(), timeout=5)
+            assert (await upload(h, cid, "second.md", NOTES)).status_code == 200
+            if later == "remove":
+                assert (await h.client.delete(url)).json()["removed"]
+        finally:
+            finish.set()
+        assert (await first).status_code == 422
+        assert events(await h.send(cid, ASKED, "local"))[-1][0] == "completed"
+        sent = h.last_user("local")
+        assert "first.md" not in sent and "The first file" not in sent
+        assert ("File: second.md" in sent) == (later == "replace")
+        assert ("Captain Dorrin Halvek" in sent) == (later == "replace")
+
+
+@pytest.mark.parametrize("use", ["unused", "second_client_turn", "newer_upload", "archived"])
+async def test_only_the_refused_owner_can_discard_its_still_unused_chat(tmp_path, use):
+    async with serving(tmp_path, synthetic=True) as h:
+        owner = "first-upload"
+        cid = await h.conversation(attachment_upload=owner)
+        url = f"/api/conversations/{cid}"
+
+        async def cleanup(token):
+            return await h.client.request("DELETE", url, json={"failed_upload": token})
+
+        assert (await cleanup(None)).status_code == 422
+        assert (await h.client.request("DELETE", url, json={"failed_upload_id": owner})).status_code == 422
+        assert (await cleanup(owner)).status_code == 409  # the upload has not failed
+        failed = await h.client.put(url + "/attachment", content=b"  ", headers={
+            "X-Attachment-Name": "empty.txt", "X-Attachment-Upload": owner})
+        assert failed.status_code == 422 and (await cleanup("other-upload")).status_code == 409
+        if use == "second_client_turn":
+            async with serving(tmp_path, synthetic=True) as other:
+                assert events(await other.send(cid, "Save this message.", "local"))[-1][0] == "completed"
+        elif use == "newer_upload":
+            assert (await upload(h, cid, "second.md", NOTES)).status_code == 200
+        elif use == "archived":
+            assert (await h.client.patch(url, json={"archived": True})).status_code == 200
+
+        result = await cleanup(owner)
+        assert result.status_code == (200 if use == "unused" else 409), result.text
+        assert (h.store.get_conversation(cid).deleted_at is not None) == (use == "unused")
+        if use == "second_client_turn":
+            assert h.store.last_turn(cid).user_text == "Save this message."
+        elif use == "newer_upload":
+            assert (await h.client.get(url)).json()["attachment"]["name"] == "second.md"
 
 
 # --- reading ------------------------------------------------------------------------------------------

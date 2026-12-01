@@ -17,8 +17,10 @@ import diagnosticsLocal from "../fixtures/diagnostics_local.json";
 import listedModels from "../fixtures/local_models.json";
 import maintenance from "../fixtures/maintenance.json";
 import memory from "../fixtures/memory.json";
+import memoryPinned from "../fixtures/memory_pinned.json";
+import pinsFixture from "../fixtures/pins.json";
 import sources from "../fixtures/sources.json";
-import { THEME_KEY } from "../theme";
+import { EDITION_KEY, THEME_KEY } from "../theme";
 import { watched, type Mark } from "../trace";
 import type { Binding, Conversation, HarnessSettings } from "../types";
 import { json, mockFetch, type Route } from "./mock";
@@ -55,12 +57,14 @@ beforeEach(() => {
   Element.prototype.scrollIntoView = vi.fn();
   localStorage.clear();
   document.documentElement.removeAttribute("data-theme");
+  document.documentElement.removeAttribute("data-edition");
 });
 
 afterEach(() => {
   vi.restoreAllMocks();
   watched.clear();
   document.documentElement.removeAttribute("data-theme");
+  document.documentElement.removeAttribute("data-edition");
 });
 
 describe("Pass 1: spatial layout, Frontispiece sheet, Runtime sheet & contextual Retry", () => {
@@ -269,5 +273,101 @@ describe("Pass 3: Paper / Night / System theme engine & keyboard-first reading n
     fireEvent.keyDown(msg, { key: "i" });
     expect(thread.getAttribute("data-proof")).toBe("on");
     expect(document.querySelector(".app")?.getAttribute("data-panels")).toBe("closed");
+  });
+});
+
+describe("Five-dimension editorial upgrades: Editions, Zen, Evidence Ribbon, Marginalia, Pins Pill & Drafting Dock", () => {
+  it("cycles Ink Editions (Cobalt -> Copyedit -> Studio Brass -> Cobalt), sets data-edition, and persists", async () => {
+    mockFetch(reads);
+    render(<App />);
+    await screen.findByRole("option", { name: /hosted/ });
+
+    expect(document.documentElement.hasAttribute("data-edition")).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Ink edition: Cobalt" }));
+    expect(screen.getByRole("button", { name: "Ink edition: Copyedit" })).toBeTruthy();
+    expect(document.documentElement.getAttribute("data-edition")).toBe("copyedit");
+    expect(localStorage.getItem(EDITION_KEY)).toBe("copyedit");
+
+    fireEvent.click(screen.getByRole("button", { name: "Ink edition: Copyedit" }));
+    expect(screen.getByRole("button", { name: "Ink edition: Studio Brass" })).toBeTruthy();
+    expect(document.documentElement.getAttribute("data-edition")).toBe("brass");
+    expect(localStorage.getItem(EDITION_KEY)).toBe("brass");
+
+    fireEvent.click(screen.getByRole("button", { name: "Ink edition: Studio Brass" }));
+    expect(screen.getByRole("button", { name: "Ink edition: Cobalt" })).toBeTruthy();
+    expect(document.documentElement.hasAttribute("data-edition")).toBe(false);
+    expect(localStorage.getItem(EDITION_KEY)).toBeNull();
+  });
+
+  it("toggles Zen focus mode with `z` outside inputs, ignores `z` in composer, and exits with Escape or button", async () => {
+    mockFetch(reads);
+    render(<App />);
+    fireEvent.click(await screen.findByRole("button", { name: /What did the b11669 release add\?/ }));
+    await screen.findByLabelText(`turn ${garden.turns.length} in focus`);
+
+    const thread = screen.getByLabelText("Thread");
+    thread.focus();
+    fireEvent.keyDown(thread, { key: "z" });
+    expect(document.querySelector(".app")?.getAttribute("data-zen")).toBe("on");
+    const exitBtn = screen.getByRole("button", { name: "Exit focus Z" });
+    expect(exitBtn).toBeTruthy();
+
+    fireEvent.click(exitBtn);
+    expect(document.querySelector(".app")?.hasAttribute("data-zen")).toBe(false);
+
+    fireEvent.keyDown(thread, { key: "z" });
+    expect(document.querySelector(".app")?.getAttribute("data-zen")).toBe("on");
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(document.querySelector(".app")?.hasAttribute("data-zen")).toBe(false);
+
+    const msg = screen.getByLabelText("Message");
+    msg.focus();
+    fireEvent.keyDown(msg, { key: "z" });
+    expect(document.querySelector(".app")?.hasAttribute("data-zen")).toBe(false);
+  });
+
+  it("renders the Evidence Ribbon, Tufte marginalia when Panels is closed, Drafting Dock top gauge, and Status Floor", async () => {
+    mockFetch(reads);
+    render(<App />);
+    fireEvent.click(await screen.findByRole("button", { name: /What did the b11669 release add\?/ }));
+    const turn1 = await screen.findByRole("region", { name: "turn 1" });
+
+    // Evidence Ribbon chips appear above the answer and open the matching source in the Turn panel
+    const ribbon = within(turn1).getByLabelText("Sources sent");
+    const chips = within(ribbon).getAllByRole("button");
+    expect(chips.length).toBe(garden.turns[0].sources.length);
+
+    // Drafting Dock top-edge hairline gauge + bottom Status Floor
+    await waitFor(() => expect(document.querySelector(".dock-gauge.estimate")).toBeTruthy());
+    const floor = screen.getByRole("contentinfo", { name: "Workspace status" });
+    expect(floor.textContent).toContain("scope: General + project garden");
+
+    // Closing Panels enables Tufte floating marginalia without duplicating #source-t1-S1 IDs
+    fireEvent.click(screen.getByRole("button", { name: "Panels" }));
+    expect(document.querySelector(".app")?.getAttribute("data-panels")).toBe("closed");
+    const margin = await within(turn1).findByLabelText("turn 1 margin notes");
+    expect(within(margin).getAllByRole("button").length).toBeGreaterThan(0);
+    expect(margin.querySelector('[id^="source-"]')).toBeNull();
+    expect(margin.querySelector('[data-margin-source="t1-S1"]')).toBeTruthy();
+
+    // Clicking a ribbon chip re-opens the Turn panel at that source
+    fireEvent.click(chips[0]);
+    expect(document.querySelector(".app")?.getAttribute("data-panels")).toBe("open");
+  });
+
+  it("shows the Active Pins pill and popover in the top bar when the open scope has pinned notes", async () => {
+    mockFetch({
+      ...reads,
+      "GET /api/memory": memoryPinned,
+      "GET /api/memory/pins": pinsFixture,
+    });
+    render(<App />);
+    fireEvent.click(await screen.findByRole("button", { name: /What did the b11669 release add\?/ }));
+    await screen.findByLabelText(`turn ${garden.turns.length} in focus`);
+
+    const pill = await screen.findByRole("button", { name: /2 pins/ });
+    fireEvent.click(pill);
+    const pop = screen.getByRole("dialog", { name: "Active pinned notes" });
+    expect(within(pop).getByText(/1,023 \/ 2,000 chars/)).toBeTruthy();
   });
 });

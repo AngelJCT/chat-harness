@@ -1,6 +1,6 @@
 {
   "error": {
     "code": "load_refused",
-    "message": "'/elsewhere/x.gguf' is not in the model list (GGUF files under local_models.folders)"
+    "message": "'/elsewhere/x.gguf' is not in the model list under the configured folders"
   }
 }

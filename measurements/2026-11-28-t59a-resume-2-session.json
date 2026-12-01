@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "stage": "t59a_conditional_resume_2",
+  "tracking_started_at": "2026-11-28T16:58:16.724791+00:00",
+  "checkpoint_finished_at": "2026-11-28T17:00:26.394406+00:00",
+  "tracked_wall_seconds": 129.669615,
+  "prior_tracked_seconds": 1197.9865530000002,
+  "cumulative_tracked_seconds": 1327.6561680000002,
+  "tracking_scope": "Resumed approved setup after admission observation through cleanup preparation; initial read-only checks precede this work clock. Inherits prior recorded tracking scope.",
+  "timebox_seconds": 28800,
+  "admission_initial_percent": 20,
+  "admission_at_launch_percent": 18,
+  "stop_reason": "headroom_fell_below_unchanged_start_threshold_before_vm_launch",
+  "vm_launches": 0,
+  "model_dispatches": 0,
+  "guest_packages_installed": false,
+  "runner_implementation_changed": false,
+  "native_launcher_compiled": true,
+  "tests_run": 0,
+  "gate": "blocked",
+  "t59b_started": false,
+  "cleanup_removed": [
+    "/private/tmp/t59a-resume-20261128"
+  ],
+  "resource_record": "2026-11-28-t59a-resume-2-admission.json",
+  "source_sha256": {
+    "tools/preview_cpu/provision.sh": "59e74a1804332753b500113a605b0bf150caaa725e961197441de8971c4d75d2",
+    "tools/preview_cpu/vm.swift": "424497b2e459066fcb99f9a55cf0a880048c0aba07e1ab42e183286c5bceb084",
+    "tools/preview_cpu/README.md": "90f52afb981048ca5961087f6d10c13eb06f30c5d6ae41fd9d95a579f5c86af9",
+    "tools/preview_cpu/host_probe.swift": "f57418c8606dd7e1610312d65eba28b9558fac18b12daef8a3d715d319f8d6c3",
+    "tools/preview_cpu/boot.sh": "81bd4d5c96a8fdc7e8a3a0e9d30a49651eddc70329dfebffdc8deeebaaaaf9cc",
+    "tools/preview_cpu/probe.entitlements": "71b58d0af6a31957de993934e94ad7c9e238a435994b3ac98a607b89c7a316c6",
+    "tools/preview_cpu/supervise.py": "cdea62c4acde78008909d82d58dcb71ef7d334d5841f634bfc0a8a6465287882",
+    "tools/preview_cpu/prepare.py": "5d1c38546732f259ff12b6723c942bdc10798a241878f8079c18df1aa0d117e1",
+    "tools/preview_cpu/preflight.py": "c314fa69a294b8ab010c44a8d01bf41d2be06f408b10fa6903265264ddd508cd"
+  },
+  "cleanup_confirmed": true
+}

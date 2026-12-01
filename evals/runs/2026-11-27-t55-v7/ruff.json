@@ -1,0 +1,672 @@
+[
+  {
+    "cell": null,
+    "code": "I001",
+    "end_location": {
+      "column": 80,
+      "row": 69
+    },
+    "filename": "/Users/angelcarrion/Documents/chat-harness/src/chat_harness/search/pipeline.py",
+    "fix": {
+      "applicability": "safe",
+      "edits": [
+        {
+          "content": "from __future__ import annotations\n\nimport asyncio\nimport datetime as dt\nimport time\nimport zoneinfo\nfrom dataclasses import dataclass, replace\nfrom typing import Callable, Mapping, Sequence\nfrom urllib.parse import urlsplit\n\nimport httpx\n\nfrom chat_harness.cache import BoundedCache, text_bytes\nfrom chat_harness.config import WebSettings\nfrom chat_harness.search.extract import extract\nfrom chat_harness.search.fetch import Fetched, Fetcher, cache_key\nfrom chat_harness.search.library import Hits, Library\nfrom chat_harness.search.passages import (\n    Attached,\n    Passage,\n    Source,\n    chunk,\n    file_name,\n    is_attached,\n    is_file,\n    origins,\n    select,\n    site_of,\n)\nfrom chat_harness.search.routing import Route, query_of\nfrom chat_harness.search.tavily import SearchFailed, SearchResult, TavilyClient\n\n\n",
+          "end_location": {
+            "column": 1,
+            "row": 72
+          },
+          "location": {
+            "column": 1,
+            "row": 38
+          }
+        }
+      ],
+      "message": "Organize imports"
+    },
+    "location": {
+      "column": 1,
+      "row": 38
+    },
+    "message": "Import block is un-sorted or un-formatted",
+    "name": "unsorted-imports",
+    "noqa_row": 38,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/unsorted-imports"
+  },
+  {
+    "cell": null,
+    "code": "UP035",
+    "end_location": {
+      "column": 47,
+      "row": 45
+    },
+    "filename": "/Users/angelcarrion/Documents/chat-harness/src/chat_harness/search/pipeline.py",
+    "fix": {
+      "applicability": "safe",
+      "edits": [
+        {
+          "content": "from collections.abc import Callable, Mapping, Sequence",
+          "end_location": {
+            "column": 47,
+            "row": 45
+          },
+          "location": {
+            "column": 1,
+            "row": 45
+          }
+        }
+      ],
+      "message": "Import from `collections.abc`"
+    },
+    "location": {
+      "column": 1,
+      "row": 45
+    },
+    "message": "Import from `collections.abc` instead: `Callable`, `Mapping`, `Sequence`",
+    "name": "deprecated-import",
+    "noqa_row": 45,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/deprecated-import"
+  },
+  {
+    "cell": null,
+    "code": "ISC004",
+    "end_location": {
+      "column": 59,
+      "row": 237
+    },
+    "filename": "/Users/angelcarrion/Documents/chat-harness/src/chat_harness/search/pipeline.py",
+    "fix": {
+      "applicability": "unsafe",
+      "edits": [
+        {
+          "content": "(",
+          "end_location": {
+            "column": 13,
+            "row": 234
+          },
+          "location": {
+            "column": 13,
+            "row": 234
+          }
+        },
+        {
+          "content": ")",
+          "end_location": {
+            "column": 59,
+            "row": 237
+          },
+          "location": {
+            "column": 59,
+            "row": 237
+          }
+        }
+      ],
+      "message": "Did you forget a comma?"
+    },
+    "location": {
+      "column": 13,
+      "row": 234
+    },
+    "message": "Unparenthesized implicit string concatenation in collection",
+    "name": "implicit-string-concatenation-in-collection-literal",
+    "noqa_row": 234,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/implicit-string-concatenation-in-collection-literal"
+  },
+  {
+    "cell": null,
+    "code": "ISC004",
+    "end_location": {
+      "column": 65,
+      "row": 241
+    },
+    "filename": "/Users/angelcarrion/Documents/chat-harness/src/chat_harness/search/pipeline.py",
+    "fix": {
+      "applicability": "unsafe",
+      "edits": [
+        {
+          "content": "(",
+          "end_location": {
+            "column": 13,
+            "row": 239
+          },
+          "location": {
+            "column": 13,
+            "row": 239
+          }
+        },
+        {
+          "content": ")",
+          "end_location": {
+            "column": 65,
+            "row": 241
+          },
+          "location": {
+            "column": 65,
+            "row": 241
+          }
+        }
+      ],
+      "message": "Did you forget a comma?"
+    },
+    "location": {
+      "column": 13,
+      "row": 239
+    },
+    "message": "Unparenthesized implicit string concatenation in collection",
+    "name": "implicit-string-concatenation-in-collection-literal",
+    "noqa_row": 239,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/implicit-string-concatenation-in-collection-literal"
+  },
+  {
+    "cell": null,
+    "code": "ISC004",
+    "end_location": {
+      "column": 84,
+      "row": 243
+    },
+    "filename": "/Users/angelcarrion/Documents/chat-harness/src/chat_harness/search/pipeline.py",
+    "fix": {
+      "applicability": "unsafe",
+      "edits": [
+        {
+          "content": "(",
+          "end_location": {
+            "column": 13,
+            "row": 242
+          },
+          "location": {
+            "column": 13,
+            "row": 242
+          }
+        },
+        {
+          "content": ")",
+          "end_location": {
+            "column": 84,
+            "row": 243
+          },
+          "location": {
+            "column": 84,
+            "row": 243
+          }
+        }
+      ],
+      "message": "Did you forget a comma?"
+    },
+    "location": {
+      "column": 13,
+      "row": 242
+    },
+    "message": "Unparenthesized implicit string concatenation in collection",
+    "name": "implicit-string-concatenation-in-collection-literal",
+    "noqa_row": 242,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/implicit-string-concatenation-in-collection-literal"
+  },
+  {
+    "cell": null,
+    "code": "UP017",
+    "end_location": {
+      "column": 107,
+      "row": 371
+    },
+    "filename": "/Users/angelcarrion/Documents/chat-harness/src/chat_harness/search/pipeline.py",
+    "fix": {
+      "applicability": "safe",
+      "edits": [
+        {
+          "content": "import datetime as dt",
+          "end_location": {
+            "column": 22,
+            "row": 41
+          },
+          "location": {
+            "column": 1,
+            "row": 41
+          }
+        },
+        {
+          "content": "dt.UTC",
+          "end_location": {
+            "column": 107,
+            "row": 371
+          },
+          "location": {
+            "column": 92,
+            "row": 371
+          }
+        }
+      ],
+      "message": "Convert to `datetime.UTC` alias"
+    },
+    "location": {
+      "column": 92,
+      "row": 371
+    },
+    "message": "Use `datetime.UTC` alias",
+    "name": "datetime-timezone-utc",
+    "noqa_row": 371,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/datetime-timezone-utc"
+  },
+  {
+    "cell": null,
+    "code": "UP017",
+    "end_location": {
+      "column": 43,
+      "row": 376
+    },
+    "filename": "/Users/angelcarrion/Documents/chat-harness/src/chat_harness/search/pipeline.py",
+    "fix": {
+      "applicability": "safe",
+      "edits": [
+        {
+          "content": "import datetime as dt",
+          "end_location": {
+            "column": 22,
+            "row": 41
+          },
+          "location": {
+            "column": 1,
+            "row": 41
+          }
+        },
+        {
+          "content": "dt.UTC",
+          "end_location": {
+            "column": 43,
+            "row": 376
+          },
+          "location": {
+            "column": 28,
+            "row": 376
+          }
+        }
+      ],
+      "message": "Convert to `datetime.UTC` alias"
+    },
+    "location": {
+      "column": 28,
+      "row": 376
+    },
+    "message": "Use `datetime.UTC` alias",
+    "name": "datetime-timezone-utc",
+    "noqa_row": 376,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/datetime-timezone-utc"
+  },
+  {
+    "cell": null,
+    "code": "I001",
+    "end_location": {
+      "column": 65,
+      "row": 582
+    },
+    "filename": "/Users/angelcarrion/Documents/chat-harness/src/chat_harness/search/pipeline.py",
+    "fix": {
+      "applicability": "safe",
+      "edits": [
+        {
+          "content": "            from chat_harness.search.coverage import (\n                anchor_sets,  # coverage imports this module\n            )\n",
+          "end_location": {
+            "column": 1,
+            "row": 583
+          },
+          "location": {
+            "column": 1,
+            "row": 582
+          }
+        }
+      ],
+      "message": "Organize imports"
+    },
+    "location": {
+      "column": 13,
+      "row": 582
+    },
+    "message": "Import block is un-sorted or un-formatted",
+    "name": "unsorted-imports",
+    "noqa_row": 582,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/unsorted-imports"
+  },
+  {
+    "cell": null,
+    "code": "I001",
+    "end_location": {
+      "column": 80,
+      "row": 69
+    },
+    "filename": "/tmp/t55-pipeline-before.py",
+    "fix": {
+      "applicability": "safe",
+      "edits": [
+        {
+          "content": "from __future__ import annotations\n\nimport asyncio\nimport datetime as dt\nimport time\nimport zoneinfo\nfrom dataclasses import dataclass, replace\nfrom typing import Callable, Mapping, Sequence\nfrom urllib.parse import urlsplit\n\nimport httpx\n\nfrom chat_harness.cache import BoundedCache, text_bytes\nfrom chat_harness.config import WebSettings\nfrom chat_harness.search.extract import extract\nfrom chat_harness.search.fetch import Fetched, Fetcher, cache_key\nfrom chat_harness.search.library import Hits, Library\nfrom chat_harness.search.passages import (\n    Attached,\n    Passage,\n    Source,\n    chunk,\n    file_name,\n    is_attached,\n    is_file,\n    origins,\n    select,\n    site_of,\n)\nfrom chat_harness.search.routing import Route, query_of\nfrom chat_harness.search.tavily import SearchFailed, SearchResult, TavilyClient\n\n\n",
+          "end_location": {
+            "column": 1,
+            "row": 72
+          },
+          "location": {
+            "column": 1,
+            "row": 38
+          }
+        }
+      ],
+      "message": "Organize imports"
+    },
+    "location": {
+      "column": 1,
+      "row": 38
+    },
+    "message": "Import block is un-sorted or un-formatted",
+    "name": "unsorted-imports",
+    "noqa_row": 38,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/unsorted-imports"
+  },
+  {
+    "cell": null,
+    "code": "UP035",
+    "end_location": {
+      "column": 47,
+      "row": 45
+    },
+    "filename": "/tmp/t55-pipeline-before.py",
+    "fix": {
+      "applicability": "safe",
+      "edits": [
+        {
+          "content": "from collections.abc import Callable, Mapping, Sequence",
+          "end_location": {
+            "column": 47,
+            "row": 45
+          },
+          "location": {
+            "column": 1,
+            "row": 45
+          }
+        }
+      ],
+      "message": "Import from `collections.abc`"
+    },
+    "location": {
+      "column": 1,
+      "row": 45
+    },
+    "message": "Import from `collections.abc` instead: `Callable`, `Mapping`, `Sequence`",
+    "name": "deprecated-import",
+    "noqa_row": 45,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/deprecated-import"
+  },
+  {
+    "cell": null,
+    "code": "ISC004",
+    "end_location": {
+      "column": 59,
+      "row": 237
+    },
+    "filename": "/tmp/t55-pipeline-before.py",
+    "fix": {
+      "applicability": "unsafe",
+      "edits": [
+        {
+          "content": "(",
+          "end_location": {
+            "column": 13,
+            "row": 234
+          },
+          "location": {
+            "column": 13,
+            "row": 234
+          }
+        },
+        {
+          "content": ")",
+          "end_location": {
+            "column": 59,
+            "row": 237
+          },
+          "location": {
+            "column": 59,
+            "row": 237
+          }
+        }
+      ],
+      "message": "Did you forget a comma?"
+    },
+    "location": {
+      "column": 13,
+      "row": 234
+    },
+    "message": "Unparenthesized implicit string concatenation in collection",
+    "name": "implicit-string-concatenation-in-collection-literal",
+    "noqa_row": 234,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/implicit-string-concatenation-in-collection-literal"
+  },
+  {
+    "cell": null,
+    "code": "ISC004",
+    "end_location": {
+      "column": 65,
+      "row": 241
+    },
+    "filename": "/tmp/t55-pipeline-before.py",
+    "fix": {
+      "applicability": "unsafe",
+      "edits": [
+        {
+          "content": "(",
+          "end_location": {
+            "column": 13,
+            "row": 239
+          },
+          "location": {
+            "column": 13,
+            "row": 239
+          }
+        },
+        {
+          "content": ")",
+          "end_location": {
+            "column": 65,
+            "row": 241
+          },
+          "location": {
+            "column": 65,
+            "row": 241
+          }
+        }
+      ],
+      "message": "Did you forget a comma?"
+    },
+    "location": {
+      "column": 13,
+      "row": 239
+    },
+    "message": "Unparenthesized implicit string concatenation in collection",
+    "name": "implicit-string-concatenation-in-collection-literal",
+    "noqa_row": 239,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/implicit-string-concatenation-in-collection-literal"
+  },
+  {
+    "cell": null,
+    "code": "ISC004",
+    "end_location": {
+      "column": 84,
+      "row": 243
+    },
+    "filename": "/tmp/t55-pipeline-before.py",
+    "fix": {
+      "applicability": "unsafe",
+      "edits": [
+        {
+          "content": "(",
+          "end_location": {
+            "column": 13,
+            "row": 242
+          },
+          "location": {
+            "column": 13,
+            "row": 242
+          }
+        },
+        {
+          "content": ")",
+          "end_location": {
+            "column": 84,
+            "row": 243
+          },
+          "location": {
+            "column": 84,
+            "row": 243
+          }
+        }
+      ],
+      "message": "Did you forget a comma?"
+    },
+    "location": {
+      "column": 13,
+      "row": 242
+    },
+    "message": "Unparenthesized implicit string concatenation in collection",
+    "name": "implicit-string-concatenation-in-collection-literal",
+    "noqa_row": 242,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/implicit-string-concatenation-in-collection-literal"
+  },
+  {
+    "cell": null,
+    "code": "UP017",
+    "end_location": {
+      "column": 107,
+      "row": 366
+    },
+    "filename": "/tmp/t55-pipeline-before.py",
+    "fix": {
+      "applicability": "safe",
+      "edits": [
+        {
+          "content": "import datetime as dt",
+          "end_location": {
+            "column": 22,
+            "row": 41
+          },
+          "location": {
+            "column": 1,
+            "row": 41
+          }
+        },
+        {
+          "content": "dt.UTC",
+          "end_location": {
+            "column": 107,
+            "row": 366
+          },
+          "location": {
+            "column": 92,
+            "row": 366
+          }
+        }
+      ],
+      "message": "Convert to `datetime.UTC` alias"
+    },
+    "location": {
+      "column": 92,
+      "row": 366
+    },
+    "message": "Use `datetime.UTC` alias",
+    "name": "datetime-timezone-utc",
+    "noqa_row": 366,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/datetime-timezone-utc"
+  },
+  {
+    "cell": null,
+    "code": "UP017",
+    "end_location": {
+      "column": 43,
+      "row": 371
+    },
+    "filename": "/tmp/t55-pipeline-before.py",
+    "fix": {
+      "applicability": "safe",
+      "edits": [
+        {
+          "content": "import datetime as dt",
+          "end_location": {
+            "column": 22,
+            "row": 41
+          },
+          "location": {
+            "column": 1,
+            "row": 41
+          }
+        },
+        {
+          "content": "dt.UTC",
+          "end_location": {
+            "column": 43,
+            "row": 371
+          },
+          "location": {
+            "column": 28,
+            "row": 371
+          }
+        }
+      ],
+      "message": "Convert to `datetime.UTC` alias"
+    },
+    "location": {
+      "column": 28,
+      "row": 371
+    },
+    "message": "Use `datetime.UTC` alias",
+    "name": "datetime-timezone-utc",
+    "noqa_row": 371,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/datetime-timezone-utc"
+  },
+  {
+    "cell": null,
+    "code": "I001",
+    "end_location": {
+      "column": 65,
+      "row": 577
+    },
+    "filename": "/tmp/t55-pipeline-before.py",
+    "fix": {
+      "applicability": "safe",
+      "edits": [
+        {
+          "content": "            from chat_harness.search.coverage import (\n                anchor_sets,  # coverage imports this module\n            )\n",
+          "end_location": {
+            "column": 1,
+            "row": 578
+          },
+          "location": {
+            "column": 1,
+            "row": 577
+          }
+        }
+      ],
+      "message": "Organize imports"
+    },
+    "location": {
+      "column": 13,
+      "row": 577
+    },
+    "message": "Import block is un-sorted or un-formatted",
+    "name": "unsorted-imports",
+    "noqa_row": 577,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/unsorted-imports"
+  }
+]

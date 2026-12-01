@@ -1,0 +1,738 @@
+{
+  "probe": {
+    "tool": "mlx_probe 1",
+    "run_at_utc": "2026-11-22T17:03:11+00:00",
+    "base_url": "http://127.0.0.1:8081",
+    "python": "3.13.12",
+    "httpx": "0.28.1",
+    "options": {
+      "max_tokens": 64,
+      "read_timeout_s": 300.0,
+      "missing_model": true
+    }
+  },
+  "folder": {
+    "path": "/Users/angelcarrion/.cache/lm-studio/models/junafinity/Ornith-1.5-9B-uncensored-MLX-8bit",
+    "files": [
+      {
+        "name": "chat_template.jinja",
+        "size_bytes": 7593,
+        "modified_utc": "2026-08-21T05:13:46+00:00"
+      },
+      {
+        "name": "config.json",
+        "size_bytes": 3811,
+        "modified_utc": "2026-08-21T05:13:47+00:00"
+      },
+      {
+        "name": "generation_config.json",
+        "size_bytes": 143,
+        "modified_utc": "2026-08-21T05:13:47+00:00"
+      },
+      {
+        "name": "model-00001-of-00002.safetensors",
+        "size_bytes": 5339521769,
+        "modified_utc": "2026-08-21T16:18:14+00:00"
+      },
+      {
+        "name": "model-00002-of-00002.safetensors",
+        "size_bytes": 5087069142,
+        "modified_utc": "2026-08-21T09:32:50+00:00"
+      },
+      {
+        "name": "model.safetensors.index.json",
+        "size_bytes": 123593,
+        "modified_utc": "2026-08-21T05:13:49+00:00"
+      },
+      {
+        "name": "ornith_9b_eval.png",
+        "size_bytes": 724267,
+        "modified_utc": "2026-08-21T05:13:48+00:00"
+      },
+      {
+        "name": "ornith_logo.png",
+        "size_bytes": 962441,
+        "modified_utc": "2026-08-21T05:13:49+00:00"
+      },
+      {
+        "name": "preprocessor_config.json",
+        "size_bytes": 390,
+        "modified_utc": "2026-08-21T05:13:49+00:00"
+      },
+      {
+        "name": "processor_config.json",
+        "size_bytes": 991,
+        "modified_utc": "2026-08-21T05:13:50+00:00"
+      },
+      {
+        "name": "tokenizer.json",
+        "size_bytes": 19989492,
+        "modified_utc": "2026-08-21T05:14:56+00:00"
+      },
+      {
+        "name": "tokenizer_config.json",
+        "size_bytes": 1269,
+        "modified_utc": "2026-08-21T05:14:57+00:00"
+      },
+      {
+        "name": "video_preprocessor_config.json",
+        "size_bytes": 385,
+        "modified_utc": "2026-08-21T05:14:57+00:00"
+      },
+      {
+        "name": "vocab.json",
+        "size_bytes": 6722759,
+        "modified_utc": "2026-08-21T05:15:16+00:00"
+      },
+      {
+        "name": "zerofuse_run.json",
+        "size_bytes": 2438,
+        "modified_utc": "2026-08-21T05:15:16+00:00"
+      },
+      {
+        "name": "zerofuse_summary.json",
+        "size_bytes": 1396,
+        "modified_utc": "2026-08-21T05:15:17+00:00"
+      }
+    ],
+    "sha256": {
+      "chat_template.jinja": "9dd2fbd270feaa1fbef2d4f634d7887c9c506e3bde140f8e7351c8944e8fd235",
+      "tokenizer.json": "6f32ce20dc35f57a7f9ad1eac03525bd7d30f9df8cea6507e958279cc3657706",
+      "tokenizer_config.json": "dcb88c4a1dff8096b6fd919e458d987351b499f86db65d1b997ed515a90cc35c",
+      "config.json": "2cce2a8710e325df8fc8e2de640720c3e22721a86f47dd45bbe1934a1adbdddf"
+    },
+    "config": {
+      "architectures": [
+        "Qwen3_5ForConditionalGeneration"
+      ],
+      "model_type": "qwen3_5",
+      "quantization_bits": 8,
+      "text_config_max_position_embeddings": 262144,
+      "has_vision_config": true
+    }
+  },
+  "steps": [
+    {
+      "step": "health",
+      "request": {
+        "method": "GET",
+        "path": "/health",
+        "body": null
+      },
+      "status": 200,
+      "result": {
+        "body": {
+          "status": "ok"
+        }
+      }
+    },
+    {
+      "step": "models",
+      "request": {
+        "method": "GET",
+        "path": "/v1/models",
+        "body": null
+      },
+      "status": 200,
+      "result": {
+        "top_level_keys": [
+          "object",
+          "data"
+        ],
+        "data_count": 3,
+        "entry_keys": [
+          "id",
+          "object",
+          "created"
+        ],
+        "ids": [
+          "unsloth/Qwen-Image-2.1",
+          "nvidia/ChronoEdit-14B-Diffusers",
+          "/Users/angelcarrion/.cache/lm-studio/models/junafinity/Ornith-1.5-9B-uncensored-MLX-8bit"
+        ],
+        "id_matches_folder_path": true,
+        "id_matches_folder_name": false
+      }
+    },
+    {
+      "step": "answer",
+      "request": {
+        "method": "POST",
+        "path": "/v1/chat/completions",
+        "body": {
+          "model": "/Users/angelcarrion/.cache/lm-studio/models/junafinity/Ornith-1.5-9B-uncensored-MLX-8bit",
+          "messages": [
+            {
+              "role": "user",
+              "content": "Name a color."
+            }
+          ],
+          "max_tokens": 64,
+          "stream": false
+        }
+      },
+      "status": 200,
+      "result": {
+        "top_level_keys": [
+          "id",
+          "system_fingerprint",
+          "object",
+          "model",
+          "created",
+          "choices",
+          "usage"
+        ],
+        "model": "/Users/angelcarrion/.cache/lm-studio/models/junafinity/Ornith-1.5-9B-uncensored-MLX-8bit",
+        "system_fingerprint": "0.32.2-0.32.4-macOS-15.7.7-arm64-arm-64bit-Mach-O-applegpu_g16s",
+        "usage": {
+          "prompt_tokens": 14,
+          "completion_tokens": 64,
+          "total_tokens": 78,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "first_choice_keys": [
+          "index",
+          "finish_reason",
+          "message"
+        ],
+        "finish_reason": "length",
+        "message_keys": [
+          "role",
+          "content",
+          "reasoning"
+        ],
+        "message_text": {
+          "role": {
+            "chars": 9,
+            "head": "assistant"
+          },
+          "reasoning": {
+            "chars": 251,
+            "head": "The user is asking me to name a color. This is a very simple request. I should just name a color. I could name one, or I could offer a few options. Let me just name a color directly and simply.\n\nI'll "
+          }
+        },
+        "think_tag_in_text": false
+      }
+    },
+    {
+      "step": "stream_usage",
+      "request": {
+        "method": "POST",
+        "path": "/v1/chat/completions",
+        "body": {
+          "model": "/Users/angelcarrion/.cache/lm-studio/models/junafinity/Ornith-1.5-9B-uncensored-MLX-8bit",
+          "messages": [
+            {
+              "role": "system",
+              "content": "You answer in one short sentence."
+            },
+            {
+              "role": "user",
+              "content": "Name a color."
+            }
+          ],
+          "max_tokens": 64,
+          "stream": true,
+          "stream_options": {
+            "include_usage": true
+          }
+        }
+      },
+      "status": 200,
+      "result": {
+        "data_chunks": 41,
+        "chunk_keys": [
+          "id",
+          "system_fingerprint",
+          "object",
+          "model",
+          "created",
+          "choices",
+          "usage"
+        ],
+        "delta_keys": [
+          "role",
+          "reasoning",
+          "content"
+        ],
+        "delta_text": {
+          "role": {
+            "chars": 360,
+            "head": "assistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantas"
+          },
+          "reasoning": {
+            "chars": 142,
+            "head": "The user is asking me to name a color. This is a very simple request. I should respond with one color.\n\nLet me just pick a color and name it.\n"
+          },
+          "content": {
+            "chars": 7,
+            "head": "\n\nBlue."
+          }
+        },
+        "usage_seen": [
+          {
+            "chunk_index": 40,
+            "usage": {
+              "prompt_tokens": 26,
+              "completion_tokens": 41,
+              "total_tokens": 67,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            }
+          }
+        ],
+        "models_seen": [
+          "/Users/angelcarrion/.cache/lm-studio/models/junafinity/Ornith-1.5-9B-uncensored-MLX-8bit"
+        ],
+        "system_fingerprints_seen": [
+          "0.32.2-0.32.4-macOS-15.7.7-arm64-arm-64bit-Mach-O-applegpu_g16s"
+        ],
+        "finish_reasons": [
+          "stop"
+        ],
+        "done_received": true,
+        "non_json_data_lines": {
+          "count": 0,
+          "first_head": null
+        },
+        "non_data_lines": 4,
+        "other_chunk_keys": {},
+        "truncated": false,
+        "think_tag_in_text": false
+      }
+    },
+    {
+      "step": "stream_follow_up",
+      "request": {
+        "method": "POST",
+        "path": "/v1/chat/completions",
+        "body": {
+          "model": "/Users/angelcarrion/.cache/lm-studio/models/junafinity/Ornith-1.5-9B-uncensored-MLX-8bit",
+          "messages": [
+            {
+              "role": "system",
+              "content": "You answer in one short sentence."
+            },
+            {
+              "role": "user",
+              "content": "Name a color."
+            },
+            {
+              "role": "assistant",
+              "content": "Blue."
+            },
+            {
+              "role": "user",
+              "content": "Name another one."
+            }
+          ],
+          "max_tokens": 64,
+          "stream": true,
+          "stream_options": {
+            "include_usage": true
+          }
+        }
+      },
+      "status": 200,
+      "result": {
+        "data_chunks": 28,
+        "chunk_keys": [
+          "id",
+          "system_fingerprint",
+          "object",
+          "model",
+          "created",
+          "choices",
+          "usage"
+        ],
+        "delta_keys": [
+          "role",
+          "reasoning",
+          "content"
+        ],
+        "delta_text": {
+          "role": {
+            "chars": 243,
+            "head": "assistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantas"
+          },
+          "reasoning": {
+            "chars": 98,
+            "head": "The user is asking me to name another color. I already named blue. Let me name a different color.\n"
+          },
+          "content": {
+            "chars": 8,
+            "head": "\n\nGreen."
+          }
+        },
+        "usage_seen": [
+          {
+            "chunk_index": 27,
+            "usage": {
+              "prompt_tokens": 46,
+              "completion_tokens": 28,
+              "total_tokens": 74,
+              "prompt_tokens_details": {
+                "cached_tokens": 25
+              }
+            }
+          }
+        ],
+        "models_seen": [
+          "/Users/angelcarrion/.cache/lm-studio/models/junafinity/Ornith-1.5-9B-uncensored-MLX-8bit"
+        ],
+        "system_fingerprints_seen": [
+          "0.32.2-0.32.4-macOS-15.7.7-arm64-arm-64bit-Mach-O-applegpu_g16s"
+        ],
+        "finish_reasons": [
+          "stop"
+        ],
+        "done_received": true,
+        "non_json_data_lines": {
+          "count": 0,
+          "first_head": null
+        },
+        "non_data_lines": 3,
+        "other_chunk_keys": {},
+        "truncated": false,
+        "think_tag_in_text": false
+      }
+    },
+    {
+      "step": "stream_no_options",
+      "request": {
+        "method": "POST",
+        "path": "/v1/chat/completions",
+        "body": {
+          "model": "/Users/angelcarrion/.cache/lm-studio/models/junafinity/Ornith-1.5-9B-uncensored-MLX-8bit",
+          "messages": [
+            {
+              "role": "system",
+              "content": "You answer in one short sentence."
+            },
+            {
+              "role": "user",
+              "content": "Name a color."
+            }
+          ],
+          "max_tokens": 64,
+          "stream": true
+        }
+      },
+      "status": 200,
+      "result": {
+        "data_chunks": 40,
+        "chunk_keys": [
+          "id",
+          "system_fingerprint",
+          "object",
+          "model",
+          "created",
+          "choices"
+        ],
+        "delta_keys": [
+          "role",
+          "reasoning",
+          "content"
+        ],
+        "delta_text": {
+          "role": {
+            "chars": 360,
+            "head": "assistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantas"
+          },
+          "reasoning": {
+            "chars": 142,
+            "head": "The user is asking me to name a color. This is a very simple request. I should respond with one color.\n\nLet me just pick a color and name it.\n"
+          },
+          "content": {
+            "chars": 7,
+            "head": "\n\nBlue."
+          }
+        },
+        "usage_seen": [],
+        "models_seen": [
+          "/Users/angelcarrion/.cache/lm-studio/models/junafinity/Ornith-1.5-9B-uncensored-MLX-8bit"
+        ],
+        "system_fingerprints_seen": [
+          "0.32.2-0.32.4-macOS-15.7.7-arm64-arm-64bit-Mach-O-applegpu_g16s"
+        ],
+        "finish_reasons": [
+          "stop"
+        ],
+        "done_received": true,
+        "non_json_data_lines": {
+          "count": 0,
+          "first_head": null
+        },
+        "non_data_lines": 1,
+        "other_chunk_keys": {},
+        "truncated": false,
+        "think_tag_in_text": false
+      }
+    },
+    {
+      "step": "thinking_off",
+      "request": {
+        "method": "POST",
+        "path": "/v1/chat/completions",
+        "body": {
+          "model": "/Users/angelcarrion/.cache/lm-studio/models/junafinity/Ornith-1.5-9B-uncensored-MLX-8bit",
+          "messages": [
+            {
+              "role": "system",
+              "content": "You answer in one short sentence."
+            },
+            {
+              "role": "user",
+              "content": "Name a color."
+            }
+          ],
+          "max_tokens": 64,
+          "stream": true,
+          "stream_options": {
+            "include_usage": true
+          },
+          "chat_template_kwargs": {
+            "enable_thinking": false
+          }
+        }
+      },
+      "status": 200,
+      "result": {
+        "data_chunks": 4,
+        "chunk_keys": [
+          "id",
+          "system_fingerprint",
+          "object",
+          "model",
+          "created",
+          "choices",
+          "usage"
+        ],
+        "delta_keys": [
+          "role",
+          "content"
+        ],
+        "delta_text": {
+          "role": {
+            "chars": 27,
+            "head": "assistantassistantassistant"
+          },
+          "content": {
+            "chars": 5,
+            "head": "Blue."
+          }
+        },
+        "usage_seen": [
+          {
+            "chunk_index": 3,
+            "usage": {
+              "prompt_tokens": 28,
+              "completion_tokens": 3,
+              "total_tokens": 31,
+              "prompt_tokens_details": {
+                "cached_tokens": 25
+              }
+            }
+          }
+        ],
+        "models_seen": [
+          "/Users/angelcarrion/.cache/lm-studio/models/junafinity/Ornith-1.5-9B-uncensored-MLX-8bit"
+        ],
+        "system_fingerprints_seen": [
+          "0.32.2-0.32.4-macOS-15.7.7-arm64-arm-64bit-Mach-O-applegpu_g16s"
+        ],
+        "finish_reasons": [
+          "stop"
+        ],
+        "done_received": true,
+        "non_json_data_lines": {
+          "count": 0,
+          "first_head": null
+        },
+        "non_data_lines": 2,
+        "other_chunk_keys": {},
+        "truncated": false,
+        "think_tag_in_text": false
+      }
+    },
+    {
+      "step": "thinking_on",
+      "request": {
+        "method": "POST",
+        "path": "/v1/chat/completions",
+        "body": {
+          "model": "/Users/angelcarrion/.cache/lm-studio/models/junafinity/Ornith-1.5-9B-uncensored-MLX-8bit",
+          "messages": [
+            {
+              "role": "system",
+              "content": "You answer in one short sentence."
+            },
+            {
+              "role": "user",
+              "content": "Name a color."
+            }
+          ],
+          "max_tokens": 64,
+          "stream": true,
+          "stream_options": {
+            "include_usage": true
+          },
+          "chat_template_kwargs": {
+            "enable_thinking": true
+          }
+        }
+      },
+      "status": 200,
+      "result": {
+        "data_chunks": 41,
+        "chunk_keys": [
+          "id",
+          "system_fingerprint",
+          "object",
+          "model",
+          "created",
+          "choices",
+          "usage"
+        ],
+        "delta_keys": [
+          "role",
+          "reasoning",
+          "content"
+        ],
+        "delta_text": {
+          "role": {
+            "chars": 360,
+            "head": "assistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantassistantas"
+          },
+          "reasoning": {
+            "chars": 142,
+            "head": "The user is asking me to name a color. This is a very simple request. I should respond with one color.\n\nLet me just pick a color and name it.\n"
+          },
+          "content": {
+            "chars": 7,
+            "head": "\n\nBlue."
+          }
+        },
+        "usage_seen": [
+          {
+            "chunk_index": 40,
+            "usage": {
+              "prompt_tokens": 26,
+              "completion_tokens": 41,
+              "total_tokens": 67,
+              "prompt_tokens_details": {
+                "cached_tokens": 25
+              }
+            }
+          }
+        ],
+        "models_seen": [
+          "/Users/angelcarrion/.cache/lm-studio/models/junafinity/Ornith-1.5-9B-uncensored-MLX-8bit"
+        ],
+        "system_fingerprints_seen": [
+          "0.32.2-0.32.4-macOS-15.7.7-arm64-arm-64bit-Mach-O-applegpu_g16s"
+        ],
+        "finish_reasons": [
+          "stop"
+        ],
+        "done_received": true,
+        "non_json_data_lines": {
+          "count": 0,
+          "first_head": null
+        },
+        "non_data_lines": 1,
+        "other_chunk_keys": {},
+        "truncated": false,
+        "think_tag_in_text": false
+      }
+    },
+    {
+      "step": "cap",
+      "request": {
+        "method": "POST",
+        "path": "/v1/chat/completions",
+        "body": {
+          "model": "/Users/angelcarrion/.cache/lm-studio/models/junafinity/Ornith-1.5-9B-uncensored-MLX-8bit",
+          "messages": [
+            {
+              "role": "user",
+              "content": "Count from one to twenty in words."
+            }
+          ],
+          "max_tokens": 1,
+          "stream": false
+        }
+      },
+      "status": 200,
+      "result": {
+        "top_level_keys": [
+          "id",
+          "system_fingerprint",
+          "object",
+          "model",
+          "created",
+          "choices",
+          "usage"
+        ],
+        "model": "/Users/angelcarrion/.cache/lm-studio/models/junafinity/Ornith-1.5-9B-uncensored-MLX-8bit",
+        "system_fingerprint": "0.32.2-0.32.4-macOS-15.7.7-arm64-arm-64bit-Mach-O-applegpu_g16s",
+        "usage": {
+          "prompt_tokens": 18,
+          "completion_tokens": 1,
+          "total_tokens": 19,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "first_choice_keys": [
+          "index",
+          "finish_reason",
+          "message"
+        ],
+        "finish_reason": "length",
+        "message_keys": [
+          "role",
+          "content",
+          "reasoning"
+        ],
+        "message_text": {
+          "role": {
+            "chars": 9,
+            "head": "assistant"
+          },
+          "reasoning": {
+            "chars": 3,
+            "head": "The"
+          }
+        },
+        "think_tag_in_text": false
+      }
+    },
+    {
+      "step": "missing_model",
+      "request": {
+        "method": "POST",
+        "path": "/v1/chat/completions",
+        "body": {
+          "model": "/nonexistent/chat-harness-mlx-probe",
+          "messages": [
+            {
+              "role": "user",
+              "content": "Name a color."
+            }
+          ],
+          "max_tokens": 64,
+          "stream": false
+        }
+      },
+      "status": 404,
+      "error": {
+        "type": "http_status",
+        "body_head": "{\"error\": \"Repo id must be in the form 'repo_name' or 'namespace/repo_name': '/nonexistent/chat-harness-mlx-probe'. Use `repo_type` argument if needed.\"}"
+      }
+    }
+  ]
+}

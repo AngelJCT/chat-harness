@@ -1,0 +1,16 @@
+{
+  "release": "1.11.3",
+  "library": "p5",
+  "assets": {
+    "p5.min.js": {
+      "url": "https://cdn.jsdelivr.net/npm/p5@1.11.3/lib/p5.min.js",
+      "bytes": 1056654,
+      "sha256": "af51e6211e061b5ae463fbc5c3c1c272e5ca67fa560ed3513fde17325d837506"
+    },
+    "LICENSE": {
+      "url": "https://raw.githubusercontent.com/processing/p5.js/v1.11.3/license.txt",
+      "bytes": 24480,
+      "sha256": "eb2f25f8f165d5f20682c1ce7e99ce69144ecfd80fbed8c17dfd327ecd8b6cb6"
+    }
+  }
+}
