@@ -126,3 +126,15 @@ def test_names_joined_by_a_particle_and_a_quotation_with_an_elision_are_checked_
     assert flagged('It says the ferry "is run by Orrin Vale Lines … designed by Ileana Varkosi" [S1].') == []
     assert [d for _, d in flagged('It says the ferry "is run by Orrin Vale Lines … sold to Kestrel Yard" [S1].')] \
         == ["'sold to Kestrel Yard' is in no source sent"]
+
+
+def test_t62_entities_code_spans_emphasis_quotes_and_dotted_acronyms():
+    # Inline code CamelCase is skipped; word-boundary _italic_ is stripped without breaking snake_case.
+    assert flagged("Use `CamelCaseIdentifier` and _Orrin Vale Lines_ [S1].") == []
+    assert [text for text, _ in flagged("The `snake_case` variable and _Dorrin Halvek_ [S1].")] == ["Dorrin Halvek"]
+    # Quote-opening name should not produce duplicate overlapping flags.
+    quote_flags = flagged('She wrote "Ardent Kestrel Project" [S1].')
+    assert len(quote_flags) == 1
+    # Dotted acronym in answer matches undotted acronym in source (and vice versa).
+    assert entity_flags("The U.S. team shipped it [S1].", sources={"S1": "The US team shipped it."}) == ()
+    assert entity_flags("The US team shipped it [S1].", sources={"S1": "The U.S. team shipped it."}) == ()

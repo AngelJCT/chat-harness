@@ -38,17 +38,14 @@ def modes(runtime: str, executable: str) -> tuple[str, ...]:
 
 @functools.lru_cache(maxsize=64)
 def _modes(runtime: str, identity: tuple) -> tuple[str, ...]:
-    try:
-        help_text = _command([identity[0], "--help"] if runtime == "llama-server" else [identity[0], "serve", "--help"])
-    except (OSError, RuntimeError, ValueError, subprocess.TimeoutExpired):
-        return ("default",)
+    help_text = _command([identity[0], "--help"] if runtime == "llama-server" else [identity[0], "serve", "--help"])
     if runtime == "lamq":
         match = re.search(r"--reasoning-effort\s+\{([^}]+)\}", help_text)
         choices = set(match[1].split(",")) if match else set()
         return ("default", *(("off",) if "none" in choices else ()), *(m for m in EFFORTS if m in choices))
     if "--reasoning [on|off|auto]" not in help_text or "--reasoning-budget N" not in help_text:
         return ("default",)
-    effort = re.search(r"--reasoning-effort[^\n]*(?:\n[^\n]*){0,3}", help_text)
+    effort = re.search(r"--reasoning-effort[^\n]*(?:\n(?![ \t]*-)[^\n]*){0,3}", help_text)
     levels = tuple(m for m in EFFORTS if effort and re.search(rf"\b{m}\b", effort[0]))
     return ("default", "off", "on", "budget", *levels)
 

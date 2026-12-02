@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import dataclasses
 import hashlib
+import html
 import html.parser
 import json
 import re
 import secrets
 import threading
+from collections import OrderedDict
 from urllib.parse import urlsplit
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib.resources import files
@@ -216,9 +218,37 @@ def _three_addon_prefix(key: str, target: str) -> bool:
 
 
 def _inserted_importmap(entries: dict[str,str], newline_pad:int=0) -> str:
-    body=json.dumps({"imports":entries},separators=(",",":"))
+    body=json.dumps({"imports":entries},separators=(",",":")).replace("<","\\u003c").replace(">","\\u003e").replace("&","\\u0026")
     if newline_pad: body=body[:-1]+("\n"*newline_pad)+"}"
     return '<script type="importmap">'+body+'</script>'
+
+
+def _scan_script_body(
+    body: str,
+    *,
+    available: Collection[str],
+    origin: str,
+    token: str,
+    imports: dict[str, str],
+    mappings: list[dict[str, str]],
+    issues: list[str],
+) -> None:
+    stripped = _strip_js_comments(body)
+    for match in IMPORT_RE.finditer(stripped):
+        spec = match.group(1) or match.group(2)
+        asset = _three_asset(spec, available)
+        if asset:
+            imports[spec] = f"{origin}/s/{token}/vendor/{asset}"
+            mappings.append({"from": spec, "to": asset})
+        elif EXTERNAL_RE.search(spec) or spec.startswith("/"):
+            issues.append(f"Interactive preview does not allow external module import {spec!r}.")
+        else:
+            issues.append(f"Interactive preview does not allow unbundled module import {spec!r}.")
+    bad = NETWORK_RE.search(stripped)
+    if bad:
+        issues.append(f"Interactive preview does not allow network or worker primitive {bad.group(0)}.")
+    if FETCH_RE.search(stripped):
+        issues.append("Interactive preview does not allow fetch; offline scenes cannot use network resources.")
 
 
 @dataclasses.dataclass(frozen=True)
@@ -266,6 +296,9 @@ def prepare_interactive(source: str, *, origin: str, token: str, parent_origin: 
                 elif "src" in a: issues.append("Interactive preview does not allow external script sources.")
                 self.scripts.append((self.getpos(),typ,src))
             for k,v in a.items():
+                if k.startswith("on") and v:
+                    _scan_script_body(v, available=available, origin=origin, token=token,
+                                      imports=imports, mappings=mappings, issues=issues)
                 if k=="style" and _css_has_unsafe_address(v): issues.append("Interactive preview does not allow an external CSS address in a style attribute.")
                 elif k in ADDRESS_ATTRS and not ((tag=="script" and k=="src") or (tag=="link" and k=="href")) and v and not _safe_address(v):
                     if v.lower().startswith("data:image/svg"): issues.append("Interactive preview does not allow SVG data images.")
@@ -277,11 +310,15 @@ def prepare_interactive(source: str, *, origin: str, token: str, parent_origin: 
     try: parser.feed(source); parser.close()
     except Exception: pass
     # Extract script bodies and module specifiers with a simple position-preserving tag scanner.
-    script_re=re.compile(r"<script\b([^>]*)>(.*?)</script\s*>",re.I|re.S)
+    script_re=re.compile(r"<script\b([^>]*)>(.*?)</script(?:\s+[^>]*)?\s*>",re.I|re.S)
     complete_script_starts={m.start() for m in script_re.finditer(source)}
     for opening in re.finditer(r"<script\b([^>]*)>",source,re.I|re.S):
-        if opening.start() not in complete_script_starts and re.search(r"\bsrc\s*=",opening.group(1),re.I):
-            issues.append("Interactive preview does not allow external script sources.")
+        if opening.start() not in complete_script_starts:
+            if re.search(r"\bsrc\s*=",opening.group(1),re.I):
+                issues.append("Interactive preview does not allow external script sources.")
+            if _script_type(opening.group(1)) != "importmap":
+                _scan_script_body(source[opening.end():], available=available, origin=origin, token=token,
+                                  imports=imports, mappings=mappings, issues=issues)
     importmap_count=0; first_module=10**9; importmap_pos=None; importmap_ordinal=None
     for m in script_re.finditer(source):
         attrs=m.group(1); body=m.group(2); typ=_script_type(attrs)
@@ -297,6 +334,9 @@ def prepare_interactive(source: str, *, origin: str, token: str, parent_origin: 
                 if not isinstance(entries,dict): raise ValueError
                 if data.get("scopes"): issues.append("Interactive preview does not allow external or scoped import maps.")
                 for key,target in entries.items():
+                    if not isinstance(key,str) or any(ch in key for ch in "<>\r\n") or any(ord(ch) < 32 for ch in key):
+                        issues.append("Interactive preview does not allow invalid import-map keys.")
+                        continue
                     asset=_three_asset(str(target),available) or _three_asset(str(key),available)
                     if asset: imports[str(key)]=f"{origin}/s/{token}/vendor/{asset}"; mappings.append({"from":str(key),"to":asset})
                     elif _three_addon_prefix(str(key),str(target)):
@@ -304,23 +344,13 @@ def prepare_interactive(source: str, *, origin: str, token: str, parent_origin: 
                     else: issues.append(f"Interactive preview does not allow unmapped import-map entry {key!r}.")
             except Exception: issues.append("Interactive preview requires a valid JSON import map.")
         else:
-            stripped=_strip_js_comments(body)
-            for match in IMPORT_RE.finditer(stripped):
-                spec=match.group(1) or match.group(2)
-                asset=_three_asset(spec,available)
-                if asset:
-                    imports[spec]=f"{origin}/s/{token}/vendor/{asset}"; mappings.append({"from":spec,"to":asset})
-                elif EXTERNAL_RE.search(spec) or spec.startswith("/"):
-                    issues.append(f"Interactive preview does not allow external module import {spec!r}.")
-                else:
-                    issues.append(f"Interactive preview does not allow unbundled module import {spec!r}.")
-            bad=NETWORK_RE.search(stripped)
-            if bad: issues.append(f"Interactive preview does not allow network or worker primitive {bad.group(0)}.")
-            fm=FETCH_RE.search(stripped)
-            if fm: issues.append("Interactive preview does not allow fetch; offline scenes cannot use network resources.")
-    # style elements
-    for m in re.finditer(r"<style\b[^>]*>(.*?)</style\s*>",source,re.I|re.S):
-        if _css_has_unsafe_address(m.group(1)): issues.append("Interactive preview does not allow external CSS addresses.")
+            _scan_script_body(body, available=available, origin=origin, token=token,
+                              imports=imports, mappings=mappings, issues=issues)
+    # style elements (including HTML5 end tags with trailing attributes and SVG entity-decoded <style>)
+    for m in re.finditer(r"<style\b[^>]*>(.*?)(?:</style(?:\s+[^>]*)?\s*>|\Z)",source,re.I|re.S):
+        style_body = m.group(1)
+        if _css_has_unsafe_address(style_body) or _css_has_unsafe_address(html.unescape(style_body)):
+            issues.append("Interactive preview does not allow external CSS addresses.")
     # Rewrite recognized script and approved KaTeX stylesheet URLs. Their replacements contain no newline,
     # so source line numbering is unchanged and no JavaScript body is rewritten.
     rewritten=source
@@ -397,8 +427,10 @@ class InteractiveSession:
 
 
 class InteractivePreviewServer:
+    MAX_SESSIONS = 8
+
     def __init__(self, app_hosts:set[str], *, vendor_dir:Path=VENDOR_DIR):
-        self.assets=(load_all_vendor_assets() if vendor_dir == VENDOR_DIR else load_vendor_assets(vendor_dir)); self.lock=threading.Lock(); self.session=None
+        self.assets=(load_all_vendor_assets() if vendor_dir == VENDOR_DIR else load_vendor_assets(vendor_dir)); self.lock=threading.Lock(); self._sessions: OrderedDict[str, InteractiveSession] = OrderedDict()
         self.app_hosts=set(app_hosts); self.app_ancestors=" ".join(f"http://{h}" for h in sorted(app_hosts))
         outer=self
         class H(BaseHTTPRequestHandler):
@@ -416,7 +448,7 @@ class InteractivePreviewServer:
                 m=re.fullmatch(r"/s/([A-Za-z0-9_-]+)/(index\.html|vendor/([A-Za-z0-9._/-]+))",self.path)
                 if not m: return self._json(404,"not_found")
                 token,part,asset=m.group(1),m.group(2),m.group(3)
-                with outer.lock: ses=outer.session if outer.session and outer.session.token==token else None
+                with outer.lock: ses=outer._sessions.get(token)
                 if ses is None: return self._json(404,"not_found")
                 if part=="index.html":
                     if self.headers.get("Sec-Fetch-Dest")!="iframe": return self._json(403,"forbidden")
@@ -447,14 +479,28 @@ class InteractivePreviewServer:
         class Server(ThreadingHTTPServer): allow_reuse_address=True; daemon_threads=True
         self.httpd=Server(("127.0.0.1",0),H); self.port=self.httpd.server_address[1]; self.origin=f"http://127.0.0.1:{self.port}"
         self.thread=threading.Thread(target=self.httpd.serve_forever,daemon=True); self.thread.start()
+    @property
+    def session(self) -> InteractiveSession | None:
+        with self.lock:
+            return next(reversed(self._sessions.values()), None)
     def start_session(self,execution:str,*,conversation_id=None,file_id=None,token=None):
         token=token or secrets.token_urlsafe(24)
-        with self.lock: self.session=InteractiveSession(token,execution,conversation_id,file_id)
+        with self.lock:
+            self._sessions.pop(token, None)
+            self._sessions[token] = InteractiveSession(token,execution,conversation_id,file_id)
+            while len(self._sessions) > self.MAX_SESSIONS:
+                self._sessions.popitem(last=False)
         return token,self.origin+f"/s/{token}/index.html"
     def revoke(self,*,token=None,conversation_id=None,file_id=None):
         with self.lock:
-            s=self.session
-            if s and (token is None or s.token==token) and (conversation_id is None or s.conversation_id==conversation_id) and (file_id is None or s.file_id==file_id): self.session=None
+            doomed = [
+                k for k, s in self._sessions.items()
+                if (token is None or s.token == token)
+                and (conversation_id is None or s.conversation_id == conversation_id)
+                and (file_id is None or s.file_id == file_id)
+            ]
+            for k in doomed:
+                del self._sessions[k]
     def revoke_for_conversation(self,cid): self.revoke(conversation_id=cid) if cid else self.revoke()
     def close(self):
         self.revoke(); self.httpd.shutdown(); self.httpd.server_close()

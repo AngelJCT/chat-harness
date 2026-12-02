@@ -227,3 +227,31 @@ async def test_deletion_preview_counts_combined_files(tmp_path):
         response = await api.get(f'/api/conversations/{cid}/deletion')
         assert response.status_code == 200
         assert response.json()['combined_files'] == 2
+
+
+async def test_turn_revisions_ordering_is_deterministic_across_multiple_files(tmp_path, monkeypatch):
+    from chat_harness.storage import combined_files as cf_mod
+
+    async with fixture(tmp_path) as (api, store, cid, sources, _, _):
+        monkeypatch.setattr(cf_mod, 'now', lambda: '2026-11-30T12:00:00Z')
+        tid = sources[0]['turn_id']
+        f1 = store.combined_files.create_from_block(cid, 'a.html', sources[0])
+        f2 = store.combined_files.create_from_block(cid, 'b.html', sources[0])
+        assert store.combined_files.turn_revisions(cid)[tid]['file_id'] == f2['id']
+        store.combined_files.edit(cid, f1['id'], 1, 'a.html', '<p>a2</p>', turn_id=tid)
+        assert store.combined_files.turn_revisions(cid)[tid] == {
+            'file_id': f1['id'], 'name': 'a.html', 'revision': 2, 'edit_kind': 'manual',
+        }
+
+
+async def test_restore_rejects_stale_expected_revision_in_store_and_api(tmp_path):
+    async with fixture(tmp_path) as (api, store, cid, sources, _, _):
+        file = (await create(api, cid, sources)).json()
+        rev2 = store.combined_files.edit(cid, file['id'], 1, file['name'], '<p>rev2</p>')
+        assert rev2['revision'] == 2
+        with pytest.raises(FileRefused, match="revision"):
+            store.combined_files.restore(cid, file['id'], 1, expected_revision=1)
+        conflict = await api.post(f"{base(cid)}/{file['id']}/restore", json={'revision': 1, 'expected_revision': 1})
+        assert conflict.status_code == 409
+        ok = await api.post(f"{base(cid)}/{file['id']}/restore", json={'revision': 1, 'expected_revision': 2})
+        assert ok.status_code == 200 and ok.json()['revision'] == 3

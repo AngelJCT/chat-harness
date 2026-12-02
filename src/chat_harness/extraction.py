@@ -157,7 +157,7 @@ def parse(text: str, finish_reason: FinishReason | None = None, *, limit: int) -
             blocks.append(Proposal(note, kind))
             note = None
         else:
-            raise InvalidReply(f"a {tag.capitalize()}: line; only Note: and Kind: lines are allowed")
+            raise InvalidReply("an unrecognized tag line; only Note: and Kind: lines are allowed")
     if note is not None:
         raise InvalidReply("a Note: line without its Kind: line")
     return Reply(tuple(blocks[:limit]), max(0, len(blocks) - limit))

@@ -351,8 +351,8 @@ export interface DocumentJob {
 
 export interface ActiveFileSummary { id: string; name: string; revision: number; updated_at: string }
 export type WorkspaceUpdate =
-  | { status: "applied"; mode: "patch" | "replace"; file: ActiveFileSummary; previous_revision: number; blocks_applied: number; lines_added: number; lines_removed: number; diff?: string }
-  | { status: "created"; file: ActiveFileSummary }
+  | { status: "applied"; mode: "patch" | "replace" | "continue"; file: ActiveFileSummary; previous_revision: number; blocks_applied: number; lines_added: number; lines_removed: number; diff?: string; complete?: boolean }
+  | { status: "created"; file: ActiveFileSummary; mode?: "continue"; complete?: boolean; lines_added?: number }
   | { status: "failed"; error: string; file_id?: string; name?: string; revision?: number }
 
 export interface Conversation {

@@ -93,7 +93,7 @@ class TavilyClient:
         if not key:
             raise SearchFailed(f"environment variable {self.settings.api_key_env} is not set; nothing was sent")
         url = self.settings.base_url.rstrip("/") + _SEARCH_PATH
-        transport = self._transport or httpx.AsyncHTTPTransport(retries=0)
+        transport = self._transport or httpx.AsyncHTTPTransport(retries=0, trust_env=False)
         if self.wrap is not None:
             transport = self.wrap(transport)
         timeout = httpx.Timeout(self.settings.search_timeout_s)

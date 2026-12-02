@@ -191,13 +191,14 @@ class OpenAIChatAdapter:
                             remote_stopped=True,
                         )
                         return
-                    content_type = response.headers.get("content-type", "")
-                    if not content_type.startswith("text/event-stream"):
+                    content_type = response.headers.get("content-type", "").split(";", 1)[0].strip().lower()
+                    if content_type != "text/event-stream":
+                        raw_type = response.headers.get("content-type", "")
                         yield Failed(
                             aid,
                             AttemptError(
                                 ErrorKind.NOT_STREAMING,
-                                f"expected text/event-stream, got {content_type or 'no content type'}",
+                                f"expected text/event-stream, got {raw_type or 'no content type'}",
                                 response.status_code,
                             ),
                             client_closed=True,
@@ -215,6 +216,12 @@ class OpenAIChatAdapter:
             yield Failed(aid, AttemptError(ErrorKind.TIMEOUT, message), True, None)
         except httpx.ConnectError:
             yield Failed(aid, AttemptError(ErrorKind.CONNECT, f"could not connect to {host}"), False, True)
+        except httpx.DecodingError as exc:
+            message = f"stream decoding failed ({type(exc).__name__})"
+            yield Failed(aid, AttemptError(ErrorKind.STREAM_BROKEN, message), False, None)
+        except httpx.InvalidURL as exc:
+            message = f"invalid request URL ({type(exc).__name__})"
+            yield Failed(aid, AttemptError(ErrorKind.CONNECT, message), False, None)
         except httpx.TransportError as exc:
             if got_response:
                 message = f"connection ended before the stream completed ({type(exc).__name__})"
@@ -240,15 +247,18 @@ class OpenAIChatAdapter:
                 continue
             if data_lines:
                 data, data_lines = "\n".join(data_lines), []
+                if data:
+                    for event in self._on_data(request, data, state, diag):
+                        yield event
+                    if state.terminal:
+                        return
+        if data_lines:
+            data = "\n".join(data_lines)
+            if data:
                 for event in self._on_data(request, data, state, diag):
                     yield event
                 if state.terminal:
                     return
-        if data_lines:
-            for event in self._on_data(request, "\n".join(data_lines), state, diag):
-                yield event
-            if state.terminal:
-                return
         diag.stream_ended = True
         if state.finish_seen:
             diag.warnings.append("stream ended without [DONE] after a finish reason")
@@ -285,9 +295,9 @@ class OpenAIChatAdapter:
             return _with_usage(aid, state, Failed(
                 aid, AttemptError(ErrorKind.MALFORMED_STREAM, "a stream event was not a JSON object"), True, None
             ))
-        if "error" in chunk:
+        if chunk.get("error") is not None:
             error = chunk["error"]
-            raw = error.get("message") if isinstance(error, dict) else error
+            raw = (error.get("message") or error.get("type") or error.get("code") or error) if isinstance(error, dict) else error
             message = self._safe(str(raw))
             diag.provider_message = message
             state.terminal = True
@@ -302,9 +312,14 @@ class OpenAIChatAdapter:
             # 2026-10-25). UNVERIFIED for other builds.
             diag.extra["timings"] = chunk["timings"]
         usage = chunk.get("usage")
-        if isinstance(usage, dict):
-            diag.raw_usage = usage
-            state.usage = self._usage(usage, request, diag)
+        if isinstance(usage, dict) and usage:
+            parsed_usage = self._usage(usage, request, diag)
+            if state.usage is None or any(
+                getattr(parsed_usage, field) is not None
+                for field in ("input_tokens", "output_tokens", "cached_input_tokens", "reasoning_tokens")
+            ):
+                diag.raw_usage = usage
+                state.usage = parsed_usage
         events: list[AttemptEvent] = []
         for choice in chunk.get("choices") or []:
             if not isinstance(choice, dict):
@@ -328,9 +343,10 @@ class OpenAIChatAdapter:
                     events.append(Progress(aid, diag.reasoning_chars))
                 if delta.get("tool_calls"):
                     diag.warnings.append("ignored tool call deltas (native tools were not requested)")
-            if choice.get("finish_reason") is not None:
+            finish = choice.get("finish_reason")
+            if isinstance(finish, str) and finish:
                 state.finish_seen = True
-                state.raw_finish = str(choice["finish_reason"])
+                state.raw_finish = finish
         return events
 
     def _on_chunk(self, request: ChatRequest, chunk: Mapping[str, Any], diag: DiagnosticsBuilder) -> None:
@@ -370,7 +386,9 @@ class OpenAIChatAdapter:
         )
         cap = request.budget.max_output_tokens
         if usage.output_tokens is not None and usage.output_tokens.value > cap:
-            diag.warnings.append(f"reported output tokens {usage.output_tokens.value} exceed the requested cap {cap}")
+            warning = f"reported output tokens {usage.output_tokens.value} exceed the requested cap {cap}"
+            if warning not in diag.warnings:
+                diag.warnings.append(warning)
         return usage
 
     async def _error_message(self, response: httpx.Response, diag: DiagnosticsBuilder) -> str:

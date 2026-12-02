@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { request } from "../api";
 import type { HarnessSettings } from "../types";
 
@@ -13,7 +13,7 @@ const COMPUTED = ["arithmetic", "dates", "recall"] as const;
 type Row<K extends string> = { name: K; label: string; note: string; options?: readonly string[]; pair?: readonly [on: string, off: string] };
 type WebName = Exclude<keyof Web, "online" | "library"> | "enabled"; // the page reads `enabled` as `online`
 
-const webRows = (web: Web): Row<WebName>[] => [
+const webRows = (web: Web, initialMinPassageWords: number | null): Row<WebName>[] => [
   { name: "enabled", label: "Online",
     note: "Off: no search and no page fetch leave this machine; the local library is still read." },
   { name: "coverage_trigger", label: "When the sources miss a key term", options: ["off", "no_passages", "boundary"],
@@ -34,7 +34,8 @@ const webRows = (web: Web): Row<WebName>[] => [
     note: "On: the search asks for each result's date, and a result whose page was not read shows it, marked as the provider's. A page that was read shows only the dates it states. Off: the search request is unchanged." },
   { name: "selection", label: "Passage selection", options: ["bm25", "anchors"],
     note: "anchors: passages with the message's names, numbers and quoted phrases first, and fewer of them. bm25: as before." },
-  { name: "min_passage_words", label: "Shortest passage (words)", options: [...new Set(["0", "8", String(web.min_passage_words)])],
+  { name: "min_passage_words", label: "Shortest passage (words)",
+    options: [...new Set(["0", "8", ...(initialMinPassageWords !== null ? [String(initialMinPassageWords)] : []), String(web.min_passage_words)])],
     note: "A passage with fewer distinct content words is dropped unless it is its source's only one. 0: off." },
   { name: "entity_check", label: "Names in the answer",
     note: "On: after the answer, flag a name in a cited sentence that is in nothing the turn sent. The request is unchanged." },
@@ -111,6 +112,10 @@ export function SettingsPanel({ settings, busy, onChanged }: {
 }) {
   const [problem, setProblem] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const initialMinPassageWords = useRef<number | null>(null);
+  if (initialMinPassageWords.current === null && settings?.web) {
+    initialMinPassageWords.current = settings.web.min_passage_words;
+  }
   if (!settings) return <div className="meta">Settings were not read.</div>;
   const off = busy || saving;
   const changed = new Set(settings.changed ?? []);
@@ -136,7 +141,7 @@ export function SettingsPanel({ settings, busy, onChanged }: {
       {web ? (
         <>
           <h3 className="settings-group">Web and sources</h3>
-          <Rows part="web" rows={webRows(web)} values={{ ...web, enabled: web.online }} changed={changed} off={off} set={setWeb} />
+          <Rows part="web" rows={webRows(web, initialMinPassageWords.current)} values={{ ...web, enabled: web.online }} changed={changed} off={off} set={setWeb} />
         </>
       ) : <p className="meta">Web search is not configured (no [web] section).</p>}
       <h3 className="settings-group">Long conversations</h3>

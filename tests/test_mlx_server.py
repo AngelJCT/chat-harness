@@ -1502,3 +1502,46 @@ async def test_v23_records_survive_without_qualifying_unknown_folders_or_tokeniz
         assert count.exactness is Exactness.ESTIMATE
         assert upgraded._conn.execute("PRAGMA foreign_key_check").fetchall() == []
         await later.shutdown()
+
+
+async def test_wrong_model_chunk_keeps_known_build_missing_fp_contradicts_and_probe_ignores_pending(tmp_path, store):
+    from chat_harness.attempt import DiagnosticsBuilder
+    from chat_harness.domain import CallRole, ChatRequest, ExecutionBudget, TokenCount
+
+    folder, fake, t, binding = counting_setup(tmp_path)
+    ctrl = Controller(store, {"mlx": binding}, make=lambda b: adapter_for(b, t))
+    prior = await ctrl.verify_counting("mlx")
+    adapter = ctrl.mlx("mlx")
+    conv = store.create_conversation().id
+    await answer(ctrl, conv)
+    assert adapter._build == FP
+
+    budget = ExecutionBudget(max_attempts=1, max_output_tokens=64, attempt_deadline_s=1.0)
+    diag = DiagnosticsBuilder()
+    adapter._on_chunk(
+        ChatRequest(conv, "t1", "a1", CallRole.ANSWER, "mlx", str(folder), (), budget),
+        {"model": "/other/model", "system_fingerprint": "evil-fp"},
+        diag,
+    )
+    assert adapter._build == FP and adapter.identity.build == FP
+
+    # Missing system_fingerprint on an exact-admitted turn contradicts via _before_completion.
+    adapter._build = FP
+    diag2 = DiagnosticsBuilder()
+    diag2.reported_model = str(folder)
+    req_exact = ChatRequest(
+        conv, "t2", "a2", CallRole.ANSWER, "mlx", str(folder), (), budget,
+        model_identity=adapter.identity,
+        admitted_input=TokenCount(5, "mlx_chat_template", Exactness.EXACT),
+    )
+    adapter._before_completion(req_exact, type("S", (), {"usage": None, "finish": None, "raw_finish": None, "stop_text": None})(), diag2)
+    assert adapter._contradicted is True and ctrl.verifications.get(prior.id).outcome == "contradicted"
+
+    # Verification probe mismatch must not enqueue user-facing notices into _pending.
+    adapter._pending.clear()
+    adapter._on_chunk(
+        ChatRequest(conv, "t3", "a3", CallRole.VERIFICATION, "mlx", str(folder), (), budget),
+        {"model": "/probe/other", "system_fingerprint": FP},
+        DiagnosticsBuilder(),
+    )
+    assert adapter._pending == []

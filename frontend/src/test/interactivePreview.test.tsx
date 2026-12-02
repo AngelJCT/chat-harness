@@ -156,4 +156,35 @@ describe("InteractivePreviewPanel", () => {
     render(<Log conversation={{ ...conv, archived_at: "fixture" }} live={null} ended={new Map()} settings={settings} />);
     expect(screen.queryByText("Run interactive")).toBeNull();
   });
+
+  it("validates t59:error messages, keeps Escape local, names vendor libraries, and avoids double-DELETE", async () => {
+    const calls = mockFetch({ [START]: session, [STOP]: { stopped: true } });
+    const close = vi.fn();
+    const outerKey = vi.fn();
+    const view = render(
+      <div onKeyDown={outerKey}>
+        <InteractivePreviewPanel target={target} paused={false} onClose={close} />
+      </div>,
+    );
+    const frame = await waitFor(() => {
+      const f = document.querySelector("iframe");
+      if (!f) throw new Error("no frame");
+      return f;
+    });
+    const sendMsg = (data: unknown) =>
+      fireEvent(window, new MessageEvent("message", { origin: "null", source: frame.contentWindow as MessageEventSource, data }));
+    sendMsg({ type: "t59:error", session: "tok", kind: { bad: 1 }, message: { bad: 2 } });
+    expect(screen.queryByText("Preview errors")).toBeNull();
+    sendMsg({
+      type: "t59:error", session: "tok", kind: "error", message: "m".repeat(1200),
+      source: "chartjs/chart.umd.min.js", line: 12, location_kind: "vendor",
+    });
+    expect(await screen.findByText(/Vendor library \(chartjs\/chart\.umd\.min\.js:12\)/)).toBeTruthy();
+    expect(screen.getByText(new RegExp(`m{1000}`)).textContent).not.toContain("m".repeat(1001));
+    fireEvent.keyDown(screen.getByRole("button", { name: "Stop" }), { key: "Escape" });
+    expect(outerKey).not.toHaveBeenCalled();
+    expect(close).toHaveBeenCalledTimes(1);
+    view.unmount();
+    expect(calls.filter((c) => c.method === "DELETE")).toHaveLength(1);
+  });
 });

@@ -179,3 +179,30 @@ async def test_unknown_finish_reason_is_other_with_raw_value_kept():
 
     assert result.finish_reason is FinishReason.OTHER
     assert events[-1].raw_finish_reason == "eos_token"
+
+
+async def test_empty_finish_reason_null_error_empty_usage_and_decoding_error():
+    empty_finish = sse(chunk("a"), {"id": "1", "choices": [{"index": 0, "delta": {}, "finish_reason": ""}]})
+    _, res = await run_once(make_binding(), static(empty_finish))
+    assert res.error is not None and res.error.kind is ErrorKind.STREAM_TRUNCATED
+
+    null_error = sse(chunk("a"), {"id": "1", "choices": [], "error": None}, chunk(finish="stop")) + b"data: [DONE]\n\n"
+    _, res_ok = await run_once(make_binding(), static(null_error))
+    assert res_ok.status is AttemptStatus.COMPLETED and res_ok.text == "a"
+
+    empty_usage = (
+        sse(
+            chunk("a"),
+            {"id": "1", "choices": [], "usage": {"prompt_tokens": 5, "completion_tokens": 2}},
+            {"id": "1", "choices": [{"index": 0, "delta": {}, "finish_reason": "stop"}], "usage": {}},
+        )
+        + b"data: [DONE]\n\n"
+    )
+    _, res_usage = await run_once(make_binding(), static(empty_usage))
+    assert res_usage.usage.input_tokens.value == 5 and res_usage.usage.output_tokens.value == 2
+
+    def raise_decoding(_request):
+        raise httpx.DecodingError("corrupt compressed stream")
+
+    _, res_dec = await run_once(make_binding(), transport(raise_decoding))
+    assert res_dec.error is not None and res_dec.error.kind is ErrorKind.STREAM_BROKEN

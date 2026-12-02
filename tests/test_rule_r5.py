@@ -48,7 +48,7 @@ def by_text(found: Coverage) -> dict[str, Term]:
 
 
 def test_the_rule_in_force_is_r5():
-    assert RULE == "r5"
+    assert RULE == "r6"
 
 
 def test_a_name_of_several_words_is_mentioned_by_a_passage_holding_its_words():
@@ -232,7 +232,7 @@ MODEL = {"file": "Garden-7B-Q4_K_M.gguf", "path": "/m/Garden-7B-Q4_K_M.gguf", "s
 
 def test_a_harness_run_header_records_the_rule(tmp_path):
     header = harness_header(make_binding("hosted"), settings(coverage_trigger="no_passages"), tmp_path / "run.db")
-    assert header["coverage_rule"] == RULE == "r5"
+    assert header["coverage_rule"] == RULE == "r6"
 
 
 def test_a_row_does_not_reuse_a_trigger_arm_made_under_r1_and_reuses_a_trigger_off_run(tmp_path):
@@ -256,7 +256,9 @@ def test_a_row_does_not_reuse_a_trigger_arm_made_under_r1_and_reuses_a_trigger_o
     assert reusable(runs, on, key, "local", options) is None
     assert reusable(runs, off, key, "local", options).name == "b-r1-off.jsonl"
     write("c-r5-on.jsonl", "no_passages", coverage_rule="r5")
-    assert reusable(runs, on, key, "local", options).name == "c-r5-on.jsonl"
+    assert reusable(runs, on, key, "local", options) is None
+    write("d-r6-on.jsonl", "no_passages", coverage_rule=RULE)
+    assert reusable(runs, on, key, "local", options).name == "d-r6-on.jsonl"
 
 
 def comparison_run(run_id: str, trigger: str, rule: str | None) -> tuple[dict, dict, list]:

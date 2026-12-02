@@ -22,6 +22,7 @@ session counts with `utf8_bytes` estimates and a prepare note says why.
 
 from __future__ import annotations
 
+import asyncio
 import dataclasses
 import datetime as dt
 import hashlib
@@ -141,8 +142,12 @@ def _template_bytes(folder: str) -> bytes | None:
     # tokenizer_config.json when a folder has both; the three recorded folders have only the .jinja file.
     path = os.path.join(folder, _TEMPLATE_FILE)
     if os.path.isfile(path):
-        with open(path, "rb") as f:
-            return f.read()
+        try:
+            with open(path, "rb") as f:
+                data = f.read()
+        except OSError:
+            return None
+        return data if data.strip() else None
     config = os.path.join(folder, _TOKENIZER_CONFIG)
     if not os.path.isfile(config):
         return None
@@ -388,7 +393,7 @@ class MlxServerAdapter(OpenAIChatAdapter):
         if counter is None:
             return utf8_bytes_estimate(messages)
         try:
-            tokens = counter.count(messages)
+            tokens = await asyncio.to_thread(counter.count, messages)
         except CountingUnavailable as exc:
             return TokenCount.unavailable(f"{METHOD}: {exc}")
         return TokenCount(tokens, METHOD, self._exactness())
@@ -455,27 +460,49 @@ class MlxServerAdapter(OpenAIChatAdapter):
     def _on_chunk(self, request: ChatRequest, chunk: Mapping[str, Any], diag: DiagnosticsBuilder) -> None:
         fingerprint = chunk.get("system_fingerprint")
         model = chunk.get("model")
+        model_mismatch = isinstance(model, str) and model != self.folder
         differences, notices = [], []
+        if model_mismatch:
+            diag.extra["mlx_identity_conflict"] = True
+            if not diag.extra.get("mlx_model_warned"):
+                diag.extra["mlx_model_warned"] = True
+                differences.append(f"expected model {self.folder}, got {model}")
+                notices.append(f"the MLX server answered as {model}, not the folder sent ({self.folder})")
         if isinstance(fingerprint, str) and fingerprint:
             first = diag.extra.setdefault("mlx_fingerprint", fingerprint)
             if fingerprint != first:
                 diag.extra["mlx_identity_conflict"] = True
         if isinstance(fingerprint, str) and fingerprint and fingerprint != self._build:
-            if self._build is not None:
+            if self._build is not None and not diag.extra.get("mlx_build_warned"):
+                diag.extra["mlx_build_warned"] = True
                 differences.append(f"expected system_fingerprint {self._build}, got {fingerprint}")
                 notices.append(f"the MLX server now reports {fingerprint} (was {self._build})")
-            self._build = fingerprint  # the first one seen in this process, or what arrived instead
-            if self.identity is not None:
-                self.identity = dataclasses.replace(self.identity, build=fingerprint)
-        if isinstance(model, str) and model != self.folder:
-            diag.extra["mlx_identity_conflict"] = True
-            differences.append(f"expected model {self.folder}, got {model}")
-            notices.append(f"the MLX server answered as {model}, not the folder sent ({self.folder})")
-        if not differences or any(w.startswith(_WARNING_PREFIX) for w in diag.warnings):
-            return  # one warning per attempt
+            if not model_mismatch or self._build is None:
+                self._build = fingerprint  # the first one seen in this process, or what arrived instead
+                if self.identity is not None:
+                    self.identity = dataclasses.replace(self.identity, build=fingerprint)
+        if not differences:
+            return
         if request.call_role is not CallRole.VERIFICATION and request.admitted_input is not None:
             # Even the first (estimated) answer in a new process cannot establish the build for a different model.
             self._contradicted = True
             self._count_contradicted(request, request.admitted_input, "; ".join(differences))
         diag.warnings.append(f"{_WARNING_PREFIX} {'; '.join(differences)}")
-        self._pending.extend(notices)
+        if request.call_role is not CallRole.VERIFICATION:
+            self._pending.extend(notices)
+
+    def _before_completion(self, request: ChatRequest, state, diag: DiagnosticsBuilder) -> None:
+        if (request.call_role is not CallRole.VERIFICATION and request.admitted_input is not None
+                and request.admitted_input.exactness is Exactness.EXACT):
+            missing = []
+            if diag.reported_model != self.folder:
+                missing.append(f"expected model {self.folder}, got {diag.reported_model or 'none'}")
+            if not diag.extra.get("mlx_fingerprint"):
+                missing.append("missing system_fingerprint")
+            if missing:
+                diag.extra["mlx_identity_conflict"] = True
+                if not diag.extra.get("mlx_model_warned"):
+                    diag.warnings.append(f"{_WARNING_PREFIX} {'; '.join(missing)}")
+                self._contradicted = True
+                self._count_contradicted(request, request.admitted_input, "; ".join(missing))
+        super()._before_completion(request, state, diag)

@@ -208,8 +208,8 @@ def test_a_turn_with_no_passages_records_them_all_missing():
 
 
 def test_r1_is_any_anchor_missing_over_at_least_one_passage():
-    # T43: the rule in force is r5 (tests/test_rule_r5.py); r1 stays available by name.
-    assert RULE == "r5"
+    # T62: the rule in force is r6; r1 and r5 stay available by name.
+    assert RULE == "r6"
     seen = passage("Kestrel Province has towns.")
     for rule in ("r1", None):
         assert fires(coverage("What is the population of Zorvale, Kestrel Province?", [seen]), rule)
@@ -253,3 +253,24 @@ def test_a_trigger_round_trips_and_old_records_read_without_one():
     assert Coverage.from_dict(found.to_dict()) == found
     assert "trigger" in found.to_dict() and "trigger" not in Coverage(3, ()).to_dict()
     assert Coverage.from_dict({"passages": 2, "terms": []}).trigger is None
+
+
+def test_t62_r6_excludes_fetched_stamp_and_preserves_dotted_acronyms_and_titles():
+    from chat_harness.search.coverage import seen_text
+
+    assert RULE == "r6"
+    p = passage("Report text.", title="Old report", fetched_at="2026-11-30T14:22:00+00:00",
+                published="2024-05-01T00:00:00Z")
+    seen = seen_text(p)
+    assert "2026" not in seen and "UTC" not in seen and "Fetched" not in seen and "2024-05-01" in seen
+    cov = coverage("What happened in 2026 UTC?", [p])
+    assert {t.text: t.hits for t in cov.terms}["2026"] == 0
+
+    us_cov = coverage("Explain the U.S. Constitution", [passage("The US Constitution establishes...")])
+    us_terms = by_text(us_cov)
+    assert "U.S" in us_terms and us_terms["U.S"].also_in == ("S1",)
+    assert us_terms["Constitution"].hits == 1 and us_cov.absent() == []
+
+    assert ("Verlanda", "name") in key_terms("Tell me about Dr. Verlanda.")
+    items = key_terms("Summarize the paper by Dr. Mara Quill-Vance.")
+    assert ("Dr", "name") in items and ("Mara Quill-Vance", "name") in items

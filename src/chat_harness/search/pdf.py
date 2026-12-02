@@ -11,6 +11,7 @@ import io
 import logging
 import re
 import threading
+import time
 from pathlib import Path
 
 from chat_harness.search.extract import Block, Page
@@ -20,6 +21,8 @@ MAX_CHARACTERS = 1_000_000
 MAX_STREAM_BYTES = 8 * 1024 * 1024
 MAX_CONTENT_BYTES = 32 * 1024 * 1024
 MAX_PARSE_OPERATIONS = 200_000
+MAX_XFORM_INVOCATIONS = 200
+MAX_SECONDS = 15.0
 _PARAGRAPH = re.compile(r"\n\s*\n")
 
 
@@ -52,9 +55,15 @@ def read_pdf(url: str, path: Path | bytes, fallback: str) -> Page:
     logger.addHandler(warnings)
     blocks: list[Block] = []
     characters = content_bytes = 0
+    deadline = time.monotonic() + MAX_SECONDS
+
+    def check_deadline() -> None:
+        if time.monotonic() > deadline:
+            raise PdfRefused(f"exceeded the PDF reading time limit ({MAX_SECONDS:g}s)")
 
     def visit(text, *_):
         nonlocal characters
+        check_deadline()
         characters += len(text)
         if characters > MAX_CHARACTERS:
             raise PdfRefused(f"exceeds the PDF extracted-text limit ({MAX_CHARACTERS:,} characters)")
@@ -74,7 +83,7 @@ def read_pdf(url: str, path: Path | bytes, fallback: str) -> Page:
                 stream_parsing_work_maximum_count=MAX_PARSE_OPERATIONS,
                 page_tree_maximum_entries=2_000,
                 page_tree_maximum_page_entries=20_000,
-                xform_maximum_invocations_per_extraction=1_000,
+                xform_maximum_invocations_per_extraction=MAX_XFORM_INVOCATIONS,
             ),
             io.BytesIO(path) if isinstance(path, bytes) else path.open("rb") as stream,
         ):
@@ -88,6 +97,7 @@ def read_pdf(url: str, path: Path | bytes, fallback: str) -> Page:
                 visit(raw_title)
                 title = " ".join(raw_title.split()) or None
             for number, page in enumerate(reader.pages, 1):
+                check_deadline()
                 content = page.get_contents()
                 if content is not None:
                     content_bytes += len(content.get_data())

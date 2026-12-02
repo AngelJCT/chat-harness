@@ -11,9 +11,10 @@ const SAYS: Record<TickState, string> = {
   streaming: "streaming",
 };
 
-/** How many flags a stored check holds: numbers, citations, and unsent links (T18). */
+/** How many flags a stored check holds: numbers, citations, unsent links, single-source and entity warnings. */
 export function flaggedCount(c: Check): number {
-  return c.unsupported + c.uncited + c.unknown_citations + (c.unsent_links ?? 0);
+  return c.unsupported + c.uncited + c.unknown_citations + (c.unsent_links ?? 0)
+    + (c.single_source ?? 0) + (c.unsupported_entities ?? 0);
 }
 
 /** A stored turn's mark: unanswered (failed, cancelled, or no text), flagged by the D8 check, or answered. */

@@ -180,7 +180,7 @@ describe("the Models panel", () => {
     expect(window.confirm).toHaveBeenCalledWith("Stop external llama-server (pid 4321) serving Yours-1B.gguf?");
     await waitFor(() => expect(done).toHaveBeenCalled());
     const post = calls.find(c => c.method === "POST" && c.url === "/api/local-models/stop-external");
-    expect(post?.body).toEqual({ binding: listed.binding });
+    expect(post?.body).toEqual({ binding: listed.binding, pid: 4321 });
   });
 
   it.each([undefined, false])("hides Stop server when external ownership is not verified (%s)", value => {
@@ -357,5 +357,42 @@ describe("unloading and switching local models", () => {
     render(<App />);
     expect(await screen.findByRole("button", { name: "Switch model" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Load a model" })).toBeNull();
+  });
+
+  it("handles null serving_file in loadQuestion, hides Load a model when MLX is ready, and notifies on unmount failure", async () => {
+    const ggufReady = {
+      ...running,
+      runtime: "llama-server" as const,
+      server: { ...running.server!, serving_file: null },
+      servers: [{ binding: running.binding, runtime: "llama-server" as const,
+        server: { ...running.server!, serving_file: null }, exited: null }],
+    };
+    const { ModelsPanel, loadQuestion } = await import("../components/ModelsPanel");
+    const mlxModel = { ...(listed as LocalModels).models[0], runtime: "mlx" as const };
+    expect(loadQuestion(ggufReady, mlxModel)).toContain("serving no reported model and starts mlx_lm.server");
+    expect(loadQuestion(ggufReady, mlxModel)).not.toContain("serving null");
+
+    const mlxReadyBindings = {
+      ...bindings,
+      bindings: [
+        { ...bindings.bindings[0], ready: false, detects: true, runtime: "llama-server" },
+        { ...bindings.bindings[1], ready: true, detects: false, runtime: "mlx" },
+      ],
+    };
+    mockFetch({ "GET /api/bindings": mlxReadyBindings, "GET /api/conversations": conversations,
+      "GET /api/maintenance": maintenance, "GET /api/memory": memory, "GET /api/candidates": candidates });
+    render(<App />);
+    expect(await screen.findByRole("button", { name: "Switch model" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Load a model" })).toBeNull();
+
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    const pending = deferred<Response>();
+    const notify = vi.fn();
+    mockFetch({ "GET /api/local-models": listed, "POST /api/local-models/load": () => pending.promise });
+    const view = render(<ModelsPanel busy={false} reloadKey={0} onBusy={noop} onLoaded={noop} notify={notify} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Load Garden-7B-Q4_K_M.gguf" }));
+    view.unmount();
+    await act(async () => pending.resolve(json({ error: { code: "load_failed", message: "boom after close" } }, 500)));
+    expect(notify).toHaveBeenCalledWith("boom after close", "bad");
   });
 });

@@ -293,6 +293,13 @@ class ExtractionStore(JobTables):
         return self._conn.execute("SELECT * FROM extraction_attempts WHERE job_id = ? AND message_id = ? "
                                   "ORDER BY seq", (job_id, message_id)).fetchall()
 
+    def attempts_used(self, message_id: str) -> int:
+        """Total dispatch rows across all jobs for this queued message (T61 cross-job cap)."""
+        return self._conn.execute(
+            "SELECT COUNT(*) FROM extraction_attempts WHERE message_id = ?",
+            (message_id,),
+        ).fetchone()[0]
+
     # --- candidates -------------------------------------------------------------------------
 
     def candidates(

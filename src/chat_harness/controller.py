@@ -89,7 +89,8 @@ from pathlib import Path
 from typing import Awaitable, Callable, Mapping, Sequence
 
 from chat_harness import extraction
-from chat_harness.code_edit import apply_model_edit, has_closed_complete_html_block, suggest_filename
+from chat_harness.code_edit import (apply_model_edit, has_closed_complete_html_block, is_complete_html_document,
+                                    stitch_code_continuation, suggest_filename, _bounded_diff, truncated_code_block, workspace_file_block)
 from chat_harness.attachment import Attachment, AttachmentRefused, read_attachment
 from chat_harness.attempt import AttemptStream
 from chat_harness.computed import Computed, ComputedAdapter, answered_by, compute
@@ -127,7 +128,7 @@ from chat_harness.domain import (
 )
 from chat_harness.local_models import LocalModel, LocalModels, LoadRefused
 from chat_harness.maintenance import Maintenance, MaintenanceRefused
-from chat_harness.memory import MemoryItem, MemoryOff, applicable, pinned_block
+from chat_harness.memory import MemoryItem, MemoryOff, applicable, pinned_block, plain
 from chat_harness.policy import LOCAL, Destination, DestinationNotGranted, destination_of
 from chat_harness.pool import Busy, LocalPool
 from chat_harness.providers import make_adapter
@@ -135,6 +136,7 @@ from chat_harness.providers.base import ChatAdapter
 from chat_harness.providers.llama_server import LlamaServerAdapter, LlamaServerError, VerificationIncomplete
 from chat_harness.providers.lamq import LamqAdapter, LamqServerError
 from chat_harness.providers.mlx_server import MlxServerAdapter, MlxServerError
+from chat_harness.search.coverage import phrase_pattern
 from chat_harness.search.pipeline import HOW_TO_FLOOR, LibraryLookup, Stage, WebSearch, WebTurn
 from chat_harness.search.passages import Attached
 from chat_harness.search.routing import Route, WebMode, asks_for_search, how_to, route, skipped, supplied_urls
@@ -287,7 +289,7 @@ class Controller:
         self.maintenance = Maintenance(
             store, maintenance, binding=None if name is None else self.bindings[name],
             adapter=lambda: self.adapter(name), prepare=lambda: self.prepare(name), pool=self.pool,
-            identity=lambda: self.identity(name),
+            identity=lambda: self._record_identity(name),
         )
         if maintenance is None and extraction is not None:
             self.maintenance.extraction = extraction
@@ -334,6 +336,7 @@ class Controller:
         if name not in self._adapters:
             adapter = self._make(self.binding(name))
             if isinstance(adapter, LlamaServerAdapter) and adapter.detects:
+                adapter.counting_identity_of = lambda identity: self._counting_identity(name, identity)
                 adapter.counting_records = lambda identity: basis(self.verifications.latest(
                     self._counting_identity(name, identity)))
                 adapter.on_contradiction = lambda request: self._contradicted(name, request)
@@ -425,8 +428,6 @@ class Controller:
     def _contradicted(self, name: str, request: ChatRequest) -> None:
         """A report contradicted an exact count on a detecting binding: mark the model's verification record."""
         try:
-            if request.model_identity:
-                request = dataclasses.replace(request, model_identity=self._counting_identity(name, request.model_identity))
             self.verifications.contradict(request)
         except StoreError:
             pass  # the session is demoted to estimate either way; the record is checked again on the next read
@@ -438,6 +439,8 @@ class Controller:
         # The adapter already demoted admission. A store error must not discard the streamed answer.
         with contextlib.suppress(StoreError):
             self.verifications.contradict_record(record_id, request)
+        if request.binding_name in self._adapters:
+            self._notes[request.binding_name] = self._adapters[request.binding_name].notes
 
     async def verify_counting(self, name: str) -> VerificationRecord:
         """Run T2n's probes on the loaded model of a detecting binding and store the outcome. Holds the local
@@ -518,10 +521,10 @@ class Controller:
         """Validate both ports and the selection before replacing an owned child. Hold the pool through rebind."""
         if not self.launchers:
             raise LoadRefused("no model can be loaded here: configure [local_models], [mlx_models] or [lamq_models] and use serve")
-        self._revoke_preview(None)
         self.pool.claim_load(f"loading {Path(path).name}")
         try:
-            lock = self.folder_launcher.switch_lock() if self.folder_launcher else contextlib.nullcontext()
+            locker = self.folder_launcher or self.local_models
+            lock = locker.switch_lock() if locker else contextlib.nullcontext()
             with lock:
                 # Prefer the validated packed format if a folder also contains ordinary MLX weights.
                 model = next((m for launcher in reversed(self.launchers.values()) for m in launcher.models()[0]
@@ -534,6 +537,14 @@ class Controller:
 
                 thinking = thinking or ThinkingChoice()
                 lines = await launcher.load(model, peers=peers, thinking=thinking)
+                self._revoke_preview(None)
+                for peer in peers:
+                    pname = peer.binding_name
+                    self._adapters.pop(pname, None)
+                    self._notes.pop(pname, None)
+                    self._notices.pop(pname, None)
+                    if peer.binding.mlx is not None:
+                        self.bindings[pname] = peer.binding
                 name = launcher.binding_name
                 if launcher.binding.mlx is not None:
                     # A fresh process needs a fresh adapter even when a folder of the same name was loaded.
@@ -577,12 +588,14 @@ class Controller:
             managed = next((m for m in self.launchers.values() if m.running()), None)
             if managed is None:
                 raise LoadRefused("no app-started local model is currently running")
-        self._revoke_preview(None)
         self.pool.claim_load(f"unloading {managed.server_name}")
         try:
             with managed.switch_lock():
                 lines = await managed._stop_owned()
+            self._revoke_preview(None)
             name = managed.binding_name
+            if managed.binding.mlx is not None:
+                self.bindings[name] = managed.binding
             self._adapters.pop(name, None)
             self._notes.pop(name, None)
             self._notices.pop(name, None)
@@ -590,7 +603,7 @@ class Controller:
         finally:
             self.pool.release_load()
 
-    async def stop_external_server(self, binding: str | None = None) -> list[str]:
+    async def stop_external_server(self, binding: str | None = None, *, expected_pid: int | None = None) -> list[str]:
         """Stop one explicitly confirmed external local server after runtime ownership checks."""
         if binding is not None:
             managed = next((m for m in self.launchers.values() if m.binding_name == binding), None)
@@ -598,21 +611,27 @@ class Controller:
                 raise LoadRefused("no managed server for this binding")
         else:
             managed = None
-            for candidate in self.launchers.values():
-                if candidate.running():
-                    continue
-                answering, _ = await candidate.probe()
-                if answering:
-                    managed = candidate
-                    break
-            if managed is None:
-                raise LoadRefused("no external local server is currently answering")
-        self._revoke_preview(None)
-        self.pool.claim_load(f"stopping external {managed.server_name}")
+        self.pool.claim_load("stopping external server" if managed is None else f"stopping external {managed.server_name}")
         try:
+            if managed is None:
+                answering = []
+                for candidate in self.launchers.values():
+                    if candidate.running():
+                        continue
+                    ok, _ = await candidate.probe()
+                    if ok:
+                        answering.append(candidate)
+                if not answering:
+                    raise LoadRefused("no external local server is currently answering")
+                if len(answering) > 1:
+                    raise LoadRefused("multiple external local servers are answering; choose one explicitly")
+                managed = answering[0]
             with managed.switch_lock():
-                lines = await managed.stop_external()
+                lines = await managed.stop_external(expected_pid=expected_pid)
+            self._revoke_preview(None)
             name = managed.binding_name
+            if managed.binding.mlx is not None:
+                self.bindings[name] = managed.binding
             self._adapters.pop(name, None)
             self._notes.pop(name, None)
             self._notices.pop(name, None)
@@ -627,7 +646,8 @@ class Controller:
             raise LoadRefused("no managed server for this binding")
         self.pool.claim_load(f"stopping {managed.server_name}")
         try:
-            lock = self.folder_launcher.switch_lock() if self.folder_launcher else contextlib.nullcontext()
+            locker = self.folder_launcher or self.local_models
+            lock = locker.switch_lock() if locker else contextlib.nullcontext()
             with lock:
                 return await managed.stop_earlier()
         finally:
@@ -758,7 +778,8 @@ class Controller:
             if attachment is not None:
                 self._require_attachable(binding, policy)
             if computed is None:
-                web, lent = await self._web_for(binding, conversation_id, text, policy, on_stage, attachment, edit_file_id is not None)
+                web, lent = await self._web_for(binding, conversation_id, text, policy, on_stage, attachment,
+                                                edit_file_id is not None, workspace_file=workspace_file)
                 if lent:  # T28: another answer may have run meanwhile; admit under the model loaded now
                     await self.prepare(binding.name)
                     binding = self.adapter(binding.name).binding
@@ -781,10 +802,17 @@ class Controller:
                     raise ContextRefused(f"{exc} Note: the message's query had already been sent to "
                                          f"{web.provider_host} before this refusal.") from None
                 raise
+            workspace_base_revision = None if workspace_file is None else workspace_file[1]
+            workspace_auto_capture = bool(
+                auto_workspace and edit_file_id is None and self.store.combined_files.active_file(conversation_id) is None
+            )
             cue = None if self.maintenance.extraction is None else extraction.cue(text)
             record = self.store.admit_turn(conversation_id, text, binding, context=policy, web=WebRecord.of(pack),
                                            evidence=pack, extraction_cue=cue,
-                                           identity=self._record_identity(binding.name))
+                                           identity=self._record_identity(binding.name),
+                                           workspace_file_id=edit_file_id,
+                                           workspace_base_revision=workspace_base_revision,
+                                           workspace_auto_capture=workspace_auto_capture)
             if cue is not None:
                 self.maintenance.wake()
             held = self._attachments.get(conversation_id)
@@ -792,10 +820,78 @@ class Controller:
                 del self._attachments[conversation_id]  # it went with this turn; the next message has none
             return self._turn(binding, record, pack, prior_attempts=0, computed=computed,
                                   workspace_file_id=edit_file_id,
-                                  workspace_base_revision=None if workspace_file is None else workspace_file[1],
+                                  workspace_base_revision=workspace_base_revision,
                                   workspace_base_name=None if workspace_file is None else workspace_file[0],
                                   workspace_base_body=None if workspace_file is None else workspace_file[2],
-                                  workspace_auto_capture=(auto_workspace and edit_file_id is None and self.store.combined_files.active_file(conversation_id) is None))
+                                  workspace_auto_capture=workspace_auto_capture)
+        except BaseException:
+            self._release(conversation_id)
+            raise
+
+    async def continue_code_turn(self, conversation_id: str, source_turn_id: str, answer_message_id: str,
+                                 binding_name: str | None = None) -> Turn:
+        """Admit one cross-runtime turn that continues a truncated code block without searching the web."""
+        record = self._require_conversation(conversation_id)
+        self.store.require_regular_chat(conversation_id)
+        if record.archived_at is not None:
+            raise ContinueRefused("unarchive the conversation before continuing code")
+        try:
+            source = self.store.get_turn(source_turn_id)
+        except StoreError:
+            raise ContinueRefused("the selected answer is unavailable to continue") from None
+        if source.conversation_id != conversation_id or source.answer_message_id != answer_message_id or source.answer_text is None:
+            raise ContinueRefused("the selected answer is unavailable to continue")
+
+        source_meta = None
+        edit_file_id = base_rev = base_name = None
+        partial_body = None
+        lang = ""
+        turn_files = self.store.combined_files.turn_revisions(conversation_id)
+        if source.id in turn_files:
+            f = self.store.combined_files.get(conversation_id, turn_files[source.id]["file_id"])
+            if not is_complete_html_document(f["body"]):
+                lang, partial_body = "html", f["body"]
+                edit_file_id, base_rev, base_name = f["id"], f["revision"], f["name"]
+        if partial_body is None:
+            found = truncated_code_block(source.answer_text)
+            if found is None:
+                raise ContinueRefused("the selected answer has no truncated code block to continue")
+            block_idx, lang, partial_body = found
+            source_meta = {"turn_id": source.id, "answer_message_id": answer_message_id, "block_index": block_idx,
+                           "language": lang or None}
+
+        binding = self.binding(binding_name)
+        binding.check_limits()
+        await self._claim(conversation_id, binding)
+        try:
+            self.require_destination(conversation_id, binding)
+            await self.prepare(binding.name)
+            binding = self.adapter(binding.name).binding
+            policy = binding.context_policy()
+            mode = self.store.get_conversation(conversation_id).web_mode
+            web = WebTurn(skipped(mode, "continuing a truncated code block: the message is not searched"),
+                          self._now(), None if self.web is None else self.web.settings.timezone)
+            user_text = f"Continue truncated {lang or 'code'} block"
+            pack = await self._pack(binding, conversation_id, user_text, policy, before_seq=None, web=web,
+                                    code_continuation=(lang, partial_body))
+            cue = None if self.maintenance.extraction is None else extraction.cue(user_text)
+            admitted = self.store.admit_turn(conversation_id, user_text, binding, context=policy, web=WebRecord.of(pack),
+                                             evidence=pack, extraction_cue=cue,
+                                             identity=self._record_identity(binding.name),
+                                             workspace_file_id=edit_file_id,
+                                             workspace_base_revision=base_rev,
+                                             workspace_auto_capture=False)
+            if cue is not None:
+                self.maintenance.wake()
+            return self._turn(binding, admitted, pack, prior_attempts=0,
+                              workspace_file_id=edit_file_id,
+                              workspace_base_revision=base_rev,
+                              workspace_base_name=base_name,
+                              workspace_base_body=partial_body if edit_file_id else None,
+                              workspace_auto_capture=False,
+                              code_continue_lang=lang,
+                              code_continue_body=partial_body,
+                              code_continue_source=source_meta)
         except BaseException:
             self._release(conversation_id)
             raise
@@ -895,9 +991,20 @@ class Controller:
             check_launch = None
             if continuation:
                 parent, check_launch = self._continuation_guard(record, continuation)
+            workspace_file = None
+            if record.workspace_file_id is not None:
+                if record.workspace_base_revision is None:
+                    raise RetryRefused("this turn's workspace file revision is unavailable; send a new message")
+                rev = self.store.combined_files.get_revision(
+                    conversation_id, record.workspace_file_id, record.workspace_base_revision
+                )
+                if rev is None:
+                    raise RetryRefused("the workspace file for this turn is unavailable; send a new message")
+                workspace_file = (rev["name"], rev["revision"], rev["body"])
             web = self._retried_web(record)
             pack = await self._pack(
-                binding, conversation_id, record.user_text, record.context, before_seq=record.seq, web=web
+                binding, conversation_id, record.user_text, record.context, before_seq=record.seq, web=web,
+                workspace_file=workspace_file,
             )
             if continuation:
                 if base_fingerprint(pack.messages) != parent.base_messages_fingerprint:
@@ -908,8 +1015,15 @@ class Controller:
                 pack = dataclasses.replace(pack, messages=messages, input_count=count)
                 await self.prepare(binding.name)  # read /props again after counting, under the generation claim
                 check_launch()
-            return self._turn(binding, record, pack, prior_attempts=record.attempts, continuation=continuation,
-                              check_launch=check_launch)
+            return self._turn(
+                binding, record, pack, prior_attempts=record.attempts, continuation=continuation,
+                check_launch=check_launch,
+                workspace_file_id=record.workspace_file_id,
+                workspace_base_revision=record.workspace_base_revision,
+                workspace_base_name=None if workspace_file is None else workspace_file[0],
+                workspace_base_body=None if workspace_file is None else workspace_file[2],
+                workspace_auto_capture=record.workspace_auto_capture,
+            )
         except BaseException:
             self._release(conversation_id)
             raise
@@ -928,6 +1042,7 @@ class Controller:
         web: WebTurn | None,
         count: Callable[[Sequence[Message]], Awaitable[TokenCount]] | None = None,
         workspace_file: tuple[str, int, str] | None = None,
+        code_continuation: tuple[str, str] | None = None,
     ) -> Pack:
         """`count` (T34): how the request is counted when the binding's own counting must not be asked."""
         conversation = self.store.get_conversation(conversation_id)
@@ -955,6 +1070,7 @@ class Controller:
             history_digest=self.context.history_digest,
             evidence_fit=self.context.evidence_fit,  # D41 (T39)
             workspace_file=workspace_file,
+            code_continuation=code_continuation,
         )
 
     def _history_floor(self, conversation_id: str, before_seq: int | None) -> int:
@@ -967,11 +1083,15 @@ class Controller:
 
     def _subject(self, conversation_id: str) -> str | None:
         """The name a pronoun in the next message stands for (T30): the longest name among the previous
-        turn's recorded key terms, when that turn's query went to the search provider. None otherwise."""
+        turn's recorded key terms that went to the search provider in `last.web.query` (D33). None otherwise."""
         last = self.store.last_turn(conversation_id)
-        if last is None or last.web is None or not last.web.searched or not last.web.coverage:
+        if last is None or last.web is None or not last.web.searched or not last.web.query or not last.web.coverage:
             return None
-        names = [t["text"] for t in last.web.coverage.get("terms", ()) if t.get("kind") == "name"]
+        folded_query = plain(last.web.query.casefold())
+        names = [
+            t["text"] for t in last.web.coverage.get("terms", ())
+            if t.get("kind") == "name" and (pat := phrase_pattern(t["text"])) is not None and pat.search(folded_query)
+        ]
         return max(names, key=len) if names else None
 
     def _route(self, conversation: ConversationRecord, binding: Binding, text: str, policy: ContextPolicy,
@@ -985,9 +1105,11 @@ class Controller:
             return routed
         urls = "; the supplied URL is fetched" if len(routed.urls) == 1 else (
             "; the supplied URLs are fetched" if routed.urls else "")
+        why = ("a file is attached" if attachment is not None
+               else "an active workspace file is open for editing")
         return dataclasses.replace(
             routed, search=False, query=None, subject=None,
-            reason="a file is attached: the message is not searched unless it asks for a search or Web is On" + urls)
+            reason=f"{why}: the message is not searched unless it asks for a search or Web is On" + urls)
 
     def _route_web(self, conversation: ConversationRecord, binding: Binding, text: str,
                    policy: ContextPolicy) -> Route:
@@ -1038,7 +1160,8 @@ class Controller:
         return how_to(text)
 
     async def _web_for(self, binding: Binding, conversation_id: str, text: str, policy: ContextPolicy,
-                       on_stage: Stage | None = None, attachment: Attachment | None = None, workspace_editing: bool = False
+                       on_stage: Stage | None = None, attachment: Attachment | None = None, workspace_editing: bool = False,
+                       workspace_file: tuple[str, int, str] | None = None,
                        ) -> tuple[WebTurn, bool]:
         """Route the message, and run its web work and its library lookup when it has some. The second value
         is whether the local pool was lent meanwhile (T28)."""
@@ -1066,6 +1189,8 @@ class Controller:
         head = (Message(Role.SYSTEM, conversation.system_prompt),) if conversation.system_prompt else ()
         probe = text + "\n\n" + WebTurn(routed, as_of, self.web.settings.timezone,
                                         library=looked, attachment=info).longest_none_block()
+        if workspace_file is not None:
+            probe = probe + "\n\n" + workspace_file_block(*workspace_file)
         count = self.adapter(binding.name).count_input
         pins, _ = self._pins_for(conversation, binding, policy)  # T44: required with the message, after the web block
         if pins:
@@ -1176,7 +1301,10 @@ class Controller:
               workspace_base_revision: int | None = None,
               workspace_base_name: str | None = None,
               workspace_base_body: str | None = None,
-              workspace_auto_capture: bool = False) -> Turn:
+              workspace_auto_capture: bool = False,
+              code_continue_lang: str | None = None,
+              code_continue_body: str | None = None,
+              code_continue_source: dict | None = None) -> Turn:
         """A retry never passes `computed`: the second attempt of a computed turn goes to the model."""
         notices = self._notices.pop(binding.name, [])
         self.store.record_notices(record.id, prior_attempts + 1, notices)  # kept past the stream
@@ -1215,6 +1343,9 @@ class Controller:
             workspace_base_name=workspace_base_name,
             workspace_base_body=workspace_base_body,
             workspace_auto_capture=workspace_auto_capture,
+            code_continue_lang=code_continue_lang,
+            code_continue_body=code_continue_body,
+            code_continue_source=code_continue_source,
         )
 
     # --- settings changed while the app runs (T31) ---------------------------------------
@@ -1507,7 +1638,10 @@ class Controller:
         try:
             async for event in running.stream:
                 if isinstance(event, Completed):
-                    running.workspace_update = self._apply_workspace_after_turn(running)
+                    try:
+                        running.workspace_update = self._apply_workspace_after_turn(running)
+                    except Exception as exc:
+                        running.workspace_update = {"status": "failed", "error": f"Workspace update failed: {exc}"}
                 running.events.put_nowait(event)
         except Exception as exc:
             running.error = exc
@@ -1522,17 +1656,53 @@ class Controller:
             result = running.stream.result
         except RuntimeError:
             return None
-        if not result.has_answer or str(result.status) != "completed" or str(result.finish_reason) != "stop":
+        continuing_code = turn.code_continue_body is not None
+        if (not result.has_answer or str(result.status) != "completed"
+                or (str(result.finish_reason) != "stop" and not continuing_code)):
             return None
         cid = turn.conversation_id
+        answer_text = result.text
+        if turn.continuation is not None:
+            answer_text = self.store.get_turn(turn.turn_id).answer_text or result.text
         try:
+            if continuing_code:
+                if turn.code_continue_lang != "html":
+                    return None
+                outcome = stitch_code_continuation(turn.code_continue_body or "", answer_text, lang="html")
+                if outcome.kind == "none" or outcome.body is None:
+                    return {"status": "failed", "name": turn.workspace_base_name or "code.html",
+                            "error": outcome.error or "The continuation did not contain code to append."}
+                complete = outcome.kind in ("complete", "replace")
+                if turn.workspace_file_id is not None:
+                    fid = turn.workspace_file_id; base_rev = turn.workspace_base_revision; base_name = turn.workspace_base_name
+                    current = self.store.combined_files.get(cid, fid)
+                    if current["revision"] != base_rev:
+                        return {"status": "failed", "file_id": fid, "revision": current["revision"],
+                                "error": "The file was edited while the model was answering; the model's edit was not applied."}
+                    updated = self.store.combined_files.edit(cid, fid, base_rev, base_name, outcome.body,
+                                                             edit_kind="ai_replace", turn_id=turn.turn_id)
+                    if complete:
+                        self.store.combined_files.set_active_file(cid, fid)
+                    self._revoke_preview(cid)
+                    return {"status": "applied", "mode": "continue", "complete": complete,
+                            "file": {"id": updated["id"], "name": updated["name"], "revision": updated["revision"], "updated_at": updated["updated_at"]},
+                            "previous_revision": base_rev, "blocks_applied": 1,
+                            "lines_added": outcome.lines_added, "lines_removed": 0,
+                            "diff": _bounded_diff(turn.code_continue_body or "", outcome.body)}
+                name = suggest_filename(outcome.body)
+                created = self.store.combined_files.create_from_text(
+                    cid, name, outcome.body, turn_id=turn.turn_id,
+                    sources=[turn.code_continue_source] if turn.code_continue_source else [], activate=complete)
+                return {"status": "created", "mode": "continue", "complete": complete,
+                        "file": {"id": created["id"], "name": created["name"], "revision": created["revision"], "updated_at": created["updated_at"]},
+                        "lines_added": outcome.lines_added}
             if turn.workspace_file_id is not None:
                 fid = turn.workspace_file_id; base_rev = turn.workspace_base_revision; base_name = turn.workspace_base_name
                 current = self.store.combined_files.get(cid, fid)
                 if current["revision"] != base_rev:
                     return {"status": "failed", "file_id": fid, "revision": current["revision"],
                             "error": "The file was edited while the model was answering; the model's edit was not applied."}
-                outcome = apply_model_edit(turn.workspace_base_body or "", result.text)
+                outcome = apply_model_edit(turn.workspace_base_body or "", answer_text)
                 if outcome.kind in ("patch", "replace") and outcome.new_body is not None:
                     updated = self.store.combined_files.edit(cid, fid, base_rev, base_name, outcome.new_body,
                                                              edit_kind=f"ai_{outcome.kind}", turn_id=turn.turn_id)
@@ -1545,7 +1715,7 @@ class Controller:
                     return {"status": "failed", "file_id": fid, "name": base_name, "revision": base_rev, "error": outcome.error}
                 return None
             if turn.workspace_auto_capture and self.store.combined_files.active_file(cid) is None:
-                found = has_closed_complete_html_block(result.text)
+                found = has_closed_complete_html_block(answer_text)
                 if found:
                     stored = self.store.get_turn(turn.turn_id)
                     created = self.store.combined_files.create_from_block(cid, suggest_filename(found[1]), {

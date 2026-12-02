@@ -119,11 +119,20 @@ class LlamaServerAdapter(OpenAIChatAdapter):
         # For a detecting binding: given the loaded model, whether a passing verification record matches it, and
         # the basis to show. Set by the controller, which reads the store.
         self.counting_records: Callable[[ModelIdentity], tuple[bool, str]] | None = None
+        self.counting_identity_of: Callable[[ModelIdentity], ModelIdentity] = lambda identity: identity
+        self._admitted_counting: dict[str, ModelIdentity] = {}
         self.notes: list[str] = []  # the last prepare's notes
         # Called when a reported count contradicts an exact one for a detecting binding (the controller marks
         # the matching verification record contradicted).
         self.on_contradiction: Callable[[ChatRequest], None] | None = None
         self._token_counts: OrderedDict[bytes, int] = OrderedDict()
+
+    def start(self, request: ChatRequest):
+        stream = super().start(request)
+        if self.detects and request.model_identity is not None:
+            self._admitted_counting[request.attempt_id] = self.counting_identity_of(request.model_identity)
+            stream.add_finish_callback(lambda _, aid=request.attempt_id: self._admitted_counting.pop(aid, None))
+        return stream
 
     def __repr__(self) -> str:
         return f"LlamaServerAdapter(binding={self.binding.name!r})"
@@ -148,6 +157,8 @@ class LlamaServerAdapter(OpenAIChatAdapter):
             self._verified, self.counting_basis = False, "not verified"
         else:
             self._verified, self.counting_basis = self.counting_records(self.identity)
+            if self._contradicted and self._verified:
+                self.counting_basis = "contradicted this session; verify again"
         if self.detects:
             self._replace_counting_line()
 
@@ -392,6 +403,7 @@ class LlamaServerAdapter(OpenAIChatAdapter):
 
     def _count_contradicted(self, request: ChatRequest, admitted: TokenCount, warning: str) -> None:
         sent_on = request.model_identity
+        counted = self._admitted_counting.pop(request.attempt_id, None)
         same_model = sent_on is None or self.identity is None or sent_on.key == self.identity.key
         if same_model:
             self._invalidate_counts()
@@ -402,7 +414,8 @@ class LlamaServerAdapter(OpenAIChatAdapter):
             if not self.detects:
                 self._replace_counting_line()  # a detecting binding's line follows its basis on the next prepare
         if self.detects and sent_on is not None and self.on_contradiction is not None:
-            self.on_contradiction(request)
+            resolved = counted if counted is not None else self.counting_identity_of(sent_on)
+            self.on_contradiction(dataclasses.replace(request, model_identity=resolved))
 
     # --- Verify counting (T13a) -------------------------------------------------
 
@@ -419,7 +432,12 @@ class LlamaServerAdapter(OpenAIChatAdapter):
         identity, probes, dispatches = self.identity, [], 0
         self._invalidate_counts()  # qualification must query the tokenizer afresh
         for n, messages in enumerate(VERIFY_PROBES, 1):
-            native = await self._native_count(messages)
+            try:
+                native = await self._native_count(messages)
+            except LlamaServerError as exc:
+                if dispatches:
+                    raise VerificationIncomplete(f"probe {n}: {exc}", dispatches) from None
+                raise
             request = ChatRequest(
                 conversation_id="verify-counting", turn_id=new_id("verify"), attempt_id=new_id("vatt"),
                 call_role=CallRole.VERIFICATION, binding_name=self.binding.name,

@@ -217,8 +217,10 @@ def strip_opening(query: str) -> str:
         shorter = None
         aside = _ASIDE_END.search(rest)
         if aside:
-            words = re.findall(r"[^\W\d_]+", _fold(rest[: aside.start()]))
-            if words and len(words) <= _ASIDE_MAX_WORDS and all(w in _ASIDE_WORDS for w in words):
+            lead = rest[: aside.start()]
+            words = re.findall(r"[^\W\d_]+", _fold(lead))
+            if (words and len(words) <= _ASIDE_MAX_WORDS and all(w in _ASIDE_WORDS for w in words)
+                    and not re.search(r"\d", lead) and not _has_anchor(lead)):
                 shorter = rest[aside.end():]
         if shorter is None:
             statement = _STATEMENT_END.search(rest)
@@ -315,9 +317,14 @@ def _subject_before(folded: str, pronoun: re.Match[str]) -> bool:
 def _arithmetic(folded: str) -> bool:
     numbers = re.findall(r"\d+(?:[.,]\d+)?", folded)
     words = re.findall(r"[^\W\d_]+", folded)
-    return len(numbers) >= 2 and bool(_OPERATOR.search(re.sub(r"[a-z]+", " ", folded)) or set(words) & {
-        "plus", "minus", "times", "divided", "percent", "mas", "menos", "por", "entre", "porciento",
-    }) and all(w in _ARITHMETIC_WORDS or w == "x" for w in words)
+    has_mul_x = bool(re.search(r"\d\s*x\s*\d", folded))
+    return len(numbers) >= 2 and (
+        has_mul_x
+        or bool(_OPERATOR.search(re.sub(r"[a-z]+", " ", folded)))
+        or bool(set(words) & {
+            "plus", "minus", "times", "divided", "percent", "mas", "menos", "por", "entre", "porciento",
+        })
+    ) and all(w in _ARITHMETIC_WORDS or w == "x" for w in words)
 
 
 def _supplies_text(text: str, folded: str, urls: tuple[str, ...]) -> bool:
@@ -360,6 +367,14 @@ def how_to(text: str) -> str | None:
     return cue.group(0) if cue else None
 
 
+_DIM_TOKEN = re.compile(r"\b[234]d\b")
+
+
+def _number_cue(folded: str) -> str | None:
+    m = re.search(r"\d+", _DIM_TOKEN.sub(" ", folded))
+    return m.group(0) if m else None
+
+
 def route(text: str, mode: WebMode, *, max_query_chars: int, query_form: str = "message",
           subject: str | None = None) -> Route:
     """`subject` (T30): a name from the previous searched turn, for a message whose only subject is a pronoun."""
@@ -393,7 +408,7 @@ def route(text: str, mode: WebMode, *, max_query_chars: int, query_form: str = "
     pronoun = _lone_pronoun(text, folded)
     if pronoun:
         named = None if subject is None else with_subject(query, subject)
-        if named is not None and not explicit:
+        if named is not None:
             cut = query_of(named, max_query_chars)
             if subject in cut:  # the name survived the query's length bound
                 return Route(mode, True, f"its subject is a pronoun ({pronoun.group(0)!r}); the query names "
@@ -406,7 +421,7 @@ def route(text: str, mode: WebMode, *, max_query_chars: int, query_form: str = "
         return search(f"an explicit search request ({explicit.group(0)!r})")
     for cue, found in (
         ("a named entity", entity),
-        ("a number", re.search(r"\d+", folded) and re.search(r"\d+", folded).group(0)),
+        ("a number", _number_cue(folded)),
         ("a question word", (m := _QUESTION.search(folded)) and m.group(0)),
         ("a price, date, or version word", (m := _FACT_WORD.search(folded)) and m.group(0)),
         ("a recency word", (m := _RECENT.search(folded)) and m.group(0)),

@@ -388,3 +388,27 @@ async def test_transient_native_counting_failure_does_not_discard_verification(p
         assert "event: completed" in answer.text
     [attempt] = ctrl.store.attempts(ctrl.store.last_turn(cid).id)
     assert attempt.admitted_input.method == METHOD and attempt.admitted_input.exactness is Exactness.EXACT
+
+
+async def test_lamq_null_model_ignored_and_missing_mlx_raises_config_error():
+    from chat_harness.attempt import DiagnosticsBuilder
+    from chat_harness.domain import CallRole, ChatRequest, ConfigError, ExecutionBudget
+    from chat_harness.providers.lamq import LamqAdapter
+    from support import make_binding
+
+    with pytest.raises(ConfigError, match="no \\[mlx\\] section"):
+        LamqAdapter(make_binding("no_mlx"))
+
+    folder = Path("/fixture/folder")
+    lamq_binding = make_binding(
+        "inkling",
+        connection={"base_url": "http://127.0.0.1:8082/v1", "connect_timeout_s": 5, "read_timeout_s": 10},
+        model={"model_id": str(folder), "context_limit_tokens": 4096, "context_limit_source": "fixture"},
+        capabilities={"stream_usage": "supported"},
+        mlx={"model_folder": str(folder)},
+    )
+    adapter = LamqAdapter(lamq_binding, transport=transport(lambda _: httpx.Response(200)))
+    diag = DiagnosticsBuilder()
+    budget = ExecutionBudget(max_attempts=1, max_output_tokens=64, attempt_deadline_s=1.0)
+    adapter._on_chunk(ChatRequest("c", "t", "a", CallRole.ANSWER, "inkling", str(folder), (), budget), {"model": None}, diag)
+    assert not diag.extra.get("lamq_identity_conflict")

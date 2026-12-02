@@ -4,7 +4,7 @@
 import { act, fireEvent, render, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { Answer } from "../components/Answer";
-import { fencedBlocks, parse } from "../markdown";
+import { fencedBlocks, hasTruncatedCodeBlock, parse } from "../markdown";
 import shared from "./code_blocks.cases.json";
 import { captureSaves } from "./mock";
 
@@ -78,6 +78,15 @@ describe("bare search/replace patches", () => {
   });
 });
 
+describe("truncated code detection", () => {
+  it("recognizes unclosed fences and HTML missing its close only in the last code block", () => {
+    expect(hasTruncatedCodeBlock(["```html", "<!doctype html", "<html", "<body>"].join("\n"))).toBe(true);
+    expect(hasTruncatedCodeBlock(["```html", "<!doctype html", "<html></html>", "```"].join("\n"))).toBe(false);
+    expect(hasTruncatedCodeBlock(["```js", "const x ="].join("\n"))).toBe(true);
+    expect(hasTruncatedCodeBlock(["```js", "const x = 1;", "```", "trail"].join("\n"))).toBe(false);
+  });
+});
+
 describe("a block's file", () => {
   it("is named by its fence's language, and an unknown or missing language is plain text", () => {
     const saves = captureSaves();
@@ -94,5 +103,10 @@ describe("a block's file", () => {
     const { container } = render(<Answer text={"```html\n<p>x</p>\n```"} />);
     expect(within(container).queryByRole("button", { name: "Save" })).toBeNull();
     expect(within(container).getByRole("button", { name: "Copy" })).toBeTruthy();
+  });
+
+  it("keeps block indices aligned when patch markers enclose code fences", () => {
+    const text = "<<<<<<< SEARCH\n```html\n<p>a</p>\n```\n=======\n```html\n<p>b</p>\n```\n>>>>>>> REPLACE\n\n```html\n<p>c</p>\n```";
+    expect(fencedBlocks(text).map((b) => b.body)).toEqual(["<p>a</p>", "<p>b</p>", "<p>c</p>"]);
   });
 });

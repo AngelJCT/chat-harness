@@ -32,10 +32,12 @@ holds this file's text up to 2026-11-09).
   to the evidence allowance. `coverage_trigger = "no_passages"` (D29, the
   default): when a key term of the message is in none of the fitted
   passages, the passages are withheld, the block names the missing term, and
-  the answer is marked not from sources. Since 2026-11-17 the rule is r5
-  (T43, D44): a name of several words is mentioned by a passage holding
-  all its words, a sentence's first word is not part of a name, and an
-  acronym matches with or without its dots. A retry resends what its turn
+  the answer is marked not from sources. Since 2026-12-01 the rule is r6
+  (T62, D68, amending T43/D44's r5): a name of several words is mentioned by a
+  passage holding all its words, a sentence's first word is not part of a name,
+  an acronym matches with or without its dots (including dotted acronyms and
+  title abbreviations across sentences), and `seen_text` excludes local fetch
+  timestamps. A retry resends what its turn
   was sent. Stale web copies carry explicit guidance to disclose a failed
   refresh and avoid claiming the cached fact is current (T52). Mixed read
   pages use their admitted aliases to retain the non-failed report and
@@ -44,7 +46,7 @@ holds this file's text up to 2026-11-09).
   beside the old copy; retries keep that request.
 - **No-lookup note** (D28): when no web lookup runs and an earlier answer
   cited a stored source, the request says so.
-- **Answer check** (D8 rules 10 since 2026-11-20, no model call): numbers, citations, citation
+- **Answer check** (D8 rules 11 since 2026-12-01, no model call): numbers, citations, citation
   ranges, and links that were in nothing sent to the model. Passing it is
   not verification. `[web] entity_check` (T24, off) also flags a name in
   a cited sentence that is in nothing sent.
@@ -97,7 +99,7 @@ holds this file's text up to 2026-11-09).
   whole; a larger one is selected against the message. The turn is not
   searched unless the message asks or Web is On, and the coverage
   trigger does not act on it.
-- **Store**: SQLite outside the repository, schema v28. An older store is
+- **Store**: SQLite outside the repository, schema v29. An older store is
   copied next to itself before it is upgraded. Delete clears a
   conversation's text from the store; it does not reach copies.
 - **Evaluation** (D12 runner): harness arms take chat's path, T18 guards
@@ -187,6 +189,23 @@ None on the D12 set.
   external processes. Verified with **424** frontend tests and **152** focused
   strict Python tests (on top of the 2,350-test full baseline). No new
   dependencies; broader evaluations remain paused.
+- **T63 MLX local limits, dimension-token routing exclusion, and cross-runtime code continuation built**
+  ([T63](docs/tickets/T63.md), D69, 2026-12-01): raised Angel's gitignored
+  `config.local.toml` `[bindings.mlx]` policy to 16,384 context/working, 12,288
+  soft, and 4,096 output tokens (leaving `config.example.toml` unchanged);
+  masked standalone `2D`/`3D`/`4D` from D10 Web Auto's generic number cue
+  (`search/routing.py`); and added an explicit user-initiated **Continue code**
+  action (`POST /api/conversations/{cid}/continue-code`) for truncated code
+  blocks across all runtimes (MLX, `llama-server`, `lamq`, hosted) without
+  altering D59 Form A Continue or schema v29. Continuation turns skip web
+  search, compact prior large/truncated code in packed requests only, send
+  bounded exact cutoff context, stitch appended output with overlap
+  deduplication and restart-duplication guards, and persist multi-step HTML
+  progress in `combined_files` (activating the workspace file once `</html>`
+  lands). Verified with **450** frontend tests (0 Vite chunk warnings), **147**
+  focused strict Python tests, and **2,423 passed / 1 unrelated pre-existing
+  MLX maintenance-identity failure** in the full strict suite. No new
+  dependencies or schema changes; broader evaluations remain paused.
 - **T15 baseline and T19 Stage B, in one command** (D26, D29):
   `evaluation row --models TwIL-8B-Q8_0-verbose.gguf Qwen3.8-27B-UD-IQ3_XXS.gguf`
   (docs/local-runs-checklist.md step 11). Since 2026-11-14 these two are

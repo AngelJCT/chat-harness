@@ -8,7 +8,7 @@ import type { Conversation } from '../types';
 import { PreviewPanel } from './PreviewPanel';
 import { InteractivePreviewPanel } from './InteractivePreviewPanel';
 
-export interface FileOpenRequest { fileId: string; runInteractive?: boolean; seq: number }
+export interface FileOpenRequest { fileId: string | null; runInteractive?: boolean; seq: number }
 
 export function CombinedFiles({ conversation, previewOffered, paused = false, activeFileId = null, onActiveFileChange, openRequest = null, onOpenRequestHandled, onPrefillComposer }: {
   conversation: Conversation; previewOffered: boolean; paused?: boolean; activeFileId?: string | null;
@@ -86,8 +86,13 @@ function FileDialog({ conversation, initial, previewOffered, paused = false, act
   }, [cid, file?.id, file?.revision]);
   useEffect(() => {
     if (!openRequest) return;
-    void openFile(openRequest.fileId).then(() => {
-      if (openRequest.runInteractive && previewOffered && writable) setInteractive(true);
+    if (openRequest.fileId === null) {
+      setFile(null); setPreview(false); setInteractive(false); setView('list'); setProblem(null);
+      onOpenRequestHandled?.();
+      return;
+    }
+    void openFile(openRequest.fileId).then((opened) => {
+      if (opened && openRequest.runInteractive && previewOffered && writable) setInteractive(true);
       onOpenRequestHandled?.();
     });
   }, [openRequest?.seq]);
@@ -110,11 +115,15 @@ function FileDialog({ conversation, initial, previewOffered, paused = false, act
     if (!mounted.current) return;
     if (result.ok) { show(result.data); onActiveFileChange?.(); } else setProblem(result.error.message);
   });
-  const openFile = (id: string) => perform(async () => {
-    const result = await get<CombinedFile>(fileUrl(cid, id));
-    if (!mounted.current) return;
-    if (result.ok) show(result.data); else setProblem(result.error.message);
-  });
+  const openFile = async (id: string): Promise<boolean> => {
+    let opened = false;
+    await perform(async () => {
+      const result = await get<CombinedFile>(fileUrl(cid, id));
+      if (!mounted.current) return;
+      if (result.ok) { show(result.data); opened = true; } else setProblem(result.error.message);
+    });
+    return opened;
+  };
   const save = () => file && perform(async () => {
     const result = await request<CombinedFile>('PUT', fileUrl(cid, file.id), { revision: file.revision, name, body });
     if (!mounted.current) return;
@@ -217,7 +226,7 @@ function FileDialog({ conversation, initial, previewOffered, paused = false, act
         {dirty && <p className="meta">Save changes before downloading or previewing this revision.</p>}
         <p className="meta">Static preview cannot run scripts. Interactive preview runs in an isolated sandbox with offline Three.js.</p>
         {preview && !dirty && <PreviewPanel key={revisionUrl(file)} url={`${revisionUrl(file)}/preview`} onClose={() => setPreview(false)} />}
-        {interactive && !dirty && <InteractivePreviewPanel key={`${file.id}:${file.revision}`} target={{ kind: 'file', conversationId: cid, fileId: file.id, revision: file.revision }} paused={paused} onClose={() => setInteractive(false)} onFixError={onPrefillComposer} fileName={file.name} />}
+        {writable && interactive && !dirty && <InteractivePreviewPanel key={`${file.id}:${file.revision}`} target={{ kind: 'file', conversationId: cid, fileId: file.id, revision: file.revision }} paused={paused} onClose={() => setInteractive(false)} onFixError={onPrefillComposer} fileName={file.name} />}
         <details className="file-revisions"><summary>Revision history ({revisions.length})</summary><ol>
           {revisions.map(r => <li key={r.revision} className="meta">rev {r.revision} · {r.edit_kind.replace('_', ' ')} · {r.name}
             {r.revision !== file.revision && writable && !dirty && <button type="button" disabled={waiting} onClick={() => void restore(r.revision)}>Restore rev {r.revision}</button>}

@@ -76,6 +76,21 @@ def test_auto_routes_by_the_d10_rules(text, searched, because):
     assert (routed.query == text) is searched
 
 
+@pytest.mark.parametrize("text, searched", [
+    ("in a html, create a 3D boat in the sea at sunset using threejs", False),
+    ("create a 2D canvas game", False),
+    ("build a 4D hypercube visualizer", False),
+    ("What is the best 3D printer in 2026?", True),
+    ("3DMark score of RTX 5090", True),
+    ("Llama 3 release date", True),
+])
+def test_dimension_tokens_are_not_number_cues(text, searched):
+    routed = route(text, WebMode.AUTO, max_query_chars=400)
+    assert routed.search is searched
+    if not searched:
+        assert "no factual cue" in routed.reason
+
+
 def test_on_searches_as_written_and_off_does_nothing():
     on = route("When was it released? https://x.example/a", WebMode.ON, max_query_chars=400)
     assert (on.search, on.query, on.urls) == (True, "When was it released?", ("https://x.example/a",))
@@ -546,6 +561,95 @@ async def test_the_no_source_reason_is_cut_so_the_block_never_outgrows_the_pre_f
         assert len(turn.block((), why_none=other)) <= len(turn.longest_none_block())
 
 
+async def test_public_address_rejects_zone_ids_translated_compatible_and_reserved_ips():
+    for addr in ("2606:4700::1%lo0", "::ffff:0:127.0.0.1", "::ffff:0:169.254.169.254", "::127.0.0.1", "240.0.0.1"):
+        assert public_address(addr) is False
+    assert public_address("93.184.216.34") is True
+
+
+async def test_gzip_decompression_bomb_is_bounded_without_full_expansion():
+    import gzip
+
+    compressed = gzip.compress(b"A" * (256 * 1024))
+
+    class BombStream(httpx.AsyncByteStream):
+        async def __aiter__(self):
+            for i in range(0, len(compressed), 256):
+                yield compressed[i:i + 256]
+
+    async def handler(_: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, headers={"content-type": "text/html", "content-encoding": "gzip"}, stream=BombStream())
+
+    fetcher = Fetcher(settings(max_page_bytes=1024), transport=Recording(handler), clock=Clock())
+    (fetched,) = await fetcher.fetch_all(["https://bomb.fixture.example/"])
+    assert (fetched.status, fetched.body.truncated) == ("fetched", True)
+    assert len(fetched.body.data) == 1024
+
+
+async def test_redirected_url_304_revalidation_uses_target_url_and_updates_validators():
+    seen_if_none_match = []
+
+    async def handler(request: httpx.Request) -> httpx.Response:
+        url = str(request.url)
+        seen_if_none_match.append((url, request.headers.get("if-none-match")))
+        if url == "https://a.example/start":
+            return httpx.Response(302, headers={"location": "https://b.example/target"})
+        if url == "https://b.example/target":
+            if request.headers.get("if-none-match") == '"v1"':
+                return httpx.Response(304, headers={"etag": '"v2"'})
+            return httpx.Response(200, headers={"content-type": "text/html", "etag": '"v1"'}, content=b"<p>hello</p>")
+        return httpx.Response(404)
+
+    clock = Clock()
+    fetcher = Fetcher(settings(page_cache_ttl_s=10), transport=Recording(handler), clock=clock)
+    (first,) = await fetcher.fetch_all(["https://a.example/start"])
+    assert first.body.etag == '"v1"' and seen_if_none_match[-1] == ("https://b.example/target", None)
+    clock.now += 20
+    (second,) = await fetcher.fetch_all(["https://a.example/start"])
+    assert second.body.etag == '"v2"'
+    assert ("https://b.example/target", '"v1"') in seen_if_none_match
+
+
+async def test_public_only_backend_falls_back_after_connect_timeout():
+    tried = []
+
+    class FakeInner:
+        async def connect_tcp(self, host, port, **kwargs):
+            tried.append(host)
+            if host == "93.184.216.34":
+                raise httpcore.ConnectTimeout("timed out")
+            return f"stream:{host}:{port}"
+
+    async def fake_resolve(_host, _port):
+        return ["93.184.216.34", "93.184.216.35"]
+
+    backend = PublicOnlyBackend(fake_resolve, FakeInner())
+    stream = await backend.connect_tcp("example.com", 443)
+    assert stream == "stream:93.184.216.35:443" and tried == ["93.184.216.34", "93.184.216.35"]
+
+
+async def test_offline_web_refuses_fetch_and_refused_recheck_discards_cache():
+    disabled = Fetcher(settings(enabled=False), transport=Recording(fake_pages()), clock=Clock())
+    (refused,) = await disabled.fetch_all([PAGE_A])
+    assert (refused.status, refused.ok) == ("refused", False)
+
+    calls = 0
+
+    async def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            return httpx.Response(200, headers={"content-type": "text/html"}, content=b"<p>cached</p>")
+        return httpx.Response(302, headers={"location": "file:///etc/passwd"})
+
+    clock = Clock()
+    fetcher = Fetcher(settings(page_cache_ttl_s=10), transport=Recording(handler), clock=clock)
+    assert (await fetcher.fetch_all([PAGE_A]))[0].status == "fetched"
+    clock.now += 20
+    second = (await fetcher.fetch_all([PAGE_A]))[0]
+    assert second.status == "refused" and fetcher._cache.get(cache_key(PAGE_A)) is None
+
+
 async def test_the_attachment_carries_the_envelope_ids_dates_and_the_data_not_instructions_rule():
     pipeline, _, _ = web()
     turn = await pipeline.run(route("What did b11669 add?", WebMode.AUTO, max_query_chars=400),
@@ -559,3 +663,14 @@ async def test_the_attachment_carries_the_envelope_ids_dates_and_the_data_not_in
     none = turn.block((), why_none="no passage fit the evidence allowance")
     assert "Source material was retrieved but excluded by the evidence budget: no passage fit the evidence allowance." in none
     assert "Explain this lookup's limitation" in none and "[S1]" not in none
+
+
+def test_t62_routing_explicit_pronoun_x_multiplication_and_digit_opening():
+    explicit = route("Search when it was released", WebMode.AUTO, max_query_chars=120, subject="Zorvale")
+    assert explicit.search is True and explicit.query == "Search when Zorvale was released"
+
+    arith = route("what is 5 x 7", WebMode.AUTO, max_query_chars=120)
+    assert arith.search is False and "arithmetic" in arith.reason
+
+    kept = query_of("Now 2026, what is the tax rate?", 120, strip=True)
+    assert "2026" in kept

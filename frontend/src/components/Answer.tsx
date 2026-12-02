@@ -171,10 +171,14 @@ export const Answer = memo(function Answer({
       starts.push(code.length);
       code += text.slice(l.start, l.end) + "\n";
     }
+    let lineIdx = 0;
     for (const token of tokens(b.lang, code.slice(0, -1))) {
       let shade = shades.indexOf(token.className);
       if (shade < 0) shade = shades.push(token.className) - 1;
-      for (let k = 0; k < b.lines.length; k++) { // a token may run over several lines
+      while (lineIdx < b.lines.length && starts[lineIdx] + (b.lines[lineIdx].end - b.lines[lineIdx].start) <= token.start) {
+        lineIdx++;
+      }
+      for (let k = lineIdx; k < b.lines.length && starts[k] < token.end; k++) { // a token may run over several lines
         const from = Math.max(token.start, starts[k]);
         const to = Math.min(token.end, starts[k] + (b.lines[k].end - b.lines[k].start));
         if (from < to) shadeAt.fill(shade, b.lines[k].start + from - starts[k], b.lines[k].start + to - starts[k]);
@@ -182,7 +186,10 @@ export const Answer = memo(function Answer({
     }
   }
 
+  const runCache = new Map<Span, Run[]>();
   const runs = (span: Span): Run[] => {
+    const cached = runCache.get(span);
+    if (cached) return cached;
     const out: Run[] = [];
     for (let i = span.start; i < span.end; ) {
       if (marks.hidden[i]) {
@@ -195,6 +202,7 @@ export const Answer = memo(function Answer({
       out.push({ start: i, end: j, seg: segAt[i] });
       i = j;
     }
+    runCache.set(span, out);
     return out;
   };
 
@@ -342,7 +350,7 @@ export const Answer = memo(function Answer({
           <Fragment key={key}>
             {codeblock}
             {open.has(n) && <PreviewPanel turnId={turnId} answerId={answerId} n={n} onClose={() => toggle(n)} />}
-            {interactiveOpen.has(n) && <InteractivePreviewPanel target={{ kind: "block", turnId, answerId, n }} paused={paused} onClose={() => toggleInteractive(n)} onFixError={onPrefillComposer} />}
+            {!archived && interactiveOpen.has(n) && <InteractivePreviewPanel target={{ kind: "block", turnId, answerId, n }} paused={paused} onClose={() => toggleInteractive(n)} onFixError={onPrefillComposer} />}
           </Fragment>
         );
       }

@@ -73,7 +73,7 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from typing import Awaitable, Callable, Sequence
 
-from chat_harness.code_edit import compact_workspace_history, workspace_file_block
+from chat_harness.code_edit import code_continuation_block, compact_truncated_history, compact_workspace_history, workspace_file_block
 from chat_harness.domain import ContextPolicy, ContextRefused, Exactness, Message, Role, TokenCount
 from chat_harness.memory import MAX_EXEMPLARS, MemoryItem, MemoryRef, attachment, pinned_block
 from chat_harness.search.coverage import RULE, Coverage, Trigger, coverage, fires, reason
@@ -206,7 +206,7 @@ class Pack:
         else:
             parts.append(f"not searched: {web.route.reason}")
         if web.fetches:
-            read = sum(1 for f in web.fetches if f.status not in ("failed", "refused"))
+            read = sum(1 for f in web.fetches if f.status not in ("failed", "refused") and f.reason != "no_text")
             parts.append(f"{read}/{len(web.fetches)} page{'s' if len(web.fetches) != 1 else ''} read")
         if web.attachment is not None:  # T27
             a, n = web.attachment, self.attached_sent
@@ -295,6 +295,7 @@ async def pack_context(
     history_digest: bool = False,
     evidence_fit: str = "stop",
     workspace_file: tuple[str, int, str] | None = None,
+    code_continuation: tuple[str, str] | None = None,
 ) -> Pack:
     """`no_lookup_note`: send the no-lookup note when the turn attaches no web block (T18).
     `evidence_fit`: T39's form (D41). "pass_over" tries every candidate; "stop" ends at the first miss.
@@ -311,6 +312,8 @@ async def pack_context(
     is refused, naming the pins. The caller leaves pinned notes out of `memory`."""
     if workspace_file is not None:
         history = compact_workspace_history(history, name=workspace_file[0], revision=workspace_file[1])
+    if code_continuation is not None:
+        history = compact_truncated_history(history)
     head = (Message(Role.SYSTEM, system),) if system else ()
     working = web is not None and web.runs
     note = no_lookup_note and not working
@@ -333,6 +336,8 @@ async def pack_context(
         text = current
         if workspace_file is not None:
             text += "\n\n" + workspace_file_block(*workspace_file)
+        if code_continuation is not None:
+            text += "\n\n" + code_continuation_block(*code_continuation)
         if working:
             text += "\n\n" + web.block(passages, why_none=none, boundary=boundary,
                                        corroborate=corroboration in ("instruct", "search"))

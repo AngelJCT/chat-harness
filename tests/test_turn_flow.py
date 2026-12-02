@@ -516,3 +516,28 @@ async def test_without_a_web_section_only_the_other_switches_change(tmp_path):
         assert refused.status_code == 400 and refused.json()["error"]["code"] == "setting_refused"
         got = (await h.client.patch("/api/settings", json={"context": {"history_digest": True}})).json()
         assert got["web"] is None and got["context"]["history_digest"] is True and got["changed"] == ["context.history_digest"]
+
+
+async def test_t62_subject_requires_query_containment_and_pages_read_excludes_no_text(tmp_path):
+    # D33: if a long name was truncated past max_query_chars, _subject must not return it for Turn 2.
+    long_q = "Tell me about the history of Ardent Kestrel Observatory please"
+    async with serving(tmp_path, web_settings={"max_query_chars": 22, "pronoun_subject": True},
+                       search=fake_tavily([result(INSTITUTE, "Obs", "Ardent Kestrel Observatory.")])) as h:
+        cid = await h.conversation(web_mode="on")
+        assert events(await h.send(cid, long_q, "hosted"))[-1][0] == "completed"
+        last = h.store.last_turn(cid)
+        assert "Observatory" not in (last.web.query or "")
+        assert h.controller._subject(cid) is None
+
+    # pages_read excludes no_text fetches in both stored WebRecord and web label.
+    empty_url = "https://zorvale.fixture.example/empty"
+    two_results = [result(INSTITUTE, "Zorvale Institute", "Tide atlas"),
+                   result(empty_url, "Empty", "No body text")]
+    pages = {**PAGES, empty_url: "<html><head><title>Empty</title></head><body></body></html>"}
+    async with serving(tmp_path / "pages", search=fake_tavily(two_results), pages=pages) as h2:
+        cid = await h2.conversation(web_mode="on")
+        stream = events(await h2.send(cid, FIRST, "hosted"))
+        assert stream[-1][0] == "completed"
+        turn_web = next(d for k, d in stream if k == "turn")["web"]
+        assert h2.store.last_turn(cid).web.pages_read == 1
+        assert "1/2 pages read" in turn_web["label"]

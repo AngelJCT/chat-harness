@@ -12,7 +12,8 @@ from chat_harness.controller import Controller
 from chat_harness.storage.migrations import LATEST
 from chat_harness.storage.store import ConversationStore
 
-from chat_harness.code_edit import apply_model_edit, compact_workspace_history, has_closed_complete_html_block, suggest_filename
+from chat_harness.code_edit import (apply_model_edit, code_continuation_block, compact_truncated_history, compact_workspace_history,
+                                    has_closed_complete_html_block, stitch_code_continuation, suggest_filename, truncated_code_block)
 from support import adapter_for, answer_body, events, make_binding, respond, transport
 from test_preview import CHROME, passing_record, record, serving
 from test_store_backup import older_store, schema
@@ -53,6 +54,78 @@ def test_apply_model_edit_patch_fallback_none_and_filename():
     huge_after = '\n'.join(f'line{i}' for i in range(220))
     huge = apply_model_edit('', f'```html\n<!doctype html>\n{huge_after}\n</html>\n```')
     assert 'more diff lines omitted' in huge.diff and len(huge.diff.splitlines()) <= 201
+
+
+def test_truncated_code_detection_context_and_compaction():
+    partial = '<!doctype html>\n<html><body>\n<script>\nconst alpha = 1;'
+    assert truncated_code_block(f'before\n```html\n{partial}') == (0, 'html', partial)
+    closed = f'```html\n{HTML}```'
+    assert truncated_code_block(closed) is None
+    assert truncated_code_block('plain answer') is None
+
+    block = code_continuation_block('html', partial)
+    assert 'Code written so far (ending at the exact cutoff):' in block and partial in block
+    assert 'Continue writing ONLY the remaining code' in block and '<!DOCTYPE html>' in block
+    large = '\n'.join(f'line {i}' for i in range(150))
+    large_block = code_continuation_block('html', large)
+    assert 'Opening and final lines written so far' in large_block and '... [middle omitted] ...' in large_block
+
+    from chat_harness.domain import Message, Role
+    old_big = '```html\n' + '\n'.join(f'<p>{i}</p>' for i in range(12))
+    user = Message(Role.USER, 'make it')
+    assistant = Message(Role.ASSISTANT, old_big)
+    compacted = compact_truncated_history([(user, assistant)])
+    assert '[Earlier truncated code omitted' in compacted[0][1].content and '<p>5</p>' not in compacted[0][1].content
+    assert assistant.content == old_big
+
+
+def test_stitch_code_continuation_overlap_joins_and_fallbacks():
+    partial = '<html>\nconst longValue = "abcdefg';
+    exact = stitch_code_continuation(partial, '"abcdefghi";\n</html>')
+    assert exact.body == '<html>\nconst longValue = "abcdefghi";\n</html>' and exact.overlap_chars >= 8
+
+    partial_lines = '<html>\nconst alphaValue = 1\nconst betaValue = 2'
+    repeated = 'const alphaValue = 1\nconst betaValue = 2\nconst gammaValue = 3\n</html>'
+    line = stitch_code_continuation(partial_lines, repeated)
+    assert line.body == '<html>\nconst alphaValue = 1\nconst betaValue = 2\nconst gammaValue = 3\n</html>'
+    assert line.kind == 'complete' and line.overlap_chars >= 8
+
+    cut_line = '<html>\nconst geometry = new THREE.CylinderGeometry'
+    continued = '(0.15, 0.4, 1.2, 32);\n</html>'
+    mid = stitch_code_continuation(cut_line, continued)
+    assert 'CylinderGeometry(0.15' in mid.body and mid.kind == 'complete'
+
+    partial_line = '<html>\n  const material = new THREE.MeshStandardMaterial'
+    repeated_line = 'const material = new THREE.MeshStandardMaterial({ color: 0x336699 });\n</html>'
+    pl = stitch_code_continuation(partial_line, repeated_line)
+    assert pl.body.count('MeshStandardMaterial') == 1 and pl.kind == 'complete'
+
+    complete = HTML.replace('blue', 'red')
+    replaced = stitch_code_continuation('<html><body>cut', f'```html\n{complete}```')
+    assert replaced.kind == 'replace' and replaced.body == complete.rstrip('\n')
+
+    incomplete = stitch_code_continuation('<html>\nconst x = 1;', '\nconst y = 2;')
+    assert incomplete.kind == 'partial' and 'const y = 2;' in incomplete.body
+    assert stitch_code_continuation('<html>', '   \n').kind == 'none'
+
+
+def test_restarted_and_unlabeled_html_continuations_are_safe():
+    partial = '<!doctype html>\n<html><body>\nconst alphaValue = 1;'
+
+    restarted_incomplete = stitch_code_continuation(
+        partial, '<!DOCTYPE html>\n<html><body>\nconst alphaValue = 1;\nconst betaValue =')
+    assert restarted_incomplete.kind == 'none' and restarted_incomplete.body is None
+    assert 'restarted from <!DOCTYPE html>' in (restarted_incomplete.error or '')
+    assert restarted_incomplete.error and 'no duplicate code was saved' in restarted_incomplete.error
+
+    rewritten = '<!DOCTYPE html>\n<html><body>rewritten</body>\n</html>\n'
+    restarted_complete = stitch_code_continuation(partial, f'```html\n{rewritten}')  # fence itself was cut off
+    assert restarted_complete.kind == 'replace' and restarted_complete.body == rewritten
+    assert restarted_complete.lines_added >= 0
+
+    unlabeled = truncated_code_block('```\n<!DOCTYPE html>\n<html><body>\nconst scene =')
+    assert unlabeled is not None and unlabeled[1] == 'html'
+    assert unlabeled[2].startswith('<!DOCTYPE html>')
 
 
 def test_compact_workspace_history_collapses_only_stale_html():
@@ -136,6 +209,84 @@ async def test_workspace_auto_create_patch_replace_failure_restore_and_pause(tmp
         paused = await client.put(f'/api/conversations/{cid}/active-file', json={'file_id': None})
         assert paused.status_code == 200 and paused.json() == {'active_file': None}
         assert 'workspace_update' not in (await post_turn(client, cid, 'plain question'))[-1][1]
+
+
+async def post_continue_code(client, cid, turn):
+    return events(await client.post(f'/api/conversations/{cid}/continue-code', json={
+        'turn_id': turn['id'], 'answer_message_id': turn['answer_message_id'], 'binding': 'hosted'}))
+
+
+async def test_continue_code_completes_truncated_html_and_activates_workspace(tmp_path):
+    partial = '<!doctype html>\n<html><head><title>Sea</title></head><body>\n<script>\nconst alphaValue = 1;'
+    finish = '\n</script>\n</body>\n</html>'
+    replies = iter([
+        lambda: respond(answer_body(f'```html\n{partial}', finish='length')),
+        lambda: respond(answer_body(finish, finish='length')),  # finish may itself be capped; stitching still applies
+    ])
+    async with capture_serving(tmp_path, replies) as (client, wire, store, controller):
+        cid = (await client.post('/api/conversations', json={})).json()['id']
+        await post_turn(client, cid, 'make a sea scene')
+        view = (await client.get(f'/api/conversations/{cid}')).json()
+        source = view['turns'][0]
+        done = await post_continue_code(client, cid, source)
+        update = done[-1][1]['workspace_update']
+        assert update['status'] == 'created' and update['mode'] == 'continue' and update['complete'] is True
+        fid = update['file']['id']
+        file = (await client.get(f'/api/conversations/{cid}/files/{fid}')).json()
+        assert '</html>' in file['body'] and 'const alphaValue = 1;' in file['body']
+        view = (await client.get(f'/api/conversations/{cid}')).json()
+        assert view['active_file']['id'] == fid
+        assert view['turns'][1]['file_revision']['revision'] == 1
+        assert 'continuing a truncated code block' in view['turns'][1]['web']['reason']
+        prompt = wire.bodies[-1]['messages'][-1]['content']
+        assert '[Continue truncated html code]' in prompt and 'Continue writing ONLY the remaining code' in prompt
+        assert '[Active workspace file:' not in prompt
+
+
+async def test_continue_code_supports_multiple_steps_before_activation(tmp_path):
+    partial = '<!doctype html>\n<html><head><title>Sea</title></head><body>\n<script>\nconst alphaValue = 1;'
+    middle = '\nconst betaValue = 2;\nconst gammaValue ='
+    finish = ' 3;\n</script>\n</body>\n</html>'
+    replies = iter([
+        lambda: respond(answer_body(f'```html\n{partial}', finish='length')),
+        lambda: respond(answer_body(middle, finish='length')),
+        lambda: respond(answer_body(finish, finish='length')),
+    ])
+    async with capture_serving(tmp_path, replies) as (client, wire, store, controller):
+        cid = (await client.post('/api/conversations', json={})).json()['id']
+        await post_turn(client, cid, 'make a sea scene')
+        first_source = (await client.get(f'/api/conversations/{cid}')).json()['turns'][0]
+        first = (await post_continue_code(client, cid, first_source))[-1][1]['workspace_update']
+        assert first['status'] == 'created' and first['complete'] is False and first['file']['revision'] == 1
+        view = (await client.get(f'/api/conversations/{cid}')).json()
+        assert view['active_file'] is None
+        second_source = view['turns'][1]
+        second = (await post_continue_code(client, cid, second_source))[-1][1]['workspace_update']
+        assert second['status'] == 'applied' and second['mode'] == 'continue' and second['complete'] is True
+        assert second['file']['revision'] == 2
+        file = (await client.get(f"/api/conversations/{cid}/files/{second['file']['id']}")).json()
+        assert 'const gammaValue = 3;' in file['body'] and '</html>' in file['body']
+        assert (await client.get(f'/api/conversations/{cid}')).json()['active_file']['id'] == second['file']['id']
+
+
+async def test_continue_code_refuses_archived_and_non_truncated_answers(tmp_path):
+    replies = iter([
+        lambda: respond(answer_body('plain complete answer')),
+        lambda: respond(answer_body('unused')),
+    ])
+    async with capture_serving(tmp_path, replies) as (client, wire, store, controller):
+        cid = (await client.post('/api/conversations', json={})).json()['id']
+        await post_turn(client, cid, 'say something plain')
+        turn = (await client.get(f'/api/conversations/{cid}')).json()['turns'][0]
+        refused = await client.post(f'/api/conversations/{cid}/continue-code', json={
+            'turn_id': turn['id'], 'answer_message_id': turn['answer_message_id']})
+        assert refused.status_code == 409 and 'no truncated code block' in refused.json()['error']['message']
+        archived = await client.patch(f'/api/conversations/{cid}', json={'archived': True})
+        assert archived.status_code == 200
+        refused = await client.post(f'/api/conversations/{cid}/continue-code', json={
+            'turn_id': turn['id'], 'answer_message_id': turn['answer_message_id']})
+        assert refused.status_code == 409
+        assert len(wire.bodies) == 1
 
 
 def test_v28_backfills_revisions_and_deletion_clears_them_immutably(tmp_path):
@@ -224,3 +375,117 @@ async def test_oversized_workspace_file_refuses_before_admission(tmp_path):
         assert refused.status_code == 422 and refused.json()['error']['code'] == 'context_refused'
         after = len((await client.get(f'/api/conversations/{cid}')).json()['turns'])
         assert after == before and len(wire.bodies) == 1
+
+
+def test_t61_code_edit_parsing_fixes():
+    from chat_harness.domain import Message, Role
+
+    # CRLF + duplicate earlier block + unclosed trailing block: only closed complete HTML matches.
+    crlf_html = HTML.replace('\n', '\r\n')
+    crlf_dup = f"```html\r\n{crlf_html}```\r\n```html\r\n{crlf_html}"
+    assert has_closed_complete_html_block(crlf_dup) == (0, HTML.rstrip('\n'))
+    assert has_closed_complete_html_block(f"```html\r\n{crlf_html}") is None
+
+    # D50: inline backticks opening ```html``` must not swallow subsequent prose during history compaction.
+    inline_prose = "Note that ```html``` works inline.\nKeep this sentence.\n<<<<<<< SEARCH\nx\n=======\ny\n>>>>>>> REPLACE"
+    compacted = compact_workspace_history(
+        [(Message(Role.USER, "q"), Message(Role.ASSISTANT, inline_prose))],
+        name="water-drop.html", revision=2,
+    )
+    assert "Keep this sentence." in compacted[0][1].content
+
+    # _patch_blocks ignores SEARCH/REPLACE inside html fences & flags truncated patch as failed.
+    inside_html = '```html\n<!doctype html><html><body>\n<<<<<<< SEARCH\nblue\n=======\nred\n>>>>>>> REPLACE\n</body></html>\n```'
+    assert apply_model_edit(HTML, inside_html).kind == "replace"
+    truncated = '<<<<<<< SEARCH\n<p>blue</p>\n=======\n<p>red</p>\n>>>>>>> REPLACE\n<<<<<<< SEARCH\n<body>'
+    assert apply_model_edit(HTML, truncated).kind == "failed"
+
+    # Tier-4 indentation adjustment avoids stripping/double-indenting shallower replacement lines.
+    shallow_src = "<div>\n        <p>one</p>\n      <span>two</span>\n</div>\n"
+    shallow_patch = "<<<<<<< SEARCH\n  <p>one</p>\n<span>two</span>\n=======\n  <p>ONE</p>\n<span>TWO</span>\n>>>>>>> REPLACE"
+    tier4 = apply_model_edit(shallow_src, shallow_patch)
+    assert tier4.kind == "patch" and tier4.new_body == "<div>\n        <p>ONE</p>\n      <span>TWO</span>\n</div>\n"
+
+
+async def test_workspace_retry_continue_and_oversized_web_for(tmp_path):
+    from test_continue import Chat
+    from test_web_api import serving as web_serving
+    from web_support import fake_tavily, result
+
+    patch = '<<<<<<< SEARCH\n<p>blue</p>\n=======\n<p>red</p>\n>>>>>>> REPLACE'
+    half1 = '<<<<<<< SEARCH\n<p>blue</p>\n=======\n'
+    half2 = '<p>purple</p>\n>>>>>>> REPLACE'
+    replies = iter([
+        lambda: respond(answer_body(f'```html\n{HTML}```')),
+        lambda: respond(answer_body('<<<<<<< SEARCH\nmissing\n=======\nx\n>>>>>>> REPLACE')),  # fails -> retry_turn()
+        lambda: respond(answer_body(patch)),                                                   # retry applies v2
+    ])
+    async def reply_handler(_req):
+        return next(replies)()
+
+    search = fake_tavily([result("https://pages.fixture.example/x", "Fixture", "Details")])
+    async with web_serving(tmp_path, search=search, hosted=reply_handler,
+                           execution={"max_attempts_per_turn": 4, "evidence_limit_tokens": 2048}) as h:
+        cid = await h.conversation(web_mode="auto")
+        assert events(await h.send(cid, "make a scene", "hosted"))[-1][0] == "completed"
+        t0 = h.store.last_turn(cid)
+        fid = h.store.combined_files.create_from_block(cid, "water-drop.html", {
+            "turn_id": t0.id, "answer_message_id": t0.answer_message_id, "block_index": 0,
+        })["id"]
+        await h.client.put(f"/api/conversations/{cid}/active-file", json={"file_id": fid})
+
+        # Turn 2 fails to patch -> route names workspace file (not attachment), retry_turn preserves workspace file & patches to v2.
+        r1 = await post_turn(h.client, cid, "make the page match current weather", fid)
+        turn1 = next(d for k, d in r1 if k == "turn")
+        assert "workspace file" in turn1["web"]["reason"] and "attached" not in turn1["web"]["reason"]
+        assert r1[-1][1]["workspace_update"]["status"] == "failed"
+
+        retried = events(await h.client.post(f"/api/conversations/{cid}/retry"))
+        assert retried[-1][1]["workspace_update"]["status"] == "applied"
+        assert retried[-1][1]["workspace_update"]["file"]["revision"] == 2
+        assert "[Active workspace file: water-drop.html (revision 1)]" in h.transports["hosted"].bodies[-1]["messages"][-1]["content"]
+
+    # Cutoff workspace turn + Continue joins partial SEARCH/REPLACE across continuation and applies it.
+    chat_dir = tmp_path / "cont"
+    chat_dir.mkdir()
+    ch = Chat(chat_dir, continuations=2, attempts=4)
+    ch.replies.extend([(f"```html\n{HTML}```", "stop"), (half1, "length"), (half2, "stop")])
+    async with ch.open() as (store, _ctrl, client):
+        cid = (await client.post("/api/conversations", json={"web_mode": "off"})).json()["id"]
+        assert events(await client.post(f"/api/conversations/{cid}/messages", json={"text": "make", "binding": "local"}))[-1][0] == "completed"
+        t0 = store.last_turn(cid)
+        fid = store.combined_files.create_from_block(cid, "water-drop.html", {
+            "turn_id": t0.id, "answer_message_id": t0.answer_message_id, "block_index": 0,
+        })["id"]
+        cut = events(await client.post(f"/api/conversations/{cid}/messages",
+                                       json={"text": "purple", "binding": "local", "edit_file_id": fid}))
+        assert cut[-1][1]["finish_reason"] == "length"
+        t1 = store.last_turn(cid)
+        cont = events(await client.post(
+            f"/api/conversations/{cid}/continue",
+            json={"answer_message_id": t1.answer_message_id, "attempt_id": t1.answer_attempt_id},
+        ))
+        assert cont[-1][1]["workspace_update"]["status"] == "applied"
+        assert "<p>purple</p>" in (await client.get(f"/api/conversations/{cid}/files/{fid}")).json()["body"]
+
+    # Oversized workspace file refuses in _web_for() before dispatching a Tavily search.
+    async def small_handler(_req):
+        return respond(answer_body(f"```html\n{HTML}```"))
+
+    huge = HTML.replace('<p>blue</p>', '<p>' + ('water ' * 2500) + '</p>')
+    async with web_serving(tmp_path / "big", search=fake_tavily([]),
+                           hosted=small_handler,
+                           execution={"working_limit_tokens": 2000, "safety_margin_tokens": 8,
+                                      "evidence_limit_tokens": 64}) as h2:
+        cid = await h2.conversation(web_mode="on")
+        assert events(await h2.send(cid, "make small", "hosted"))[-1][0] == "completed"
+        t0 = h2.store.last_turn(cid)
+        cf = h2.store.combined_files.create_from_block(cid, "huge.html", {
+            "turn_id": t0.id, "answer_message_id": t0.answer_message_id, "block_index": 0,
+        })
+        h2.store.combined_files.edit(cid, cf["id"], 1, "huge.html", huge)
+        before_searches = len(h2.searches.requests)
+        refused = await h2.client.post(f"/api/conversations/{cid}/messages",
+                                       json={"text": "edit this", "binding": "hosted", "edit_file_id": cf["id"]})
+        assert refused.status_code == 422 and refused.json()["error"]["code"] == "context_refused"
+        assert len(h2.searches.requests) == before_searches

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { fetchFile, get, post, request } from '../api';
 import { activeFileUrl, fileRestoreUrl, fileRevisionsUrl, fileUrl, revisionUrl, validFilename, type CombinedFile } from '../combinedFiles';
 import { saveBlob } from '../download';
@@ -20,23 +20,42 @@ export function WorkspacePanel({ conversation, activeFile, previewOffered, strea
   const [name, setName] = useState(activeFile.name);
   const [body, setBody] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
+  const [staleRevision, setStaleRevision] = useState<number | null>(null);
   const [waiting, setWaiting] = useState(false);
   const [staticPreview, setStaticPreview] = useState(false);
   const writable = !conversation.archived_at;
   const dirty = !!file && (file.name !== name || file.body !== body);
+  const mountedRef = useRef(true);
+  const dirtyRef = useRef(dirty);
+  dirtyRef.current = dirty;
+  const fileRef = useRef(file);
+  fileRef.current = file;
+  const cidRef = useRef(cid);
+  cidRef.current = cid;
+  const waitingRef = useRef(false);
 
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => { mountedRef.current = false; };
+  }, []);
   useEffect(() => { setMode(initialMode); }, [initialMode, activeFile.id]);
   useEffect(() => {
     let live = true;
+    const reqCid = cid;
     setProblem(null);
     void Promise.all([
-      get<CombinedFile>(fileUrl(cid, activeFile.id)),
-      get<{ revisions: Revision[] }>(fileRevisionsUrl(cid, activeFile.id)),
+      get<CombinedFile>(fileUrl(reqCid, activeFile.id)),
+      get<{ revisions: Revision[] }>(fileRevisionsUrl(reqCid, activeFile.id)),
     ]).then(([f, r]) => {
-      if (!live) return;
+      if (!live || !mountedRef.current || cidRef.current !== reqCid) return;
+      if (r.ok) setRevisions(r.data.revisions);
+      if (dirtyRef.current && fileRef.current && fileRef.current.id === activeFile.id) {
+        if (activeFile.revision !== fileRef.current.revision) setStaleRevision(activeFile.revision);
+        return;
+      }
+      setStaleRevision(null);
       if (f.ok) { setFile(f.data); setName(f.data.name); setBody(f.data.body); setStaticPreview(false); }
       else setProblem(f.error.message);
-      if (r.ok) setRevisions(r.data.revisions);
     });
     return () => { live = false; };
   }, [cid, activeFile.id, activeFile.revision]);
@@ -48,26 +67,50 @@ export function WorkspacePanel({ conversation, activeFile, previewOffered, strea
   }, [dirty]);
 
   const perform = async (work: () => Promise<void>) => {
+    if (waitingRef.current) return;
+    waitingRef.current = true;
     setWaiting(true); setProblem(null);
-    try { await work(); } finally { setWaiting(false); }
+    try { await work(); } finally {
+      waitingRef.current = false;
+      if (mountedRef.current) setWaiting(false);
+    }
   };
+  const reloadLatest = () => perform(async () => {
+    const reqCid = cid;
+    const [f, r] = await Promise.all([
+      get<CombinedFile>(fileUrl(reqCid, activeFile.id)),
+      get<{ revisions: Revision[] }>(fileRevisionsUrl(reqCid, activeFile.id)),
+    ]);
+    if (!mountedRef.current || cidRef.current !== reqCid) return;
+    if (r.ok) setRevisions(r.data.revisions);
+    if (f.ok) { setFile(f.data); setName(f.data.name); setBody(f.data.body); setStaleRevision(null); setStaticPreview(false); }
+    else setProblem(f.error.message);
+  });
   const save = () => file && perform(async () => {
-    const r = await request<CombinedFile>('PUT', fileUrl(cid, file.id), { revision: file.revision, name, body });
-    if (r.ok) { setFile(r.data); setName(r.data.name); setBody(r.data.body); onActiveFileChange(); }
+    const reqCid = cid;
+    const r = await request<CombinedFile>('PUT', fileUrl(reqCid, file.id), { revision: file.revision, name, body });
+    if (!mountedRef.current || cidRef.current !== reqCid) return;
+    if (r.ok) { setFile(r.data); setName(r.data.name); setBody(r.data.body); setStaleRevision(null); onActiveFileChange(); }
     else setProblem(r.error.message);
   });
   const restore = (revision: number) => file && perform(async () => {
-    const r = await post<CombinedFile>(fileRestoreUrl(cid, file.id), { revision });
-    if (r.ok) { setFile(r.data); setName(r.data.name); setBody(r.data.body); onActiveFileChange(); setMode('interactive'); }
+    const reqCid = cid;
+    const r = await post<CombinedFile>(fileRestoreUrl(reqCid, file.id), { revision });
+    if (!mountedRef.current || cidRef.current !== reqCid) return;
+    if (r.ok) { setFile(r.data); setName(r.data.name); setBody(r.data.body); setStaleRevision(null); onActiveFileChange(); setMode('interactive'); }
     else setProblem(r.error.message);
   });
   const pause = () => perform(async () => {
-    const r = await request('PUT', activeFileUrl(cid), { file_id: null });
+    const reqCid = cid;
+    const r = await request('PUT', activeFileUrl(reqCid), { file_id: null });
+    if (!mountedRef.current || cidRef.current !== reqCid) return;
     if (!r.ok) setProblem(r.error.message);
     onActiveFileChange();
   });
   const download = () => file && perform(async () => {
+    const reqCid = cid;
     const r = await fetchFile(`${revisionUrl(file)}/download`);
+    if (!mountedRef.current || cidRef.current !== reqCid) return;
     if (r.ok) saveBlob(r.data, file.name); else setProblem(r.error.message);
   });
 
@@ -88,6 +131,8 @@ export function WorkspacePanel({ conversation, activeFile, previewOffered, strea
         {writable && <button type="button" disabled={waiting} onClick={() => void pause()}>Pause edits</button>}
       </span>
     </header>
+    {staleRevision !== null && <p className="meta warn" role="status">Updated in chat to rev {staleRevision} while you have unsaved edits.{' '}
+      <button type="button" disabled={waiting} onClick={() => void reloadLatest()}>Reload latest</button></p>}
     {problem && <p className="meta warn" role="alert">{problem}</p>}
     {shownMode === 'interactive' && <InteractivePreviewPanel key={`${file.id}:${file.revision}`}
       target={{ kind: 'file', conversationId: cid, fileId: file.id, revision: file.revision }} paused={streaming} onClose={() => setMode('code')} onFixError={onPrefillComposer} fileName={file.name} />}

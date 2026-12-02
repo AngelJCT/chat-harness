@@ -104,3 +104,34 @@ def test_the_cli_says_where_the_copy_is_and_that_deletes_do_not_reach_it(tmp_pat
     with cli.open_store(path):
         pass
     assert capsys.readouterr().err == ""
+
+
+def test_backup_before_upgrade_writes_delete_mode_copy_and_cleans_up_on_error(tmp_path, monkeypatch):
+    path = tmp_path / "chat.db"
+    older_store(path)
+    with closing(sqlite3.connect(path)) as conn:
+        backup = store_module.backup_before_upgrade(conn, path)
+    assert backup is not None and backup.is_file()
+    with closing(sqlite3.connect(backup)) as bconn:
+        assert bconn.execute("PRAGMA journal_mode").fetchone()[0].lower() == "delete"
+
+    path2 = tmp_path / "chat2.db"
+    older_store(path2)
+    real_connect = store_module.sqlite3.connect
+
+    class FailingConn(sqlite3.Connection):
+        def execute(self, sql, *args, **kwargs):
+            if "journal_mode" in str(sql):
+                raise sqlite3.OperationalError("simulated pragma failure")
+            return super().execute(sql, *args, **kwargs)
+
+    def fake_connect(target, *args, **kwargs):
+        if ".backup-" in str(target):
+            return real_connect(target, *args, factory=FailingConn, **kwargs)
+        return real_connect(target, *args, **kwargs)
+
+    monkeypatch.setattr(store_module.sqlite3, "connect", fake_connect)
+    with closing(sqlite3.connect(path2)) as conn2:
+        with pytest.raises(StoreError, match="cannot copy the store"):
+            store_module.backup_before_upgrade(conn2, path2)
+    assert list(tmp_path.glob("chat2.db.backup-*")) == []

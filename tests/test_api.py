@@ -376,3 +376,23 @@ async def test_other_origins_and_hosts_are_refused(tmp_path):
     assert (foreign.status_code, rebound.status_code) == (403, 403)
     assert (same_origin.status_code, no_origin.status_code) == (201, 201)
     assert len(h.store.list_conversations()) == 2
+
+
+async def test_create_file_from_block_with_missing_or_foreign_turn_returns_404_or_409(tmp_path):
+    async with serving(tmp_path, hosted=fake_chat_server(reply=lambda _: "```html\n<p>hi</p>\n```")) as h:
+        c1 = await h.conversation()
+        c2 = await h.conversation()
+        await h.send(c1, "write html", "hosted")
+        turn = h.store.last_turn(c1)
+
+        missing = await h.client.post(
+            f"/api/conversations/{c1}/files/from-block",
+            json={"name": None, "source": {"turn_id": "turn_missing", "answer_message_id": turn.answer_message_id, "block_index": 0}},
+        )
+        assert missing.status_code == 404
+
+        foreign = await h.client.post(
+            f"/api/conversations/{c2}/files/from-block",
+            json={"name": None, "source": {"turn_id": turn.id, "answer_message_id": turn.answer_message_id, "block_index": 0}},
+        )
+        assert foreign.status_code == 409

@@ -243,3 +243,42 @@ def test_reset_cache_on_another_binding_is_refused(tmp_path):
         out, _ = chat(adapter, store, ["/reset-cache"])
 
     assert "[/reset-cache needs a llama-server binding]" in out
+
+
+@pytest.mark.anyio
+async def test_resolve_counting_basis_after_contradiction_and_probe2_native_count_failure(tmp_path, monkeypatch):
+    from chat_harness.domain import ModelIdentity
+    from chat_harness.providers.llama_server import VERIFY_PROBES, LlamaServerError, VerificationIncomplete
+
+    model = tmp_path / "m.gguf"
+    model.write_bytes(b"gguf")
+    adapter, t = llama()
+    await adapter.prepare()
+    ident = ModelIdentity(model_path=str(model), request_model="m.gguf", capacity=4096, read_at="now",
+                          file_size=4, file_mtime="1", build="b1", template_sha256="a" * 64)
+    adapter.identity = ident
+    adapter.counting_records = lambda _id: (True, "verified")
+    adapter._contradicted = True
+    adapter.resolve_counting_basis()
+    assert adapter.counting_basis == "contradicted this session; verify again"
+
+    t = transport(fake_llama_server(props={"model_path": str(model)}))
+    detect_adapter = adapter_for(
+        make_binding(
+            model={"detect": True, "model_id": None, "context_limit_tokens": None, "context_limit_source": None},
+            llama_server=NATIVE,
+        ),
+        t,
+    )
+    await detect_adapter.prepare()
+    native = detect_adapter._native_count
+
+    async def fail_probe2(messages):
+        if messages == VERIFY_PROBES[1]:
+            raise LlamaServerError("counting failed")
+        return await native(messages)
+
+    monkeypatch.setattr(detect_adapter, "_native_count", fail_probe2)
+    with pytest.raises(VerificationIncomplete, match="probe 2: counting failed") as exc:
+        await detect_adapter.verify_counting()
+    assert exc.value.dispatches == 1

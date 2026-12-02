@@ -1,6 +1,6 @@
 // The interface's state: what is open and what is streaming. Everything shown comes from the API.
 
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import { flushSync } from "react-dom";
 import { get, path, post, request, stream, upload } from "./api";
 import { Bar, Chips, Composer, ContextMeter, NEXT_DEFAULTS, Sidebar, StatusFloor, bindingLabel, newConversationForm,
@@ -159,11 +159,12 @@ export function App() {
   const [startOutline, setStartOutline] = useState<string | null>(null);
   const [conversation, setConversation] = useState<Conversation | null>(null);
   const [workspaceNotice, setWorkspaceNotice] = useState<WorkspaceUpdate | null>(null);
-  const [fileOpenRequest, setFileOpenRequest] = useState<{ fileId: string; runInteractive?: boolean; seq: number } | null>(null);
+  const [fileOpenRequest, setFileOpenRequest] = useState<{ fileId: string | null; runInteractive?: boolean; seq: number } | null>(null);
   const [workspaceMode, setWorkspaceMode] = useState<"interactive" | "code" | "history">("interactive");
   const [live, setLive] = useState<Live | null>(null);
   const [ended, setEnded] = useState<Map<string, Ended>>(new Map());
   const [busy, setBusy] = useState(false);
+  const [docBusy, setDocBusy] = useState(false);
   const [notices, setNotices] = useState<Status[]>([]);
   const [memoryKey, setMemoryKey] = useState(0);
   const [indexedMemory, setIndexedMemory] = useState<MemoryItem[]>([]);
@@ -199,8 +200,11 @@ export function App() {
   useEffect(() => applyEdition(edition), [edition]);
 
   // Drag handle on the inspector border: resize the right drawer smoothly and remember its width.
+  const resizeCleanupRef = useRef<(() => void) | null>(null);
+  useEffect(() => () => resizeCleanupRef.current?.(), []);
   const startResize = (e: ReactPointerEvent<HTMLDivElement>) => {
     e.preventDefault();
+    resizeCleanupRef.current?.();
     const startX = e.clientX;
     const aside = e.currentTarget.parentElement;
     const startW = aside ? aside.getBoundingClientRect().width : (panelsWidth ?? 420);
@@ -211,14 +215,21 @@ export function App() {
       latest = clamped;
       setPanelsWidth(clamped);
     };
-    const onUp = () => {
+    const cleanup = () => {
+      resizeCleanupRef.current = null;
       setResizing(false);
-      save(PANELS_WIDTH_KEY, String(latest));
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
     };
+    const onUp = () => {
+      cleanup();
+      save(PANELS_WIDTH_KEY, String(latest));
+    };
+    resizeCleanupRef.current = cleanup;
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
   };
   const resetPanelsWidth = () => {
     setPanelsWidth(null);
@@ -238,6 +249,7 @@ export function App() {
   // A message given back to the box unsent (its file was refused): `n` tells one giving back from the next.
   const [givenBack, setGivenBack] = useState<{ text: string; draft: string; n: number } | null>(null);
   const attempt = useRef<string | null>(null);
+  const streamAbort = useRef<AbortController | null>(null);
   const starting = useRef<Promise<Conversation | null> | null>(null);
   const selected = useRef<string | null>(null);
   const conversationRequest = useRef(0);
@@ -313,24 +325,31 @@ export function App() {
     });
   }, []);
 
-  // Keep active memory notes & pinned scope usage current for the running-head Pin Pill and Command Palette.
-  useEffect(() => {
-    let active = true;
+  const pinsVersion = useRef(0);
+  const refreshPins = useCallback(() => {
+    const version = ++pinsVersion.current;
     get<PinUsageList>(path.pins).then((r) => {
-      if (!active || !r.ok || !Array.isArray(r.data.scopes)) return;
+      if (version !== pinsVersion.current || !r.ok || !Array.isArray(r.data.scopes)) return;
       setPinScopes(r.data.scopes);
       if (r.data.scopes.length === 0) {
         setPinnedNotes([]);
         return;
       }
       get<MemoryList>("/api/memory").then((m) => {
-        if (active && m.ok) setPinnedNotes(m.data.memory.filter((x) => x.status === "active" && x.pinned));
+        if (version === pinsVersion.current && m.ok) {
+          setPinnedNotes(m.data.memory.filter((x) => x.status === "active" && x.pinned));
+        }
       });
     });
+  }, []);
+
+  // Keep active memory notes & pinned scope usage current for the running-head Pin Pill and Command Palette.
+  useEffect(() => {
+    refreshPins();
     return () => {
-      active = false;
+      pinsVersion.current += 1;
     };
-  }, [memoryKey]);
+  }, [memoryKey, refreshPins]);
 
   useEffect(() => {
     if (!paletteOpen) return;
@@ -390,7 +409,7 @@ export function App() {
   }, [loadBindings, loadConversations, loadMaintenance]);
 
   /** Only the latest request for the selected chat can change the visible conversation. */
-  const open = async (id: string, refresh = false): Promise<Conversation | null> => {
+  const open = async (id: string, refresh = false, focusMessageId?: string): Promise<Conversation | null> => {
     if (!refresh) {
       setNewDocument(false);
       setStartOutline(expected => expected === id ? expected : null);
@@ -410,7 +429,8 @@ export function App() {
       if (refresh) setConversation(r.data);
       else seamless(() => {
         setConversation(r.data);
-        setFocused(r.data.turns.at(-1)?.id ?? null); // a conversation opens on its last turn
+        const match = focusMessageId ? r.data.turns.find((t) => t.answer_message_id === focusMessageId) : undefined;
+        setFocused(match?.id ?? r.data.turns.at(-1)?.id ?? null); // a conversation opens on its last turn (unless opening an exemplar answer)
       });
     } else if (!refresh) return null;
     return r.data;
@@ -452,6 +472,8 @@ export function App() {
   const run = async (url: string, body: unknown, userText: string, conversationId: string,
                      continuing?: Turn): Promise<void> => {
     setBusy(true);
+    const abort = new AbortController();
+    streamAbort.current = abort;
     const sentAt = Date.now();
     let current: Live = { conversationId, userText, continuing, turn: null, text: "", usage: null, end: null, errors: [],
       sentAt, marks: [{ kind: "preparing", at: sentAt }] };
@@ -476,10 +498,19 @@ export function App() {
         }
         current = advance(current, e);
         setLive(current);
-      });
+      }, abort.signal);
       if (!result.ok) {
-        if (result.error.code === "destination_not_granted" && result.error.host) retryWithGrant = result.error.host;
-        else {
+        if (result.error.code === "aborted") {
+          if (!current.turn) {
+            notify("stopped before sending to the model", "warn");
+            setLive(null);
+            await open(conversationId, true);
+            await loadConversations();
+            return;
+          }
+        } else if (result.error.code === "destination_not_granted" && result.error.host) {
+          retryWithGrant = result.error.host;
+        } else {
           const interrupted = result.error.code === "stream_interrupted";
           current = { ...current, interrupted, errors: [...current.errors,
             interrupted ? result.error.message : `not sent: ${result.error.message}`] };
@@ -523,11 +554,12 @@ export function App() {
         if (end?.kind === "completed" && !end.data.answer) notify("No new answer text. The previous answer was kept.", "warn");
         setLive(null);
       }
-      if (current.storedStatus === "completed" && savedConv?.turns.some((t) =>
-        t.id === current.turn?.turn_id && t.answer_text !== null)) setLive(null);
+      if ((end?.kind === "completed" || current.storedStatus === "completed")
+          && savedConv?.turns.some((t) => t.id === current.turn?.turn_id && t.answer_text !== null)) setLive(null);
       await Promise.all([loadConversations(), loadBindings()]);
       memoryChanged();
     } finally {
+      if (streamAbort.current === abort) streamAbort.current = null;
       attempt.current = null;
       setBusy(false);
     }
@@ -557,20 +589,24 @@ export function App() {
     return create(uploadOwner ? { ...form, attachment_upload: uploadOwner } : form);
   };
 
-  const giveBack = (text: string, draft: string) => setGivenBack((g) => ({ text, draft, n: (g?.n ?? 0) + 1 }));
+  const giveBack = useCallback((text: string, draft: string) => setGivenBack((g) => ({ text, draft, n: (g?.n ?? 0) + 1 })), []);
+  const prefillComposer = useCallback((text: string) => {
+    giveBack(text, selected.current ?? NEW_DRAFT);
+  }, [giveBack]);
 
   // Stop, while a message waits for its file or its conversation and no attempt exists yet: what Stop calls.
   const halt = useRef<(() => void) | null>(null);
 
-  const openWorkspaceFile = (fileId: string, runInteractive = false) => {
-    if (conversation?.active_file?.id === fileId) {
+  const activeFileId = conversation?.active_file?.id ?? null;
+  const openWorkspaceFile = useCallback((fileId: string, runInteractive = false) => {
+    if (activeFileId === fileId) {
       setWorkspaceMode(runInteractive ? "interactive" : "code");
       chooseReadingTab("workspace");
       showPanels(true);
     } else {
       setFileOpenRequest({ fileId, runInteractive, seq: Date.now() });
     }
-  };
+  }, [activeFileId]);
 
   const clearActiveFile = async () => {
     if (!conversation) return;
@@ -579,17 +615,19 @@ export function App() {
     setWorkspaceNotice(null);
     await open(conversation.id, true);
   };
-  const restoreFileRevision = async (fileId: string, revision: number) => {
-    if (!conversation) return;
-    const result = await post(fileRestoreUrl(conversation.id, fileId), { revision });
+  const restoreFileRevision = useCallback(async (fileId: string, revision: number) => {
+    const cid = selected.current;
+    if (!cid) return;
+    const result = await post(fileRestoreUrl(cid, fileId), { revision });
     if (!result.ok) notify(result.error.message, "bad");
     else notify(`Restored revision ${revision}`, "ok");
     setWorkspaceNotice(null);
-    await open(conversation.id, true);
-  };
-  const promoteHtmlBlock = async (turnId: string, answerId: string, blockIndex: number) => {
-    if (!conversation) return;
-    const result = await post<{ id: string; name: string; revision: number; updated_at: string }>(fileFromBlockUrl(conversation.id), {
+    await open(cid, true);
+  }, []);
+  const promoteHtmlBlock = useCallback(async (turnId: string, answerId: string, blockIndex: number) => {
+    const cid = selected.current;
+    if (!cid) return;
+    const result = await post<{ id: string; name: string; revision: number; updated_at: string }>(fileFromBlockUrl(cid), {
       source: { turn_id: turnId, answer_message_id: answerId, block_index: blockIndex },
     });
     if (!result.ok) {
@@ -599,8 +637,8 @@ export function App() {
     setWorkspaceNotice({ status: "created", file: {
       id: result.data.id, name: result.data.name, revision: result.data.revision, updated_at: result.data.updated_at,
     }});
-    await open(conversation.id, true);
-  };
+    await open(cid, true);
+  }, []);
 
   const send = async (text: string) => {
     setWorkspaceNotice(null);
@@ -754,18 +792,29 @@ export function App() {
     if (!conversation) return;
     const last = conversation.turns[conversation.turns.length - 1];
     if (!last) return;
+    setWorkspaceNotice(null);
     await run(path.retry(conversation.id), {}, last.user_text, conversation.id);
   };
 
   const continueAnswer = async (turn: Turn) => {
     if (!conversation || busy || !turn.can_continue || !turn.answer_message_id || !turn.answer_attempt_id) return;
+    setWorkspaceNotice(null);
     await run(path.continueAnswer(conversation.id), {
       answer_message_id: turn.answer_message_id, attempt_id: turn.answer_attempt_id,
     }, turn.user_text, conversation.id, turn);
   };
 
+  const continueCode = async (turn: Turn) => {
+    if (!conversation || busy || !turn.answer_message_id) return;
+    setWorkspaceNotice(null);
+    await run(path.continueCode(conversation.id), {
+      turn_id: turn.id, answer_message_id: turn.answer_message_id, binding,
+    }, "Continue truncated code block", conversation.id);
+  };
+
   const stop = () => {
     if (attempt.current) post(path.cancel(attempt.current));
+    else if (streamAbort.current) streamAbort.current.abort();
     else halt.current?.();
   };
 
@@ -813,10 +862,8 @@ export function App() {
 
   /** An exemplar's source answer: its conversation, scrolled to the turn, which takes the focus. */
   const openAnswer = async (conversationId: string, messageId: string) => {
-    const opened = await open(conversationId);
+    const opened = await open(conversationId, false, messageId);
     if (!opened) return;
-    const turn = opened.turns.find((t) => t.answer_message_id === messageId);
-    if (turn) setFocused(turn.id);
     requestAnimationFrame(() => document.getElementById(`answer-${messageId}`)?.scrollIntoView?.({ block: "center" }));
   };
 
@@ -847,16 +894,20 @@ export function App() {
   const visibleLive = live?.conversationId === conversation?.id ? live : null;
   const liveTurn = visibleLive?.turn ?? null;
   const unlisted = liveTurn && !conversation?.turns.some((t) => t.id === liveTurn.turn_id) ? liveTurn : null;
-  const turnIds = [...(conversation?.turns.map((t) => t.id) ?? []), ...(unlisted ? [unlisted.turn_id] : [])];
+  const unlistedTurnId = unlisted?.turn_id ?? null;
+  const turnIds = useMemo(
+    () => [...(conversation?.turns.map((t) => t.id) ?? []), ...(unlistedTurnId ? [unlistedTurnId] : [])],
+    [conversation?.turns, unlistedTurnId],
+  );
 
   const scrollToTurn = (id: string, block: ScrollLogicalPosition = "nearest") =>
     requestAnimationFrame(() => document.querySelector(`[data-turn-id="${id}"]`)?.scrollIntoView?.({ block }));
 
   /** "Sources (n)" and "Details": the turn takes the focus and the inspector opens on the Turn tab. */
-  const openTurn = (id: string) => {
+  const openTurn = useCallback((id: string) => {
     setFocused(id);
     showTab("turn");
-  };
+  }, []);
 
   const step = useCallback((delta: 1 | -1) => {
     if (!turnIds.length) return;
@@ -1098,14 +1149,15 @@ export function App() {
     };
   })();
   // Anchor for the live SVG curved citation thread connecting sentence/citation to its source card or Tufte sidenote.
-  const threadAnchor: ThreadAnchor | null = (() => {
+  const threadAnchor: ThreadAnchor | null = useMemo(() => {
     const pick = hover ?? sourceHover;
     if (!pick) return null;
     const tId = conversation?.turns.find((t) => t.seq === pick.seq)?.id;
     return { seq: pick.seq, alias: pick.alias, turnId: tId };
-  })();
+  }, [conversation?.turns, hover, sourceHover]);
   const appStyle = panelsWidth !== null ? ({ "--panels": `${panelsWidth}px` } as CSSProperties) : undefined;
   const inspectorTabs = conversation?.active_file ? [...READING_TABS, ["workspace", "File"] as const] : READING_TABS;
+  const anyBusy = busy || docBusy;
 
   return (
     <div className={`app${resizing ? " resizing" : ""}`} style={appStyle}
@@ -1114,7 +1166,7 @@ export function App() {
       <Sidebar ref={sidebar} conversations={conversations} current={conversation?.id ?? null} archived={archivedList}
         onArchived={showList} onLoadOlder={loadOlder} listLoading={listLoading} listProblem={listProblem}
         options={next} onOptions={setNext}
-        onDocument={!busy && activeBinding?.documents_enabled ? () => { fromRail(); setNewDocument(true); } : undefined}
+        onDocument={!anyBusy && activeBinding?.documents_enabled ? () => { fromRail(); setNewDocument(true); } : undefined}
         onOpen={(id) => {
           fromRail();
           open(id);
@@ -1124,13 +1176,14 @@ export function App() {
           startNew();
         }}
         onChanged={() => {
+          setWorkspaceNotice(null);
           loadConversations();
           if (selected.current) open(selected.current, true);
         }}
         onDeleted={deleted} notify={notify} collapsed={railCollapsed} onCollapsed={collapseRail}
         onSearch={() => setPaletteOpen(true)} />
       <main>
-        <Bar bindings={list} binding={binding} busy={busy} conversation={conversation} panelsOpen={panelsOpen}
+        <Bar bindings={list} binding={binding} busy={anyBusy} conversation={conversation} panelsOpen={panelsOpen}
           onPanels={() => showPanels(!panelsOpen)} onPalette={() => setPaletteOpen(true)} notices={noticeList}
           proof={proof} onProof={() => showProof(!proof)} runtimeOpen={runtimeOpen}
           onRuntime={() => setRuntimeOpen((o) => !o)} theme={theme} onTheme={() => setTheme(nextTheme(theme))}
@@ -1141,10 +1194,10 @@ export function App() {
           {newDocument ? <NewDocument binding={binding} onClose={() => setNewDocument(false)}
             onOpen={async id => { setStartOutline(id); await open(id); await loadConversations(); }} />
           : conversation?.document ? <DocumentPanel key={conversation.id} initial={conversation.document}
-            begin={startOutline === conversation.id} onStarted={() => setStartOutline(null)} />
+            begin={startOutline === conversation.id} onStarted={() => setStartOutline(null)} onBusy={setDocBusy} />
           : <><Log conversation={conversation} live={visibleLive} ended={ended} streaming={busy} focused={focused}
             litCite={sourceHover} activeSentence={activeSentence} activeBinding={activeBinding} settings={settings}
-            projects={projects} next={next} onNext={setNext} onOpenRuntime={() => setRuntimeOpen(true)} onRetry={retry} onContinue={continueAnswer}
+            projects={projects} next={next} onNext={setNext} onOpenRuntime={() => setRuntimeOpen(true)} onRetry={retry} onContinue={continueAnswer} onContinueCode={continueCode}
             onFocusTurn={setFocused} onOpenTurn={openTurn} onStep={step} onCite={cite} onCiteHover={setHover}
             onSourceHover={setSourceHover} onFeedback={feedbackSaved} proof={proof} marginalia={!panelsOpen && !zen}
             hover={hover} activePins={activePins} pinUsage={activePinUsage}
@@ -1152,19 +1205,19 @@ export function App() {
             onOpenWorkspaceFile={openWorkspaceFile}
             onUndoWorkspaceFile={restoreFileRevision}
             onPromoteBlock={promoteHtmlBlock}
-            onActiveFileChange={() => { if (conversation) void open(conversation.id, true); }}
+            onActiveFileChange={() => { setWorkspaceNotice(null); if (conversation) void open(conversation.id, true); }}
             fileOpenRequest={fileOpenRequest}
             onFileOpenHandled={() => setFileOpenRequest(null)}
-            onPrefillComposer={(text) => giveBack(text, conversation?.id ?? NEW_DRAFT)} />
+            onPrefillComposer={prefillComposer} />
           <Minimap ticks={ticks} focused={focused} onJump={jump} /></>}
         </div>
-        {!newDocument && !conversation?.document && <Composer busy={busy} onSend={send} onStop={stop} onRetry={retry} canRetry={canRetry}
+        {!newDocument && !conversation?.document && <Composer busy={anyBusy} onSend={send} onStop={stop} onRetry={retry} canRetry={canRetry}
           attachment={conversation?.attachment ?? null} onAttach={attach} onDetach={detach} attaching={attachingName}
           draft={conversation?.id ?? NEW_DRAFT} givenBack={givenBack} gauge={dockGauge}
           activeFile={conversation?.archived_at ? null : (conversation?.active_file ?? null)}
           onOpenActiveFile={() => conversation?.active_file && openWorkspaceFile(conversation.active_file.id, false)}
           onClearActiveFile={() => void clearActiveFile()}
-          chips={<Chips bindings={list} binding={binding} busy={busy} conversation={conversation} onBinding={setBinding}
+          chips={<Chips bindings={list} binding={binding} busy={anyBusy} conversation={conversation} onBinding={setBinding}
             onMemory={setMemory} onWeb={setWeb} onVerify={verify} onLoadModel={openModels} settings={settings}
             next={next} onNext={setNext} showColophon={false} />}
           meter={lastTurn && meter?.turn === lastTurn
@@ -1193,29 +1246,33 @@ export function App() {
           </div>
           <div role="tabpanel" id="tabpanel-workspace" aria-labelledby="tab-workspace" hidden={tab !== "workspace"}>
             {panelsOpen && tab === "workspace" && conversation?.active_file && (
-              <WorkspacePanel conversation={conversation} activeFile={conversation.active_file}
+              <WorkspacePanel key={`${conversation.id}:${conversation.active_file.id}`} conversation={conversation} activeFile={conversation.active_file}
                 previewOffered={settings?.preview?.offered ?? false} streaming={busy} initialMode={workspaceMode}
-                onActiveFileChange={() => void open(conversation.id, true)}
-                onOpenAllFiles={() => conversation.active_file && setFileOpenRequest({ fileId: conversation.active_file.id, seq: Date.now() })}
-                onPrefillComposer={(text) => giveBack(text, conversation.id)} />
+                onActiveFileChange={() => { setWorkspaceNotice(null); void open(conversation.id, true); }}
+                onOpenAllFiles={() => setFileOpenRequest({ fileId: null, seq: Date.now() })}
+                onPrefillComposer={prefillComposer} />
             )}
           </div>
           <div role="tabpanel" id="tabpanel-memory" aria-labelledby="tab-memory" hidden={tab !== "memory"}>
-            {showSuggestionsInMemory && (
-              <details className="memory-suggestions" open={pendingCandidates > 0}>
-                <summary className="ms-summary">
-                  <span>Suggested notes</span>
-                  <span className={`meta${pendingCandidates > 0 ? " warn" : ""}`}>
-                    {pendingCandidates > 0 ? `${pendingCandidates} to review` : "none pending"}
-                  </span>
-                </summary>
-                <SuggestionsPanel conversationId={conversation?.id ?? null}
-                  extractionConfigured={maintenance?.extraction.configured ?? false} reloadKey={memoryKey}
-                  onChanged={() => { memoryChanged(); loadMaintenance(); }} />
-              </details>
+            {panelsOpen && tab === "memory" && (
+              <>
+                {showSuggestionsInMemory && (
+                  <details className="memory-suggestions" open={pendingCandidates > 0}>
+                    <summary className="ms-summary">
+                      <span>Suggested notes</span>
+                      <span className={`meta${pendingCandidates > 0 ? " warn" : ""}`}>
+                        {pendingCandidates > 0 ? `${pendingCandidates} to review` : "none pending"}
+                      </span>
+                    </summary>
+                    <SuggestionsPanel conversationId={conversation?.id ?? null}
+                      extractionConfigured={maintenance?.extraction.configured ?? false} reloadKey={memoryKey}
+                      onChanged={() => { memoryChanged(); loadMaintenance(); }} />
+                  </details>
+                )}
+                <MemoryPanel project={conversation?.project ?? null} conversationId={conversation?.id ?? null}
+                  reloadKey={memoryKey} onChanged={memoryChanged} onOpenAnswer={openAnswer} onPinsChanged={refreshPins} />
+              </>
             )}
-            <MemoryPanel project={conversation?.project ?? null} conversationId={conversation?.id ?? null}
-              reloadKey={memoryKey} onChanged={memoryChanged} onOpenAnswer={openAnswer} />
           </div>
         </div>
       </aside>
@@ -1226,7 +1283,7 @@ export function App() {
       )}
       <CitationThread anchor={threadAnchor} />
       <RuntimeSheet open={runtimeOpen} tab={runtimeTab} onTab={setRuntimeTab} onClose={() => setRuntimeOpen(false)}
-        bindings={list} binding={binding} busy={busy} reloadKey={memoryKey} onBusy={setBusy} onLoaded={async (name) => {
+        bindings={list} binding={binding} busy={anyBusy} reloadKey={memoryKey} onBusy={setBusy} onLoaded={async (name) => {
           await loadBindings(name);
           if (selected.current) await open(selected.current, true);
         }}

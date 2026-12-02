@@ -404,3 +404,42 @@ def test_prepare_refuses_unbundled_addon_and_traversal():
     for spec in ("three/addons/loaders/DefinitelyMissingLoader.js", "three/addons/../../manifest.json"):
         prepared = prep(f'<script type="module">import x from "{spec}"</script>')
         assert not prepared.ok and any("unbundled module import" in issue for issue in prepared.issues)
+
+
+def test_interactive_hardening_blocks_script_escapes_handlers_svg_entities_and_css_escapes():
+    from chat_harness.interactive_preview import _inserted_importmap
+
+    assert _inserted_importmap({"a</script>": "/s/t/vendor/x.js"}).count("</script>") == 1
+    assert "\\u003c" in _inserted_importmap({"a</script>": "/s/t/vendor/x.js"})
+
+    bad_key = prep('<script type="importmap">{"imports":{"bad</script>":"three"}}</script>')
+    assert not bad_key.ok
+
+    broad_close = prep('<script type="module">const a=1;</script foo><script>new RTCPeerConnection()</script>')
+    assert not broad_close.ok
+
+    unclosed = prep('<script type="module">const a=1;')
+    unclosed_bad = prep('<script>new RTCPeerConnection()')
+    assert unclosed.ok and not unclosed_bad.ok
+
+    handler = prep('<body onload="new RTCPeerConnection()"><p>hi</p></body>')
+    assert not handler.ok
+
+    svg_entity = prep('<svg><style>&#x75;rl(https://evil.example/s)</style></svg>')
+    assert not svg_entity.ok
+
+    css_escape = prep("""<div style='x:1\\"a;background:url(https://evil.example/x)'>hi</div>""")
+    assert not css_escape.ok
+
+
+def test_interactive_preview_server_bounds_sessions_and_revokes_by_conversation():
+    server = InteractivePreviewServer({"127.0.0.1:8765"})
+    try:
+        tokens = [server.start_session(f"<html>{i}</html>", conversation_id=f"c{i % 2}")[0] for i in range(10)]
+        assert len(server._sessions) == server.MAX_SESSIONS
+        assert all(tok not in server._sessions for tok in tokens[:2])
+        server.revoke(conversation_id="c0")
+        remaining_cids = {entry.conversation_id for entry in server._sessions.values()}
+        assert remaining_cids == {"c1"}
+    finally:
+        server.close()

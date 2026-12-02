@@ -994,7 +994,8 @@ export function Chips({
   const b = bindings.find((x) => x.name === binding);
   const grants = conversation?.grants.filter((g) => g.revoked_at === null) ?? [];
   // A detecting binding with nothing read has no model to chat with yet: point at the Models tab.
-  const unloaded = bindings.some((x) => x.detects && !x.ready);
+  const managed = bindings.filter((x) => x.detects || x.runtime === "mlx" || x.runtime === "lamq");
+  const unloaded = managed.length > 0 && managed.every((x) => !x.ready);
   const hasSettingsColophon = Boolean(
     settings && (
       (settings.web && (!settings.web.online || settings.web.library !== null)) ||
@@ -1226,7 +1227,7 @@ export function Composer({
     type("");
   };
   const key = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (event.key === "Enter" && !event.shiftKey) {
+    if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing && event.keyCode !== 229) {
       event.preventDefault();
       submit();
     }

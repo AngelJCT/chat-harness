@@ -68,3 +68,32 @@ def test_the_command_says_where_the_files_are_and_what_they_hold(tmp_path, capsy
     said = capsys.readouterr().out
     assert "copied the store to" in said and "every conversation's text" in said and "--db " in said
     assert cli.main(["export", "--db", str(tmp_path / "missing.db"), "--out", str(tmp_path / "out")]) == 2
+
+
+def test_export_handles_hash_in_path_cleans_partials_and_refuses_deleted_markdown(tmp_path, monkeypatch):
+    from chat_harness import export as export_mod
+    from chat_harness.export import conversation_markdown
+
+    hashed = tmp_path / "dir#1"
+    hashed.mkdir()
+    db = hashed / "chat#1.db"
+    cid = filled(db)
+    out = tmp_path / "out#1"
+    copy_path, dump_path, _ = export_store(db, out, stamp="20261130T000000Z")
+    assert copy_path.is_file() and dump_path.is_file()
+
+    def boom(*_args, **_kwargs):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(export_mod.json, "dumps", boom)
+    with pytest.raises(ExportRefused, match="could not be exported"):
+        export_store(db, out, stamp="20261130T000001Z")
+    assert not (out / "store-20261130T000001Z.db").exists()
+    assert not (out / "store-20261130T000001Z.jsonl").exists()
+
+    with ConversationStore.open(db, synthetic=True) as store:
+        store.delete_conversation(cid)
+        with pytest.raises(ExportRefused):
+            conversation_markdown(store, cid, exported_at="2026-11-30T00:00:00Z")
+        with pytest.raises(ExportRefused):
+            conversation_markdown(store, "conv_missing", exported_at="2026-11-30T00:00:00Z")

@@ -2378,8 +2378,129 @@ BEGIN
 END;
 """
 
+V29 = f"""
+-- T61: allow clearing extraction_attempts.invalid_reason and extraction_results.detail on conversation deletion (D27),
+-- scrub already-deleted conversations, harden V26-V28 triggers, and persist turn workspace state for Retry/Continue.
+DROP TRIGGER extraction_attempts_finished_are_final;
+CREATE TRIGGER extraction_attempts_finished_are_final
+BEFORE UPDATE OF id, job_id, message_id, seq, status, started_at, finished_at, finish_reason, error_kind,
+                 http_status, admitted_input_tokens, admitted_input_method, admitted_input_exactness,
+                 input_tokens, input_tokens_method, input_tokens_exactness, output_tokens, output_tokens_method,
+                 output_tokens_exactness, model_file, model_build, model_template_sha256 ON extraction_attempts
+WHEN OLD.status != 'dispatched'
+BEGIN
+    SELECT RAISE(ABORT, 'an extraction attempt already finished');
+END;
+
+CREATE TRIGGER extraction_attempts_invalid_reason_cleared_on_delete
+BEFORE UPDATE OF invalid_reason ON extraction_attempts
+WHEN OLD.status != 'dispatched' AND NOT (NEW.invalid_reason IS NULL AND {_DELETED_MESSAGE.format("OLD.message_id")})
+BEGIN
+    SELECT RAISE(ABORT, 'an extraction attempt already finished; deleting its conversation clears its invalid reason');
+END;
+
+DROP TRIGGER extraction_results_written_once;
+CREATE TRIGGER extraction_results_written_once
+BEFORE UPDATE OF job_id, message_id, outcome, stored, duplicate, suppressed, ungrounded, over_limit ON extraction_results
+BEGIN
+    SELECT RAISE(ABORT, 'extraction_results rows are written once');
+END;
+
+CREATE TRIGGER extraction_results_detail_cleared_on_delete BEFORE UPDATE OF detail ON extraction_results
+WHEN NOT (NEW.detail IS NULL AND {_DELETED_MESSAGE.format("OLD.message_id")})
+BEGIN
+    SELECT RAISE(ABORT, 'extraction_results rows are written once; deleting its conversation clears its detail');
+END;
+
+UPDATE extraction_attempts SET invalid_reason = NULL
+WHERE invalid_reason IS NOT NULL
+  AND message_id IN (SELECT m.id FROM messages m JOIN conversations c ON c.id = m.conversation_id WHERE c.deleted_at IS NOT NULL);
+UPDATE extraction_results SET detail = NULL
+WHERE detail IS NOT NULL
+  AND message_id IN (SELECT m.id FROM messages m JOIN conversations c ON c.id = m.conversation_id WHERE c.deleted_at IS NOT NULL);
+
+CREATE TRIGGER document_jobs_kept BEFORE DELETE ON document_jobs
+BEGIN SELECT RAISE(ABORT, 'document jobs are kept; clear on delete'); END;
+CREATE TRIGGER document_parts_kept BEFORE DELETE ON document_parts
+BEGIN SELECT RAISE(ABORT, 'document parts are kept; clear on delete'); END;
+CREATE TRIGGER combined_files_kept BEFORE DELETE ON combined_files
+BEGIN SELECT RAISE(ABORT, 'combined files are kept; clear on delete'); END;
+CREATE TRIGGER conversation_workspace_kept BEFORE DELETE ON conversation_workspace
+BEGIN SELECT RAISE(ABORT, 'conversation workspace rows are kept; clear on delete'); END;
+
+CREATE TRIGGER document_jobs_state_monotonic BEFORE UPDATE OF state ON document_jobs
+WHEN NOT (
+    NEW.state = OLD.state
+    OR (OLD.state = 'outline' AND NEW.state = 'writing')
+    OR (OLD.state = 'writing' AND NEW.state = 'complete')
+)
+BEGIN
+    SELECT RAISE(ABORT, 'document job state moves forward only');
+END;
+
+CREATE TRIGGER combined_file_revisions_insert BEFORE INSERT ON combined_file_revisions
+WHEN NEW.name IS NULL OR NEW.body IS NULL OR NOT EXISTS (
+    SELECT 1 FROM combined_files f JOIN conversations c ON c.id = f.conversation_id
+    WHERE f.id = NEW.file_id AND f.conversation_id = NEW.conversation_id AND f.revision = NEW.revision
+      AND c.deleted_at IS NULL AND c.archived_at IS NULL
+)
+BEGIN
+    SELECT RAISE(ABORT, 'a file revision must match the current active file revision');
+END;
+
+CREATE TRIGGER conversation_workspace_insert BEFORE INSERT ON conversation_workspace
+WHEN NOT EXISTS (
+    SELECT 1 FROM conversations c WHERE c.id = NEW.conversation_id AND c.deleted_at IS NULL AND c.archived_at IS NULL
+) OR (NEW.active_file_id IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM combined_files f WHERE f.id = NEW.active_file_id AND f.conversation_id = NEW.conversation_id AND f.name IS NOT NULL
+))
+BEGIN
+    SELECT RAISE(ABORT, 'workspace must target an active conversation and its own file');
+END;
+
+CREATE TRIGGER conversation_workspace_owner_fixed BEFORE UPDATE OF conversation_id ON conversation_workspace
+BEGIN
+    SELECT RAISE(ABORT, 'workspace conversation is fixed');
+END;
+
+CREATE TRIGGER conversation_workspace_update BEFORE UPDATE OF active_file_id, updated_at ON conversation_workspace
+WHEN NOT (
+    (NEW.active_file_id IS NULL AND {_DELETED_CONVERSATION.format("OLD.conversation_id")})
+    OR (
+        EXISTS (SELECT 1 FROM conversations c WHERE c.id = OLD.conversation_id AND c.deleted_at IS NULL AND c.archived_at IS NULL)
+        AND (NEW.active_file_id IS NULL OR EXISTS (
+            SELECT 1 FROM combined_files f WHERE f.id = NEW.active_file_id AND f.conversation_id = OLD.conversation_id AND f.name IS NOT NULL
+        ))
+    )
+)
+BEGIN
+    SELECT RAISE(ABORT, 'workspace can only point to a live file of this active conversation');
+END;
+
+ALTER TABLE turns ADD COLUMN workspace_file_id TEXT REFERENCES combined_files(id);
+ALTER TABLE turns ADD COLUMN workspace_base_revision INTEGER CHECK (workspace_base_revision IS NULL OR workspace_base_revision > 0);
+ALTER TABLE turns ADD COLUMN workspace_auto_capture INTEGER NOT NULL DEFAULT 0 CHECK (workspace_auto_capture IN (0, 1));
+
+CREATE TRIGGER turns_workspace_fixed BEFORE UPDATE OF workspace_file_id, workspace_base_revision, workspace_auto_capture ON turns
+WHEN NOT (
+    NEW.workspace_file_id IS NULL AND NEW.workspace_base_revision IS NULL AND NEW.workspace_auto_capture = 0
+    AND {_DELETED_CONVERSATION.format("OLD.conversation_id")}
+)
+BEGIN
+    SELECT RAISE(ABORT, 'the turn workspace snapshot is fixed');
+END;
+
+CREATE TRIGGER clear_turn_workspace_on_delete AFTER UPDATE OF deleted_at ON conversations
+WHEN OLD.deleted_at IS NULL AND NEW.deleted_at IS NOT NULL
+BEGIN
+    UPDATE turns SET workspace_file_id = NULL, workspace_base_revision = NULL, workspace_auto_capture = 0
+    WHERE conversation_id = NEW.id
+      AND (workspace_file_id IS NOT NULL OR workspace_base_revision IS NOT NULL OR workspace_auto_capture != 0);
+END;
+"""
+
 MIGRATIONS: tuple[str, ...] = (V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, V15, V16, V17, V18,
-                               V19, V20, V21, V22, V23, V24, V25, V26, V27, V28)
+                               V19, V20, V21, V22, V23, V24, V25, V26, V27, V28, V29)
 LATEST = len(MIGRATIONS)
 _REBUILDS = frozenset({10, 14, 15, 18})  # versions that rebuild a table
 
@@ -2393,15 +2514,29 @@ def version(conn: sqlite3.Connection) -> int:
 
 def migrate(conn: sqlite3.Connection) -> int:
     """Bring the database to LATEST. Returns the resulting version."""
-    conn.execute("CREATE TABLE IF NOT EXISTS schema_migrations (version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL)")
-    current = conn.execute("SELECT COALESCE(MAX(version), 0) FROM schema_migrations").fetchone()[0]
+    conn.execute("BEGIN IMMEDIATE")
+    try:
+        conn.execute("CREATE TABLE IF NOT EXISTS schema_migrations (version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL)")
+        current = conn.execute("SELECT COALESCE(MAX(version), 0) FROM schema_migrations").fetchone()[0]
+        conn.execute("COMMIT")
+    except BaseException:
+        if conn.in_transaction:
+            conn.execute("ROLLBACK")
+        raise
     if current > LATEST:
         raise StoreError(f"database schema v{current} is newer than this harness supports (v{LATEST})")
     for version in range(current + 1, LATEST + 1):
+        if conn.execute("SELECT 1 FROM schema_migrations WHERE version = ?", (version,)).fetchone() is not None:
+            continue
         applied_at = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
         record = f"\nINSERT INTO schema_migrations (version, applied_at) VALUES ({version}, '{applied_at}');\n"
         if version in _REBUILDS:
-            _rebuild(conn, version, MIGRATIONS[version - 1] + record)
+            try:
+                _rebuild(conn, version, MIGRATIONS[version - 1] + record)
+            except StoreError:
+                if conn.execute("SELECT 1 FROM schema_migrations WHERE version = ?", (version,)).fetchone() is not None:
+                    continue
+                raise
             continue
         script = "BEGIN IMMEDIATE;\n" + MIGRATIONS[version - 1] + record + "COMMIT;"
         try:
@@ -2409,6 +2544,8 @@ def migrate(conn: sqlite3.Connection) -> int:
         except sqlite3.Error as exc:
             if conn.in_transaction:
                 conn.execute("ROLLBACK")
+            if conn.execute("SELECT 1 FROM schema_migrations WHERE version = ?", (version,)).fetchone() is not None:
+                continue
             raise StoreError(f"migration v{version} failed: {exc}") from None
         if version == 16:
             conn.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()  # v16 clears old snapshot text
@@ -2431,12 +2568,14 @@ def _rebuild(conn: sqlite3.Connection, version: int, script: str) -> None:
             raise StoreError(f"migration v{version} failed: {len(broken)} foreign key(s) broken, first in "
                              f"table {broken[0][0]}")
         conn.execute("COMMIT")
-    except (sqlite3.Error, StoreError) as exc:
+    except BaseException as exc:
         if conn.in_transaction:
             conn.execute("ROLLBACK")
         if isinstance(exc, StoreError):
             raise
-        raise StoreError(f"migration v{version} failed: {exc}") from None
+        if isinstance(exc, sqlite3.Error):
+            raise StoreError(f"migration v{version} failed: {exc}") from None
+        raise
     finally:
         conn.execute("PRAGMA legacy_alter_table = OFF")
         conn.execute(f"PRAGMA foreign_keys = {'ON' if foreign_keys else 'OFF'}")

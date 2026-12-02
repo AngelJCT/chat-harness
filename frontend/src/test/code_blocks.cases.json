@@ -106,6 +106,20 @@
       "text": "```html\rx\r```",
       "blocks": [],
       "grounding_differs": "grounding.code_blocks reads a lone CR as a line ending (str.splitlines) and finds one block here. T51a does not change it: it decides what a model is sent."
+    },
+    {
+      "name": "an unclosed search patch before a fenced html block keeps the fence index",
+      "text": "<<<<<<< SEARCH\nold\n\n```html\n<p>next</p>\n```",
+      "blocks": [{ "lang": "html", "body": "<p>next</p>" }]
+    },
+    {
+      "name": "fences inside a patch marker block stay indexed like blocks.py",
+      "text": "<<<<<<< SEARCH\n```html\n<p>a</p>\n```\n=======\n```html\n<p>b</p>\n```\n>>>>>>> REPLACE\n\n```html\n<p>c</p>\n```",
+      "blocks": [
+        { "lang": "html", "body": "<p>a</p>" },
+        { "lang": "html", "body": "<p>b</p>" },
+        { "lang": "html", "body": "<p>c</p>" }
+      ]
     }
   ]
 }

@@ -66,6 +66,44 @@ it('the log renders persistent file-revision badges with file actions', () => {
   expect(open).toHaveBeenNthCalledWith(2, file.id, true);
 });
 
+it('shows Continue code only on the last answered cutoff turn and dispatches it', () => {
+  const continuing = vi.fn();
+  const truncated = ['```html', '<!doctype html>', '<html><body>'].join('\n');
+  const older = { ...conversation.turns[0], id: 'turn-older', answer_text: truncated, answer_finish_reason: 'length',
+    answer_message_id: 'answer-older', can_continue: false };
+  const latest = { ...older, id: 'turn-latest', answer_message_id: 'answer-latest' };
+  const state = { ...conversation, turns: [older, latest] } as Conversation;
+  const settings = { preview: { offered: true } } as never;
+  const { rerender } = render(<Log conversation={state} live={null} ended={new Map()} settings={settings}
+    onContinueCode={continuing} />);
+  const buttons = screen.getAllByRole('button', { name: 'Continue code' });
+  expect(buttons).toHaveLength(1);
+  fireEvent.click(buttons[0]);
+  expect(continuing).toHaveBeenCalledWith(expect.objectContaining({ id: 'turn-latest' }));
+
+  rerender(<Log conversation={{ ...state, archived_at: 'archived' }} live={null} ended={new Map()} settings={settings}
+    onContinueCode={continuing} />);
+  expect(screen.queryByRole('button', { name: 'Continue code' })).toBeNull();
+  rerender(<Log conversation={{ ...state, turns: [{ ...latest, can_continue: true }] }} live={null} ended={new Map()}
+    settings={settings} onContinueCode={continuing} />);
+  expect(screen.queryByRole('button', { name: 'Continue code' })).toBeNull();
+});
+
+it('renders complete and incomplete continuation workspace banners', () => {
+  const settings = { preview: { offered: true } } as never;
+  const { rerender } = render(<Log conversation={conversation} live={null} ended={new Map()} settings={settings}
+    workspaceNotice={{ status: 'created', mode: 'continue', complete: false, file, lines_added: 12 }} />);
+  expect(screen.getByText(/Continued water-drop.html \(rev 1\) — still incomplete/)).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Run interactive' })).toBeNull();
+
+  rerender(<Log conversation={conversation} live={null} ended={new Map()} settings={settings}
+    workspaceNotice={{ status: 'applied', mode: 'continue', complete: true, file: { ...file, revision: 2 },
+      previous_revision: 1, blocks_applied: 1, lines_added: 8, lines_removed: 0, diff: '+x' }} />);
+  expect(screen.getByText(/Completed water-drop.html → rev 2 \(\+8 lines\)/)).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Run interactive' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Undo (rev 1)' })).toBeTruthy();
+});
+
 it('the file editor toggles chat editing, lists revisions and restores one', async () => {
   const cid = conversation.id;
   let saved: CombinedFile = { id: file.id, conversation_id: cid, name: file.name, revision: 2,
@@ -148,4 +186,43 @@ it('the workspace panel loads, switches modes, restores and pauses edits', async
   expect(changed).toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button', { name: 'Pause edits' }));
   await waitFor(() => expect(calls.some(c => c.method === 'PUT' && c.url.endsWith('/active-file'))).toBe(true));
+});
+
+it('workspace preserves unsaved edits across revision updates and All files opens the list', async () => {
+  const { WorkspacePanel } = await import('../components/WorkspacePanel');
+  const cid = conversation.id;
+  const rev1: CombinedFile = { id: file.id, conversation_id: cid, name: file.name, revision: 1,
+    created_at: 'fixture', updated_at: 'fixture', body: '<p>v1</p>',
+    sources: { join: 'single', blocks: [{ turn_id: 't1', answer_message_id: 'a1', block_index: 0, language: 'html', body_sha256: 'x' }] } };
+  const rev2: CombinedFile = { ...rev1, revision: 2, body: '<p>v2</p>' };
+  mockFetch({
+    [`GET ${fileUrl(cid, file.id)}`]: () => json(rev2),
+    [`GET ${fileRevisionsUrl(cid, file.id)}`]: { revisions: [] },
+    [`GET ${filesUrl(cid)}`]: { files: [rev2] },
+  });
+  mockFetch({
+    [`GET ${fileUrl(cid, file.id)}`]: () => json(rev1),
+    [`GET ${fileRevisionsUrl(cid, file.id)}`]: { revisions: [] },
+  });
+  const view = render(<WorkspacePanel conversation={conversation} activeFile={{ ...file, revision: 1 }} previewOffered={false}
+    streaming={false} initialMode="code" onActiveFileChange={() => {}} onOpenAllFiles={() => {}} />);
+  const editor = await screen.findByRole('textbox', { name: 'Workspace HTML source' }) as HTMLTextAreaElement;
+  fireEvent.change(editor, { target: { value: '<p>local draft</p>' } });
+  mockFetch({
+    [`GET ${fileUrl(cid, file.id)}`]: () => json(rev2),
+    [`GET ${fileRevisionsUrl(cid, file.id)}`]: { revisions: [] },
+  });
+  view.rerender(<WorkspacePanel conversation={conversation} activeFile={{ ...file, revision: 2 }} previewOffered={false}
+    streaming={false} initialMode="code" onActiveFileChange={() => {}} onOpenAllFiles={() => {}} />);
+  expect(await screen.findByText(/Updated in chat to rev 2 while you have unsaved edits/)).toBeTruthy();
+  expect(editor.value).toBe('<p>local draft</p>');
+  fireEvent.click(screen.getByRole('button', { name: 'Reload latest' }));
+  await waitFor(() => expect((screen.getByRole('textbox', { name: 'Workspace HTML source' }) as HTMLTextAreaElement).value).toBe('<p>v2</p>'));
+  view.unmount();
+
+  mockFetch({ [`GET ${filesUrl(cid)}`]: { files: [rev2] } });
+  const handled = vi.fn();
+  render(<CombinedFiles conversation={conversation} previewOffered={false} openRequest={{ fileId: null, seq: 2 }} onOpenRequestHandled={handled} />);
+  expect(await screen.findByRole('heading', { name: 'Conversation files' })).toBeTruthy();
+  expect(handled).toHaveBeenCalledTimes(1);
 });

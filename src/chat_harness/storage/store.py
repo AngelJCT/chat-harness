@@ -154,9 +154,14 @@ def backup_before_upgrade(conn: sqlite3.Connection, path: Path) -> Path | None:
     try:
         with contextlib.closing(sqlite3.connect(target)) as copy:
             conn.backup(copy)
-    except sqlite3.Error as exc:
-        raise StoreError(f"cannot copy the store to {target} before upgrading it from v{current}: {exc}; "
-                         "the store was not upgraded") from None
+            copy.execute("PRAGMA journal_mode = DELETE")
+    except BaseException as exc:
+        for extra in ("", "-wal", "-shm"):
+            Path(f"{target}{extra}").unlink(missing_ok=True)
+        if isinstance(exc, sqlite3.Error):
+            raise StoreError(f"cannot copy the store to {target} before upgrading it from v{current}: {exc}; "
+                             "the store was not upgraded") from None
+        raise
     return target
 
 
@@ -257,7 +262,7 @@ class WebRecord:
             mode=web.route.mode, searched=web.route.search, reason=web.route.reason, query=web.route.query,
             provider_host=web.provider_host, search_status=web.search_status, search_error=web.search_error,
             results=web.results, urls_supplied=len(web.route.urls),
-            pages_read=sum(1 for f in web.fetches if f.status not in ("failed", "refused")),
+            pages_read=sum(1 for f in web.fetches if f.status not in ("failed", "refused") and f.reason != "no_text"),
             # A turn that only read the library did no web work: its D9 mark is on its library record (T21).
             passages_sent=len(pack.evidence), from_sources=pack.from_sources if web.route.runs else None,
             no_source_reason=pack.none_reason,
@@ -334,6 +339,9 @@ class TurnRecord:
     runtime: str | None = None
     mlx_folder: str | None = None
     notices: tuple[str, ...] = ()  # e.g. a change of loaded model, in the order the attempts met them (T13a)
+    workspace_file_id: str | None = None
+    workspace_base_revision: int | None = None
+    workspace_auto_capture: bool = False
 
 
 @dataclass(frozen=True)
@@ -390,6 +398,7 @@ class AttemptRecord:
     reported_model: str | None = None
     delivered_chars: int | None = None
     model: ModelOnRecord | None = None  # what a detecting binding served at dispatch (T13a)
+    model_id: str | None = None
     runtime: str | None = None
     continuation_parent_id: str | None = None
     base_messages_fingerprint: str | None = None
@@ -426,8 +435,8 @@ class ConversationStore:
             conn.execute("PRAGMA secure_delete = ON")  # freed space is zeroed, so forgotten text does not linger
             backup = None
             if target != ":memory:":
-                conn.execute("PRAGMA journal_mode = WAL")
                 backup = backup_before_upgrade(conn, Path(target))
+                conn.execute("PRAGMA journal_mode = WAL")
             migrate(conn)
         except BaseException as exc:
             if conn is not None:
@@ -438,13 +447,14 @@ class ConversationStore:
         store = cls(conn)
         store.backup = backup
         try:
-            if synthetic and not store.synthetic:
+            if synthetic:
                 with store._tx() as tx:
-                    tx.execute("INSERT INTO store_marks (name, marked_at) VALUES ('synthetic', ?)", (_now(),))
+                    if not store.synthetic:
+                        tx.execute("INSERT INTO store_marks (name, marked_at) VALUES ('synthetic', ?)", (_now(),))
+            store.abandon_orphaned()
         except BaseException:
             conn.close()
             raise
-        store.abandon_orphaned()
         return store
 
     @property
@@ -534,14 +544,20 @@ class ConversationStore:
         ).fetchone()
         return None if row is None else _conversation(row)
 
+    @staticmethod
+    def _require_live(tx: sqlite3.Connection, conversation_id: str) -> None:
+        row = tx.execute("SELECT deleted_at FROM conversations WHERE id = ?", (conversation_id,)).fetchone()
+        if row is None:
+            raise StoreError(f"unknown conversation {conversation_id}")
+        if row["deleted_at"] is not None:
+            raise ConversationDeleted(f"conversation {conversation_id} was deleted")
+
     def set_archived(self, conversation_id: str, archived: bool) -> ConversationRecord:
         """Archive (leave out of the default list) or unarchive a conversation that is not deleted."""
         with self._tx() as tx:
-            if tx.execute(
-                "UPDATE conversations SET archived_at = ? WHERE id = ? AND deleted_at IS NULL",
-                (_now() if archived else None, conversation_id),
-            ).rowcount != 1:
-                raise StoreError(f"unknown or deleted conversation {conversation_id}")
+            self._require_live(tx, conversation_id)
+            tx.execute("UPDATE conversations SET archived_at = ? WHERE id = ?",
+                       (_now() if archived else None, conversation_id))
         return self.get_conversation(conversation_id)
 
     def release_upload_cleanup(self, conversation_id: str, *, except_upload: str = "") -> None:
@@ -609,7 +625,10 @@ class ConversationStore:
                        params)  # T27: a file's name is the user's text
             tx.execute(f"""UPDATE answer_flags SET detail = NULL WHERE detail IS NOT NULL
                            AND attempt_id IN (SELECT id FROM attempts WHERE turn_id IN ({turns}))""", params)
-            tx.execute("""UPDATE extraction_attempts SET error_message = NULL WHERE error_message IS NOT NULL
+            tx.execute("""UPDATE extraction_attempts SET error_message = NULL, invalid_reason = NULL
+                          WHERE (error_message IS NOT NULL OR invalid_reason IS NOT NULL)
+                            AND message_id IN (SELECT id FROM messages WHERE conversation_id = :c)""", params)
+            tx.execute("""UPDATE extraction_results SET detail = NULL WHERE detail IS NOT NULL
                           AND message_id IN (SELECT id FROM messages WHERE conversation_id = :c)""", params)
             cleared = 0
             for evidence_id in snapshots:
@@ -655,20 +674,16 @@ class ConversationStore:
         """Turn Remember across chats on or off for later turns and remember commands. Turning it off
         also withdraws the conversation's pending candidates (T10b) and erases their text, by trigger."""
         with self._tx() as tx:
-            if tx.execute(
-                "UPDATE conversations SET memory_enabled = ? WHERE id = ?", (int(enabled), conversation_id)
-            ).rowcount != 1:
-                raise StoreError(f"unknown conversation {conversation_id}")
+            self._require_live(tx, conversation_id)
+            tx.execute("UPDATE conversations SET memory_enabled = ? WHERE id = ?", (int(enabled), conversation_id))
         return self.get_conversation(conversation_id)
 
     def set_web_mode(self, conversation_id: str, mode: str) -> ConversationRecord:
         """Set the conversation's web mode for later turns."""
         mode = _web_mode(mode)
         with self._tx() as tx:
-            if tx.execute(
-                "UPDATE conversations SET web_mode = ? WHERE id = ?", (str(mode), conversation_id)
-            ).rowcount != 1:
-                raise StoreError(f"unknown conversation {conversation_id}")
+            self._require_live(tx, conversation_id)
+            tx.execute("UPDATE conversations SET web_mode = ? WHERE id = ?", (str(mode), conversation_id))
         return self.get_conversation(conversation_id)
 
     def list_conversations(
@@ -698,8 +713,7 @@ class ConversationStore:
     def grant(self, conversation_id: str, host: str) -> GrantRecord:
         """Allow this conversation's history to go to `host`. Granting an active host again changes nothing."""
         with self._tx() as tx:
-            if tx.execute("SELECT 1 FROM conversations WHERE id = ?", (conversation_id,)).fetchone() is None:
-                raise StoreError(f"unknown conversation {conversation_id}")
+            self._require_live(tx, conversation_id)
             if not self._active_grant(tx, conversation_id, host):
                 tx.execute(
                     "INSERT INTO conversation_grants (id, conversation_id, host, granted_by, granted_at) "
@@ -823,6 +837,9 @@ class ConversationStore:
         extraction_cue: str | None = None,
         identity: ModelIdentity | None = None,
         document: DocumentTarget | None = None,
+        workspace_file_id: str | None = None,
+        workspace_base_revision: int | None = None,
+        workspace_auto_capture: bool = False,
     ) -> TurnRecord:
         """Persist the user message and freeze the turn's binding, budget, context policy, and
         destination, before any dispatch, with its web record and the sources of its web work
@@ -837,6 +854,7 @@ class ConversationStore:
         turn_id, now = new_id("turn"), _now()
         title = user_text.strip().splitlines()[0][:_TITLE_LIMIT] if user_text.strip() else None
         with self._tx() as tx:
+            self._require_live(tx, conversation_id)
             part = self.documents.authorize(conversation_id, document)
             if part is not None and part["turn_id"] is not None:
                 raise DocumentRefused("This section already owns a turn.")
@@ -856,8 +874,9 @@ class ConversationStore:
                                       max_output_tokens, attempt_deadline_s, working_limit_tokens,
                                       soft_limit_tokens, safety_margin_tokens, memory_limit_tokens,
                                       evidence_limit_tokens, exemplar_limit_tokens, destination, created_at,
-                                      model_file, model_build, model_template_sha256, runtime, mlx_folder, max_continuations)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                                      model_file, model_build, model_template_sha256, runtime, mlx_folder, max_continuations,
+                                      workspace_file_id, workspace_base_revision, workspace_auto_capture)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                 (turn_id, conversation_id, seq, binding.name, binding.model.model_id, budget.max_attempts,
                  budget.max_output_tokens, budget.attempt_deadline_s,
                  None if context is None else context.working_limit_tokens,
@@ -867,7 +886,8 @@ class ConversationStore:
                  None if context is None else context.evidence_limit_tokens,
                  None if context is None else context.exemplar_limit_tokens, destination, now,
                  *model_columns(identity), binding.runtime or "openai-chat",
-                 str(Path(binding.mlx.model_folder).resolve()) if binding.mlx else None, budget.max_continuations),
+                 str(Path(binding.mlx.model_folder).resolve()) if binding.mlx else None, budget.max_continuations,
+                 workspace_file_id, workspace_base_revision, int(workspace_auto_capture)),
             )
             if part is not None:
                 tx.execute("UPDATE document_parts SET turn_id=? WHERE conversation_id=? AND position=?",
@@ -979,6 +999,9 @@ class ConversationStore:
             answer_message_id=row["answer_id"],
             model=ModelOnRecord.read(row), runtime=row["runtime"], mlx_folder=row["mlx_folder"],
             notices=tuple(n["text"] for n in notices),
+            workspace_file_id=row["workspace_file_id"] if "workspace_file_id" in row.keys() else None,
+            workspace_base_revision=row["workspace_base_revision"] if "workspace_base_revision" in row.keys() else None,
+            workspace_auto_capture=bool(row["workspace_auto_capture"]) if "workspace_auto_capture" in row.keys() else False,
         )
 
     @functools.cached_property
@@ -1202,7 +1225,8 @@ class ConversationStore:
         record = self.get_turn(turn_id)
         passages = () if context is None else context.evidence
         sent = {f"S{n}": seen(p) for n, p in enumerate(passages, 1)}
-        found = self._check(record, text, sent, _origins(passages) if corroborate else None)
+        found = self._check(record, text, sent, _origins(passages) if corroborate else None,
+                            sent_urls=[p.url for p in passages])
         if found is not None and entities:
             known = self._known(record) if context is None else [m.content for m in context.messages]
             found = with_entities(found, entity_flags(text, sources=sent, known=known))
@@ -1227,7 +1251,8 @@ class ConversationStore:
         sources = self.turn_sources(turn_id)
         sent = {s.alias: seen(s.passage) for s in sources}
         by_alias = dict(zip((s.alias for s in sources), passage_origins([s.passage for s in sources])))
-        found = self._check(record, text, sent, by_alias if corroborate else None)
+        found = self._check(record, text, sent, by_alias if corroborate else None,
+                            sent_urls=[s.passage.url for s in sources])
         if found is not None and entities:
             found = with_entities(found, entity_flags(text, sources=sent, known=self._known(record)))
         stored = self.answer_check(record.answer_attempt_id)
@@ -1246,7 +1271,7 @@ class ConversationStore:
         return [record.user_text, *(m.content for exchange in earlier for m in exchange)]
 
     def _check(self, record: TurnRecord, text: str, sent: dict[str, str],
-               origins: dict[str, str] | None = None) -> Check | None:
+               origins: dict[str, str] | None = None, sent_urls: Sequence[str] = ()) -> Check | None:
         echoes, today = [record.user_text], set()
         web = record.web
         looked_up = record.library is not None and record.library.searched  # T21: that block has the line too
@@ -1257,7 +1282,7 @@ class ConversationStore:
             today = {local_time(as_of, web.timezone).date(), as_of.astimezone(dt.timezone.utc).date()}
         known = self.aliases(record.conversation_id)
         return check(text, sources=sent, resolves=known.resolves, turn=record.seq, echoes=echoes, today=today,
-                     origins=origins)
+                     origins=origins, sent_urls=sent_urls)
 
     def attempts(self, turn_id: str) -> list[AttemptRecord]:
         rows = self._conn.execute("SELECT * FROM attempts WHERE turn_id = ? ORDER BY seq", (turn_id,)).fetchall()
@@ -1279,7 +1304,8 @@ class ConversationStore:
                 server_generated_tokens=r["server_generated_tokens"], started_at=r["started_at"],
                 finish_reason=r["finish_reason"], error_message=r["error_message"], http_status=r["http_status"],
                 reported_model=r["reported_model"], delivered_chars=r["delivered_chars"],
-                model=ModelOnRecord.read(r), runtime=r["runtime"] or _counted_runtime(r["admitted_input_method"]),
+                model=ModelOnRecord.read(r), model_id=r["model_id"] if "model_id" in r.keys() else None,
+                runtime=r["runtime"] or _counted_runtime(r["admitted_input_method"]),
                 no_lookup_note=None if r["no_lookup_note"] is None else bool(r["no_lookup_note"]),
                 continuation_parent_id=r["continuation_parent_id"] if "continuation_parent_id" in r.keys() else None,
                 base_messages_fingerprint=r["base_messages_fingerprint"] if "base_messages_fingerprint" in r.keys() else None,

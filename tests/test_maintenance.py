@@ -825,3 +825,56 @@ async def test_a_derive_pass_through_a_binding_records_every_dispatch(tmp_path, 
         assert controller.memory.get(english.id).canonical_text_en is None
         if not live:
             assert outcomes == {spanish.id: "derived", english.id: "derived"}
+
+
+def test_parse_rejects_empty_language():
+    with pytest.raises(InvalidReply, match="no Language: line"):
+        parse("Language: \nEnglish: hi\nAliases: h")
+
+
+async def test_cumulative_attempt_cap_halt_and_mlx_build_discovery(store):
+    from dataclasses import replace as dc_replace
+    from chat_harness.domain import AttemptError, AttemptResult, AttemptStatus, ErrorKind, ModelIdentity
+    from chat_harness.maintenance import _Stop
+
+    # Cumulative max_attempts_per_note spans across jobs when an earlier job failed mid-flight.
+    h = harness(store, "local", handler=derive_server(reply=lambda _: "bad"), max_attempts_per_note=3)
+    note = h.remember("primera nota")
+    claim = h.m.records.claim("general", binding_name="local", model_id="fixture-model",
+                              destination="local", max_notes=10)
+    assert claim is not None
+    for seq in (1, 2):
+        aid = f"prior_note_{seq}"
+        h.m.records.dispatch(claim.job.id, note, seq=seq, attempt_id=aid,
+                             admitted=TokenCount(10, "t", Exactness.EXACT), identity=None)
+        h.m.records.finish_attempt(
+            aid,
+            AttemptResult(attempt_id=aid, status=AttemptStatus.FAILED, text="", interrupted=False,
+                          finish_reason=None, usage=None, error=AttemptError(ErrorKind.TIMEOUT, "timeout"),
+                          client_closed=False, remote_stopped=False, diagnostics=None),
+        )
+    h.m.records.finish(claim.job.id, "failed", "stopped")
+
+    [report] = await h.m.run_pass()
+    assert len(h.transport.bodies) == 1  # only 3 - 2 = 1 attempt remaining across jobs
+    assert report.results[0].outcome == "invalid_output" and "2 prior" in report.results[0].detail
+
+    # run_pass checks self._halt before dispatching any job.
+    h.remember("segunda nota")
+    h.m._halt = True
+    assert await h.m.run_pass() == []
+
+    # _same_model updates initial build=None on first MLX/local-folder discovery, then aborts on switch.
+    base_id = ModelIdentity(model_path="/m/qwen.gguf", request_model="qwen", capacity=4096,
+                            read_at="t", file_size=1, file_mtime="t", build=None, template_sha256="t")
+    h.m._job_model = base_id
+    current_id = dc_replace(base_id, build="mlx-0.25.1")
+    h.m._identity = lambda: current_id
+    async def noop_props(): return None
+    h.m._props = noop_props
+    await h.m._same_model()
+    assert h.m._job_model == current_id
+    other_id = dc_replace(current_id, model_path="/m/other.gguf")
+    h.m._identity = lambda: other_id
+    with pytest.raises(_Stop):
+        await h.m._same_model()

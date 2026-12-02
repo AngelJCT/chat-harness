@@ -268,6 +268,10 @@ function imageSetAllowed(rawArg: string, allowed: Allowed): boolean {
         continue;
       }
     }
+    if (c === "\\") {
+      i = cssEscapeEnd(rawArg, i);
+      continue;
+    }
     i += 1;
   }
   return true;
@@ -320,6 +324,10 @@ function scanCss(text: string, allowed: Allowed): { removed: number; unsafe: boo
         i = end;
         continue;
       }
+    }
+    if (c === "\\") {
+      i = cssEscapeEnd(text, i);
+      continue;
     }
     i += 1;
   }

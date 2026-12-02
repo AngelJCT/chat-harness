@@ -28,16 +28,22 @@ class FencedBlock(NamedTuple):
     body: str
 
 
+class FencedBlockInfo(NamedTuple):
+    lang: str | None
+    body: str
+    closed: bool
+
+
 def _lines(text: str) -> list[str]:
     """The text's lines at LF, each without the CR of a CRLF; a CR not followed by LF stays in its line."""
     lines = text.split("\n")
     return [line[:-1] if k + 1 < len(lines) and line.endswith("\r") else line for k, line in enumerate(lines)]
 
 
-def fenced_blocks(text: str) -> list[FencedBlock]:
-    """Every fenced block of an answer, in displayed order, with its language and body."""
+def fenced_blocks_info(text: str) -> list[FencedBlockInfo]:
+    """Every fenced block of an answer, in displayed order, with its language, body, and whether its fence closed."""
     lines = _lines(text)
-    blocks: list[FencedBlock] = []
+    blocks: list[FencedBlockInfo] = []
     i = 0
     while i < len(lines):
         fence = _FENCE.match(lines[i])
@@ -52,6 +58,12 @@ def fenced_blocks(text: str) -> list[FencedBlock]:
         while i < len(lines) and not close.fullmatch(lines[i]):
             body.append(lines[i])
             i += 1
+        closed = i < len(lines)
         i += 1  # the closing fence, if there is one
-        blocks.append(FencedBlock(lang.group(0).lower() if lang else None, "\n".join(body)))
+        blocks.append(FencedBlockInfo(lang.group(0).lower() if lang else None, "\n".join(body), closed))
     return blocks
+
+
+def fenced_blocks(text: str) -> list[FencedBlock]:
+    """Every fenced block of an answer, in displayed order, with its language and body."""
+    return [FencedBlock(b.lang, b.body) for b in fenced_blocks_info(text)]

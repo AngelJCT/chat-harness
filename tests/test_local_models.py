@@ -605,3 +605,53 @@ async def test_without_a_local_models_section_nothing_is_loaded(tmp_path):
             assert (await c.get("/api/local-models")).json()["configured"] is False
             refused = await c.post("/api/local-models/load", json={"path": "/models/x.gguf"})
         assert refused.status_code == 409 and "[local_models]" in refused.json()["error"]["message"]
+
+
+def test_matches_runtime_command_and_listening_loopback_pids(monkeypatch):
+    assert local_runtime._matches_runtime_command("lamq", "/opt/venv/bin/python3.13 /opt/venv/bin/lamq serve -m /m")
+    assert not local_runtime._matches_runtime_command("lamq", "python3 /opt/venv/bin/lamq list")
+    assert local_runtime._matches_runtime_command("mlx", "python3.13 -W ignore -m mlx_lm.server --port 8080")
+    assert local_runtime._matches_runtime_command("mlx", "/usr/bin/python3 /venv/bin/mlx_lm.server --port 8080")
+    assert not local_runtime._matches_runtime_command("mlx", "python3 evil.py mlx_lm.server")
+
+    def fake_lsof(stdout: str):
+        return subprocess.CompletedProcess(["lsof"], 0, stdout=stdout, stderr="")
+
+    monkeypatch.setattr(local_runtime.subprocess, "run", lambda *a, **k: fake_lsof("p123\nn*:8080\n"))
+    assert local_runtime._listening_loopback_pids(8080) == []
+    monkeypatch.setattr(local_runtime.subprocess, "run", lambda *a, **k: fake_lsof("p123\nn0.0.0.0:8080\n"))
+    assert local_runtime._listening_loopback_pids(8080) == []
+    monkeypatch.setattr(local_runtime.subprocess, "run", lambda *a, **k: fake_lsof("p123\n"))
+    assert local_runtime._listening_loopback_pids(8080) == []
+    monkeypatch.setattr(local_runtime.subprocess, "run", lambda *a, **k: fake_lsof("p123\nn127.0.0.1:8080\n"))
+    assert local_runtime._listening_loopback_pids(8080) == [123]
+    monkeypatch.setattr(local_runtime.subprocess, "run", lambda *a, **k: fake_lsof("p123\nn[::1]:8080\n"))
+    assert local_runtime._listening_loopback_pids(8080) == [123]
+
+
+async def test_external_pid_refuses_sibling_chat_harness_parent_and_pid_mismatch(tmp_path, monkeypatch):
+    model = tmp_path / "m.gguf"
+    model.write_bytes(b"gguf")
+    cfg = LocalModelsSettings(
+        binding="local", executable=sys.executable, folders=[str(tmp_path)],
+        args=["--host", "127.0.0.1", "--port", "8080"], startup_deadline_s=5, stop_deadline_s=5,
+    )
+    lm = LocalModels(cfg, binding_for(8080), data_dir=tmp_path)
+    monkeypatch.setattr(local_runtime, "_listening_loopback_pids", lambda _port: [4242])
+    monkeypatch.setattr(local_runtime, "_uid_of", lambda _pid: os.getuid())
+    monkeypatch.setattr(local_runtime, "_ppid_of", lambda _pid: 3131)
+    monkeypatch.setattr(
+        local_runtime, "_command_of",
+        lambda pid: "python3 -m chat_harness serve" if pid == 3131 else "llama-server --port 8080",
+    )
+    assert lm._external_pid() is None
+
+    monkeypatch.setattr(local_runtime, "_command_of", lambda pid: "init" if pid == 3131 else "llama-server --port 8080")
+    assert lm._external_pid() == (4242, "llama-server --port 8080")
+
+    async def fake_probe():
+        return True, {"model_path": str(model)}
+
+    monkeypatch.setattr(lm, "probe", fake_probe)
+    with pytest.raises(LoadRefused, match="changed"):
+        await lm.stop_external(expected_pid=9999)

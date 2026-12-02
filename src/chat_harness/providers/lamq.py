@@ -12,7 +12,7 @@ from chat_harness.attempt import DiagnosticsBuilder
 from chat_harness.config import Binding
 from chat_harness.counting import utf8_bytes_estimate
 from chat_harness.domain import (
-    CapabilityReport, ChatRequest, Exactness, HarnessError, Message, ModelIdentity, TokenCount, Usage,
+    CapabilityReport, ChatRequest, ConfigError, Exactness, HarnessError, Message, ModelIdentity, TokenCount, Usage,
 )
 from chat_harness.providers.folder_verification import dispatch_probe, reported_probe
 from chat_harness.providers.llama_server import VERIFY_PROBES, Probe, VerificationIncomplete
@@ -46,6 +46,8 @@ class LamqAdapter(OpenAIChatAdapter):
     def __init__(self, binding: Binding, *, transport: httpx.AsyncBaseTransport | None = None,
                  environ: Mapping[str, str] | None = None) -> None:
         super().__init__(binding, transport=transport, environ=environ)
+        if binding.mlx is None:
+            raise ConfigError(f"binding {binding.name!r} has no [mlx] section for lamq")
         self.folder = str(Path(binding.mlx.model_folder).resolve())
         self.root = binding.connection.base_url.rstrip("/").removesuffix("/v1")
         self.identity: ModelIdentity | None = None
@@ -76,14 +78,20 @@ class LamqAdapter(OpenAIChatAdapter):
         self._record_id, self._basis = record_id, basis
         self._utility_problem = None
 
+    def _json_headers(self) -> dict[str, str]:
+        headers = {"Accept": "application/json"}
+        if self._api_key:
+            headers["Authorization"] = f"Bearer {self._api_key}"
+        return headers
+
     async def prepare(self) -> list[str]:
         folder, root = self.folder, self.root
         capacity = self.binding.model.context_limit_tokens
         try:
             async with self._client() as client:
-                health = await client.get(root + "/health", headers=self._headers())
+                health = await client.get(root + "/health", headers=self._json_headers())
                 health.raise_for_status()
-                listing = await client.get(root + "/v1/models", headers=self._headers())
+                listing = await client.get(root + "/v1/models", headers=self._json_headers())
                 listing.raise_for_status()
                 reported = reported_folder(listing.json(), capacity)
         except httpx.HTTPStatusError as exc:
@@ -104,7 +112,7 @@ class LamqAdapter(OpenAIChatAdapter):
         path = "/apply-template"
         try:
             async with self._client() as client:
-                rendered = await client.post(self.root + path, headers=self._headers(),
+                rendered = await client.post(self.root + path, headers=self._json_headers(),
                                              json={"messages": self._messages(messages), "add_generation_prompt": True})
                 rendered.raise_for_status()
                 body = rendered.json()
@@ -112,7 +120,7 @@ class LamqAdapter(OpenAIChatAdapter):
                 if not isinstance(prompt, str) or not prompt:
                     raise LamqServerError(f"{path} returned no rendered prompt")
                 path = "/tokenize"
-                tokenized = await client.post(self.root + path, headers=self._headers(),
+                tokenized = await client.post(self.root + path, headers=self._json_headers(),
                                               json={"content": prompt, "add_special": False})
                 tokenized.raise_for_status()
                 body = tokenized.json()
@@ -157,7 +165,8 @@ class LamqAdapter(OpenAIChatAdapter):
         return probes, len(probes)
 
     def _on_chunk(self, request: ChatRequest, chunk: Mapping[str, Any], diag: DiagnosticsBuilder) -> None:
-        if "model" in chunk and chunk["model"] != self.folder and not diag.extra.get("lamq_identity_conflict"):
+        model = chunk.get("model")
+        if model is not None and model != self.folder and not diag.extra.get("lamq_identity_conflict"):
             diag.extra["lamq_identity_conflict"] = True
             warning = "lamq stream identified a different model folder"
             diag.warnings.append(warning)

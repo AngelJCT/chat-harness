@@ -15,6 +15,24 @@ type State =
   | { kind: "stopped" };
 type ErrorEntry = { kind: string; message: string; line: number | null; source: string | null; location_kind?: string };
 
+function parseErrorMessage(data: unknown): ErrorEntry | null {
+  if (!data || typeof data !== "object") return null;
+  const raw = data as Record<string, unknown>;
+  if (typeof raw.kind !== "string" || typeof raw.message !== "string") return null;
+  const line = typeof raw.line === "number" && Number.isFinite(raw.line) && raw.line > 0 ? Math.trunc(raw.line) : null;
+  const source = typeof raw.source === "string" ? raw.source.slice(0, 200) : null;
+  const location_kind = raw.location_kind === "vendor" || raw.location_kind === "source" || raw.location_kind === "unavailable"
+    ? raw.location_kind
+    : "unavailable";
+  return {
+    kind: raw.kind.slice(0, 60),
+    message: raw.message.slice(0, 1000),
+    line,
+    source,
+    location_kind,
+  };
+}
+
 function payload(target: InteractiveTarget) {
   return target.kind === "block"
     ? { kind: "block", turn_id: target.turnId, answer_message_id: target.answerId, block_index: target.n }
@@ -22,7 +40,10 @@ function payload(target: InteractiveTarget) {
 }
 
 function location(e: ErrorEntry): string {
-  if (e.location_kind === "vendor") return `Three.js (${e.source ?? "vendor"}${e.line ? `:${e.line}` : ""})`;
+  if (e.location_kind === "vendor") {
+    const label = !e.source || /^(?:three|addons\/)/.test(e.source) ? "Three.js" : "Vendor library";
+    return `${label} (${e.source ?? "vendor"}${e.line ? `:${e.line}` : ""})`;
+  }
   if (e.location_kind === "source" && e.line) return `line ${e.line}`;
   return "source location unavailable";
 }
@@ -39,14 +60,21 @@ export function InteractivePreviewPanel({ target, paused, onClose, onFixError, f
   const mountedRef = useRef(true);
   const copiedTimerRef = useRef<number | null>(null);
   const token = state.kind === "running" ? state.session.token : null;
-  tokenRef.current = token;
+
+  const revokeCurrent = (keepalive = false) => {
+    const current = tokenRef.current;
+    tokenRef.current = null;
+    if (!current) return;
+    if (keepalive && typeof fetch === "function") {
+      void fetch(path.interactivePreviewSession(current), { method: "DELETE", keepalive: true }).catch(() => {});
+    } else {
+      void request("DELETE", path.interactivePreviewSession(current));
+    }
+  };
 
   const start = async () => {
     const id = ++requestRef.current;
-    if (tokenRef.current) {
-      void request("DELETE", path.interactivePreviewSession(tokenRef.current));
-      tokenRef.current = null;
-    }
+    revokeCurrent();
     setState({ kind: "starting" }); setErrors([]);
     const result = await post<any>(path.interactivePreviewSessions, payload(target));
     if (!mountedRef.current || id !== requestRef.current) {
@@ -55,12 +83,18 @@ export function InteractivePreviewPanel({ target, paused, onClose, onFixError, f
     }
     if (!result.ok) { setState({ kind: "refused", message: result.error.message }); return; }
     if (!result.data.allowed) { setState({ kind: "blocked", issues: result.data.issues ?? [], mappings: result.data.mappings ?? [] }); return; }
+    tokenRef.current = result.data.token;
     setState({ kind: "running", session: { token: result.data.token, url: result.data.url, mappings: result.data.mappings ?? [], ready: false } });
   };
   useEffect(() => {
     mountedRef.current = true;
+    const onUnload = () => revokeCurrent(true);
+    window.addEventListener("pagehide", onUnload);
+    window.addEventListener("beforeunload", onUnload);
     return () => {
       mountedRef.current = false;
+      window.removeEventListener("pagehide", onUnload);
+      window.removeEventListener("beforeunload", onUnload);
       if (copiedTimerRef.current !== null) window.clearTimeout(copiedTimerRef.current);
     };
   }, []);
@@ -68,8 +102,7 @@ export function InteractivePreviewPanel({ target, paused, onClose, onFixError, f
     void start();
     return () => {
       requestRef.current += 1;
-      if (tokenRef.current) void request("DELETE", path.interactivePreviewSession(tokenRef.current));
-      tokenRef.current = null;
+      revokeCurrent();
     };
   }, [JSON.stringify(target)]);
 
@@ -77,9 +110,13 @@ export function InteractivePreviewPanel({ target, paused, onClose, onFixError, f
     const listener = (event: MessageEvent) => {
       if (!tokenRef.current || event.source !== iframeRef.current?.contentWindow || event.origin !== "null") return;
       const data = event.data;
-      if (!data || data.session !== tokenRef.current) return;
-      if (data.type === "t59:ready") setState(s => s.kind === "running" ? { ...s, session: { ...s.session, ready: true } } : s);
-      if (data.type === "t59:error") setErrors(items => [...items, data].slice(-20));
+      if (!data || typeof data !== "object" || (data as { session?: unknown }).session !== tokenRef.current) return;
+      const msgType = (data as { type?: unknown }).type;
+      if (msgType === "t59:ready") setState(s => s.kind === "running" ? { ...s, session: { ...s.session, ready: true } } : s);
+      if (msgType === "t59:error") {
+        const entry = parseErrorMessage(data);
+        if (entry) setErrors(items => [...items, entry].slice(-20));
+      }
     };
     window.addEventListener("message", listener);
     return () => window.removeEventListener("message", listener);
@@ -90,7 +127,8 @@ export function InteractivePreviewPanel({ target, paused, onClose, onFixError, f
   }, [paused, token, state.kind === "running" && state.session.ready]);
 
   const stop = () => {
-    if (tokenRef.current) void request("DELETE", path.interactivePreviewSession(tokenRef.current));
+    requestRef.current += 1;
+    revokeCurrent();
     setState({ kind: "stopped" }); onClose();
   };
   const copy = async () => {
@@ -108,7 +146,8 @@ export function InteractivePreviewPanel({ target, paused, onClose, onFixError, f
     state.kind === "starting" ? "Starting…" : state.kind === "running" ? "Running" :
     state.kind === "blocked" ? "Blocked" : state.kind === "refused" ? "Refused" : "Stopped";
   return <section className="interactive-preview-panel" onClick={e => e.stopPropagation()} onKeyDown={e => {
-    if (e.key === "Escape") { e.preventDefault(); stop(); } else e.stopPropagation();
+    e.stopPropagation();
+    if (e.key === "Escape") { e.preventDefault(); stop(); }
   }}>
     <header className="interactive-head"><h3>Interactive preview</h3><span className="interactive-badge">{badge}</span>
       <button type="button" onClick={() => void start()}>Reload</button><button type="button" onClick={stop}>Stop</button></header>

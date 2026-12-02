@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import allowedList from "../../../src/chat_harness/preview_allowed.json";
-import { type Allowed, checkCleaned } from "../previewCheck";
+import { type Allowed, checkCleaned, cssHasUnsafeAddress } from "../previewCheck";
 import shared from "./preview_clean.cases.json";
 
 const allowed: Allowed = allowedList;
@@ -29,5 +29,10 @@ describe("the page's check of a cleaned copy", () => {
     if (result.ok) return;
     expect(result.found).not.toBe("");
     for (const value of values(block)) expect(result.found).not.toContain(value);
+  });
+
+  it("blocks CSS dimension-escape bypasses in cssHasUnsafeAddress", () => {
+    expect(cssHasUnsafeAddress("body { width: 1\\/*; }\nbody { background: url(https://evil.example/x); }", allowed)).toBe(true);
+    expect(cssHasUnsafeAddress('width: 1\\"; background: url(https://evil.example/x);', allowed)).toBe(true);
   });
 });

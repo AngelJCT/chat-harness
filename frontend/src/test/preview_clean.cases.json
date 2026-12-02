@@ -215,6 +215,33 @@
     "address": 1
    },
    "refused_as_written": true
+  },
+  {
+   "name": "css comment escape bypasses cannot mask url()",
+   "block": "<style>body { width: 1\\/*; }\nbody { background: url(data:image/svg+xml;base64,AA==); }</style>",
+   "cleaned": "<style>body { width: 1\\/*; }\nbody { background: none; }</style>",
+   "removed": {
+    "address": 1
+   },
+   "refused_as_written": true
+  },
+  {
+   "name": "css quote escape in style attribute is dropped",
+   "block": "<div style='width: 1\\\"; background: url(data:image/svg+xml;base64,AA==);'>hi</div>",
+   "cleaned": "<div>hi</div>",
+   "removed": {
+    "address": 1
+   },
+   "refused_as_written": true
+  },
+  {
+   "name": "svg style html entities are decoded before scanning",
+   "block": "<svg><style>body { background: &#x75;rl(data:image/svg+xml;base64,AA==); }</style></svg>",
+   "cleaned": "<svg></svg>",
+   "removed": {
+    "style": 1
+   },
+   "refused_as_written": true
   }
  ]
 }

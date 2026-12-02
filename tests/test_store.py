@@ -570,3 +570,22 @@ async def test_a_web_turns_coverage_is_stored_as_json_and_reads_back(tmp_path):
 
         bare = store.admit_turn(store.create_conversation().id, "question", make_binding())
         assert bare.web is None
+
+
+def test_deleted_conversation_operations_raise_and_missing_verification_returns_none(tmp_path):
+    from chat_harness.storage.store import ConversationDeleted
+    from chat_harness.storage.verification import VerificationStore
+
+    with ConversationStore.open(tmp_path / "chat.db", synthetic=True) as store:
+        cid = store.create_conversation().id
+        store.delete_conversation(cid)
+        for fn in (
+            lambda: store.set_archived(cid, True),
+            lambda: store.set_memory_enabled(cid, False),
+            lambda: store.set_web_mode(cid, "on"),
+            lambda: store.grant(cid, "api.example.invalid"),
+            lambda: store.admit_turn(cid, "hi", make_binding()),
+        ):
+            with pytest.raises(ConversationDeleted):
+                fn()
+        assert VerificationStore(store).get("verify_missing") is None

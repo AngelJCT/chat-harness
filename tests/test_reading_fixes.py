@@ -123,7 +123,7 @@ INLINE_FIRST = "```inline``` works.\nThe cost is 9999 dollars and https://invent
 
 
 def test_the_rules_version_is_10():
-    assert RULES == 10
+    assert RULES == 11
 
 
 def test_a_line_that_opens_with_inline_code_is_checked_as_prose():

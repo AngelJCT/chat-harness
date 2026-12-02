@@ -411,3 +411,37 @@ async def test_a_file_that_does_not_fit_whole_is_never_cut_mid_order(tmp_path):
     assert list(part.evidence) == list(candidates[: len(part.evidence)])  # the selection's order, first that fit
     for pack in (whole, part):
         assert pack.input_count == utf8_bytes_estimate(pack.messages)
+
+
+def test_chat_attach_refuses_non_regular_files_and_missing_web_section(tmp_path):
+    import os
+    from chat_harness.controller import Controller
+
+    pipeline, _, _ = web()
+    binding = make_binding("local", execution=ALLOWANCES, **LOCAL)
+    note = tmp_path / "notes.md"
+    note.write_bytes(NOTES)
+    subdir = tmp_path / "subdir"
+    subdir.mkdir()
+
+    with ConversationStore.open(tmp_path / "chat.db", synthetic=True) as store:
+        cid = store.create_conversation().id
+        no_web = Controller(store, {binding.name: binding}, make=lambda b: adapter_for(b, transport(fake_llama_server())))
+        out_no_web: list[str] = []
+        assert cli._attach_command(no_web, cid, f"/attach {note}", out_no_web.append)
+        assert "needs a [web] section" in "".join(out_no_web)
+
+        with_web = Controller(
+            store, {binding.name: binding}, make=lambda b: adapter_for(b, transport(fake_llama_server())), web=pipeline
+        )
+        out_dir: list[str] = []
+        assert cli._attach_command(with_web, cid, f"/attach {subdir}", out_dir.append)
+        assert "subdir is not a regular file; nothing was attached" in "".join(out_dir)
+
+        if os.name == "posix":
+            fifo = tmp_path / "named.pipe"
+            os.mkfifo(fifo)
+            out_fifo: list[str] = []
+            assert cli._attach_command(with_web, cid, f"/attach {fifo}", out_fifo.append)
+            assert "named.pipe is not a regular file; nothing was attached" in "".join(out_fifo)
+        assert with_web.attachment(cid) is None

@@ -33,27 +33,36 @@ export function NewDocument({ binding, onOpen, onClose }: {
   </form>;
 }
 
-export function DocumentPanel({ initial, begin, onStarted }: {
-  initial: DocumentJob; begin: boolean; onStarted: () => void;
+export function DocumentPanel({ initial, begin, onStarted, onBusy }: {
+  initial: DocumentJob; begin: boolean; onStarted: () => void; onBusy?: (busy: boolean) => void;
 }) {
   const [doc, setDoc] = useState(initial);
   const [draft, setDraft] = useState(initial.draft);
   const [problem, setProblem] = useState("");
   const [busy, setBusy] = useState(false);
   const [live, setLive] = useState("");
+  const [pollTick, setPollTick] = useState(0);
   const active = useRef<AbortController | null>(null);
   const mounted = useRef(true);
+  const docRef = useRef(doc);
+  docRef.current = doc;
+  const draftRef = useRef(draft);
+  draftRef.current = draft;
   const [printing, print] = usePrintTarget(doc.state === "complete" ? doc.id : null);
   const url = "/api/documents/" + encodeURIComponent(doc.id);
 
-  function show(next: DocumentJob) {
+  function show(next: DocumentJob, preserveDraft = false) {
+    const shouldKeepDraft = preserveDraft && next.revision === docRef.current.revision && draftRef.current !== docRef.current.draft;
     setDoc(next);
-    setDraft(next.draft);
+    if (!shouldKeepDraft) setDraft(next.draft);
   }
 
-  async function refresh() {
+  async function refresh(preserveDraft = true) {
     const result = await get<DocumentJob>(url);
-    if (mounted.current && result.ok) show(result.data);
+    if (mounted.current) {
+      if (result.ok) { show(result.data, preserveDraft); setProblem(""); }
+      else setProblem(result.error.message);
+    }
     return result;
   }
 
@@ -68,13 +77,16 @@ export function DocumentPanel({ initial, begin, onStarted }: {
     try {
       while (!abort.signal.aborted) {
         setLive(action === "continue" ? next.pending ?? "" : "");
+        let streamError = "";
         const result = await stream(url + "/step", { revision: next.revision, action }, event => {
-          if (!abort.signal.aborted && event.event === "text_delta") setLive(t => t + event.data.text);
+          if (abort.signal.aborted) return;
+          if (event.event === "text_delta") setLive(t => t + event.data.text);
+          else if (event.event === "error") streamError = event.data.message;
         }, abort.signal);
         if (abort.signal.aborted || !mounted.current) break;
-        const saved = await refresh();
-        if (!result.ok || !saved.ok) {
-          setProblem(!result.ok ? result.error.message : !saved.ok ? saved.error.message : "");
+        const saved = await refresh(false);
+        if (!result.ok || !saved.ok || streamError) {
+          setProblem(!result.ok ? result.error.message : streamError || (!saved.ok ? saved.error.message : ""));
           break;
         }
         next = saved.data;
@@ -84,7 +96,7 @@ export function DocumentPanel({ initial, begin, onStarted }: {
     } finally {
       active.current = null;
       if (mounted.current) {
-        if (abort.signal.aborted) await refresh();
+        if (abort.signal.aborted) await refresh(false);
         setBusy(false);
         setLive("");
       }
@@ -93,8 +105,12 @@ export function DocumentPanel({ initial, begin, onStarted }: {
 
   useEffect(() => {
     mounted.current = true;
-    return () => { mounted.current = false; active.current?.abort(); };
+    return () => { mounted.current = false; active.current?.abort(); onBusy?.(false); };
   }, []);
+
+  useEffect(() => {
+    onBusy?.(busy || doc.running);
+  }, [busy, doc.running, onBusy]);
 
   useEffect(() => {
     if (!begin || active.current) return;
@@ -114,9 +130,14 @@ export function DocumentPanel({ initial, begin, onStarted }: {
 
   useEffect(() => {
     if (busy || !doc.running) return;
-    const timer = window.setTimeout(() => { void refresh(); }, 1000);
+    const timer = window.setTimeout(async () => {
+      const r = await refresh();
+      if (!mounted.current) return;
+      if (r.ok) setProblem("");
+      else setPollTick(t => t + 1);
+    }, 1000);
     return () => window.clearTimeout(timer);
-  }, [busy, doc]);
+  }, [busy, doc, pollTick]);
 
   async function edit(approve: boolean) {
     const intent = new AbortController();

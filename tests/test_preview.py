@@ -339,3 +339,12 @@ async def test_the_preview_body_and_the_check_text_are_the_cleaned_block_for_lf_
             check = await client.get(url(turn, n, check=True), headers={"Sec-CH-UA": CHROME})
             assert check.status_code == 200 and check.json()["cleaned"].encode("utf-8") == frame.content
         refused(await client.get(url(turn, 0), headers=FRAME), 404, "no_such_block")
+
+
+def test_css_dimension_escape_and_svg_entity_style_are_blocked():
+    css_escaped = clean("""<div style='x:1\\"a;background:url(https://evil.example/x);y:1\\"'>ok</div>""")
+    assert "evil.example" not in css_escaped.html and "style=" not in css_escaped.html
+    style_escaped = clean('<style>div{x:1\\"a;background:url(https://evil.example/s)}</style>')
+    assert "evil.example" not in style_escaped.html
+    svg_entity = clean('<svg><style>&#x75;rl(https://evil.example/s)</style></svg>')
+    assert "evil.example" not in svg_entity.html and "<style" not in svg_entity.html

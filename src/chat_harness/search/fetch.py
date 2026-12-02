@@ -26,6 +26,7 @@ import datetime as dt
 import ipaddress
 import socket
 import time
+import zlib
 from dataclasses import dataclass, replace
 from typing import Awaitable, Callable, Iterable
 from urllib.parse import urljoin, urlsplit, urlunsplit
@@ -41,7 +42,11 @@ _REDIRECTS = (301, 302, 303, 307, 308)
 _HEADERS = {
     "User-Agent": "chat-harness/0 (personal research assistant)",
     "Accept": "text/html,application/xhtml+xml,text/plain;q=0.9",
+    "Accept-Encoding": "gzip, deflate",
 }
+_NAT64 = ipaddress.ip_network("64:ff9b::/96")
+_IPV4_TRANSLATED = ipaddress.ip_network("::ffff:0:0:0/96")
+_IPV4_COMPATIBLE = ipaddress.ip_network("::/96")
 _REFUSED = "refused: "
 # T36: why a page was not read, as one of a fixed list. `http_<code>` stands for every status that is not 200.
 # "no_text" is set by the pipeline, for a page that was fetched and held no passage.
@@ -52,14 +57,20 @@ Resolver = Callable[[str, int], Awaitable[list[str]]]
 
 def public_address(address: str) -> bool:
     """Whether connecting to this address reaches the public internet."""
-    ip = ipaddress.ip_address(address.split("%", 1)[0])
+    if "%" in address:
+        return False
+    ip = ipaddress.ip_address(address)
     if isinstance(ip, ipaddress.IPv6Address):
         embedded = ip.ipv4_mapped or ip.sixtofour or (ip.teredo[1] if ip.teredo else None)
-        if ip in ipaddress.ip_network("64:ff9b::/96"):  # NAT64 well-known prefix
+        if ip in _NAT64 or ip in _IPV4_TRANSLATED or ip in _IPV4_COMPATIBLE:
             embedded = ipaddress.IPv4Address(int(ip) & 0xFFFFFFFF)
         if embedded is not None and not public_address(str(embedded)):
             return False
-    return ip.is_global and not ip.is_multicast
+        if ip.is_reserved and ip not in _NAT64:
+            return False
+    if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_unspecified or ip.is_multicast:
+        return False
+    return ip.is_global
 
 
 async def _resolve(host: str, port: int) -> list[str]:
@@ -90,7 +101,7 @@ class PublicOnlyBackend(httpcore.AsyncNetworkBackend):
                 return await self._inner.connect_tcp(
                     address, port, timeout=timeout, local_address=local_address, socket_options=socket_options
                 )
-            except httpcore.ConnectError as exc:
+            except (httpcore.ConnectError, httpcore.ConnectTimeout) as exc:
                 error = exc
         raise error
 
@@ -108,7 +119,7 @@ class PublicOnlyTransport(httpx.AsyncHTTPTransport):
         # pool is rebuilt with the checking backend; handle_async_request uses self._pool.
         # UNVERIFIED: that private attribute is the pool on httpx 0.28.1 / httpcore 1.0.9 only.
         self._pool = httpcore.AsyncConnectionPool(
-            ssl_context=httpx.create_ssl_context(), retries=0, network_backend=backend or PublicOnlyBackend()
+            ssl_context=httpx.create_ssl_context(trust_env=False), retries=0, network_backend=backend or PublicOnlyBackend()
         )
 
 
@@ -196,10 +207,14 @@ class Fetcher:
             return list(await asyncio.gather(*(one(u) for u in urls)))
 
     async def fetch(self, client: httpx.AsyncClient, url: str, *, recheck: bool = False) -> Fetched:
+        if not self.settings.enabled:
+            return Fetched(url, "refused", "offline ([web] enabled = false)", reason="refused")
         key, old = url, None
         try:
             key = cache_key(url)
-            if urlsplit(key).scheme not in ("http", "https") or not urlsplit(key).hostname:
+            parts = urlsplit(key)
+            if (parts.scheme not in ("http", "https") or not parts.hostname
+                    or parts.username is not None or parts.password is not None or parts.port == 0):
                 return Fetched(key, "refused", "only http and https URLs are fetched", reason="refused")
             cached = self._cache.get(key)
             if cached is not None and not recheck and self._clock() < cached[0]:
@@ -214,6 +229,8 @@ class Fetcher:
             status = "refused" if detail.startswith(_REFUSED) else "failed"
             reason = "refused" if status == "refused" else _reason(exc)
             detail = detail.removeprefix(_REFUSED)
+            if old is not None and status == "refused":
+                self._cache.discard(key)
             if old is not None and status == "failed":
                 return Fetched(key, "stale", f"recheck failed: {detail}", old, reason)
             return Fetched(key, status, detail, reason=reason)
@@ -224,41 +241,101 @@ class Fetcher:
 
     async def _get(self, client: httpx.AsyncClient, url: str, old: Body | None) -> tuple[Body, bool]:
         """The page's body, and whether it is the old body confirmed by a 304."""
-        headers = {}
-        if old is not None and old.url == url:
-            if old.etag:
-                headers["If-None-Match"] = old.etag
-            if old.last_modified:
-                headers["If-Modified-Since"] = old.last_modified
         for _ in range(self.settings.max_redirects + 1):
-            async with client.stream("GET", url, headers=headers) as response:
+            req_headers = {}
+            if old is not None and old.url == url:
+                if old.etag:
+                    req_headers["If-None-Match"] = old.etag
+                if old.last_modified:
+                    req_headers["If-Modified-Since"] = old.last_modified
+            async with client.stream("GET", url, headers=req_headers) as response:
                 if response.status_code in _REDIRECTS and response.headers.get("location"):
                     url = cache_key(urljoin(url, response.headers["location"]))
-                    if urlsplit(url).scheme not in ("http", "https"):
+                    parts = urlsplit(url)
+                    if (parts.scheme not in ("http", "https") or not parts.hostname
+                            or parts.username is not None or parts.password is not None or parts.port == 0):
                         raise FetchFailed(f"{_REFUSED}a redirect leads to a non-HTTP URL")
-                    headers = {}
                     continue
-                if response.status_code == 304 and old is not None and headers:
-                    return replace(old, checked_at=_utc(self._now())), True
+                if response.status_code == 304 and old is not None and req_headers:
+                    return replace(
+                        old,
+                        checked_at=_utc(self._now()),
+                        etag=response.headers.get("etag") or old.etag,
+                        last_modified=response.headers.get("last-modified") or old.last_modified,
+                    ), True
                 if response.status_code != 200:
                     raise FetchFailed(f"HTTP {response.status_code}", f"http_{response.status_code}")
                 content_type = response.headers.get("content-type", "").split(";", 1)[0].strip().lower()
                 if content_type not in _TYPES:
                     raise FetchFailed(f"content type {content_type or 'unknown'} is not fetched", "content_type")
-                data, truncated = bytearray(), False
-                async for chunk in response.aiter_bytes():
-                    room = self.settings.max_page_bytes - len(data)
-                    data += chunk[:room]
-                    if len(chunk) > room:
-                        truncated = True
-                        break
+                data, truncated = await _read_bounded(response, self.settings.max_page_bytes)
                 stamp = _utc(self._now())
                 return Body(
-                    url=url, content_type=content_type, charset=response.charset_encoding, data=bytes(data),
+                    url=url, content_type=content_type, charset=response.charset_encoding, data=data,
                     truncated=truncated, fetched_at=stamp, checked_at=stamp,
                     etag=response.headers.get("etag"), last_modified=response.headers.get("last-modified"),
                 ), False
         raise FetchFailed(f"more than {self.settings.max_redirects} redirects", "redirects")
+
+
+async def _read_bounded(response: httpx.Response, max_page_bytes: int) -> tuple[bytes, bool]:
+    """Read and decode up to `max_page_bytes`, bounding compressed-bomb expansion."""
+    if hasattr(response, "_content"):
+        body = response._content
+        if len(body) > max_page_bytes:
+            return body[:max_page_bytes], True
+        return body, False
+    encoding = response.headers.get("content-encoding", "").strip().lower()
+    if encoding not in ("", "identity", "gzip", "x-gzip", "deflate"):
+        raise FetchFailed(f"unsupported content encoding {encoding}", "other")
+    data, truncated = bytearray(), False
+    max_raw = max(max_page_bytes * 4, 1024 * 1024)
+    raw_read = 0
+    if encoding in ("", "identity"):
+        async for chunk in response.aiter_raw():
+            room = max_page_bytes - len(data)
+            data += chunk[:room]
+            if len(chunk) > room:
+                truncated = True
+                break
+        return bytes(data), truncated
+    wbits = 16 + zlib.MAX_WBITS if encoding in ("gzip", "x-gzip") else zlib.MAX_WBITS
+    decoder = zlib.decompressobj(wbits)
+    tried_raw_deflate = False
+    async for chunk in response.aiter_raw():
+        raw_read += len(chunk)
+        if raw_read > max_raw:
+            truncated = True
+            break
+        if not chunk:
+            continue
+        room = max_page_bytes - len(data)
+        try:
+            out = decoder.decompress(chunk, room + 1)
+        except zlib.error:
+            if encoding == "deflate" and not tried_raw_deflate and not data:
+                tried_raw_deflate = True
+                decoder = zlib.decompressobj(-zlib.MAX_WBITS)
+                try:
+                    out = decoder.decompress(chunk, room + 1)
+                except zlib.error:
+                    raise FetchFailed("invalid compressed response", "other") from None
+            else:
+                raise FetchFailed("invalid compressed response", "other") from None
+        data += out[:room]
+        if len(out) > room or decoder.unconsumed_tail:
+            truncated = True
+            break
+    if not truncated:
+        room = max_page_bytes - len(data)
+        try:
+            tail = decoder.flush(room + 1)
+        except zlib.error:
+            raise FetchFailed("invalid compressed response", "other") from None
+        data += tail[:room]
+        if len(tail) > room:
+            truncated = True
+    return bytes(data), truncated
 
 
 def _failure(exc: BaseException, deadline: float) -> str:

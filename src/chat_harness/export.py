@@ -15,6 +15,7 @@ import os
 import sqlite3
 from contextlib import closing
 from pathlib import Path
+from urllib.parse import quote
 
 from chat_harness.domain import HarnessError
 from chat_harness.storage.store import ConversationStore
@@ -23,6 +24,29 @@ from chat_harness.views import source_views
 
 class ExportRefused(HarnessError):
     pass
+
+
+def _read_only_uri(database: Path, *, immutable: bool = False) -> str:
+    return f"file:{quote(str(database.resolve()))}?mode=ro" + ("&immutable=1" if immutable else "")
+
+
+def _copy_store_file(db: Path, copy_path: Path) -> None:
+    try:
+        with closing(sqlite3.connect(_read_only_uri(db), uri=True)) as source:
+            source.row_factory = sqlite3.Row
+            source.execute("PRAGMA busy_timeout = 5000")
+            with closing(sqlite3.connect(copy_path)) as copy:
+                source.backup(copy)  # includes what is still in the write-ahead log
+                copy.execute("PRAGMA journal_mode = DELETE")  # one file, with no -wal or -shm beside it
+    except sqlite3.OperationalError:
+        wal = db.with_name(db.name + "-wal")
+        if wal.exists() and wal.stat().st_size > 0:
+            raise
+        with closing(sqlite3.connect(_read_only_uri(db, immutable=True), uri=True)) as source:
+            source.row_factory = sqlite3.Row
+            with closing(sqlite3.connect(copy_path)) as copy:
+                source.backup(copy)
+                copy.execute("PRAGMA journal_mode = DELETE")
 
 
 def export_store(db: Path, out: Path, *, stamp: str | None = None) -> tuple[Path, Path, dict[str, int]]:
@@ -42,43 +66,47 @@ def export_store(db: Path, out: Path, *, stamp: str | None = None) -> tuple[Path
     if not db.is_file():
         raise ExportRefused(f"no store at {db}")
     stamp = stamp or dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    out.mkdir(parents=True, exist_ok=True)
     copy_path, dump_path = out / f"store-{stamp}.db", out / f"store-{stamp}.jsonl"
-    for target in (copy_path, dump_path):
-        try:
-            os.close(os.open(target, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600))
-        except FileExistsError:
-            raise ExportRefused(f"{target} already exists; nothing was written over it") from None
+    created: list[Path] = []
     counts: dict[str, int] = {}
     try:
-        with closing(sqlite3.connect(f"file:{db}?mode=ro", uri=True)) as source:
-            source.row_factory = sqlite3.Row
-            with closing(sqlite3.connect(copy_path)) as copy:
-                source.backup(copy)  # includes what is still in the write-ahead log
-                copy.execute("PRAGMA journal_mode = DELETE")  # one file, with no -wal or -shm beside it
-            with closing(sqlite3.connect(f"file:{copy_path}?mode=ro", uri=True)) as conn:  # dump what was copied
-                conn.row_factory = sqlite3.Row
-                virtual = [r["name"] for r in conn.execute(
-                    "SELECT name FROM sqlite_master WHERE type = 'table' AND sql LIKE 'CREATE VIRTUAL TABLE%'")]
-                tables = [r["name"] for r in conn.execute(
-                    "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name")
-                    if not any(r["name"] == v or r["name"].startswith(v + "_") for v in virtual)]
-                version = conn.execute("SELECT MAX(version) FROM schema_migrations").fetchone()[0]
-                with open(dump_path, "w", encoding="utf-8") as dump:
-                    dump.write(json.dumps({"chat_harness_store": True, "schema_version": version,
-                                           "exported_at": stamp, "tables": tables}) + "\n")
-                    for table in tables:
-                        keys = [r["name"] for r in conn.execute(f'PRAGMA table_info("{table}")') if r["pk"]]
-                        order = ", ".join(f'"{k}"' for k in keys) or "rowid"
-                        counts[table] = 0
-                        for row in conn.execute(f'SELECT * FROM "{table}" ORDER BY {order}'):
-                            values = {k: ({"$bytes": base64.b64encode(v).decode("ascii")} if isinstance(v, bytes) else v)
-                                      for k, v in zip(row.keys(), row)}
-                            dump.write(json.dumps({"table": table, "row": values}, ensure_ascii=False) + "\n")
-                            counts[table] += 1
-    except (sqlite3.Error, OSError) as exc:
+        out.mkdir(parents=True, exist_ok=True)
         for target in (copy_path, dump_path):
+            try:
+                os.close(os.open(target, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600))
+                created.append(target)
+            except FileExistsError:
+                raise ExportRefused(f"{target} already exists; nothing was written over it") from None
+        _copy_store_file(db, copy_path)
+        with closing(sqlite3.connect(_read_only_uri(copy_path, immutable=True), uri=True)) as conn:  # dump what was copied
+            conn.row_factory = sqlite3.Row
+            virtual = [r["name"] for r in conn.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'table' AND sql LIKE 'CREATE VIRTUAL TABLE%'")]
+            tables = [r["name"] for r in conn.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name")
+                if not any(r["name"] == v or r["name"].startswith(v + "_") for v in virtual)]
+            version = conn.execute("SELECT MAX(version) FROM schema_migrations").fetchone()[0]
+            with open(dump_path, "w", encoding="utf-8") as dump:
+                dump.write(json.dumps({"chat_harness_store": True, "schema_version": version,
+                                       "exported_at": stamp, "tables": tables}) + "\n")
+                for table in tables:
+                    keys = [r["name"] for r in conn.execute(f'PRAGMA table_info("{table}")') if r["pk"]]
+                    order = ", ".join(f'"{k}"' for k in keys) or "rowid"
+                    counts[table] = 0
+                    for row in conn.execute(f'SELECT * FROM "{table}" ORDER BY {order}'):
+                        values = {k: ({"$bytes": base64.b64encode(v).decode("ascii")} if isinstance(v, bytes) else v)
+                                  for k, v in zip(row.keys(), row)}
+                        dump.write(json.dumps({"table": table, "row": values}, ensure_ascii=False) + "\n")
+                        counts[table] += 1
+    except ExportRefused:
+        for target in created:
             target.unlink(missing_ok=True)
+        raise
+    except (sqlite3.Error, OSError) as exc:
+        for target in created:
+            target.unlink(missing_ok=True)
+        for extra in ("-wal", "-shm"):
+            Path(f"{copy_path}{extra}").unlink(missing_ok=True)
         raise ExportRefused(f"the store at {db} could not be exported: {exc}") from None
     return copy_path, dump_path, counts
 
@@ -89,6 +117,8 @@ def _quote(text: str) -> str:
 
 def conversation_markdown(store: ConversationStore, conversation_id: str, *, exported_at: str) -> str:
     record = store.get_conversation(conversation_id)
+    if record is None or record.deleted_at is not None:
+        raise ExportRefused(f"conversation {conversation_id} cannot be exported")
     turns = store.turns(conversation_id)
     lines = [f"# {record.title or '(untitled)'}", "",
              f"- Conversation: {record.id}",
@@ -100,9 +130,11 @@ def conversation_markdown(store: ConversationStore, conversation_id: str, *, exp
         lines += ["", "## System prompt", "", _quote(record.system_prompt)]
     for turn in turns:
         attempts = store.attempts(turn.id)
-        by = next((a.answered_by for a in attempts if a.id == turn.answer_attempt_id), None)
+        answer_attempt = next((a for a in attempts if a.id == turn.answer_attempt_id), None)
+        by = None if answer_attempt is None else answer_attempt.answered_by
+        answer_model = (answer_attempt.model_id if answer_attempt and answer_attempt.model_id else None) or turn.model_id
         who = (f"computed by the harness ({by.partition(':')[2]}); no model was called" if by
-               else f"{turn.binding_name} ({turn.model_id})")
+               else f"{turn.binding_name} ({answer_model})")
         lines += ["", f"## Turn {turn.seq}", "", "**You**", "", _quote(turn.user_text), ""]
         if turn.answer_text is None:
             last = attempts[-1].status if attempts else "none"
@@ -114,7 +146,12 @@ def conversation_markdown(store: ConversationStore, conversation_id: str, *, exp
         if web is not None:
             notes.append(f"Lookup: {web.reason}" if not web.searched else
                          f"Lookup: searched {web.provider_host or 'the search provider'} for “{web.query}”")
-            if web.from_sources is False:
+            from_sources = web.from_sources
+            if from_sources is None and turn.library is not None and turn.library.searched:
+                from_sources = turn.library.from_sources
+            if from_sources is None and turn.attachment is not None:
+                from_sources = turn.attachment.from_sources
+            if from_sources is False:
                 notes.append(f"Not from sources: {web.no_source_reason or 'no usable passage'}")
         check = store.answer_check(turn.answer_attempt_id)
         if check is not None and turn.answer_text is not None:

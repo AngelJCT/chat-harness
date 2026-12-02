@@ -13,7 +13,7 @@ export type Block =
   | { kind: "p" | "quote"; gap: boolean; span: Span }
   | { kind: "h"; gap: boolean; level: number; span: Span }
   | { kind: "li"; gap: boolean; depth: number; marker: string; span: Span }
-  | { kind: "code"; gap: boolean; lines: Span[]; lang?: string } // `lang`: the fence's first word, when it has one
+  | { kind: "code"; gap: boolean; lines: Span[]; lang?: string; closed: boolean } // `lang`: the fence's first word, when it has one
   | { kind: "patch"; gap: boolean; search: Span[]; replace: Span[]; closed: boolean }
   | { kind: "hr"; gap: boolean }
   | { kind: "table"; gap: boolean; rows: Span[][] };
@@ -47,6 +47,15 @@ export const codeBody = (text: string, lines: Span[]) => lines.map((l) => text.s
 /** Every fenced block of an answer, indexed from zero in displayed order (python: chat_harness.blocks). */
 export function fencedBlocks(text: string): { lang?: string; body: string }[] {
   return parse(text).blocks.flatMap((b) => (b.kind === "code" ? [{ lang: b.lang, body: codeBody(text, b.lines) }] : []));
+}
+
+/** Whether the last fenced block is cut off, or is an HTML document missing its closing tag. */
+export function hasTruncatedCodeBlock(text: string): boolean {
+  const code = parse(text).blocks.filter((b) => b.kind === "code");
+  const block = code.at(-1);
+  if (!block || block.kind !== "code") return false;
+  const body = codeBody(text, block.lines);
+  return !block.closed || (block.lang === "html" && /(?:<!doctype\s+html|<html\b)/i.test(body) && !/<\/html>/i.test(body));
 }
 
 export function parse(text: string): { blocks: Block[]; marks: Marks } {
@@ -89,22 +98,39 @@ export function parse(text: string): { blocks: Block[]; marks: Marks } {
       const close = new RegExp(`^ {0,3}${fence[1][0] === "`" ? "`" : "~"}{${fence[1].length},}[ \\t]*$`);
       const body: Span[] = [];
       for (i++; i < lines.length && !close.test(at(i)); i++) body.push(lines[i]);
+      const closed = i < lines.length;
       i++; // the closing fence, if there is one
       const lang = /^[\w#+.-]+/.exec(line.slice(fence[0].length).trim())?.[0].toLowerCase();
-      blocks.push(lang ? { kind: "code", gap, lines: body, lang } : { kind: "code", gap, lines: body });
+      blocks.push(lang ? { kind: "code", gap, lines: body, lang, closed } : { kind: "code", gap, lines: body, closed });
     } else if (PATCH_SEARCH.test(line)) {
       const search: Span[] = [];
       const replace: Span[] = [];
       let closed = false;
-      for (i++; i < lines.length && !PATCH_DIVIDER.test(at(i)); i++) search.push(lines[i]);
-      if (i < lines.length) {
-        for (i++; i < lines.length && !PATCH_REPLACE.test(at(i)); i++) replace.push(lines[i]);
-        if (i < lines.length) {
+      let hasFence = false;
+      let k = i + 1;
+      for (; k < lines.length && !PATCH_DIVIDER.test(at(k)); k++) {
+        if (FENCE.test(at(k))) { hasFence = true; break; }
+        search.push(lines[k]);
+      }
+      if (!hasFence && k < lines.length) {
+        for (k++; k < lines.length && !PATCH_REPLACE.test(at(k)); k++) {
+          if (FENCE.test(at(k))) { hasFence = true; break; }
+          replace.push(lines[k]);
+        }
+        if (!hasFence && k < lines.length) {
           closed = true;
-          i++;
+          k++;
         }
       }
-      blocks.push({ kind: "patch", gap, search, replace, closed });
+      if (!hasFence) {
+        blocks.push({ kind: "patch", gap, search, replace, closed });
+        i = k;
+      } else {
+        const block: Block = { kind: "p", gap, span: trimmed({ start, end }) };
+        inline(block.span);
+        blocks.push(block);
+        i++;
+      }
     } else if (ROW.test(line) && i + 1 < lines.length && DIVIDER.test(at(i + 1))) {
       const rows: Span[][] = [cells(lines[i])]; // the header; the divider line under it is not shown
       for (i += 2; i < lines.length && ROW.test(at(i)); i++) rows.push(cells(lines[i]));

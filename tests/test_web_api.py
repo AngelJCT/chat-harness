@@ -519,7 +519,7 @@ async def test_trigger_no_passages_withholds_the_fitted_passages_and_marks_not_f
         assert (record.web.from_sources, record.web.passages_sent, record.web.no_source_reason) == (
             False, 0, TRIGGER_REASON)
         assert record.web.coverage["passages"] == 1  # counted over what fit, before it was withheld
-        assert record.web.coverage["trigger"] == {"rule": "r5", "form": "no_passages", "reason": TRIGGER_REASON}
+        assert record.web.coverage["trigger"] == {"rule": "r6", "form": "no_passages", "reason": TRIGGER_REASON}
         assert h.store.turn_sources(record.id) == []  # nothing was sent, so nothing is stored as sent
 
         # A retry sends the same request: the stored reason, no new search, no passages.

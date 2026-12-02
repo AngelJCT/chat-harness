@@ -542,12 +542,14 @@ async def test_v16_scrubs_unowned_legacy_snapshots_and_preserves_live_sources(tm
 # Columns a written-once rule leaves out on purpose: the ones delete clears.
 CLEARABLE = {"messages": {"content"}, "turn_web": {"reason", "query", "search_error", "no_source_reason", "coverage"},
              "turn_notices": {"text"}, "answer_flags": {"detail"}, "evidence": {"url", "title", "published", "modified"},
-             "evidence_passages": {"text"}, "extraction_attempts": {"error_message"},
+             "evidence_passages": {"text"}, "extraction_attempts": {"error_message", "invalid_reason"},
+             "extraction_results": {"detail"},
              "attempts": {"error_message", "base_messages_fingerprint", "producing_gguf_fingerprint"}}
 GUARDS = {"messages": "messages_fixed", "turn_web": "turn_web_recorded_once", "turn_notices": "turn_notices_fixed",
           "answer_flags": "answer_flags_written_once", "evidence": "evidence_written_once",
           "evidence_passages": "evidence_passages_written_once", "attempts": "attempts_finished_are_final",
-          "extraction_attempts": "extraction_attempts_finished_are_final"}
+          "extraction_attempts": "extraction_attempts_finished_are_final",
+          "extraction_results": "extraction_results_written_once"}
 
 
 def test_each_written_once_rule_names_every_column_except_the_cleared_ones(tmp_path):
@@ -564,3 +566,56 @@ def test_each_written_once_rule_names_every_column_except_the_cleared_ones(tmp_p
                 named.update(re.search(r"UPDATE OF (.*?) ON", parent_guard).group(1).split(","))
             columns = {r[1] for r in conn.execute(f"PRAGMA table_info({table})")}
             assert named == columns - CLEARABLE[table], table
+
+
+def test_v29_kept_and_integrity_triggers_cover_v21_to_v29_tables(tmp_path):
+    with ConversationStore.open(tmp_path / "chat.db", synthetic=True) as store:
+        conn = store._conn
+        cid = store.create_conversation(web_mode="off").id
+        foreign = store.create_conversation(web_mode="off").id
+        doc_cid = store.create_conversation(web_mode="off").id
+        binding = make_binding("hosted")
+        with store._tx() as tx:
+            tx.execute("INSERT INTO document_jobs (conversation_id, task, binding, launch, limits, "
+                       "ceiling, state, revision, draft) VALUES (?, 'topic', 'hosted', NULL, '{}', 1, 'outline', 1, NULL)", (doc_cid,))
+            tx.execute("INSERT INTO document_parts (conversation_id, position, title, purpose, turn_id, accepted_id) "
+                       "VALUES (?, 0, 'Sec', 'text', NULL, NULL)", (doc_cid,))
+            tx.execute("INSERT INTO combined_files (id, conversation_id, name, body, sources, revision, created_at, updated_at) "
+                       "VALUES ('cf1', ?, 'index.html', '<p>hi</p>', '{}', 1, 'now', 'now')", (cid,))
+            tx.execute("INSERT INTO combined_file_revisions (file_id, conversation_id, revision, name, body, "
+                       "edit_kind, turn_id, created_at) VALUES ('cf1', ?, 1, 'index.html', '<p>hi</p>', 'created', NULL, 'now')", (cid,))
+            tx.execute("INSERT INTO conversation_workspace (conversation_id, active_file_id, updated_at) "
+                       "VALUES (?, 'cf1', 'now')", (cid,))
+            tx.execute("INSERT INTO combined_files (id, conversation_id, name, body, sources, revision, created_at, updated_at) "
+                       "VALUES ('cf_other', ?, 'other.html', '<p>o</p>', '{}', 1, 'now', 'now')", (foreign,))
+
+        # *_kept triggers prevent direct DELETE on V26-V28 tables
+        for table in ("document_jobs", "document_parts", "combined_files", "combined_file_revisions", "conversation_workspace"):
+            with pytest.raises(sqlite3.IntegrityError):
+                conn.execute(f"DELETE FROM {table}")
+
+        # document_jobs state must move forward only (outline -> writing -> complete)
+        conn.execute("UPDATE document_jobs SET state = 'writing' WHERE conversation_id = ?", (doc_cid,))
+        with pytest.raises(sqlite3.IntegrityError, match="forward only"):
+            conn.execute("UPDATE document_jobs SET state = 'outline' WHERE conversation_id = ?", (doc_cid,))
+
+        # combined_file_revisions must match current file revision & active conversation
+        with pytest.raises(sqlite3.IntegrityError, match="current active file revision"):
+            conn.execute("INSERT INTO combined_file_revisions (file_id, conversation_id, revision, name, body, "
+                         "edit_kind, turn_id, created_at) VALUES ('cf1', ?, 99, 'index.html', '<p>x</p>', 'manual', NULL, 'now')", (cid,))
+
+        # conversation_workspace cannot point to another conversation's file or change owner
+        with pytest.raises(sqlite3.IntegrityError, match="workspace conversation is fixed"):
+            conn.execute("UPDATE conversation_workspace SET conversation_id = ? WHERE conversation_id = ?", (foreign, cid))
+        with pytest.raises(sqlite3.IntegrityError, match="live file of this active conversation"):
+            conn.execute("UPDATE conversation_workspace SET active_file_id = 'cf_other' WHERE conversation_id = ?", (cid,))
+
+        # turns workspace snapshot is fixed until conversation deletion clears it
+        turn = store.admit_turn(cid, "hi", binding, workspace_file_id="cf1",
+                                workspace_base_revision=1, workspace_auto_capture=True)
+        with pytest.raises(sqlite3.IntegrityError, match="workspace snapshot is fixed"):
+            conn.execute("UPDATE turns SET workspace_base_revision = 2 WHERE id = ?", (turn.id,))
+        store.delete_conversation(cid)
+        row = conn.execute("SELECT workspace_file_id, workspace_base_revision, workspace_auto_capture "
+                           "FROM turns WHERE id = ?", (turn.id,)).fetchone()
+        assert tuple(row) == (None, None, 0)

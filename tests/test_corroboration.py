@@ -16,7 +16,7 @@ from chat_harness.evaluation.row import RowOptions, Step, reusable
 from chat_harness.evaluation.run import ARM_WEB_AUTO
 from chat_harness.grounding import RULES, check
 from chat_harness.search.passages import Passage, origins, site_of
-from chat_harness.search.pipeline import CORROBORATE
+from chat_harness.search.pipeline import CORROBORATE, one_origin_domains
 from support import fake_chat_server, fake_llama_server
 from test_context import _web_turn, estimate, policy
 from test_web_api import events, serving, web_event
@@ -464,3 +464,15 @@ def test_a_row_does_not_reuse_a_run_made_under_another_corroboration_form(tmp_pa
     assert reusable(runs, step, model_key(model), "local", options("check")) is None
     write("checked.jsonl", {"coverage_trigger": "off", "corroboration": "check"})
     assert reusable(runs, step, model_key(model), "local", options("check")).name == "checked.jsonl"
+
+
+def test_one_origin_domains_never_includes_local_or_attached_filenames():
+    local_only = [passage("library:private/notes.pdf", "Local text.")]
+    attached_only = [passage("attached:secret_budget.pdf", "Attached text.")]
+    mixed = [passage("library:private/notes.pdf", "Local text."),
+             passage("https://encyclo.example/a", "Web text.")]
+    web_only = [passage("https://sub.encyclo.example/a", "Web text.")]
+    assert one_origin_domains(local_only) == ()
+    assert one_origin_domains(attached_only) == ()
+    assert one_origin_domains(mixed) == ()
+    assert one_origin_domains(web_only) == ("encyclo.example", "sub.encyclo.example")

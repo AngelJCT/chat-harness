@@ -45,7 +45,9 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import os
 import signal
+import stat
 import sys
 from pathlib import Path
 from typing import Callable, Sequence
@@ -87,6 +89,7 @@ from chat_harness.memory import (
 from chat_harness.policy import DestinationNotGranted
 from chat_harness.providers import make_adapter
 from chat_harness.providers.base import ChatAdapter
+from chat_harness.providers.lamq import LamqServerError
 from chat_harness.providers.llama_server import LlamaServerError
 from chat_harness.providers.mlx_server import MlxServerError
 from chat_harness.search.pipeline import WebSearch
@@ -695,11 +698,23 @@ def _attach_command(controller: Controller, conversation_id: str, line: str, wri
     if rest:
         path = Path(rest).expanduser()
         try:
-            limit = None if controller.web is None else controller.web.settings.local_max_file_bytes
-            if limit is not None and path.stat().st_size > limit:
-                raise AttachmentRefused(f"{path.name} is {path.stat().st_size} bytes, over local_max_file_bytes "
+            if controller.web is None:
+                raise AttachmentRefused("attaching a file needs a [web] section: its passage size and file size bound "
+                                        "are set there")
+            limit = controller.web.settings.local_max_file_bytes
+            st = path.stat()
+            if not stat.S_ISREG(st.st_mode):
+                raise AttachmentRefused(f"{path.name} is not a regular file; nothing was attached")
+            if st.st_size > limit:
+                raise AttachmentRefused(f"{path.name} is {st.st_size} bytes, over local_max_file_bytes "
                                         f"({limit}); nothing was attached")
-            controller.attach(conversation_id, path.name, path.read_bytes())
+            with path.open("rb") as f:
+                if not stat.S_ISREG(os.fstat(f.fileno()).st_mode):
+                    raise AttachmentRefused(f"{path.name} is not a regular file; nothing was attached")
+                data = f.read(limit + 1)
+            if len(data) > limit:
+                raise AttachmentRefused(f"{path.name} is over local_max_file_bytes ({limit}); nothing was attached")
+            controller.attach(conversation_id, path.name, data)
         except OSError as exc:
             write(f"[not attached: {path.name} cannot be read: {exc.strerror or exc}]\n")
             return True
@@ -743,7 +758,7 @@ def _prepared(write: Write, preparing) -> Turn | None:
         write(f"[not sent: {exc}]\n")
     except StoreError as exc:  # the store refused (busy, or the conversation was deleted meanwhile)
         write(f"[not sent: {exc}]\n")
-    except (LlamaServerError, MlxServerError, ConfigError) as exc:
+    except (LlamaServerError, MlxServerError, LamqServerError, ConfigError) as exc:
         # A detecting binding's /props read before the turn (T13a): the server did not answer, or the model it
         # serves now cannot take this binding's turns. An MLX binding's server or folder check (T47a) likewise.
         # Nothing was stored; the next message reads it again.

@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { get, path, request } from "../api";
 import type { MemoryDetail, MemoryItem, MemoryList, PinUsage, PinUsageList } from "../types";
 
@@ -23,7 +23,13 @@ function Revisions({ id }: { id: string }) {
   const [detail, setDetail] = useState<MemoryDetail | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   useEffect(() => {
-    get<MemoryDetail>(path.memory(id)).then((r) => (r.ok ? setDetail(r.data) : setProblem(r.error.message)));
+    let live = true;
+    get<MemoryDetail>(path.memory(id)).then((r) => {
+      if (!live) return;
+      if (r.ok) setDetail(r.data);
+      else setProblem(r.error.message);
+    });
+    return () => { live = false; };
   }, [id]);
   if (problem) return <div className="meta bad">{problem}</div>;
   if (!detail) return <div className="meta">loading revisions…</div>;
@@ -89,9 +95,21 @@ function Item({
   const [phrase, setPhrase] = useState(item.applicability ?? "");
   const [history, setHistory] = useState(false);
   const [pinProblem, setPinProblem] = useState<string | null>(null);
+  const [acting, setActing] = useState(false);
+  const actingRef = useRef(false);
   const forgotten = item.status !== "active";
   const exemplar = item.kind === "exemplar";
   const pinned = item.pinned === true;
+
+  const runAction = async (work: () => Promise<void>) => {
+    if (actingRef.current) return;
+    actingRef.current = true;
+    setActing(true);
+    try { await work(); } finally {
+      actingRef.current = false;
+      setActing(false);
+    }
+  };
 
   const edit = () => {
     setText(item.original_text ?? "");
@@ -100,7 +118,7 @@ function Item({
     setEditing(true);
   };
 
-  const save = async () => {
+  const save = () => runAction(async () => {
     // An approved answer's text is fixed (the server refuses a change); only a correction's answer is editable.
     const change = !exemplar
       ? { revision: item.revision, text }
@@ -122,9 +140,10 @@ function Item({
     });
     setEditing(false);
     onChanged();
-  };
+  });
 
-  const forget = async () => {
+  const forget = () => {
+    if (actingRef.current) return;
     const ok = window.confirm(
       exemplar
         ? `Forget this example?\n\nRequest: ${item.request_text}\nAnswer: ${item.original_text}\n\nIts request, ` +
@@ -134,17 +153,19 @@ function Item({
             "and the search index. Messages you typed in conversations are not changed.",
     );
     if (!ok) return;
-    const r = await request<MemoryItem>("DELETE", path.memory(item.id));
-    if (!r.ok) {
-      onStatus({ text: r.error.message, tone: "bad" });
-      return;
-    }
-    onStatus({ text: (r.data.lines ?? []).join("\n"), tone: "ok" });
-    onChanged();
+    return runAction(async () => {
+      const r = await request<MemoryItem>("DELETE", path.memory(item.id));
+      if (!r.ok) {
+        onStatus({ text: r.error.message, tone: "bad" });
+        return;
+      }
+      onStatus({ text: (r.data.lines ?? []).join("\n"), tone: "ok" });
+      onChanged();
+    });
   };
 
   // T44: only the user pins. A refusal is shown beside the note and changes nothing.
-  const togglePin = async () => {
+  const togglePin = () => runAction(async () => {
     const r = await request<MemoryItem>("POST", path.pin(item.id, !pinned));
     if (!r.ok) {
       setPinProblem(r.error.message);
@@ -153,9 +174,9 @@ function Item({
     setPinProblem(null);
     onPinned(r.data);
     onStatus({ text: `${r.data.short_id} ${r.data.pinned ? "pinned" : "unpinned"} · ${r.data.scope}`, tone: "ok" });
-  };
+  });
 
-  const undo = async () => {
+  const undo = () => runAction(async () => {
     const r = await request<MemoryItem>("POST", path.undo(item.id), { revision: item.revision });
     if (!r.ok) {
       onStatus({ text: r.error.message, tone: "bad" });
@@ -163,7 +184,7 @@ function Item({
     }
     onStatus({ text: `${r.data.short_id} is now revision ${r.data.revision}: revision ${item.revision - 1} restored`, tone: "ok" });
     onChanged();
-  };
+  });
 
   return (
     <li>
@@ -218,29 +239,29 @@ function Item({
         <div className="row">
           {editing ? (
             <>
-              <button type="button" className="primary" onClick={save}>
+              <button type="button" className="primary" disabled={acting} onClick={save}>
                 Save correction
               </button>
-              <button type="button" onClick={() => setEditing(false)}>
+              <button type="button" disabled={acting} onClick={() => setEditing(false)}>
                 Cancel
               </button>
             </>
           ) : (
             <>
-              <button type="button" onClick={edit}>
+              <button type="button" disabled={acting} onClick={edit}>
                 Edit
               </button>
-              <button type="button" onClick={forget}>
+              <button type="button" disabled={acting} onClick={forget}>
                 Forget
               </button>
               {!exemplar && (
-                <button type="button" aria-pressed={pinned} title="Send this note with every turn in its scope"
+                <button type="button" disabled={acting} aria-pressed={pinned} title="Send this note with every turn in its scope"
                   onClick={togglePin}>
                   {pinned ? "Unpin" : "Pin"}
                 </button>
               )}
               {item.undoable && (
-                <button type="button" title="Restore the revision before the maintenance job's" onClick={undo}>
+                <button type="button" disabled={acting} title="Restore the revision before the maintenance job's" onClick={undo}>
                   Undo maintenance
                 </button>
               )}
@@ -263,12 +284,14 @@ export function MemoryPanel({
   reloadKey,
   onChanged,
   onOpenAnswer = () => {},
+  onPinsChanged,
 }: {
   project: string | null;
   conversationId: string | null;
   reloadKey: number;
   onChanged: () => void;
   onOpenAnswer?: OpenAnswer;
+  onPinsChanged?: () => void;
 }) {
   const [list, setList] = useState<MemoryList | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -277,20 +300,29 @@ export function MemoryPanel({
   const [kindFilter, setKindFilter] = useState("all");
   const [showForgotten, setShowForgotten] = useState(false);
   const [pins, setPins] = useState<PinUsage[] | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const submitRef = useRef(false);
   const [form, setForm] = useState({ text: "", scope: project ?? "", kind: "note", language: "", english: "", aliases: "" });
 
   useEffect(() => setForm((f) => ({ ...f, scope: project ?? "" })), [project]);
   useEffect(() => {
+    let live = true;
     get<MemoryList>(`/api/memory${showForgotten ? "?include_forgotten=true" : ""}`).then((r) => {
+      if (!live) return;
       if (r.ok) {
         setList(r.data);
         setProblem(null);
       } else setProblem(r.error.message);
     });
+    return () => { live = false; };
   }, [reloadKey, showForgotten]);
   useEffect(() => {
+    let live = true;
     // T44: each scope's pinned characters and limit. Without them the panel shows no line, never a guessed one.
-    get<PinUsageList>(path.pins).then((r) => setPins(r.ok && Array.isArray(r.data.scopes) ? r.data.scopes : null));
+    get<PinUsageList>(path.pins).then((r) => {
+      if (live) setPins(r.ok && Array.isArray(r.data.scopes) ? r.data.scopes : null);
+    });
+    return () => { live = false; };
   }, [reloadKey]);
 
   const pinChanged = (changed: MemoryItem) => {
@@ -302,27 +334,35 @@ export function MemoryPanel({
         ? ps.map((u) => (u.project === usage.project ? usage : u))
         : [...(ps ?? []), usage]));
     }
+    onPinsChanged?.();
   };
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (!form.text.trim()) return;
-    const r = await request<MemoryItem>("POST", "/api/memory", {
-      text: form.text,
-      project: form.scope || null,
-      kind: form.kind,
-      language: form.language.trim() || null,
-      canonical_en: form.english.trim() || null,
-      aliases: form.aliases.split(",").map((a) => a.trim()).filter(Boolean),
-      conversation_id: conversationId,
-    });
-    if (!r.ok) {
-      setStatus({ text: r.error.message, tone: "bad" });
-      return;
+    if (!form.text.trim() || submitRef.current) return;
+    submitRef.current = true;
+    setSubmitting(true);
+    try {
+      const r = await request<MemoryItem>("POST", "/api/memory", {
+        text: form.text,
+        project: form.scope || null,
+        kind: form.kind,
+        language: form.language.trim() || null,
+        canonical_en: form.english.trim() || null,
+        aliases: form.aliases.split(",").map((a) => a.trim()).filter(Boolean),
+        conversation_id: conversationId,
+      });
+      if (!r.ok) {
+        setStatus({ text: r.error.message, tone: "bad" });
+        return;
+      }
+      setForm({ ...form, text: "", language: "", english: "", aliases: "" });
+      setStatus({ text: `remembered ${r.data.short_id} · ${r.data.scope} · revision ${r.data.revision}`, tone: "ok" });
+      onChanged();
+    } finally {
+      submitRef.current = false;
+      setSubmitting(false);
     }
-    setForm({ ...form, text: "", language: "", english: "", aliases: "" });
-    setStatus({ text: `remembered ${r.data.short_id} · ${r.data.scope} · revision ${r.data.revision}`, tone: "ok" });
-    onChanged();
   };
 
   const items = (list?.memory ?? [])
@@ -360,7 +400,7 @@ export function MemoryPanel({
           onChange={(e) => setForm({ ...form, english: e.target.value })} />
         <input aria-label="Aliases" placeholder="Aliases, comma-separated (optional)" value={form.aliases}
           onChange={(e) => setForm({ ...form, aliases: e.target.value })} />
-        <button className="primary" type="submit">
+        <button className="primary" type="submit" disabled={submitting}>
           Save note
         </button>
       </form>

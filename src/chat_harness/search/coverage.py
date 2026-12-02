@@ -89,7 +89,7 @@ from typing import Callable, Sequence
 from chat_harness.grounding import number_spans, values
 from chat_harness.memory import content_words, plain
 from chat_harness.search.passages import Passage
-from chat_harness.search.pipeline import source_dates
+from chat_harness.search.pipeline import PROVIDER_DATE
 from chat_harness.search.routing import _SENTENCE, _TOKEN, _URL
 
 _WORD = re.compile(r"\w+")
@@ -172,12 +172,12 @@ class Coverage:
 
     def absent(self, rule: str | None = None, *, parts: frozenset[int] = frozenset({1, 2, 3})) -> list[Term]:
         """The anchors missing under `rule` (None: RULE, the rule in force), in message order. `parts`: which
-        of r5's parts apply; all of them is r5. Fewer is only for T43's table, which counts them apart."""
+        of r5/r6's parts apply; all of them is r5/r6. Fewer is only for T43's table, which counts them apart."""
         rule = RULE if rule is None else rule
         anchors = [t for t in self.terms if t.kind != "word"]
         if rule == "r1":
             return [t for t in anchors if t.hits == 0]
-        if rule != "r5":
+        if rule not in ("r5", "r6"):
             raise ValueError(f"unknown coverage rule {rule!r}")
 
         def mentioned_in(term: Term) -> frozenset[str]:
@@ -210,7 +210,7 @@ class Coverage:
         stands for the others, so at least one anchor is always named when any is missing. Under r5 a name
         that opens its sentence is named without its opener: "¿Cuántos Zorvale…" names 'Zorvale'."""
         rule = RULE if rule is None else rule
-        absent = [_without_opener(t) if rule == "r5" else t.text for t in self.absent(rule)]
+        absent = [_without_opener(t) if rule in ("r5", "r6") else t.text for t in self.absent(rule)]
         folded = [" ".join(_WORD.findall(plain(text.casefold()))) for text in absent]
 
         def named_by_another(i: int) -> bool:
@@ -220,7 +220,7 @@ class Coverage:
         return [text for i, text in enumerate(absent) if not named_by_another(i)]
 
 
-RULE = "r5"  # D44 (T43), amending D29's r1. The rule is a decision (DECISIONS D29, D44), not a setting.
+RULE = "r6"  # T62 (D68), amending D44's r5: excludes Fetched stamp from seen_text and preserves dotted acronyms/titles.
 
 
 def fires(found: Coverage, rule: str | None = None) -> bool:
@@ -279,9 +279,17 @@ def key_terms(message: str) -> list[tuple[str, str]]:
 
 
 def seen_text(passage: Passage) -> str:
-    """Exactly what WebTurn.block renders for one passage's text: title (or "(untitled)"), the
-    source-dates line, and the passage text."""
-    return "\n".join((passage.title or "(untitled)", source_dates(passage), passage.text))
+    """What the source itself states for coverage: title (or "(untitled)"), stated published/modified dates
+    (never the local fetch timestamp), and passage text (T62/D68)."""
+    stated = []
+    if passage.published:
+        pub = passage.published[:-len(PROVIDER_DATE)][:40] + PROVIDER_DATE if (
+            passage.snippet and passage.published.endswith(PROVIDER_DATE)
+        ) else passage.published[:40]
+        stated.append(f"published {pub}")
+    if passage.modified:
+        stated.append(f"modified {passage.modified[:40]}")
+    return "\n".join(x for x in (passage.title or "(untitled)", "; ".join(stated), passage.text) if x)
 
 
 def coverage(message: str, passages: Sequence[Passage]) -> Coverage:
@@ -319,8 +327,7 @@ def openers(message: str) -> dict[str, str]:
     for tokens, run in _name_runs(_without_urls(message)):
         name = " ".join(tokens[i][1] for i in run).casefold()
         word = tokens[run[0]][1]
-        strong = (len(word) > 1 and word.isupper() and word.isalpha()) or (
-            any(c.isupper() for c in word[1:]) and any(c.islower() for c in word))
+        strong = _is_strong_name(word)
         mark = word if run[0] == 0 and not strong else None
         found[name] = mark if found.get(name, mark) == mark else None
     return {name: word for name, word in found.items() if word is not None}
@@ -335,10 +342,12 @@ def with_openers(found: Coverage, message: str) -> Coverage:
 
 
 def _dotted(name: str) -> re.Pattern[str] | None:
-    """An acronym written with a dot between its letters, the final dot optional ("U.S." or "U.S" for "US"),
-    on folded text; None when the name is not an acronym."""
-    if " " in name or not (len(name) > 1 and name.isupper() and name.isalpha()):
+    """Alternation for acronyms written with vs without dots ("US" <-> "U.S."/"U.S") on folded text."""
+    if " " in name or not _is_acronym(name):
         return None
+    if "." in name:
+        raw = plain(name.replace(".", "").casefold())
+        return re.compile(r"(?<!\w)" + re.escape(raw) + r"(?!\w)")
     letters = [re.escape(c) for c in plain(name.casefold())]
     return re.compile(r"(?<![\w.])" + r"\.".join(letters) + r"(?:\.(?!\w)|(?![\w.]))")
 
@@ -365,17 +374,32 @@ def _without_urls(message: str) -> str:
     return _URL.sub(" ", message)
 
 
+_DOTTED_ACRONYM = re.compile(r"(?:[A-Z]{1,2}\.)+[A-Z]{1,2}")
+_COVER_ABBREV = re.compile(
+    r"(?:(?<!\w)(?:[A-Za-z]{1,2}\.){2,}|(?<!\w)(?:Dr|Mr|Mrs|Ms|Prof|Sr|Sra|Srta|St)\.)\Z",
+    re.IGNORECASE,
+)
+
+
+def _is_acronym(word: str) -> bool:
+    return (len(word) > 1 and word.isupper() and word.isalpha()) or bool(_DOTTED_ACRONYM.fullmatch(word))
+
+
+def _is_strong_name(word: str) -> bool:
+    return _is_acronym(word) or (any(c.isupper() for c in word[1:]) and any(c.islower() for c in word))
+
+
 def _name_token(word: str) -> bool:
-    """Whether a token can sit in a name run: capitalized, an acronym, or mixed case."""
-    acronym = len(word) > 1 and word.isupper() and word.isalpha()
-    mixed = any(c.isupper() for c in word[1:]) and any(c.islower() for c in word)
+    """Whether a token can sit in a name run: capitalized, an acronym, dotted acronym, or mixed case."""
     capitalized = word[0].isupper() and any(c.islower() for c in word)
-    return acronym or mixed or capitalized
+    return _is_strong_name(word) or capitalized
 
 
 def _sentences(text: str) -> list[tuple[int, int]]:
     bounds, start = [], 0
     for mark in _SENTENCE.finditer(text):
+        if mark.group(0)[0] != "\n" and _COVER_ABBREV.search(text, 0, mark.start()):
+            continue
         bounds.append((start, mark.start()))
         start = mark.end()
     bounds.append((start, len(text)))
@@ -411,8 +435,7 @@ def _name_runs(text: str) -> list[tuple[list[tuple[int, str]], list[int]]]:
             # A sentence's first token: an acronym or mixed case counts on its own; a merely
             # capitalized token counts only when it is a content word ("Is", "What" are not) and the
             # next token is a name token too.
-            strong = (len(word) > 1 and word.isupper() and word.isalpha()) or (
-                any(c.isupper() for c in word[1:]) and any(c.islower() for c in word))
+            strong = _is_strong_name(word)
             return strong or (bool(content_words(word)) and i + 1 < len(tokens) and _name_token(tokens[i + 1][1]))
 
         def adjoins(i: int) -> bool:
@@ -469,8 +492,7 @@ def entity_spans(text: str) -> list[tuple[int, int, str, bool, tuple[str, ...]]]
     for tokens, run in _name_runs(text):
         first, last = tokens[run[0]], tokens[run[-1]]
         word = first[1]
-        strong = (len(word) > 1 and word.isupper() and word.isalpha()) or (
-            any(c.isupper() for c in word[1:]) and any(c.islower() for c in word))
+        strong = _is_strong_name(word)
         parts, current = [], []
         for i in run:
             if plain(tokens[i][1].casefold()) in _PARTICLES and not _name_token(tokens[i][1]):

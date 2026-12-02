@@ -159,3 +159,49 @@ def test_the_example_web_section_validates_and_names_its_key_variable():
     web = load_config(Path(__file__).parent.parent / "config.example.toml").web
     assert (web.provider, web.api_key_env, web.timezone, web.max_pages, web.concurrent_fetches) == (
         "tavily", "TAVILY_API_KEY", "America/Puerto_Rico", 4, 3)
+
+
+def test_config_rejects_bad_urls_secret_env_values_nonfinite_floats_bool_ints_and_duplicate_flags(tmp_path):
+    model = tmp_path / "m.gguf"
+    model.write_bytes(b"gguf")
+    detect_model = {"model_id": None, "context_limit_tokens": None, "context_limit_source": None, "detect": True}
+    base_lm = {
+        "binding": "api",
+        "executable": "/bin/echo",
+        "folders": [str(tmp_path)],
+        "startup_deadline_s": 5,
+        "stop_deadline_s": 5,
+    }
+    secret = "sk-secret-value-should-not-echo"
+    for secret_cfg in (
+        hosted(connection={"api_key_env": secret}),
+        {**hosted(), "web": {**WEB, "api_key_env": secret}},
+        hosted(connection={"base_url": f"https://user:{secret}@api.example.invalid/v1"}),
+    ):
+        with pytest.raises(ConfigError) as secret_err:
+            parse_config(secret_cfg)
+        assert secret not in str(secret_err.value)
+
+    detect_binding = {
+        "connection": {"base_url": "http://127.0.0.1:8080/v1", "connect_timeout_s": 5, "read_timeout_s": 30},
+        "model": detect_model,
+        "llama_server": {"base_url": "http://127.0.0.1:8080"},
+        "execution": {"max_attempts_per_turn": 2, "max_output_tokens": 512, "attempt_deadline_s": 60},
+    }
+    for bad in (
+        hosted(connection={"base_url": "https://user:pass@api.example.invalid/v1"}),
+        hosted(connection={"base_url": "https://api.example.invalid:0/v1"}),
+        hosted(connection={"base_url": "https://api.example.invalid:99999/v1"}),
+        hosted(connection={"connect_timeout_s": float("inf")}),
+        hosted(execution={"attempt_deadline_s": float("nan"), "max_attempts_per_turn": 2, "max_output_tokens": 64}),
+        hosted(execution={"max_attempts_per_turn": True, "max_output_tokens": 64, "attempt_deadline_s": 10}),
+        {**hosted(), "web": {**WEB, "max_pages": True}},
+        {"bindings": {"api": detect_binding},
+         "local_models": {**base_lm, "args": ["--host", "127.0.0.1", "--host", "127.0.0.1", "--port", "8080"]}},
+        {"bindings": {"api": detect_binding},
+         "local_models": {**base_lm, "args": ["--host", "127.0.0.1", "--port", "8080", "--port", "8081"]}},
+        {"bindings": {"api": detect_binding},
+         "local_models": {**base_lm, "args": ["--host", "127.0.0.1", "--port", "١٢٣"]}},
+    ):
+        with pytest.raises(ConfigError):
+            parse_config(bad)

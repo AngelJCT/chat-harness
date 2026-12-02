@@ -70,3 +70,47 @@ it.each(["stop", "close"])("does not dispatch when the reader chooses %s during 
   await act(async () => pending.resolve(json({...job, state: "writing", revision: 4, actions: ["resume"]})));
   expect(calls.map(call => call.method)).toEqual(["PUT"]);
 });
+
+it("keeps polling after a transient error, preserves outline draft at same revision, and surfaces stream errors", async () => {
+  vi.useFakeTimers();
+  try {
+    let gets = 0;
+    const running = { ...job, running: true, state: "writing" as const, actions: [] as DocumentJob["actions"] };
+    mockFetch({
+      "GET /api/documents/*": () => {
+        gets += 1;
+        if (gets === 1) return json({ error: { code: "busy", message: "temporary blip" } }, 503);
+        return json({ ...running, running: false, state: "complete" as const, markdown: "## Done\n\nBody." });
+      },
+    });
+    render(<DocumentPanel initial={running} begin={false} onStarted={() => {}} />);
+    await act(async () => { await vi.advanceTimersByTimeAsync(1100); });
+    expect(screen.getByRole("alert").textContent).toBe("temporary blip");
+    await act(async () => { await vi.advanceTimersByTimeAsync(1100); });
+    expect(gets).toBeGreaterThanOrEqual(2);
+    expect(screen.getByRole("heading", { name: "Completed document" })).toBeTruthy();
+  } finally {
+    vi.useRealTimers();
+  }
+
+  mockFetch({ "GET /api/documents/*": () => json(job) });
+  render(<DocumentPanel initial={job} begin={false} onStarted={() => {}} />);
+  const outline = screen.getByLabelText<HTMLTextAreaElement>(/Outline/);
+  fireEvent.change(outline, { target: { value: "Edited unsaved outline" } });
+  fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
+  await waitFor(() => expect(outline.value).toBe("Edited unsaved outline"));
+
+  const encoder = new TextEncoder();
+  const sseBody = new ReadableStream<Uint8Array>({
+    start(c) {
+      c.enqueue(encoder.encode('event: error\ndata: {"message":"section failed"}\n\n'));
+      c.close();
+    },
+  });
+  mockFetch({
+    "POST /api/documents/*/step": () => new Response(sseBody, { headers: { "content-type": "text/event-stream" } }),
+    "GET /api/documents/*": () => json(job),
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+  expect(await screen.findByRole("alert")).toHaveProperty("textContent", "section failed");
+});

@@ -20,6 +20,7 @@ export const path = {
   messages: (id: string) => `/api/conversations/${enc(id)}/messages`,
   attachment: (id: string) => `/api/conversations/${enc(id)}/attachment`,
   continueAnswer: (id: string) => `/api/conversations/${enc(id)}/continue`,
+  continueCode: (id: string) => `/api/conversations/${enc(id)}/continue-code`,
   retry: (id: string) => `/api/conversations/${enc(id)}/retry`,
   suggest: (id: string) => `/api/conversations/${enc(id)}/suggest`,
   grants: (id: string) => `/api/conversations/${enc(id)}/grants`,
@@ -92,7 +93,11 @@ export async function fetchFile(url: string): Promise<Result<Blob>> {
     return { ok: false, status: 0, error: { code: "connection", message: `connection: ${String(e)}` } };
   }
   if (!response.ok) return { ok: false, status: response.status, error: await errorOf(response) };
-  return { ok: true, data: await response.blob() };
+  try {
+    return { ok: true, data: await response.blob() };
+  } catch (e) {
+    return { ok: false, status: response.status, error: { code: "connection", message: `connection: ${String(e)}` } };
+  }
 }
 export const post = <T>(url: string, body?: unknown) => request<T>("POST", url, body ?? {});
 
@@ -117,6 +122,7 @@ export async function stream(url: string, body: unknown, onEvent: (e: StreamEven
   const interrupted: Result<null> = { ok: false, status: 0, error: {
     code: "stream_interrupted", message: "Connection lost before completion was confirmed. Checking the saved answer.",
   } };
+  const aborted = (): Result<null> => ({ ok: false, status: 0, error: { code: "aborted", message: "Stopped." } });
   let response: Response;
   try {
     response = await fetch(url, {
@@ -126,7 +132,7 @@ export async function stream(url: string, body: unknown, onEvent: (e: StreamEven
       signal,
     });
   } catch {
-    return interrupted;
+    return signal?.aborted ? aborted() : interrupted;
   }
   if (!response.ok) return { ok: false, status: response.status, error: await errorOf(response) };
   if (!response.body) return interrupted;
@@ -137,7 +143,7 @@ export async function stream(url: string, body: unknown, onEvent: (e: StreamEven
   try {
     for (;;) {
       const { value, done } = await reader.read();
-      if (done) return reported ? { ok: true, data: null } : interrupted;
+      if (done) return signal?.aborted ? aborted() : reported ? { ok: true, data: null } : interrupted;
       buffer += decoder.decode(value, { stream: true });
       const parsed = parseEvents(buffer);
       buffer = parsed.rest;
@@ -150,7 +156,7 @@ export async function stream(url: string, body: unknown, onEvent: (e: StreamEven
       }
     }
   } catch {
-    return interrupted;
+    return signal?.aborted ? aborted() : interrupted;
   } finally {
     await reader.cancel().catch(() => {});
     reader.releaseLock();

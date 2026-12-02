@@ -39,6 +39,7 @@ EARLIER = [(1, "My budget for the Brimwald trip is 900 dollars."), (2, "What is 
     ("3,5 + 2", "3.5 + 2 = 5.5"),  # one reading: a Spanish decimal comma
     ("12 minus -3", "12 - -3 = 15"),
     ("what is 0.1 + 0.2", "0.1 + 0.2 = 0.3"),  # decimal, not binary floating point
+    ("-1 * 0", "-1 × 0 = 0"),
 ])
 def test_an_expression_on_the_messages_own_numbers_is_computed(message, answer):
     assert arithmetic(message) == answer
@@ -54,6 +55,10 @@ def test_an_expression_on_the_messages_own_numbers_is_computed(message, answer):
     "2 + 2 apples",  # a word that is not part of an expression
     "what is 2026-01-01",  # a date, not a subtraction
     "what is the population of Brimwald in 2020 + 5",
+    "(100000^10 + 1) - 100000^10",
+    "999999^9 / 1000000",
+    "50% of (10) * 2",
+    "50% of -10 * 2",
 ])
 def test_anything_that_is_not_plainly_an_expression_goes_to_the_model(message):
     assert arithmetic(message) is None
@@ -89,6 +94,11 @@ def test_day_counts_and_weekdays_come_from_the_turns_clock(message, answer):
     "how many days until the Brimwald festival",
     "what day of the week is it in Brimwald and what is the weather",
     "how many days since tomorrow",
+    "what date is 5 days?",
+    "¿qué fecha es 5 días?",
+    "what day of the week was 2027-01-01?",
+    "what day of the week will be 1976-07-04?",
+    "¿qué día de la semana fue el 1 de enero de 2027?",
 ])
 def test_a_date_that_can_be_read_two_ways_or_not_at_all_goes_to_the_model(message):
     assert dates(message, NOW, ZONE) is None

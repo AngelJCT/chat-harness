@@ -76,6 +76,9 @@ class Turn:
         workspace_base_name: str | None = None,
         workspace_base_body: str | None = None,
         workspace_auto_capture: bool = False,
+        code_continue_lang: str | None = None,
+        code_continue_body: str | None = None,
+        code_continue_source: dict | None = None,
     ) -> None:
         if context is not None and tuple(messages) != context.messages:
             raise ValueError("a turn built from a context pack must send the pack's messages")
@@ -102,6 +105,9 @@ class Turn:
         self.workspace_base_name = workspace_base_name
         self.workspace_base_body = workspace_base_body
         self.workspace_auto_capture = workspace_auto_capture
+        self.code_continue_lang = code_continue_lang
+        self.code_continue_body = code_continue_body
+        self.code_continue_source = code_continue_source
         self.answered_by = answered_by  # T25: "controller:<kind>" when the controller computes the answer
         self._streams: list[AttemptStream] = []
 

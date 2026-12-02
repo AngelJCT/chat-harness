@@ -76,7 +76,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import Callable, Collection, Mapping, Sequence
 
-RULES = 10  # the D8 rules version: 1 is T8's, 2 adds T8b's (DECISIONS D14), 3 skips uncited headings and labels (D16),
+RULES = 11  # the D8 rules version: 1 is T8's, 2 adds T8b's (DECISIONS D14), 3 skips uncited headings and labels (D16),
 # 5 reads citation ranges (T19). Rules 4 was rules 3 plus `unsent_links` (D28); the link rule is separate from the
 # number rules a recheck applies (a recheck does not know the request), so a check with a link count ran it too.
 # 6 adds the single-source rule (T22, D31), which runs only where the caller passes `origins`: with
@@ -87,7 +87,9 @@ RULES = 10  # the D8 rules version: 1 is T8's, 2 adds T8b's (DECISIONS D14), 3 s
 # read for sentences, numbers, citations, links or names, and an inline code span is not read for citations or
 # links (its numbers stay part of its sentence). 10 reads a line that opens with three backticks and holds another
 # backtick after them as prose, not as a fence (T46, D50): under 9 "```inline``` works." hid the rest of the answer
-# from every rule as one code block.
+# from every rule as one code block. 11 (T62, D68): multi-backtick inline code spans allow inner shorter backtick
+# runs, self-range unknown citations like [S9-S9] count once, and digits inside sent URLs are excluded from
+# number checking.
 RANGE_LIMIT = 50  # aliases a range may name; wider ranges are read as their two ends (design choice, not a measurement)
 
 _REF = r"(?:t\d+:)?S\d+"
@@ -215,10 +217,54 @@ def code_blocks(text: str) -> list[tuple[int, int]]:
     return spans
 
 
+def _inline_code_spans(text: str, blocks: Sequence[tuple[int, int]]) -> list[tuple[int, int]]:
+    """Inline code spans outside fenced blocks, supporting multi-backtick delimiters with inner shorter runs."""
+    spans: list[tuple[int, int]] = []
+    n = len(text)
+    i = 0
+    block_idx = 0
+    while i < n:
+        while block_idx < len(blocks) and blocks[block_idx][1] <= i:
+            block_idx += 1
+        if block_idx < len(blocks) and blocks[block_idx][0] <= i < blocks[block_idx][1]:
+            i = blocks[block_idx][1]
+            continue
+        if text[i] != "`":
+            i += 1
+            continue
+        k = 1
+        while i + k < n and text[i + k] == "`":
+            k += 1
+        line_end = text.find("\n", i + k)
+        if line_end == -1:
+            line_end = n
+        if block_idx < len(blocks) and blocks[block_idx][0] < line_end:
+            line_end = blocks[block_idx][0]
+        j = i + k
+        matched_end = -1
+        while j < line_end:
+            if text[j] != "`":
+                j += 1
+                continue
+            run = 1
+            while j + run < line_end and text[j + run] == "`":
+                run += 1
+            if run == k and j > i + k:
+                matched_end = j + run
+                break
+            j += run
+        if matched_end != -1:
+            spans.append((i, matched_end))
+            i = matched_end
+        else:
+            i += k
+    return spans
+
+
 def code_spans(text: str) -> list[tuple[int, int]]:
     """Every stretch of an answer that is code: its fenced blocks, and the inline code spans outside them."""
     blocks = code_blocks(text)
-    inline = [(m.start(), m.end()) for m in _INLINE_CODE.finditer(text) if not _inside(blocks, m.start())]
+    inline = _inline_code_spans(text, blocks)
     return sorted(blocks + inline)
 
 
@@ -247,10 +293,14 @@ def refs(text: str) -> list[Ref]:
             if same_turn and first < int(last) <= first + RANGE_LIMIT:  # a range: every alias, over the whole span
                 found += [Ref(at + element.start(), at + element.end(), turn, f"S{k}") for k in range(first, int(last) + 1)]
                 continue
+            seen_ends: set[tuple[int | None, str]] = set()
             for ref in _REF_IN.finditer(element.group(0)):  # backwards, too wide, or across turns: its two ends
                 ref_turn = turn if ref.group(1) is None else int(ref.group(1))  # a bare end is in the first's turn
-                found.append(Ref(at + element.start() + ref.start(), at + element.start() + ref.end(), ref_turn,
-                                 f"S{ref.group(2)}"))
+                alias = f"S{ref.group(2)}"
+                if (ref_turn, alias) in seen_ends:
+                    continue
+                seen_ends.add((ref_turn, alias))
+                found.append(Ref(at + element.start() + ref.start(), at + element.start() + ref.end(), ref_turn, alias))
     return found
 
 
@@ -374,6 +424,25 @@ def _date_forms(day: dt.date) -> re.Pattern[str]:
     return re.compile(rf"(?<!\w)(?:{'|'.join(forms)})(?!\w)", re.IGNORECASE)
 
 
+def _strip_known_urls(body: str, known_urls: frozenset[str]) -> str:
+    if not known_urls:
+        return body
+
+    def md_repl(m: re.Match[str]) -> str:
+        return m.group(1) if _normal(m.group(2)) in known_urls else m.group(0)
+
+    cleaned = _MARKDOWN_LINK.sub(md_repl, body)
+
+    def bare_repl(m: re.Match[str]) -> str:
+        raw = m.group(0)
+        url = _trimmed(raw)
+        if _normal(url) in known_urls:
+            return " " + raw[len(url):]
+        return raw
+
+    return _URL.sub(bare_repl, cleaned)
+
+
 def check(
     text: str,
     *,
@@ -383,19 +452,26 @@ def check(
     echoes: Sequence[str] = (),
     today: Collection[dt.date] = (),
     origins: Mapping[str, str] | None = None,
+    sent_urls: Collection[str] = (),
 ) -> Check | None:
     """D8 for one answer. `sources` maps this turn's sent aliases to the text the model saw for each;
     `resolves(n, alias)` says whether turn n of the conversation sent that alias. `echoes` are the turn's
     own texts a negated sentence may repeat numbers from (its message and current-time line); `today` is
     the date or dates of that line. `origins` maps each sent alias to its origin and turns the
-    single-source rule on (rules 6); None leaves it off. None when the turn sent no passages and the
-    answer cites nothing: there is nothing to check."""
+    single-source rule on (rules 6); None leaves it off. `sent_urls` lists source URLs that were sent so
+    numbers inside cited sent URLs are not flagged as unsupported (rules 11). None when the turn sent no
+    passages and the answer cites nothing: there is nothing to check."""
     all_refs = refs(text)
     if not sources and not all_refs:
         return None
     support = {alias: values(seen) for alias, seen in sources.items()}
     echoed = frozenset().union(*(values(t) for t in echoes))
     dates = [_date_forms(day) for day in today]
+    known_urls_set = {_normal(u) for u in sent_urls if u}
+    for source_text in (*sources.values(), *echoes):
+        for *_, url in links(source_text, code=True):
+            known_urls_set.add(_normal(url))
+    known_urls = frozenset(known_urls_set)
     flags: list[Flag] = []
     checked = unsupported = uncited = unknown = 0
 
@@ -415,7 +491,7 @@ def check(
                           f"{labels} {'is' if len(group) == 1 else 'are'} not {'a source' if len(group) == 1 else 'sources'} {where}"))
     for start, end in sentences(text):
         cited = [r for r in all_refs if start <= r.start < end]
-        body = _LIST_NUMBER.sub("", _MENTION.sub(" ", MARKER.sub(" ", text[start:end])))
+        body = _strip_known_urls(_LIST_NUMBER.sub("", _MENTION.sub(" ", MARKER.sub(" ", text[start:end]))), known_urls)
         if not cited:
             if _heading_or_label(text, start, end):
                 continue

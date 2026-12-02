@@ -2,7 +2,7 @@
 // pinned characters; the turn panel shows what a turn's pinned block was, or why none was sent.
 
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { parseEvents } from "../api";
 import type { Live } from "../components/Log";
 import { MemoryPanel } from "../components/MemoryPanel";
@@ -63,13 +63,15 @@ describe("pinning in the memory panel", () => {
     const unpinned = { ...memoryPinned, memory: listed.map((m) => (m.id === general.id ? { ...m, pinned: false } : m)) };
     const before = { scopes: pins.scopes.filter((u) => u.project !== null) };
     const calls = mockFetch({ "GET /api/memory": unpinned, "GET /api/memory/pins": before, "POST /api/memory/*/pin": pin });
-    panel();
+    const onPinsChanged = vi.fn();
+    render(<MemoryPanel project="garden" conversationId={null} reloadKey={0} onChanged={() => {}} onPinsChanged={onPinsChanged} />);
     await screen.findByText(general.original_text!);
     expect(usageLines()).toEqual(["Pinned in project garden: 995 of 1,000 characters"]);
     fireEvent.click(within(note(general)).getByRole("button", { name: "Pin" }));
 
     const button = await within(note(general)).findByRole("button", { name: "Unpin" });
     expect(button.getAttribute("aria-pressed")).toBe("true");
+    expect(onPinsChanged).toHaveBeenCalledTimes(1);
     expect(calls.some((c) => c.method === "POST" && c.url === `/api/memory/${general.id}/pin`)).toBe(true);
     expect(within(note(general)).getByText(/r\d+ ·/).textContent).toMatch(/ · Pinned$/);
     expect(usageLines()).toContain("Pinned in General: 28 of 1,000 characters");

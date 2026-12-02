@@ -105,6 +105,8 @@ describe("the minimap", () => {
     expect(tickState({ ...t, check: { ...clean, unsent_links: 0 } })).toBe("answered");
     expect(tickState({ ...t, check: { ...clean, unsent_links: 1 } })).toBe("flagged");
     expect(tickState({ ...t, check: { ...clean, unsent_links: null } })).toBe("answered");
+    expect(tickState({ ...t, check: { ...clean, unsent_links: 0, single_source: 1 } })).toBe("flagged");
+    expect(tickState({ ...t, check: { ...clean, unsent_links: 0, unsupported_entities: 1 } })).toBe("flagged");
   });
 });
 

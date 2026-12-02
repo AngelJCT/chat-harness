@@ -397,6 +397,13 @@ class MaintenanceStore(JobTables):
         return self._conn.execute("SELECT * FROM maintenance_attempts WHERE job_id = ? AND memory_id = ? "
                                   "ORDER BY seq", (job_id, memory_id)).fetchall()
 
+    def attempts_used(self, memory_id: str, revision: int) -> int:
+        """Total dispatch rows across all jobs for this note revision (T61 cross-job cap)."""
+        return self._conn.execute(
+            "SELECT COUNT(*) FROM maintenance_attempts WHERE memory_id = ? AND revision = ?",
+            (memory_id, revision),
+        ).fetchone()[0]
+
 
 def _rechecked(
     conn: sqlite3.Connection, memory_id: str, given: NoteOutcome, job_id: str

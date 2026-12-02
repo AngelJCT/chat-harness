@@ -64,6 +64,19 @@ export function docx(text: string): Uint8Array<ArrayBuffer> {
           body.push(para("Code", line ? `<w:r>${runText(line)}</w:r>` : ""));
         }
         break;
+      case "patch": {
+        const patchLines = [
+          "<<<<<<< SEARCH",
+          ...b.search.map((l) => text.slice(l.start, l.end)),
+          "=======",
+          ...b.replace.map((l) => text.slice(l.start, l.end)),
+          ...(b.closed ? [">>>>>>> REPLACE"] : []),
+        ];
+        for (const line of patchLines) {
+          body.push(para("Code", line ? `<w:r>${runText(line)}</w:r>` : ""));
+        }
+        break;
+      }
       case "hr":
         body.push(para(null, "", '<w:pBdr><w:bottom w:val="single" w:sz="6" w:space="1" w:color="auto"/></w:pBdr>'));
         break;

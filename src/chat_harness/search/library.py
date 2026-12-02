@@ -29,6 +29,7 @@ import hashlib
 import os
 import re
 import sqlite3
+import uuid
 from contextlib import closing
 from dataclasses import dataclass
 from pathlib import Path
@@ -43,8 +44,10 @@ from chat_harness.search.pdf import PdfRefused, read_pdf
 SUFFIXES = frozenset({".md", ".txt", ".html", ".htm", ".pdf"})
 INDEX_FILE = "library-index.db"
 FORMAT = "3"  # v2 predates bounded PDF extraction; explicit indexing must re-read those files
+MAX_TEXT_CHARS = 1_000_000
 _HEADING = re.compile(r"(#{1,6})\s+(.*?)\s*#*\s*$")
 _PARAGRAPH = re.compile(r"\n\s*\n")
+_MD_FENCE_OPEN = re.compile(r"^ {0,3}(`{3,}(?=[^`]*$)|~{3,})")
 
 _SCHEMA = """
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -130,12 +133,16 @@ def files_under(root: Path) -> Iterator[Path | Refused]:
                 yield Refused(shown, f"files ending in {path.suffix or '(nothing)'} are not read")
                 continue
             try:
-                inside = path.resolve().is_relative_to(resolved_root)
+                resolved = path.resolve()
+                inside = resolved.is_relative_to(resolved_root)
             except OSError as exc:
                 yield Refused(shown, f"cannot be resolved: {exc.strerror or exc}")
                 continue
             if not inside:
                 yield Refused(shown, "resolves outside its root")
+                continue
+            if any(part.startswith(".") for part in resolved.relative_to(resolved_root).parts):
+                yield Refused(shown, "resolves to a hidden file or directory")
                 continue
             if not path.is_file():
                 yield Refused(shown, "is not a regular file")
@@ -154,7 +161,7 @@ def _markdown_page(url: str, text: str, fallback: str, keep_code: bool = False) 
     block is one kept block: its fence lines and its lines as written. A fence left open runs to the end."""
     blocks: list[Block] = []
     paragraph: list[str] = []
-    fenced = False
+    fence: tuple[str, int] | None = None
     code: list[str] | None = None  # the open fenced block's lines, when they are kept
 
     def keep() -> None:
@@ -168,21 +175,28 @@ def _markdown_page(url: str, text: str, fallback: str, keep_code: bool = False) 
             paragraph.clear()
 
     for line in text.splitlines():
-        opens_inline = not fenced and line.lstrip().startswith("```") and "`" in line.lstrip().lstrip("`")
-        if line.lstrip().startswith(("```", "~~~")) and not opens_inline:  # "```x``` y" is prose (T46)
-            fenced = not fenced
-            if keep_code and fenced:
-                flush()
-                code = [line]
-            elif code is not None:
+        if fence is not None:
+            fence_char, fence_len = fence
+            if re.fullmatch(rf" {{0,3}}{re.escape(fence_char)}{{{fence_len},}}[ \t]*", line.rstrip()):
+                fence = None
+                if code is not None:
+                    code.append(line)
+                    keep()
+                    code = None
+                continue
+            if code is not None:
                 code.append(line)
-                keep()
-                code = None
-            continue
-        if code is not None:
-            code.append(line)
-            continue
-        heading = None if fenced else _HEADING.fullmatch(line.strip())
+                continue
+        else:
+            opened = _MD_FENCE_OPEN.match(line)
+            if opened:  # "```x``` y" is prose (T46); closing fence must match char and length (T62)
+                run = opened.group(1)
+                fence = (run[0], len(run))
+                if keep_code:
+                    flush()
+                    code = [line]
+                continue
+        heading = None if fence is not None else _HEADING.fullmatch(line.strip())
         if heading and heading.group(2):
             flush()
             blocks.append(Block(heading.group(2), len(heading.group(1))))
@@ -216,12 +230,16 @@ def read(path: Path, url: str, *, max_bytes: int, keep_code: bool = False) -> Pa
     return _page(url, suffix, data, fallback, keep_code)
 
 
-def _page(url: str, suffix: str, data: bytes, fallback: str, keep_code: bool = False) -> Page:
+def _page(url: str, suffix: str, data: bytes, fallback: str, keep_code: bool = False) -> Page | str:
     if suffix in (".html", ".htm"):
         now = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
         page = extract(Body(url, "text/html", None, data, False, now, now, None, None), keep_code=keep_code)
+        if sum(len(b.text) for b in page.blocks) > MAX_TEXT_CHARS:
+            return f"extracted text is over {MAX_TEXT_CHARS:,} characters"
         return page if page.title else Page(url, fallback, page.blocks, page.published, page.modified, False)
     text = data.decode("utf-8", errors="replace")
+    if len(text) > MAX_TEXT_CHARS:
+        return f"text is over {MAX_TEXT_CHARS:,} characters"
     return _markdown_page(url, text, fallback, keep_code) if suffix == ".md" else _text_page(url, text, fallback)
 
 
@@ -292,80 +310,95 @@ class Library:
         """Bring the index in line with the files under the roots. A file whose size and modification time are
         as indexed is kept as it is; a changed or new file is read again; a file that is gone is removed."""
         self.index_path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-        if self.index_path.exists() and (self.built_at() is None or self._cut_at() != self.passage_words
-                                         or self.form() != self.file_code):
-            # Another format, not an index, passages cut at another size ([web] passage_words changed), or code
-            # read in the other form ([web] file_code changed, T35): rebuilt from the files, so no file keeps
-            # passages of the old kind.
-            self.index_path.unlink()
-        fresh = not self.index_path.exists()
+        fresh = (
+            not self.index_path.exists()
+            or self.built_at() is None
+            or self._cut_at() != self.passage_words
+            or self.form() != self.file_code
+        )
         now = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
         read_count = kept = 0
         refused: list[Refused] = []
         seen: set[str] = set()
-        with closing(self._connect()) as conn:
-            if fresh:
-                conn.executescript(_SCHEMA)
-            os.chmod(self.index_path, 0o600)
-            for root in self.roots:
-                if not root.is_dir():
-                    refused.append(Refused(str(root.name), "this root is not a folder"))
-                    continue
-                resolved = root.resolve()
-                root_id = _root_id(resolved)
-                for found in files_under(resolved):
-                    if isinstance(found, Refused):
-                        refused.append(Refused(f"{root.name}/{found.path}", found.reason))
+        tmp_path = self.index_path.parent / f".{self.index_path.name}.{os.getpid()}.{uuid.uuid4().hex}.tmp"
+        fd = os.open(tmp_path, os.O_CREAT | os.O_EXCL | os.O_RDWR, 0o600)
+        os.close(fd)
+        try:
+            if not fresh:
+                with closing(self._connect()) as src, closing(sqlite3.connect(tmp_path)) as dst:
+                    src.backup(dst)
+                os.chmod(tmp_path, 0o600)
+            with closing(sqlite3.connect(tmp_path)) as conn:
+                conn.row_factory = sqlite3.Row
+                if fresh:
+                    conn.executescript(_SCHEMA)
+                for root in self.roots:
+                    if not root.is_dir():
+                        refused.append(Refused(str(root.name), "this root is not a folder"))
                         continue
-                    url = name_of(resolved, found, root_name=root.name)
-                    try:
-                        stat = found.stat()
-                    except OSError as exc:  # gone since the folder was listed
-                        refused.append(Refused(url[len(SCHEME):], f"cannot be read: {exc.strerror or exc}"))
-                        continue
-                    row = conn.execute("SELECT id, root_id, bytes, mtime_ns FROM files WHERE url = ?", (url,)).fetchone()
-                    if (row is not None and row["root_id"] == root_id
-                            and (row["bytes"], row["mtime_ns"]) == (stat.st_size, stat.st_mtime_ns)):
-                        kept += 1
+                    resolved = root.resolve()
+                    root_id = _root_id(resolved)
+                    for found in files_under(resolved):
+                        if isinstance(found, Refused):
+                            refused.append(Refused(f"{root.name}/{found.path}", found.reason))
+                            continue
+                        url = name_of(resolved, found, root_name=root.name)
+                        try:
+                            stat = found.stat()
+                        except OSError as exc:  # gone since the folder was listed
+                            refused.append(Refused(url[len(SCHEME):], f"cannot be read: {exc.strerror or exc}"))
+                            continue
+                        row = conn.execute("SELECT id, root_id, bytes, mtime_ns FROM files WHERE url = ?", (url,)).fetchone()
+                        if (row is not None and row["root_id"] == root_id
+                                and (row["bytes"], row["mtime_ns"]) == (stat.st_size, stat.st_mtime_ns)):
+                            kept += 1
+                            seen.add(url)
+                            continue
+                        page = read(found, url, max_bytes=self.max_file_bytes, keep_code=self.file_code == "kept")
+                        if isinstance(page, str):
+                            refused.append(Refused(url[len(SCHEME):], page))
+                            continue
+                        source = chunk(page, self.passage_words, fetched_at=now)
+                        if not source.passages:
+                            refused.append(Refused(url[len(SCHEME):], "has no text that could be read"))
+                            continue
+                        try:
+                            with found.open("rb") as stream:  # streamed: the file is not held in memory a second time
+                                digest = hashlib.file_digest(stream, "sha256").hexdigest()
+                        except OSError as exc:
+                            refused.append(Refused(url[len(SCHEME):], f"cannot be read: {exc.strerror or exc}"))
+                            continue
+                        with conn:
+                            if row is not None:
+                                conn.execute("DELETE FROM passages WHERE file_id = ?", (row["id"],))
+                                conn.execute("DELETE FROM files WHERE id = ?", (row["id"],))
+                            file_id = conn.execute(
+                                """INSERT INTO files (url, root_id, bytes, mtime_ns, sha256, title, indexed_at, passage_count)
+                                   VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+                                (url, root_id, stat.st_size, stat.st_mtime_ns, digest, page.title, now, len(source.passages)),
+                            ).lastrowid
+                            conn.executemany("INSERT INTO passages (text, file_id, ordinal) VALUES (?, ?, ?)",
+                                             [(p.text, file_id, n) for n, p in enumerate(source.passages, 1)])
+                        read_count += 1
                         seen.add(url)
-                        continue
-                    page = read(found, url, max_bytes=self.max_file_bytes, keep_code=self.file_code == "kept")
-                    if isinstance(page, str):
-                        refused.append(Refused(url[len(SCHEME):], page))
-                        continue
-                    source = chunk(page, self.passage_words, fetched_at=now)
-                    if not source.passages:
-                        refused.append(Refused(url[len(SCHEME):], "has no text that could be read"))
-                        continue
-                    try:
-                        with found.open("rb") as stream:  # streamed: the file is not held in memory a second time
-                            digest = hashlib.file_digest(stream, "sha256").hexdigest()
-                    except OSError as exc:
-                        refused.append(Refused(url[len(SCHEME):], f"cannot be read: {exc.strerror or exc}"))
-                        continue
-                    with conn:
-                        if row is not None:
-                            conn.execute("DELETE FROM passages WHERE file_id = ?", (row["id"],))
-                            conn.execute("DELETE FROM files WHERE id = ?", (row["id"],))
-                        file_id = conn.execute(
-                            """INSERT INTO files (url, root_id, bytes, mtime_ns, sha256, title, indexed_at, passage_count)
-                               VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
-                            (url, root_id, stat.st_size, stat.st_mtime_ns, digest, page.title, now, len(source.passages)),
-                        ).lastrowid
-                        conn.executemany("INSERT INTO passages (text, file_id, ordinal) VALUES (?, ?, ?)",
-                                         [(p.text, file_id, n) for n, p in enumerate(source.passages, 1)])
-                    read_count += 1
-                    seen.add(url)
-                    progress(f"read {url[len(SCHEME):]}: {len(source.passages)} passages")
-            gone = [r for r in conn.execute("SELECT id, url FROM files").fetchall() if r["url"] not in seen]
-            with conn:
-                for row in gone:
-                    conn.execute("DELETE FROM passages WHERE file_id = ?", (row["id"],))
-                    conn.execute("DELETE FROM files WHERE id = ?", (row["id"],))
-                conn.executemany("INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value",
-                                 [("format", FORMAT), ("built_at", now), ("passage_words", str(self.passage_words)),
-                                  ("file_code", self.file_code)])
-            total = conn.execute("SELECT COALESCE(SUM(passage_count), 0) FROM files").fetchone()[0]
+                        progress(f"read {url[len(SCHEME):]}: {len(source.passages)} passages")
+                gone = [r for r in conn.execute("SELECT id, url FROM files").fetchall() if r["url"] not in seen]
+                with conn:
+                    for row in gone:
+                        conn.execute("DELETE FROM passages WHERE file_id = ?", (row["id"],))
+                        conn.execute("DELETE FROM files WHERE id = ?", (row["id"],))
+                    conn.executemany("INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value",
+                                     [("format", FORMAT), ("built_at", now), ("passage_words", str(self.passage_words)),
+                                      ("file_code", self.file_code)])
+                total = conn.execute("SELECT COALESCE(SUM(passage_count), 0) FROM files").fetchone()[0]
+            os.chmod(tmp_path, 0o600)
+            os.replace(tmp_path, self.index_path)
+        except BaseException:
+            try:
+                tmp_path.unlink()
+            except OSError:
+                pass
+            raise
         return Report(read_count, kept, len(gone), total, tuple(refused), now)
 
     def counts(self) -> tuple[int, int]:

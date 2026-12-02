@@ -340,14 +340,18 @@ MIXED_STALE_GUIDANCE = (
 
 
 def one_origin_domains(candidates: Sequence[Passage]) -> tuple[str, ...]:
-    """The domains to exclude from T22's second search: when every candidate passage has one origin, each of
-    its sites and then each host seen under them (whether a domain covers its subdomains at the provider is
-    unverified). Empty when there are no candidates or they have more than one origin."""
+    """The domains to exclude from T22's second search: when every candidate passage has one web origin, each
+    of its sites and then each host seen under them (whether a domain covers its subdomains at the provider is
+    unverified). Empty when there are no candidates, when they have more than one origin, or when the only
+    origin is local (`library:` / `attached:`, which never leave the machine, T61/D67)."""
     alone = set(origins(candidates))
     if len(alone) != 1:
         return ()
-    hosts = [(urlsplit(p.url).hostname or "").rstrip(".").lower() for p in candidates]
-    sites = list(dict.fromkeys(site_of(p.url) for p in candidates))
+    web_only = [p for p in candidates if not is_file(p.url)]
+    if not web_only:
+        return ()
+    hosts = [(urlsplit(p.url).hostname or "").rstrip(".").lower() for p in web_only]
+    sites = list(dict.fromkeys(site_of(p.url) for p in web_only))
     return tuple(dict.fromkeys(d for d in [*sites, *hosts] if d and "." in d))
 
 

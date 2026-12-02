@@ -229,3 +229,11 @@ async def test_valid_pdf_evidence_on_fixture_or_opt_in_local_binding(tmp_path, r
                 controller.release(turn)
         finally:
             await controller.shutdown()
+
+
+def test_pdf_wall_clock_deadline_aborts_extraction(monkeypatch):
+    ticks = iter([0.0, 0.0, 20.0, 20.0, 20.0])
+    monkeypatch.setattr(pdf.time, "monotonic", lambda: next(ticks, 20.0))
+    raw = document("First page text", "Second page text")
+    with pytest.raises(pdf.PdfRefused, match="time limit"):
+        pdf.read_pdf("local://doc.pdf", raw, "doc.pdf")

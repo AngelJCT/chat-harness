@@ -1184,3 +1184,82 @@ D66 — Explicit confirmation-gated stop of verified external local servers.
   - Fails closed (hides button / returns 409) when the listener is an unrelated
     executable, another user's process, or ambiguous. Revokes active interactive
     previews and clears cached adapter/notes/notices on stop.
+
+D67 — T61: privacy leak fixes, schema v29 hardening, T60 workspace Retry/Continue, and cross-job maintenance caps.
+  Angel, 2026-12-01 ("Approve T61 and T62 as proposed"; `docs/tickets/T61.md`).
+  - `one_origin_domains()` (`search/pipeline.py`) filters out `library:` and
+    `attached:` (`is_file`) passages before choosing single-origin exclusion
+    domains, returning `()` when no web passages remain so local filenames never
+    leave the machine.
+  - `extraction.parse()` returns a fixed unrecognized-tag message without echoing
+    model text. Schema **v29** (`migrations.py`) updates
+    `extraction_attempts_finished_are_final` and
+    `extraction_results_written_once` so `delete_conversation()` NULLs
+    `extraction_attempts.invalid_reason` and `extraction_results.detail` (D27),
+    scrubs already-deleted conversations on upgrade, adds `*_kept` and
+    integrity triggers across V26–V28 tables (`document_jobs`, `document_parts`,
+    `combined_files`, `combined_file_revisions`, `conversation_workspace`), adds
+    `expected_revision` conflict checking to `CombinedFiles.restore()`, and adds
+    nullable workspace snapshot columns on `turns` (`workspace_file_id`,
+    `workspace_base_revision`, `workspace_auto_capture`, cleared on delete).
+  - Controller & code-edit fixes (`controller.py`, `code_edit.py`, `blocks.py`):
+    persist workspace snapshot inputs on admission so `retry_turn()` and Continue
+    reproduce the active file and base revision; include `workspace_file_block`
+    in `_web_for()`'s pre-fit probe so oversized edits refuse before searching;
+    distinguish workspace editing wording in `_route()`; add `FencedBlockInfo.closed`,
+    D50 inline backtick handling in `_compact_html_fences()`, ESM vs classic
+    `<script>` guidance, non-patch fence filtering + truncated-patch failure
+    reporting, and Tier-4 shallower-line indentation preservation.
+  - Maintenance & extraction (`maintenance.py`, `storage/maintenance.py`,
+    `storage/extraction.py`): enforce cumulative cross-job
+    `max_attempts_per_note` caps on notes and extraction messages; check `poll`
+    pool gating before `prepare`; reject empty `Language:`; check `_halt` at
+    `run_pass()` start; handle first MLX/local-folder `build` discovery cleanly
+    while still aborting on model switches.
+
+D68 — T62: D8 grounding rules 11, coverage rule r6, routing, computed, and library fixes.
+  Amends D8, D14, D29, D44, D50. Angel, 2026-12-01 ("Approve T61 and T62 as proposed"; `docs/tickets/T62.md`).
+  - **D8 rules 11 (`grounding.py`, `entities.py`, `store.py`):** CommonMark
+    multi-backtick inline code spans allow inner shorter backtick runs;
+    self-range unknown citations (`[S9-S9]`) count once; digits inside sent
+    URLs (`sent_urls` + sent source/echo links) are excluded from number checking
+    while unsent URLs stay flagged. `entity_flags()` masks inline code spans,
+    strips word-boundary `_` emphasis without breaking `snake_case`, prevents
+    quote-overlap double-flagging, and matches dotted/undotted acronyms (`_dotted`).
+  - **Coverage rule `r6` (`search/coverage.py`):** amends `r5` (`T43`/`D44`)
+    to exclude the local `Fetched ... UTC` timestamp from `seen_text()` (keeping
+    title, stated `published`/`modified`, and text) and preserve dotted acronyms
+    (`U.S.`) and title abbreviations (`Dr.`, `Mr.`, `St.`) across sentence boundaries.
+  - **Routing & web accounting (`search/routing.py`, `controller.py`, `store.py`,
+    `context.py`):** apply `pronoun_subject` on explicit search requests;
+    preserve `\d x \d` in `_arithmetic()`; do not strip leading clauses holding
+    digits or anchors in `strip_opening()`; require D33 query containment in
+    `controller._subject()`; exclude `no_text` fetches from `pages_read`.
+  - **Computed & library (`computed.py`, `search/library.py`):** detect
+    `Inexact`/`Rounded` flags in Decimal arithmetic (refusing precision-lost ops
+    and rounded `=` divisions while keeping `≈` forms like `10 / 3`); normalize
+    `-0` to `0`; enforce post-`power()` `pct_of` chaining; require direction in
+    `_OFFSET` and non-contradictory verb tense in `_WEEKDAY`; make
+    `Library.index()` atomic at mode `0o600` via `os.open` + `sqlite3.backup` +
+    `os.replace`; enforce `MAX_TEXT_CHARS = 1_000_000`; refuse symlinks resolving
+    to hidden targets; match CommonMark fence character and length in
+    `_markdown_page()`.
+
+D69 — T63: MLX local limits, dimension-token routing exclusion, and cross-runtime continuation of truncated code.
+  Amends D10 and extends D65. Angel, 2026-12-01, after diagnosing truncated MLX Three.js conversation
+  `conv_a7e4b17cf4704b039881b1755bc9a664`.
+  - The gitignored local `[bindings.mlx]` policy is raised to a 16,384-token working/context policy,
+    12,288-token soft input policy, 4,096-token output reserve, 512-token safety margin, 1,024-token memory
+    allowance, and 4,096-token evidence allowance; the source text still states that actual usable capacity depends
+    on the model folder/runtime. `config.example.toml` is unchanged.
+  - D10 Auto's generic number cue masks standalone `2D`, `3D`, and `4D`, so creative dimension words alone do not
+    send a message to search. Other cues (`3DMark`, `Llama 3`, years, prices, dates, question words, entities,
+    recency, explicit search requests) are unchanged.
+  - Extending D65, a visible user-initiated **Continue code** action may admit a new cross-runtime turn for a stored
+    cutoff answer whose last fenced code block is unclosed or whose fenced HTML document is incomplete. The turn skips
+    web search, packs exact continuation context (full short partial text, or opening lines plus an 80-line tail),
+    compacts prior large/truncated code only in the packed request, stitches repeated overlap without restarting, and
+    records partial or complete HTML progress in the existing combined-file tables. Workspace activation happens only
+    when the stitched document is complete.
+  - Schema remains v29; `combined_file_revisions.edit_kind` continues to use only the existing values. D59's Form A
+    exact same-runtime `can_continue` / `POST /api/conversations/{cid}/continue` behavior is unchanged.

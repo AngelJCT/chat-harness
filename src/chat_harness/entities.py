@@ -38,12 +38,13 @@ from __future__ import annotations
 import re
 from typing import Mapping, Sequence
 
-from chat_harness.grounding import _MONTHS, MARKER, Check, Flag, refs, sentences
+from chat_harness.grounding import _MONTHS, MARKER, Check, Flag, code_spans, refs, sentences
 from chat_harness.memory import plain
-from chat_harness.search.coverage import entity_spans, phrase_pattern
+from chat_harness.search.coverage import _dotted, entity_spans, phrase_pattern
 
 KIND = "unsupported_entity"
 _MARKDOWN = re.compile(r"[*`#]+")
+_UNDER_EMP = re.compile(r"(?<!\w)_+|_+(?!\w)")
 _DATE_WORDS = frozenset(name for names in _MONTHS.values() for name in names) | frozenset(
     "monday tuesday wednesday thursday friday saturday sunday "
     "lunes martes miercoles jueves viernes sabado domingo".split()
@@ -55,27 +56,33 @@ def entity_flags(text: str, *, sources: Mapping[str, str], known: Sequence[str] 
     cited_at = [r.start for r in refs(text)]
     if not cited_at:
         return ()
+    skip = code_spans(text)
     haystacks = [plain(t.casefold()) for t in (*sources.values(), *known)]
     flags, seen = [], set()
     for start, end in sentences(text):
         if not any(start <= at < end for at in cited_at):
             continue
         body = MARKER.sub(lambda m: " " * len(m.group(0)), text[start:end])  # positions kept
+        for sa, sb in skip:
+            lo, hi = max(0, sa - start), min(end - start, sb - start)
+            if lo < hi:
+                body = body[:lo] + (" " * (hi - lo)) + body[hi:]
         body = _MARKDOWN.sub(lambda m: " " * len(m.group(0)), body)
+        body = _UNDER_EMP.sub(lambda m: " " * len(m.group(0)), body)
         for a, b, phrase, opener, parts in entity_spans(body):
             words = plain(phrase.casefold()).split()
             if phrase.casefold() in seen or all(w in _DATE_WORDS for w in words):
                 continue
-            if any(f.start <= start + a and start + b <= f.end for f in flags):
-                continue  # inside a quotation already flagged
+            if any(f.start < start + b and start + a < f.end for f in flags):
+                continue  # overlaps an already flagged quotation or name span
             if opener and len(words) == 1:
                 continue  # a sentence's first word, capitalized as any is
             seen.add(phrase.casefold())
 
             def sent(part: str, first: bool) -> bool:
                 forms = [part] + ([part.split(" ", 1)[1]] if first and opener and " " in part else [])
-                patterns = [phrase_pattern(form) for form in forms]
-                return any(p is not None and p.search(h) for p in patterns for h in haystacks)
+                patterns = [p for form in forms for p in (phrase_pattern(form), _dotted(form)) if p is not None]
+                return any(p.search(h) for p in patterns for h in haystacks)
 
             if sent(phrase, True):
                 continue

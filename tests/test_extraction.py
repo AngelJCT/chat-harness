@@ -222,9 +222,9 @@ def test_a_reply_is_none_or_note_and_kind_blocks_checked_in_code():
 
 
 @pytest.mark.parametrize("reply, reason", [
-    ("Note: Prefers tea\nKind: preference\nProvenance: explicit_user_statement", "a Provenance: line"),
-    ("Note: Prefers tea\nKind: preference\nConfidence: 0.9", "a Confidence: line"),
-    ("Scope: General\nNote: Prefers tea\nKind: preference", "a Scope: line"),
+    ("Note: Prefers tea\nKind: preference\nProvenance: explicit_user_statement", "unrecognized tag line"),
+    ("Note: Prefers tea\nKind: preference\nConfidence: 0.9", "unrecognized tag line"),
+    ("Scope: General\nNote: Prefers tea\nKind: preference", "unrecognized tag line"),
     ("Note: Prefers tea", "without its Kind: line"),
     ("Kind: preference", "a Kind: line without a Note: line"),
     ("Note: Prefers tea\nKind: habit", "not one of the memory kinds"),
@@ -234,8 +234,17 @@ def test_a_reply_is_none_or_note_and_kind_blocks_checked_in_code():
     ("", "the reply is empty"),
 ])
 def test_an_invalid_reply_says_why(reply, reason):
-    with pytest.raises(InvalidReply, match=reason):
+    with pytest.raises(InvalidReply, match=reason) as exc:
         parse(reply, limit=LIMIT)
+    assert "Provenance" not in str(exc.value)
+    assert "Confidence" not in str(exc.value)
+    assert "Scope" not in str(exc.value)
+
+
+def test_unrecognized_tag_never_echoes_secret_text():
+    with pytest.raises(InvalidReply, match="unrecognized tag line") as exc:
+        parse("SecretProjectTag: private\nNote: Prefers tea\nKind: preference", limit=LIMIT)
+    assert "SecretProjectTag" not in str(exc.value)
 
 
 def test_a_reply_cut_off_at_the_output_cap_is_invalid_and_extra_blocks_are_dropped_and_counted():
@@ -857,3 +866,96 @@ async def test_an_extraction_pass_through_a_binding_records_every_dispatch(tmp_p
         assert all(c.status == "pending" for c in x.candidates(status=None))
         if not live:
             assert [r.outcome for r in report.results] == ["proposed"] * 3
+
+
+async def test_v29_scrubs_deleted_extraction_diagnostics_and_delete_clears_new_ones(tmp_path):
+    from contextlib import closing
+    from support import occurrences
+    from test_store_backup import older_store
+
+    db = tmp_path / "upgrade.db"
+    cid = older_store(db, version=28)
+    with closing(sqlite3.connect(db, isolation_level=None)) as raw:
+        raw.execute(
+            "INSERT INTO turns (id, conversation_id, seq, binding_name, model_id, max_attempts, "
+            "max_output_tokens, attempt_deadline_s, created_at, destination) "
+            "VALUES ('t_del', ?, 1, 'local', 'm', 1, 64, 5, '2026-11-30T00:00:00Z', 'local')",
+            (cid,),
+        )
+        raw.execute(
+            "INSERT INTO messages (id, conversation_id, turn_id, role, content, created_at) "
+            "VALUES ('m_del', ?, 't_del', 'user', 'remember tea', '2026-11-30T00:00:00Z')",
+            (cid,),
+        )
+        mid = "m_del"
+        raw.execute(
+            "INSERT INTO extraction_jobs (id, kind, scope_key, after_event, through_event, binding_name, "
+            "model_id, destination, status, owner_host, owner_pid, started_at) "
+            "VALUES ('j_del', 'extract_candidates', 'general', 0, 1, 'local', 'm', 'local', 'running', 'h', 1, 't')"
+        )
+        raw.execute(
+            "INSERT INTO extraction_attempts (id, job_id, message_id, seq, status, started_at, "
+            "admitted_input_tokens, admitted_input_method, admitted_input_exactness) "
+            "VALUES ('ea_del', 'j_del', ?, 1, 'dispatched', 't', 1, 'm', 'exact')",
+            (mid,),
+        )
+        raw.execute(
+            "UPDATE extraction_attempts SET status = 'completed', finished_at = 't', "
+            "invalid_reason = 'leakedtag1' WHERE id = 'ea_del'"
+        )
+        raw.execute(
+            "INSERT INTO extraction_results (job_id, message_id, outcome, stored, duplicate, suppressed, "
+            "ungrounded, over_limit, detail) VALUES ('j_del', ?, 'invalid_output', 0, 0, 0, 0, 0, 'leakedtag2')",
+            (mid,),
+        )
+        raw.execute("INSERT OR IGNORE INTO extraction_scopes (scope_key, processed_through) VALUES ('general', 1)")
+        raw.execute("UPDATE extraction_jobs SET status = 'committed', finished_at = 't' WHERE id = 'j_del'")
+        raw.execute("UPDATE conversations SET memory_enabled = 0, title = NULL, system_prompt = NULL, "
+                    "deleted_at = '2026-11-30T01:00:00Z' WHERE id = ?", (cid,))
+        raw.execute("UPDATE messages SET content = NULL WHERE conversation_id = ?", (cid,))
+
+    with ConversationStore.open(db) as store:
+        conn = store._conn
+        assert conn.execute("SELECT invalid_reason FROM extraction_attempts WHERE id = 'ea_del'").fetchone()[0] is None
+        assert conn.execute("SELECT detail FROM extraction_results WHERE message_id = ?", (mid,)).fetchone()[0] is None
+        store.checkpoint()
+        assert occurrences(db, b"leakedtag1") == 0 and occurrences(db, b"leakedtag2") == 0
+
+    # Deleting a new conversation under V29 also clears extraction invalid_reason and result detail.
+    with ConversationStore.open(tmp_path / "fresh.db", synthetic=True) as fresh:
+        h = harness(fresh, "local", handler=extract_server(
+            reply=lambda _: "SecretTagEcho: private\nNote: Prefers coffee\nKind: preference"), max_attempts_per_note=2)
+        c2 = fresh.create_conversation(web_mode="off")
+        await h.say(c2.id, "I prefer black coffee")
+        await h.m.run_pass()
+        fresh.delete_conversation(c2.id)
+        fconn = fresh._conn
+        m2 = fconn.execute("SELECT id FROM messages WHERE conversation_id = ?", (c2.id,)).fetchone()[0]
+        assert fconn.execute("SELECT invalid_reason FROM extraction_attempts WHERE message_id = ?", (m2,)).fetchone()[0] is None
+        assert fconn.execute("SELECT detail FROM extraction_results WHERE message_id = ?", (m2,)).fetchone()[0] is None
+
+
+async def test_extraction_cumulative_attempt_cap_across_jobs(store):
+    from chat_harness.domain import AttemptError, AttemptResult, AttemptStatus, ErrorKind
+
+    h = harness(store, "local", handler=extract_server(reply=lambda _: "not tagged"), max_attempts_per_note=3)
+    c = store.create_conversation(web_mode="off")
+    await h.say(c.id, "I prefer jasmine tea")
+    claim = h.x.claim("general", binding_name="local", model_id="fixture-model", destination="local", max_messages=10)
+    assert claim is not None
+    mid = claim.messages[0].message_id
+    for seq in (1, 2):
+        aid = f"prior_ext_{seq}"
+        h.x.dispatch(claim.job.id, mid, seq=seq, attempt_id=aid,
+                     admitted=TokenCount(10, "t", Exactness.EXACT), identity=None)
+        h.x.finish_attempt(
+            aid,
+            AttemptResult(attempt_id=aid, status=AttemptStatus.FAILED, text="", interrupted=False,
+                          finish_reason=None, usage=None, error=AttemptError(ErrorKind.TIMEOUT, "timeout"),
+                          client_closed=False, remote_stopped=False, diagnostics=None),
+        )
+    h.x.finish(claim.job.id, "failed", "stopped")
+
+    [report] = await h.m.run_pass()
+    assert len(h.extraction_bodies()) == 1  # only 3 - 2 = 1 attempt remaining
+    assert report.results[0].outcome == "invalid_output" and "2 prior" in report.results[0].detail

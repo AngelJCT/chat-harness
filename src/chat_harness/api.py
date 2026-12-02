@@ -336,6 +336,12 @@ class ContinueAnswer(BaseModel):
     attempt_id: str
 
 
+class ContinueCode(BaseModel):
+    turn_id: str
+    answer_message_id: str
+    binding: str | None = None
+
+
 class NewMessage(BaseModel):
     text: str
     binding: str | None = None
@@ -362,7 +368,8 @@ class NewGrant(BaseModel):
 
 
 class ServerStop(BaseModel):
-    binding: str
+    binding: str | None = None
+    pid: int | None = Field(default=None, gt=0, strict=True)
 
 
 class ModelLoad(BaseModel):
@@ -405,6 +412,7 @@ class SetActiveFile(BaseModel):
 class RestoreFile(BaseModel):
     model_config = {"extra": "forbid"}
     revision: int = Field(gt=0, strict=True)
+    expected_revision: int | None = Field(default=None, gt=0, strict=True)
 
 
 class InteractiveSessionStart(BaseModel):
@@ -514,7 +522,10 @@ def create_app(controller: Controller, *, port: int, preview: PreviewSettings | 
 
     @app.post("/api/local-models/stop-external")
     async def stop_external_server(body: ServerStop | None = None) -> dict[str, Any]:
-        lines = await controller.stop_external_server(body.binding if body else None)
+        lines = await controller.stop_external_server(
+            body.binding if body else None,
+            expected_pid=body.pid if body else None,
+        )
         return {"lines": lines, "local_models": await _local_models(controller)}
 
     @app.post("/api/bindings/{name}/reset-cache")
@@ -664,7 +675,10 @@ def create_app(controller: Controller, *, port: int, preview: PreviewSettings | 
         try:
             await asyncio.wait({preparing, first}, return_when=asyncio.FIRST_COMPLETED)
         except BaseException:
-            preparing.cancel()
+            if not preparing.done():
+                preparing.cancel()
+            elif not preparing.cancelled() and preparing.exception() is None:
+                controller.release(preparing.result())
             first.cancel()
             raise
         if preparing.done():
@@ -681,6 +695,11 @@ def create_app(controller: Controller, *, port: int, preview: PreviewSettings | 
     async def continue_answer(conversation_id: str, body: ContinueAnswer) -> StreamingResponse:
         target = ContinueTarget(body.answer_message_id, body.attempt_id)
         turn = await controller.retry_turn(conversation_id, continuation=target)
+        return _stream(controller, controller.start(turn))
+
+    @app.post("/api/conversations/{conversation_id}/continue-code")
+    async def continue_code(conversation_id: str, body: ContinueCode) -> StreamingResponse:
+        turn = await controller.continue_code_turn(conversation_id, body.turn_id, body.answer_message_id, body.binding)
         return _stream(controller, controller.start(turn))
 
     @app.get("/api/turns/{turn_id}/diagnostics")
@@ -760,7 +779,9 @@ def create_app(controller: Controller, *, port: int, preview: PreviewSettings | 
         store.require_regular_chat(cid)
         name = body.name.strip() if body.name and body.name.strip() else None
         if name is None:
-            row = store.get_turn(body.source.turn_id)
+            row = _stored_turn(controller, body.source.turn_id)
+            if row.conversation_id != cid:
+                raise FileRefused("A source answer changed or is unavailable in this conversation. Reopen the block selection.")
             blocks = fenced_blocks(row.answer_text or "")
             body_text = blocks[body.source.block_index].body if 0 <= body.source.block_index < len(blocks) else ""
             name = suggest_filename(body_text)
@@ -777,7 +798,7 @@ def create_app(controller: Controller, *, port: int, preview: PreviewSettings | 
 
     @app.post("/api/conversations/{cid}/files/{fid}/restore")
     async def restore_file(cid: str, fid: str, body: RestoreFile) -> dict:
-        restored = store.combined_files.restore(cid, fid, body.revision)
+        restored = store.combined_files.restore(cid, fid, body.revision, expected_revision=body.expected_revision)
         if interactive_server is not None:
             interactive_server.revoke(conversation_id=cid, file_id=fid)
         return restored

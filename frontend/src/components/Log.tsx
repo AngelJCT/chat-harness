@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type FocusEvent, type Key
 import { createPortal } from "react-dom";
 import { get, path } from "../api";
 import { shared } from "../lens";
+import { hasTruncatedCodeBlock } from "../markdown";
 import { seconds, speed, stretches, summary, watched, type Mark, type Phase } from "../trace";
 import type { AttachmentRecord, Binding, Check, Conversation, EndEvent, HarnessSettings, MemoryItem, PinUsage, Ref,
   SourceView, SourceWithPassages, StageEvent, Turn, TurnEvent, UsageEvent, WebPack, WebRecord, WorkspaceUpdate } from "../types";
@@ -409,6 +410,7 @@ function StoredTurn({
   onPromoteBlock,
   onPrefillComposer,
   onOpenWorkspaceFile,
+  onContinueCode,
 }: TurnActions & {
   turn: Turn;
   ended?: Ended;
@@ -428,6 +430,7 @@ function StoredTurn({
   onPromoteBlock?: (turnId: string, answerId: string, blockIndex: number) => void;
   onPrefillComposer?: (text: string) => void;
   onOpenWorkspaceFile?: (fileId: string, runInteractive?: boolean) => void;
+  onContinueCode?: (turn: Turn) => void;
 }) {
   const last = turn.last_attempt_status === "completed" ? "completed with no answer text" : turn.last_attempt_status ?? "none";
   const state = turn.answer_text !== null ? "answered" : `unanswered (last attempt ${last})`;
@@ -491,6 +494,10 @@ function StoredTurn({
           {turn.max_output_tokens !== undefined && ` (configured limit: ${turn.max_output_tokens.toLocaleString("en-US")} tokens)`}
           {turn.can_continue && !streaming && onContinue && (
             <button type="button" className="link" onClick={() => onContinue(turn)}>Continue</button>
+          )}
+          {!turn.can_continue && !streaming && !conversation.archived_at && onContinueCode && turn.answer_text !== null &&
+            (hasTruncatedCodeBlock(turn.answer_text) || Boolean(turn.file_revision)) && (
+            <button type="button" className="link" onClick={(e) => { e.stopPropagation(); onContinueCode(turn); }}>Continue code</button>
           )}
         </div>
       )}
@@ -765,6 +772,7 @@ export function Log({
   onOpenRuntime,
   onRetry,
   onContinue,
+  onContinueCode,
   onFocusTurn = () => {},
   onOpenTurn = () => {},
   onStep = () => {},
@@ -808,6 +816,7 @@ export function Log({
   onOpenRuntime?: () => void;
   onRetry?: () => void;
   onContinue?: (turn: Turn) => void;
+  onContinueCode?: (turn: Turn) => void;
   onFocusTurn?: (id: string) => void;
   onOpenTurn?: (id: string) => void; // Sources (n) and Details: the Turn tab
   onStep?: (delta: 1 | -1) => void; // ↑/↓ while the thread has focus
@@ -825,6 +834,7 @@ export function Log({
   onPrefillComposer?: (text: string) => void;
 }) {
   const turns = conversation?.turns ?? [];
+  const lastAnsweredIdx = turns.reduce((latest, t, i) => t.answer_text !== null ? i : latest, -1);
   const liveId = live?.turn?.turn_id ?? live?.continuing?.id;
   const liveIsStored = turns.some((t) => t.id === liveId);
 
@@ -975,6 +985,7 @@ export function Log({
             marginalia={marginalia} hover={hover} onCite={onCite} onHoverSource={onSourceHover}
             onFocus={() => onFocusTurn(t.id)} onOpen={() => onOpenTurn(t.id)} onFeedback={onFeedback} onRetry={onRetry}
             onContinue={idx === turns.length - 1 ? onContinue : undefined}
+            onContinueCode={idx === lastAnsweredIdx ? onContinueCode : undefined}
             previewOffered={settings?.preview?.offered ?? false} onPromoteBlock={!conversation?.archived_at ? onPromoteBlock : undefined}
             onPrefillComposer={onPrefillComposer} onOpenWorkspaceFile={onOpenWorkspaceFile} />
         ),
@@ -982,18 +993,30 @@ export function Log({
       {workspaceNotice && (
         <div className={`workspace-notice ${workspaceNotice.status}`} role="status">
           {workspaceNotice.status === "applied" && <>
-            <span>Updated {workspaceNotice.file.name} → rev {workspaceNotice.file.revision} ({
-              workspaceNotice.mode === "patch"
-                ? `${workspaceNotice.blocks_applied} patch block${workspaceNotice.blocks_applied === 1 ? "" : "s"}`
-                : "full file"
-            }, +{workspaceNotice.lines_added} / -{workspaceNotice.lines_removed} lines)</span>
-            {(settings?.preview?.offered ?? false) && <button type="button" onClick={() => onOpenWorkspaceFile?.(workspaceNotice.file.id, true)}>Run interactive</button>}
+            {workspaceNotice.mode === "continue" ? (
+              <span>{workspaceNotice.complete === false
+                ? `Continued ${workspaceNotice.file.name} → rev ${workspaceNotice.file.revision} (+${workspaceNotice.lines_added} lines) — still incomplete; click Continue code to finish`
+                : `Completed ${workspaceNotice.file.name} → rev ${workspaceNotice.file.revision} (+${workspaceNotice.lines_added} lines)`}</span>
+            ) : (
+              <span>Updated {workspaceNotice.file.name} → rev {workspaceNotice.file.revision} ({
+                workspaceNotice.mode === "patch"
+                  ? `${workspaceNotice.blocks_applied} patch block${workspaceNotice.blocks_applied === 1 ? "" : "s"}`
+                  : "full file"
+              }, +{workspaceNotice.lines_added} / -{workspaceNotice.lines_removed} lines)</span>
+            )}
+            {workspaceNotice.mode === "continue" && workspaceNotice.complete === false && <button type="button" onClick={() => onOpenWorkspaceFile?.(workspaceNotice.file.id, false)}>Open</button>}
+            {(settings?.preview?.offered ?? false) && workspaceNotice.complete !== false && <button type="button" onClick={() => onOpenWorkspaceFile?.(workspaceNotice.file.id, true)}>Run interactive</button>}
             {workspaceNotice.previous_revision && <button type="button" onClick={() => onUndoWorkspaceFile?.(workspaceNotice.file.id, workspaceNotice.previous_revision)}>Undo (rev {workspaceNotice.previous_revision})</button>}
             {workspaceNotice.diff && <details className="workspace-diff"><summary>View diff</summary><pre><code>{workspaceNotice.diff}</code></pre></details>}
           </>}
           {workspaceNotice.status === "created" && <>
-            <span>Active file saved: {workspaceNotice.file.name} (rev {workspaceNotice.file.revision}) — follow-up messages will edit this file</span>
-            {(settings?.preview?.offered ?? false) && <button type="button" onClick={() => onOpenWorkspaceFile?.(workspaceNotice.file.id, true)}>Run interactive</button>}
+            <span>{workspaceNotice.mode === "continue"
+              ? workspaceNotice.complete === false
+                ? `Continued ${workspaceNotice.file.name} (rev ${workspaceNotice.file.revision}) — still incomplete; click Continue code to finish`
+                : `Completed ${workspaceNotice.file.name} · rev ${workspaceNotice.file.revision}${workspaceNotice.lines_added ? ` (+${workspaceNotice.lines_added} lines)` : ""} — follow-up messages will edit this file`
+              : `Active file saved: ${workspaceNotice.file.name} (rev ${workspaceNotice.file.revision}) — follow-up messages will edit this file`}</span>
+            {workspaceNotice.mode === "continue" && <button type="button" onClick={() => onOpenWorkspaceFile?.(workspaceNotice.file.id, false)}>Open</button>}
+            {(settings?.preview?.offered ?? false) && workspaceNotice.complete !== false && <button type="button" onClick={() => onOpenWorkspaceFile?.(workspaceNotice.file.id, true)}>Run interactive</button>}
           </>}
           {workspaceNotice.status === "failed" && <>
             <span>Could not apply edit to {workspaceNotice.name ?? "active file"}: {workspaceNotice.error}</span>

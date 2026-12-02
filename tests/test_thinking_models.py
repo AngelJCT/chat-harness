@@ -343,3 +343,46 @@ def test_bounded_help_output_accepts_over_64_kib_and_refuses_over_512_kib(tmp_pa
     )
     with pytest.raises(ValueError, match="runtime inspection output limit"):
         gguf_compatibility._command([str(exe)])
+
+
+def test_modes_does_not_cache_transient_timeout_and_effort_regex_stays_on_flag(monkeypatch):
+    calls = 0
+
+    def fake_cmd(_argv):
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            raise subprocess.TimeoutExpired("runtime", 5)
+        return "--reasoning [on|off|auto]\n--reasoning-budget N\n--reasoning-effort LEVEL\n--other-high-option\n"
+
+    thinking._modes.cache_clear()
+    monkeypatch.setattr(thinking, "_command", fake_cmd)
+    monkeypatch.setattr(thinking, "signature", lambda exe: (exe, 1, 1))
+    assert thinking.modes("llama-server", "/fixture/llama-server") == ("default",)
+    modes = thinking.modes("llama-server", "/fixture/llama-server")
+    assert modes == ("default", "off", "on", "budget")
+
+
+def test_gguf_earlier_thinking_record_derives_counting_identity(tmp_path):
+    from chat_harness.config import LocalModelsSettings
+    from chat_harness.domain import ModelIdentity
+    from chat_harness.local_models import ServerRecord
+    from test_local_models import binding_for
+
+    model = tmp_path / "m.gguf"
+    model.write_bytes(b"gguf")
+    cfg = LocalModelsSettings(
+        binding="local", executable=sys.executable, folders=[str(tmp_path)],
+        args=["--host", "127.0.0.1", "--port", "8080"], startup_deadline_s=5, stop_deadline_s=5,
+    )
+    lm = LocalModels(cfg, binding_for(8080), data_dir=tmp_path)
+    lm.earlier = ServerRecord(
+        pid=999999, argv=["llama-server", "-m", str(model)], model=str(model),
+        owner_host="fixture", owner_pid=1, started_at="2026-11-30T00:00:00Z", thinking="off",
+    )
+    identity = ModelIdentity(
+        model_path=str(model), request_model="m.gguf", capacity=4096,
+        read_at="now", file_size=4, file_mtime="1", build="b1", template_sha256="a" * 64,
+    )
+    derived = lm.counting_identity(identity)
+    assert derived.template_sha256 != identity.template_sha256

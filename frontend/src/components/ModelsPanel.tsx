@@ -23,7 +23,9 @@ export function serverLine(s: ManagedServer): string {
     case "other":
       return `a ${runtime} started by another chat-harness process runs (pid ${server.pid}, ${file})`;
     case "you":
-      return `a ${runtime} you started answers (${file}); the app does not stop it: stop it yourself before loading`;
+      return server.stoppable_external
+        ? `a ${runtime} you started answers (${file}); Load will not stop it automatically — use Stop server or stop it yourself`
+        : `a ${runtime} you started answers (${file}); the app does not stop it: stop it yourself before loading`;
     default:
       return `no ${runtime} answers for ${s.binding}`;
   }
@@ -37,7 +39,7 @@ export function loadQuestion(s: LocalModels, model: LocalModel): string {
   if (server.started_by === "app" && ((current?.runtime && current.runtime !== model.runtime) || server.backend !== model.backend)) {
     return `Load ${model.name}?
 
-This stops ${runtimeName(current?.runtime, server.backend)} serving ${server.serving_file} ` +
+This stops ${runtimeName(current?.runtime, server.backend)} serving ${server.serving_file ?? "no reported model"} ` +
       `and starts ${next} with ${model.name}.`;
   }
   if (server.started_by === "app") {
@@ -85,6 +87,12 @@ export function ModelsPanel({
   const [waiting, setWaiting] = useState<string | null>(null);
   const [choices, setChoices] = useState<Record<string, { mode: ThinkingMode; budget: string }>>({});
   const refreshVersion = useRef(0);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => { mountedRef.current = false; };
+  }, []);
 
   const selection = (model: LocalModel): ThinkingChoice | null => {
     const selected = choices[model.path];
@@ -98,7 +106,7 @@ export function ModelsPanel({
   const refresh = useCallback(async () => {
     const version = ++refreshVersion.current;
     const r = await get<LocalModels>("/api/local-models");
-    if (version !== refreshVersion.current) return;
+    if (!mountedRef.current || version !== refreshVersion.current) return;
     if (r.ok) {
       setState(r.data);
       setProblem(null);
@@ -121,17 +129,21 @@ export function ModelsPanel({
       const r = await post<T>(url, body);
       ++refreshVersion.current; // also supersede reads started while the action was pending
       if (!r.ok) {
-        setFailure(r.error);
-        await refresh();
+        if (mountedRef.current) {
+          setFailure(r.error);
+          await refresh();
+        } else {
+          notify(r.error.message, "bad");
+        }
         if (state?.server?.started_by === "app") await onLoaded();
         return null;
       }
-      setState(r.data.local_models);
+      if (mountedRef.current) setState(r.data.local_models);
       r.data.lines.forEach((l) => notify(l));
       await after?.(r.data);
       return r.data;
     } finally {
-      setWaiting(null);
+      if (mountedRef.current) setWaiting(null);
       onBusy(false);
     }
   };
@@ -163,8 +175,11 @@ export function ModelsPanel({
 
   const stopExternal = async (item: ManagedServer) => {
     if (!window.confirm(`Stop external ${runtimeName(item.runtime)} (pid ${item.server?.pid}) serving ${item.server?.serving_file ?? "no reported model"}?`)) return;
+    const body: Record<string, unknown> = {};
+    if (state?.servers) body.binding = item.binding;
+    if (item.server?.pid) body.pid = item.server.pid;
     await act<ServerStopped>(`Stopping external ${runtimeName(item.runtime)}`,
-      "/api/local-models/stop-external", state?.servers ? { binding: item.binding } : undefined, () => onLoaded());
+      "/api/local-models/stop-external", Object.keys(body).length ? body : undefined, () => onLoaded());
   };
 
   if (!state?.configured) {

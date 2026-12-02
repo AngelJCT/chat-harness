@@ -30,7 +30,7 @@ from __future__ import annotations
 import datetime as dt
 import re
 from dataclasses import dataclass
-from decimal import Decimal, DivisionByZero, InvalidOperation, localcontext
+from decimal import Decimal, DivisionByZero, Inexact, InvalidOperation, Rounded, localcontext
 from typing import Callable, Sequence
 
 from chat_harness.attempt import AttemptStream, DiagnosticsBuilder
@@ -133,6 +133,8 @@ def _number(token: str) -> Decimal:
 
 
 def _show(value: Decimal) -> str:
+    if value == 0:
+        value = Decimal(0)
     if value == value.to_integral_value():
         return format(value.quantize(Decimal(1)), "f")
     return format(value.normalize(), "f")
@@ -171,12 +173,26 @@ def arithmetic(text: str) -> str | None:
         position += 1
         return tokens[position - 1]
 
+    had_inexact = False
+    calc_context = None
+
+    def check_exact(allow_inexact: bool = False) -> None:
+        nonlocal had_inexact
+        assert calc_context is not None
+        if calc_context.flags[Inexact] or calc_context.flags[Rounded]:
+            if not allow_inexact:
+                raise _Refuse
+            had_inexact = True
+            calc_context.flags[Inexact] = False
+            calc_context.flags[Rounded] = False
+
     def expression() -> tuple[Decimal, str]:
         value, shown = term()
         while peek() in ("add", "sub"):
             kind, _ = take()
             right, right_shown = term()
             value = value + right if kind == "add" else value - right
+            check_exact()
             shown = f"{shown} {'+' if kind == 'add' else '-'} {right_shown}"
         return value, shown
 
@@ -191,12 +207,17 @@ def arithmetic(text: str) -> str | None:
                 raise _Refuse
             steps += 1
             right, right_shown = power()
+            if kind == "pct_of" and peek() in ("mul", "div", "pct_of", "pow"):
+                raise _Refuse
             if kind == "pct_of":
                 value, shown = value / 100 * right, f"{shown}% of {right_shown}"
+                check_exact()
             elif kind == "mul":
                 value, shown = value * right, f"{shown} × {right_shown}"
+                check_exact()
             else:
                 value, shown = value / right, f"{shown} ÷ {right_shown}"
+                check_exact(allow_inexact=True)
         return value, shown
 
     def power() -> tuple[Decimal, str]:
@@ -210,6 +231,7 @@ def arithmetic(text: str) -> str | None:
             if right != right.to_integral_value() or abs(right) > _MAX_POWER or abs(value) > 10 ** 6:
                 raise _Refuse
             value, shown = value ** int(right), f"{shown}^{right_shown}"
+            check_exact()
         return value, shown
 
     def unary() -> tuple[Decimal, str]:
@@ -232,10 +254,16 @@ def arithmetic(text: str) -> str | None:
     try:
         with localcontext() as context:
             context.prec = 50
+            context.flags[Inexact] = False
+            context.flags[Rounded] = False
+            calc_context = context
             value, shown = expression()
             if position != len(tokens):
                 return None
-            return f"{shown} {_result(value)}"
+            rendered = _result(value)
+            if had_inexact and rendered.startswith("= "):
+                return None
+            return f"{shown} {rendered}"
     except (_Refuse, DivisionByZero, InvalidOperation, ZeroDivisionError, OverflowError):
         return None
 
@@ -264,8 +292,8 @@ _SINCE = (
     (re.compile(rf"^¿?cuantos dias (?:han pasado |pasaron )?desde (?:el |la )?{_DATE}\??$"), "es"),
 )
 _WEEKDAY = (
-    (re.compile(rf"^(?:what|which) day of the week (?:is|was|will be|will|does) {_DATE}(?: be| fall on)?\??$"), "en"),
-    (re.compile(rf"^¿?que dia de la semana (?:es|fue|sera|cae|cayo) (?:el |la )?{_DATE}\??$"), "es"),
+    (re.compile(rf"^(?:what|which) day of the week (?:(?P<future>will be|will)|(?P<past>was)|is|does) {_DATE}(?: be| fall on)?\??$"), "en"),
+    (re.compile(rf"^¿?que dia de la semana (?:(?P<past>fue|cayo)|(?P<future>sera)|es|cae) (?:el |la )?{_DATE}\??$"), "es"),
 )
 _OFFSET = (
     (re.compile(r"^(?:what|which) (?:is the |(?P<will>will be the |will the )|(?P<was>was the ))?date "
@@ -353,6 +381,9 @@ def dates(text: str, now: dt.datetime, zone: str) -> str | None:
         match = pattern.match(folded)
         target = match and _date(match, today, direction=0)
         if target:
+            groups = match.groupdict()
+            if (groups.get("past") and target > today) or (groups.get("future") and target < today):
+                return None
             past = target < today
             return (f"{target.isoformat()} {'was' if past else 'is'} a {_WEEKDAYS['en'][target.weekday()]}."
                     if language == "en" else
@@ -363,11 +394,12 @@ def dates(text: str, now: dt.datetime, zone: str) -> str | None:
             days = int(match["n"]) * (7 if match["unit"].startswith(("week", "semana")) else 1)
             back = (match["ago"] or "").strip() in ("ago", "hace")
             groups = match.groupdict()
+            forward = bool(groups.get("ahead")) or (match["ago"] or "").strip() in ("from now", "from today")
             past = bool(groups.get("was") or groups.get("was_it")) or groups.get("tense") == "fue"
             future = bool(groups.get("will") or groups.get("will_it")) or groups.get("tense") == "sera"
-            # "in 5 days ago" says both directions, "what was the date in 5 days" a past that lies ahead, and
-            # "what date will it be 5 days ago" a future that lies back (T46): read two ways, so the model answers.
-            if (back and groups.get("ahead")) or (past and not back) or (future and back):
+            # "what date is 5 days?" has no direction, "in 5 days ago" says both directions, "what was the date in 5 days"
+            # a past that lies ahead, and "what date will it be 5 days ago" a future that lies back (T46, T62): model answers.
+            if not (back or forward) or (back and forward) or (past and not back) or (future and back):
                 return None
             try:
                 target = today + dt.timedelta(days=-days if back else days)

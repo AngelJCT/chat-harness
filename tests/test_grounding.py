@@ -238,3 +238,26 @@ def test_todays_date_written_as_a_date_supports_its_own_numbers(written):
 ])
 def test_another_date_or_a_month_and_year_alone_is_still_checked(answer, missing):
     assert details(answer, {"S3": "Current role holder: Andy Burnham"}, today=[TODAY]) == [missing]
+
+
+def test_rules_11_sent_url_digits_self_range_and_multibacktick_code_spans():
+    from chat_harness.grounding import RULES, code_spans
+
+    assert RULES == 11
+    answer = "See the [report](https://example.com/articles/98765) [S1]."
+    without_sent = check(answer, sources={"S1": "The report covers tea."}, resolves=NOWHERE, turn=3)
+    with_sent = check(answer, sources={"S1": "The report covers tea."}, resolves=NOWHERE, turn=3,
+                      sent_urls=["https://example.com/articles/98765"])
+    assert any(f.kind == "unsupported" for f in without_sent.flags)
+    assert with_sent.flags == ()
+
+    # Self-range unknown citation [S9-S9] increments unknown once, not twice.
+    self_range = check("Value [S9-S9].", sources={"S1": "None."}, resolves=NOWHERE, turn=3)
+    assert self_range.unknown == 1
+    assert [f.kind for f in self_range.flags] == ["unknown_citation"]
+
+    # CommonMark multi-backtick inline code spans allow inner shorter backtick runs.
+    text = "Run ``code ` [S9]`` and [S1]."
+    spans = code_spans(text)
+    assert len(spans) == 1 and text[spans[0][0]:spans[0][1]] == "``code ` [S9]``"
+    assert [r.alias for r in refs(text)] == ["S1"]

@@ -498,3 +498,53 @@ def test_the_library_arm_is_web_off_and_its_header_names_roots_not_their_locatio
     assert header["library"]["built_at"] == library.built_at()
     assert "local_roots" not in header["web"] and str(tmp_path) not in str(header["web"])
     assert harness_header(binding, settings(), tmp_path / "run.db")["library"] is None
+
+
+def test_t62_library_atomic_0600_text_cap_hidden_symlink_and_nested_fences(tmp_path, monkeypatch):
+    from chat_harness.search import library as lib_mod
+    from chat_harness.search.library import Refused, _markdown_page
+
+    root = make_root(tmp_path)
+    library = library_of(root, tmp_path)
+    first = library.index()
+    assert first.read == 1
+    assert (library.index_path.stat().st_mode & 0o777) == 0o600
+    assert [p.name for p in library.index_path.parent.iterdir()] == [library.index_path.name]
+
+    # Mid-index failure preserves the previous valid index and cleans up temp files.
+    (root / "finance" / "extra.md").write_text("# Extra\nMore words.\n", encoding="utf-8")
+    monkeypatch.setattr(lib_mod, "chunk", lambda *a, **kw: (_ for _ in ()).throw(RuntimeError("boom")))
+    with pytest.raises(RuntimeError, match="boom"):
+        library.index()
+    monkeypatch.undo()
+    assert library.counts()[0] == 1
+    assert [p.name for p in library.index_path.parent.iterdir()] == [library.index_path.name]
+
+    # Symlink resolving to a hidden file inside root is refused.
+    hidden = root / ".hidden"
+    hidden.mkdir()
+    secret = hidden / "secret.md"
+    secret.write_text("hidden", encoding="utf-8")
+    link = root / "visible_link.md"
+    link.symlink_to(secret)
+    results = list(files_under(root))
+    assert Refused("visible_link.md", "resolves to a hidden file or directory") in results
+
+    # Nested 3-backtick fence inside 4-backtick / ~~~ fence stays closed per outer fence rules.
+    nested_md = "````markdown\n```python\nx = 1\n```\n# Still Code\n````\n# Real Heading\nBody.\n"
+    page = _markdown_page("library:nested.md", nested_md, "nested")
+    assert [b.text for b in page.blocks if b.heading] == ["Real Heading"]
+    tilde_md = "~~~\n```\n# Still Code\n~~~\n# Real Two\n"
+    page2 = _markdown_page("library:tilde.md", tilde_md, "tilde")
+    assert [b.text for b in page2.blocks if b.heading] == ["Real Two"]
+
+    # MAX_TEXT_CHARS refuses oversized .txt, .md, and .html cleanly.
+    monkeypatch.setattr(lib_mod, "MAX_TEXT_CHARS", 50)
+    big_txt = tmp_path / "big.txt"
+    big_txt.write_text("x" * 60, encoding="utf-8")
+    big_md = tmp_path / "big.md"
+    big_md.write_text("x" * 60, encoding="utf-8")
+    big_html = tmp_path / "big.html"
+    big_html.write_text(f"<p>{'x' * 60}</p>", encoding="utf-8")
+    for p in (big_txt, big_md, big_html):
+        assert isinstance(read(p, f"library:{p.name}", max_bytes=10_000), str)

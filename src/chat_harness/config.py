@@ -28,22 +28,51 @@ PLACEHOLDER_MODEL_ID = "CHANGE-ME"
 
 
 class _Frozen(BaseModel):
-    model_config = ConfigDict(frozen=True, extra="forbid")
+    model_config = ConfigDict(frozen=True, extra="forbid", hide_input_in_errors=True)
+
+
+_ENV_VAR = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+
+
+def _validate_http_url(url: str, label: str) -> None:
+    if not url.startswith(("http://", "https://")):
+        raise ValueError(f"{label} must start with http:// or https://")
+    try:
+        parsed = urlsplit(url)
+        port = parsed.port
+    except ValueError:
+        raise ValueError(f"{label} is not a valid HTTP URL") from None
+    if not parsed.hostname:
+        raise ValueError(f"{label} must include a host name")
+    if port is not None and not 1 <= port <= 65535:
+        raise ValueError(f"{label} has an invalid port")
+    if parsed.username is not None or parsed.password is not None:
+        raise ValueError(f"{label} must not embed credentials in the URL")
+
+
+def _validate_env_name(value: str | None) -> str | None:
+    if value is not None and not _ENV_VAR.fullmatch(value):
+        raise ValueError("api_key_env must be an environment variable name (e.g. OPENROUTER_API_KEY), not a key or empty string")
+    return value
 
 
 class Connection(_Frozen):
     base_url: str
     api_key_env: str | None = None
-    connect_timeout_s: float = Field(gt=0)
-    read_timeout_s: float = Field(gt=0)
+    connect_timeout_s: float = Field(gt=0, allow_inf_nan=False)
+    read_timeout_s: float = Field(gt=0, allow_inf_nan=False)
     # UNVERIFIED: some OpenAI-shaped APIs reject max_tokens and require
     # max_completion_tokens; which one a binding needs is checked when it is qualified.
     output_limit_param: Literal["max_tokens", "max_completion_tokens"] = "max_tokens"
 
+    @field_validator("api_key_env")
+    @classmethod
+    def _env_name(cls, value: str | None) -> str | None:
+        return _validate_env_name(value)
+
     @model_validator(mode="after")
     def _http_url(self) -> Connection:
-        if not self.base_url.startswith(("http://", "https://")):
-            raise ValueError("base_url must start with http:// or https://")
+        _validate_http_url(self.base_url, "base_url")
         return self
 
 
@@ -51,13 +80,13 @@ class ModelProfile(_Frozen):
     model_id: str | None = Field(default=None, min_length=1)
     # T13a (D15): read the model and its capacity from llama-server instead of naming them here.
     detect: bool = False
-    context_limit_tokens: int | None = Field(default=None, gt=0)
+    context_limit_tokens: int | None = Field(default=None, gt=0, strict=True)
     context_limit_source: str | None = None
-    max_output_tokens_limit: int | None = Field(default=None, gt=0)
+    max_output_tokens_limit: int | None = Field(default=None, gt=0, strict=True)
     max_output_tokens_limit_source: str | None = None
     usage_exactness: Literal["exact", "estimate"] = "estimate"
-    temperature: float | None = Field(default=None, ge=0)
-    top_p: float | None = Field(default=None, gt=0, le=1)
+    temperature: float | None = Field(default=None, ge=0, allow_inf_nan=False)
+    top_p: float | None = Field(default=None, gt=0, le=1, allow_inf_nan=False)
 
     @model_validator(mode="after")
     def _limits_have_sources(self) -> ModelProfile:
@@ -109,8 +138,7 @@ class LlamaServer(_Frozen):
 
     @model_validator(mode="after")
     def _checked(self) -> LlamaServer:
-        if not self.base_url.startswith(("http://", "https://")):
-            raise ValueError("llama_server.base_url must start with http:// or https://")
+        _validate_http_url(self.base_url, "llama_server.base_url")
         if self.input_counting == "exact" and not self.input_counting_source:
             raise ValueError("input_counting = 'exact' needs input_counting_source (the qualification measurement)")
         return self
@@ -136,22 +164,22 @@ class MlxServer(_Frozen):
 
 class ExecutionProfile(_Frozen):
     max_document_attempts_per_job: int = Field(default=0, ge=0, strict=True)
-    max_attempts_per_turn: int = Field(ge=1)
+    max_attempts_per_turn: int = Field(ge=1, strict=True)
     max_continuations_per_turn: int = Field(default=0, ge=0, strict=True)
-    max_output_tokens: int = Field(ge=1)
-    attempt_deadline_s: float = Field(gt=0)
+    max_output_tokens: int = Field(ge=1, strict=True)
+    attempt_deadline_s: float = Field(gt=0, allow_inf_nan=False)
     # Context admission (T6): policy totals, not measurements. The output
     # reserve is max_output_tokens.
-    working_limit_tokens: int | None = Field(default=None, gt=0)
-    soft_limit_tokens: int | None = Field(default=None, gt=0)
-    safety_margin_tokens: int | None = Field(default=None, ge=0)
+    working_limit_tokens: int | None = Field(default=None, gt=0, strict=True)
+    soft_limit_tokens: int | None = Field(default=None, gt=0, strict=True)
+    safety_margin_tokens: int | None = Field(default=None, ge=0, strict=True)
     # Retrieved memory's share of the input (T9), a policy choice. Absent: no memory for this binding.
-    memory_limit_tokens: int | None = Field(default=None, gt=0)
+    memory_limit_tokens: int | None = Field(default=None, gt=0, strict=True)
     # Web evidence's share of the input (T7), a policy choice. Absent: this binding's turns are not searched.
-    evidence_limit_tokens: int | None = Field(default=None, gt=0)
+    evidence_limit_tokens: int | None = Field(default=None, gt=0, strict=True)
     # What saved examples may add (T12a, D11's length cap), inside memory_limit_tokens; a policy choice.
     # Absent: this binding's turns send no exemplars.
-    exemplar_limit_tokens: int | None = Field(default=None, gt=0)
+    exemplar_limit_tokens: int | None = Field(default=None, gt=0, strict=True)
 
     @model_validator(mode="after")
     def _context_limits_fit(self) -> ExecutionProfile:
@@ -323,24 +351,24 @@ class WebSettings(_Frozen):
     base_url: str = "https://api.tavily.com"
     api_key_env: str = "TAVILY_API_KEY"
     timezone: str = "America/Puerto_Rico"  # IANA name for the per-turn temporal envelope
-    max_results: int = Field(ge=1)  # search results requested per query
-    max_pages: int = Field(ge=0)  # pages fetched per turn, supplied URLs first
-    concurrent_fetches: int = Field(ge=1)
-    search_timeout_s: float = Field(gt=0)
-    fetch_timeout_s: float = Field(gt=0)  # whole-page deadline, redirects included
-    max_page_bytes: int = Field(ge=1024)
-    max_redirects: int = Field(ge=0)
-    max_query_chars: int = Field(ge=16)
-    passage_words: int = Field(ge=20)  # passage size cap in words; prompt tokens are counted separately
-    max_passages: int = Field(ge=1)  # candidates offered to packing
-    search_cache_ttl_s: float = Field(ge=0)
-    page_cache_ttl_s: float = Field(ge=0)
+    max_results: int = Field(ge=1, strict=True)  # search results requested per query
+    max_pages: int = Field(ge=0, strict=True)  # pages fetched per turn, supplied URLs first
+    concurrent_fetches: int = Field(ge=1, strict=True)
+    search_timeout_s: float = Field(gt=0, allow_inf_nan=False)
+    fetch_timeout_s: float = Field(gt=0, allow_inf_nan=False)  # whole-page deadline, redirects included
+    max_page_bytes: int = Field(ge=1024, strict=True)
+    max_redirects: int = Field(ge=0, strict=True)
+    max_query_chars: int = Field(ge=16, strict=True)
+    passage_words: int = Field(ge=20, strict=True)  # passage size cap in words; prompt tokens are counted separately
+    max_passages: int = Field(ge=1, strict=True)  # candidates offered to packing
+    search_cache_ttl_s: float = Field(ge=0, allow_inf_nan=False)
+    page_cache_ttl_s: float = Field(ge=0, allow_inf_nan=False)
     # Retained payload bytes, not total process memory. Zero disables retention.
     # Defaults are policy choices (T14), not measured hardware requirements.
-    search_cache_max_entries: int = Field(default=128, ge=0)
-    search_cache_max_bytes: int = Field(default=4 * 1024 * 1024, ge=0)
-    page_cache_max_entries: int = Field(default=128, ge=0)
-    page_cache_max_bytes: int = Field(default=32 * 1024 * 1024, ge=0)
+    search_cache_max_entries: int = Field(default=128, ge=0, strict=True)
+    search_cache_max_bytes: int = Field(default=4 * 1024 * 1024, ge=0, strict=True)
+    page_cache_max_entries: int = Field(default=128, ge=0, strict=True)
+    page_cache_max_bytes: int = Field(default=32 * 1024 * 1024, ge=0, strict=True)
     # D9 trigger 2 (T19 Stage B, DECISIONS D29): when a key term of the message is in none of the passages that
     # fit, the controller changes the attachment. "no_passages": the D9 no-passage block names the missing terms.
     # "boundary": the passages stay and the instruction opens by naming them. "off": the passages go as fitted.
@@ -410,10 +438,14 @@ class WebSettings(_Frozen):
     # False: offline. No search and no page fetch leave the machine; the library is still read.
     enabled: bool = True
 
+    @field_validator("api_key_env")
+    @classmethod
+    def _env_name(cls, value: str) -> str:
+        return _validate_env_name(value) or value
+
     @model_validator(mode="after")
     def _checked(self) -> WebSettings:
-        if not self.base_url.startswith(("http://", "https://")):
-            raise ValueError("web.base_url must start with http:// or https://")
+        _validate_http_url(self.base_url, "web.base_url")
         try:
             zoneinfo.ZoneInfo(self.timezone)
         except (zoneinfo.ZoneInfoNotFoundError, ValueError):
@@ -428,7 +460,7 @@ class WebSettings(_Frozen):
 class ExtractionSettings(_Frozen):
     """Candidate extraction (T10b), under the maintenance bounds. A policy value, not a measurement."""
 
-    max_candidates_per_message: int = Field(ge=1)  # blocks after this are dropped and counted
+    max_candidates_per_message: int = Field(ge=1, strict=True)  # blocks after this are dropped and counted
 
 
 class MaintenanceSettings(_Frozen):
@@ -436,12 +468,12 @@ class MaintenanceSettings(_Frozen):
     uses the same bounds, per message."""
 
     binding: str  # one of the configured bindings serves the maintenance role
-    max_input_tokens: int = Field(ge=1)  # per call, counted by the binding's own counter
-    max_output_tokens: int = Field(ge=1)
-    attempt_deadline_s: float = Field(gt=0)
-    max_attempts_per_note: int = Field(ge=1)  # every dispatch counts, retries included
-    max_notes_per_job: int = Field(ge=1)
-    poll_s: float = Field(gt=0)  # how often the worker looks for changes made by other processes
+    max_input_tokens: int = Field(ge=1, strict=True)  # per call, counted by the binding's own counter
+    max_output_tokens: int = Field(ge=1, strict=True)
+    attempt_deadline_s: float = Field(gt=0, allow_inf_nan=False)
+    max_attempts_per_note: int = Field(ge=1, strict=True)  # every dispatch counts, retries included
+    max_notes_per_job: int = Field(ge=1, strict=True)
+    poll_s: float = Field(gt=0, allow_inf_nan=False)  # how often the worker looks for changes made by other processes
     extraction: ExtractionSettings | None = None  # absent: no message is queued for extraction
 
 
@@ -452,8 +484,8 @@ class _LaunchSettings(_Frozen):
     folders: list[str] = Field(min_length=1)  # scanned recursively; `~` is expanded
     executable: str = Field(min_length=1)  # a path, or a name looked up on PATH
     args: list[str]  # flags in addition to the selected file or folder
-    startup_deadline_s: float = Field(gt=0)  # from start until the runtime reports the selected model
-    stop_deadline_s: float = Field(gt=0)  # from the polite signal (SIGTERM) until the forced stop (SIGKILL)
+    startup_deadline_s: float = Field(gt=0, allow_inf_nan=False)  # from start until the runtime reports the selected model
+    stop_deadline_s: float = Field(gt=0, allow_inf_nan=False)  # from the polite signal (SIGTERM) until the forced stop (SIGKILL)
 
     @property
     def host(self) -> str:
@@ -470,11 +502,14 @@ class LocalModelsSettings(_LaunchSettings):
 
     @model_validator(mode="after")
     def _checked(self) -> LocalModelsSettings:
-        chosen = sorted(set(_flags(self.args)) & _MODEL_FLAGS)
+        flags = _flags(self.args)
+        chosen = sorted(set(flags) & _MODEL_FLAGS)
         if chosen:
             raise ValueError(f"local_models.args must not choose the model ({', '.join(chosen)}): the app passes "
                              "-m with the file you load, and names it by its file")
         for flag in ("--host", "--port"):
+            if flags.count(flag) > 1:
+                raise ValueError(f"local_models.args must set {flag} at most once")
             if _flag(self.args, flag) is None:
                 raise ValueError(f"local_models.args needs {flag} <value>, so the binding's URLs can be checked "
                                  "against it")
@@ -482,8 +517,9 @@ class LocalModelsSettings(_LaunchSettings):
         if not _loopback(host):
             raise ValueError(f"local_models.args --host {host!r}: the app starts llama-server on one loopback host "
                              "only (127.0.0.1, localhost, or ::1)")
-        if not _flag(self.args, "--port").isdigit():
-            raise ValueError(f"local_models.args --port {_flag(self.args, '--port')!r} is not a port number")
+        port_raw = _flag(self.args, "--port")
+        if not (port_raw.isascii() and port_raw.isdigit() and 1 <= int(port_raw) <= 65535):
+            raise ValueError(f"local_models.args --port {port_raw!r} is not a port number")
         return self
 
 

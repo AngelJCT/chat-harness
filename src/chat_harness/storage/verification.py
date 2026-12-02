@@ -89,7 +89,9 @@ class VerificationStore:
                 "VALUES (?, ?, ?, ?, ?)",
                 [(record_id, n, p.native, p.prompt_n, p.cache_n) for n, p in enumerate(probes, 1)],
             )
-        return self.get(record_id)
+        got = self.get(record_id)
+        assert got is not None
+        return got
 
     def latest(self, identity: ModelIdentity) -> VerificationRecord | None:
         row = self._conn.execute(
@@ -114,10 +116,14 @@ class VerificationStore:
                 "contradicted_turn_id = ?, contradicted_attempt_id = ? WHERE id = ? AND outcome = 'exact'",
                 (_now(), request.turn_id, request.attempt_id, record_id),
             )
-        return self.get(record_id)
+        got = self.get(record_id)
+        assert got is not None
+        return got
 
-    def get(self, record_id: str) -> VerificationRecord:
+    def get(self, record_id: str) -> VerificationRecord | None:
         row = self._conn.execute("SELECT * FROM count_verifications WHERE id = ?", (record_id,)).fetchone()
+        if row is None:
+            return None
         probes = self._conn.execute(
             "SELECT native_tokens, prompt_n, cache_n FROM count_verification_probes WHERE verification_id = ? "
             "ORDER BY seq", (record_id,)).fetchall()

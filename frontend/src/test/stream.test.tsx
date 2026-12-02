@@ -386,4 +386,66 @@ describe("a turn in the app", () => {
       .toEqual([{ system_prompt: null, project: "garden", memory_enabled: true, web_mode: "off" }]);
     expect(screen.getByLabelText<HTMLSelectElement>("Web for the new conversation").value).toBe("auto"); // used once
   });
+
+  it("aborts a staged stream with Stop before turn arrives and protects root with ErrorBoundary", async () => {
+    const incoming = controlledStream();
+    const calls = mockFetch({
+      ...reads,
+      "POST /api/conversations": () => json(memoryOff, 201),
+      "POST /api/conversations/*/messages": (init?: RequestInit) => {
+        init?.signal?.addEventListener("abort", () => incoming.fail());
+        return incoming.response;
+      },
+      "GET /api/conversations/*": memoryOff,
+    });
+    render(<App />);
+    await screen.findByRole("option", { name: /hosted/ });
+    fireEvent.change(screen.getByLabelText("Message"), { target: { value: "Search then stop" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    await waitFor(() => expect(calls.some((c) => c.url.endsWith("/messages"))).toBe(true));
+    await act(async () => incoming.push('event: stage\ndata: {"stage":"searching","host":"search.example"}\n\n'));
+    fireEvent.click(screen.getByRole("button", { name: "Stop" }));
+    await waitFor(() => expect((screen.getByRole("button", { name: "Send" }) as HTMLButtonElement).disabled).toBe(false));
+    expect(calls.some((c) => c.url.endsWith("/cancel"))).toBe(false);
+
+    const { ErrorBoundary } = await import("../components/ErrorBoundary");
+    const Boom = () => { throw new Error("widget crashed"); };
+    const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      render(<ErrorBoundary><Boom /></ErrorBoundary>);
+      expect(screen.getByRole("alert").textContent).toContain("widget crashed");
+      expect(screen.getByRole("button", { name: "Reload" })).toBeTruthy();
+    } finally {
+      errSpy.mockRestore();
+    }
+  });
+
+  it("ignores Enter while composing and preserves startup min_passage_words option in SettingsPanel", async () => {
+    const { Composer } = await import("../components/Chrome");
+    const { SettingsPanel } = await import("../components/SettingsPanel");
+    const sent = vi.fn();
+    render(<Composer busy={false} onSend={sent} onStop={() => {}} onRetry={() => {}} attachment={null} draft="comp" />);
+    const box = screen.getByLabelText("Message");
+    fireEvent.change(box, { target: { value: "日本語" } });
+    fireEvent.keyDown(box, { key: "Enter", keyCode: 229, isComposing: true });
+    expect(sent).not.toHaveBeenCalled();
+
+    const baseWeb = {
+      online: true, library: null, coverage_trigger: "off", corroboration: "off", query_form: "message",
+      pronoun_subject: false, library_cue: "factual", unread_page: "snippet", fresh_pages: "cached",
+      result_dates: "off", selection: "bm25", min_passage_words: 12, entity_check: false, release_model: false,
+    };
+    const settings = { web: baseWeb, context: { history_window: "fit", history_step: 4, history_digest: false, evidence_fit: "stop" }, computed: [], changed: [] };
+    mockFetch({
+      "PATCH /api/settings": () => json({ ...settings, web: { ...baseWeb, min_passage_words: 0 }, changed: ["web.min_passage_words"] }),
+    });
+    const view = render(<SettingsPanel settings={settings as never} busy={false} onChanged={(next) => {
+      view.rerender(<SettingsPanel settings={next as never} busy={false} onChanged={() => {}} />);
+    }} />);
+    const select = screen.getByLabelText<HTMLSelectElement>("Shortest passage (words)");
+    expect([...select.options].map((o) => o.value)).toContain("12");
+    fireEvent.change(select, { target: { value: "0" } });
+    await waitFor(() => expect(screen.getByLabelText<HTMLSelectElement>("Shortest passage (words)").value).toBe("0"));
+    expect([...screen.getByLabelText<HTMLSelectElement>("Shortest passage (words)").options].map((o) => o.value)).toContain("12");
+  });
 });

@@ -32,6 +32,7 @@ from chat_harness.config import (
     LamqModelsSettings,
     LocalModelsSettings,
     MlxModelsSettings,
+    _loopback,
 )
 from chat_harness.continuation import digest, gguf_fingerprint
 from chat_harness.domain import HarnessError, ModelIdentity
@@ -309,23 +310,31 @@ def _command(pid: int) -> str | None:
 
 
 def _listening_loopback_pids(port: int) -> list[int]:
-    """Positive PIDs listening on the loopback TCP port, or none when lsof cannot answer."""
+    """Positive PIDs listening on loopback TCP `port`, or none if lsof fails or any listener is non-loopback."""
     try:
-        done = subprocess.run(["lsof", "-nP", f"-iTCP:{port}", "-sTCP:LISTEN", "-t"], capture_output=True,
+        done = subprocess.run(["lsof", "-nP", f"-iTCP:{port}", "-sTCP:LISTEN", "-F", "pn"], capture_output=True,
                               text=True, timeout=2)
     except (OSError, subprocess.SubprocessError):
         return []
     if done.returncode != 0:
         return []
     out: list[int] = []
+    saw_name = False
     for line in done.stdout.splitlines():
-        try:
-            pid = int(line.strip())
-        except ValueError:
-            continue
-        if pid > 0 and pid not in out:
-            out.append(pid)
-    return out
+        if line.startswith("p"):
+            try:
+                pid = int(line[1:].strip())
+            except ValueError:
+                continue
+            if pid > 0 and pid not in out:
+                out.append(pid)
+        elif line.startswith("n"):
+            addr = line[1:].strip()
+            host, sep, _ = addr.rpartition(":")
+            if not sep or not _loopback(host):
+                return []
+            saw_name = True
+    return out if saw_name else []
 
 
 def _uid_of(pid: int) -> int | None:
@@ -341,21 +350,88 @@ def _uid_of(pid: int) -> int | None:
         return None
 
 
+def _ppid_of(pid: int) -> int | None:
+    try:
+        done = subprocess.run(["ps", "-o", "ppid=", "-p", str(pid)], capture_output=True, text=True, timeout=2)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if done.returncode != 0:
+        return None
+    try:
+        return int(done.stdout.strip())
+    except ValueError:
+        return None
+
+
+_PYTHON_EXE = re.compile(r"python(?:\d+(?:\.\d+)*)?(?:-.*)?$")
+_PYTHON_VAL_FLAGS = frozenset({"-W", "-X"})
+
+
+def _split_command(command: str) -> list[str]:
+    try:
+        return shlex.split(command)
+    except ValueError:
+        return command.split()
+
+
+def _python_entry(argv: list[str]) -> tuple[str | None, list[str]]:
+    """After stripping a leading Python interpreter and its flags, return (entry_type, remaining_argv)."""
+    if not argv or not _PYTHON_EXE.fullmatch(os.path.basename(argv[0])):
+        return None, argv
+    i = 1
+    while i < len(argv):
+        tok = argv[i]
+        if tok == "-m":
+            return "module", argv[i + 1:]
+        if tok in _PYTHON_VAL_FLAGS:
+            i += 2
+            continue
+        if tok.startswith("-") and not tok.startswith("--"):
+            i += 1
+            continue
+        return "script", argv[i:]
+    return None, []
+
+
+def _is_chat_harness_command(command: str) -> bool:
+    argv = _split_command(command)
+    if not argv:
+        return False
+    if os.path.basename(argv[0]) == "chat-harness":
+        return True
+    kind, rest = _python_entry(argv)
+    if kind == "module" and rest:
+        return rest[0] == "chat_harness"
+    if kind == "script" and rest:
+        return os.path.basename(rest[0]) == "chat-harness"
+    return False
+
+
 def _matches_runtime_command(runtime: str, command: str) -> bool:
     """Whether a command line is exactly the managed runtime, never merely a lookalike argument."""
-    try:
-        argv = shlex.split(command)
-    except ValueError:
-        argv = command.split()
+    argv = _split_command(command)
     if not argv:
         return False
     executable = os.path.basename(argv[0])
     if runtime == "llama-server":
         return executable == "llama-server"
+    kind, rest = _python_entry(argv)
     if runtime == "mlx":
-        return executable == "mlx_lm.server" or "mlx_lm.server" in argv or ("mlx_lm" in argv and "server" in argv)
+        if executable == "mlx_lm.server":
+            return True
+        if kind == "script" and rest:
+            return os.path.basename(rest[0]) == "mlx_lm.server"
+        if kind == "module" and rest:
+            return rest[0] == "mlx_lm.server" or (len(rest) >= 2 and rest[0] == "mlx_lm" and rest[1] == "server")
+        return False
     if runtime == "lamq":
-        return executable == "lamq" and "serve" in argv[1:]
+        if executable == "lamq":
+            return len(argv) >= 2 and argv[1] == "serve"
+        if kind == "script" and rest:
+            return os.path.basename(rest[0]) == "lamq" and len(rest) >= 2 and rest[1] == "serve"
+        if kind == "module" and rest:
+            return rest[0] == "lamq" and len(rest) >= 2 and rest[1] == "serve"
+        return False
     return False
 
 
@@ -514,23 +590,30 @@ class LocalModels:
         """One verified user-owned runtime process listening on this launcher's loopback port."""
         try:
             parsed = urlsplit(self.root_url)
-            if parsed.hostname not in ("127.0.0.1", "localhost", "::1"):
+            if not parsed.hostname or not _loopback(parsed.hostname):
                 return None
             port = parsed.port
         except ValueError:
             return None
         if port is None:
             return None
-        matches = []
-        for pid in _listening_loopback_pids(port):
-            if pid == os.getpid() or _uid_of(pid) != os.getuid():
-                continue
-            cmd = _command_of(pid)
-            if cmd is not None and _matches_runtime_command(self.runtime, cmd):
-                matches.append((pid, cmd))
-        return matches[0] if len(matches) == 1 else None
+        pids = _listening_loopback_pids(port)
+        if len(pids) != 1:
+            return None
+        pid = pids[0]
+        if pid == os.getpid() or _uid_of(pid) != os.getuid():
+            return None
+        ppid = _ppid_of(pid)
+        if ppid is not None and ppid > 1 and ppid != os.getpid():
+            pcmd = _command_of(ppid)
+            if pcmd is not None and _is_chat_harness_command(pcmd):
+                return None
+        cmd = _command_of(pid)
+        if cmd is not None and _matches_runtime_command(self.runtime, cmd):
+            return (pid, cmd)
+        return None
 
-    async def stop_external(self) -> list[str]:
+    async def stop_external(self, *, expected_pid: int | None = None) -> list[str]:
         """Stop one explicitly confirmed external runtime after proving its endpoint, owner, and command."""
         if self.running():
             raise LoadRefused("use Unload for the app-started server")
@@ -544,6 +627,9 @@ class LocalModels:
             raise LoadRefused(f"cannot verify a single user-owned {self.server_name} listening on {self.root_url}; "
                               "stop it manually")
         pid, cmd = ext
+        if expected_pid is not None and pid != expected_pid:
+            raise LoadRefused(f"the {self.server_name} at {self.root_url} changed (now pid {pid}, expected {expected_pid}); "
+                              "refresh Models before stopping")
         try:
             os.kill(pid, signal.SIGTERM)
         except ProcessLookupError:
@@ -552,10 +638,10 @@ class LocalModels:
             raise LoadRefused(f"could not signal external {self.server_name} (pid {pid}): {exc}") from None
         loop = asyncio.get_running_loop()
         deadline = loop.time() + self.settings.stop_deadline_s
-        while _command_of(pid) == cmd and loop.time() < deadline:
+        while await asyncio.to_thread(_command_of, pid) == cmd and loop.time() < deadline:
             await asyncio.sleep(GONE_POLL_S)
         forced = False
-        if _command_of(pid) == cmd:
+        if await asyncio.to_thread(_command_of, pid) == cmd:
             forced = True
             try:
                 os.kill(pid, signal.SIGKILL)
@@ -564,9 +650,9 @@ class LocalModels:
             except OSError as exc:
                 raise LoadRefused(f"could not kill external {self.server_name} (pid {pid}): {exc}") from None
             deadline = loop.time() + self.settings.stop_deadline_s
-            while _command_of(pid) == cmd and loop.time() < deadline:
+            while await asyncio.to_thread(_command_of, pid) == cmd and loop.time() < deadline:
                 await asyncio.sleep(GONE_POLL_S)
-            if _command_of(pid) == cmd:
+            if await asyncio.to_thread(_command_of, pid) == cmd:
                 raise LoadRefused(f"external {self.server_name} (pid {pid}) is still running after SIGKILL")
         serving = (props or {}).get("model_path")
         file_note = f", {os.path.basename(serving)}" if isinstance(serving, str) and serving else ""
@@ -650,9 +736,10 @@ class LocalModels:
 
     def counting_identity(self, identity: ModelIdentity) -> ModelIdentity:
         """A rendering-policy key for verification only; attempt/Continue model identity stays literal."""
-        record = self.started
-        if (self.runtime != "llama-server" or not self.running() or not record or not record.thinking
-                or record.pid != self.process.pid):
+        record = self.started if self.running() else self.earlier
+        if self.runtime != "llama-server" or not record or not record.thinking:
+            return identity
+        if self.running() and record.pid != self.process.pid:
             return identity
         try:
             same_model = Path(identity.model_path).resolve() == Path(record.model).resolve()
@@ -878,14 +965,27 @@ class LocalModels:
     async def _stop(self, process: Process) -> int:
         """A polite signal (SIGTERM), then SIGKILL after the stop deadline."""
         self._stopping = process
+        use_pg = isinstance(process, asyncio.subprocess.Process)
         if process.returncode is None:
             with contextlib.suppress(ProcessLookupError):
-                process.terminate()
+                if use_pg:
+                    try:
+                        os.killpg(process.pid, signal.SIGTERM)
+                    except OSError:
+                        process.terminate()
+                else:
+                    process.terminate()
             try:
                 await asyncio.wait_for(process.wait(), self.settings.stop_deadline_s)
             except TimeoutError:
                 with contextlib.suppress(ProcessLookupError):
-                    process.kill()
+                    if use_pg:
+                        try:
+                            os.killpg(process.pid, signal.SIGKILL)
+                        except OSError:
+                            process.kill()
+                    else:
+                        process.kill()
                 await process.wait()
         if self.process is process:
             self.process = None
@@ -931,7 +1031,7 @@ class LocalModels:
     async def _gone(self, record: ServerRecord) -> bool:
         loop = asyncio.get_running_loop()
         deadline = loop.time() + self.settings.stop_deadline_s
-        while _runs(record):
+        while await asyncio.to_thread(_runs, record):
             if loop.time() >= deadline:
                 return False
             await asyncio.sleep(GONE_POLL_S)
@@ -945,11 +1045,23 @@ class LocalModels:
     def _recorded(self) -> ServerRecord | None:
         try:
             data = json.loads(self.record_path.read_text(encoding="utf-8"))
-            record = ServerRecord(**data)
         except FileNotFoundError:
             return None
-        except (ValueError, TypeError):
+        except (OSError, ValueError):
             self._clear_record(None)  # unreadable: nothing can be checked against it
+            return None
+        if not isinstance(data, dict):
+            self._clear_record(None)
+            return None
+        known = {f.name for f in dataclasses.fields(ServerRecord)}
+        try:
+            record = ServerRecord(**{k: v for k, v in data.items() if k in known})
+        except TypeError:
+            return None
+        if (type(record.pid) is not int or record.pid <= 0 or not isinstance(record.argv, list)
+                or not all(isinstance(a, str) for a in record.argv)
+                or not isinstance(record.model, str) or not isinstance(record.owner_host, str)
+                or type(record.owner_pid) is not int):
             return None
         if not _runs(record):
             self._clear_record(record.pid)
@@ -962,7 +1074,7 @@ class LocalModels:
             self.earlier = None
 
     def _write_record(self, record: ServerRecord) -> None:
-        temporary = self.record_path.with_suffix(".tmp")
+        temporary = self.record_path.with_name(f"{self.record_path.name}.{os.getpid()}.tmp")
         fd = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
         with os.fdopen(fd, "w", encoding="utf-8") as file:
             json.dump(dataclasses.asdict(record), file)

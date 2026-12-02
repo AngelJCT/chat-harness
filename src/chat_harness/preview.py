@@ -273,6 +273,9 @@ def _image_set_allowed(raw_arg: str) -> bool:
                     continue
                 i = end
                 continue
+        if c == "\\":
+            i = _css_escape_end(raw_arg, i)
+            continue
         i += 1
     return True
 
@@ -331,6 +334,11 @@ def _scan_css(text: str) -> tuple[str, int, bool]:
                 out.append(text[i:end])
                 i = end
                 continue
+        if c == "\\":
+            end = _css_escape_end(text, i)
+            out.append(text[i:end])
+            i = end
+            continue
         out.append(c)
         i += 1
     return "".join(out), removed, unsafe
@@ -384,7 +392,8 @@ class _Cleaner(HTMLParser):
         self.out: list[str] = []
         self.removed: Counter[str] = Counter()
         self._dropping: list[Any] | None = None  # [name, depth] of the element going with its content
-        self._style: tuple[str, Counter[str], list[str]] | None = None  # start tag, its counts, its text
+        self._style: tuple[str, Counter[str], list[str], bool] | None = None  # start tag, counts, text, in_svg
+        self._svg_depth: int = 0
 
     # --- tags ---
 
@@ -427,8 +436,10 @@ class _Cleaner(HTMLParser):
             return
         start = f"<{tag}" + "".join(f' {name}="{html.escape(value, quote=True)}"' for name, value in kept) + ">"
         if tag == "style" and not closed:
-            self._style = (start, counts, [])
+            self._style = (start, counts, [], self._svg_depth > 0)
             return
+        if tag == "svg" and not closed:
+            self._svg_depth += 1
         self.removed.update(counts)
         self.out.append(start)
         if closed and (tag in _SVG or tag in _TEXT_ELEMENTS):
@@ -461,16 +472,23 @@ class _Cleaner(HTMLParser):
                 self._end_style()
             return
         if tag in _ELEMENTS and tag not in _VOID:
+            if tag == "svg" and self._svg_depth > 0:
+                self._svg_depth -= 1
             self.out.append(f"</{tag}>")
 
     def _end_style(self) -> None:
         assert self._style is not None
-        start, counts, text = self._style
+        start, counts, text, in_svg = self._style
         self._style = None
         body = "".join(text)
         if "<" in body:  # inside SVG a browser reads it as markup
             self.removed["style"] += 1
             return
+        if in_svg:
+            decoded = html.unescape(body)
+            if "<" in decoded or _css_has_unsafe_address(decoded):
+                self.removed["style"] += 1
+                return
         cleaned_body, css_removed = _clean_style_body(body)
         if _css_has_unsafe_address(cleaned_body):  # fail closed if cleaning missed an address
             self.removed["style"] += 1

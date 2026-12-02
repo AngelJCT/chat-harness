@@ -112,4 +112,11 @@ describe("an answer as .docx", () => {
     xml(doc);
     expect(doc).toContain(">abcd<");
   });
+
+  it("includes bare search/replace patches as code paragraphs", () => {
+    const doc = textOf(unzip(docx("<<<<<<< SEARCH\nold line\n=======\nnew line\n>>>>>>> REPLACE")), "word/document.xml");
+    xml(doc);
+    expect(doc).toContain("old line");
+    expect(doc).toContain("new line");
+  });
 });

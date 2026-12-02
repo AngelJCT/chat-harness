@@ -120,6 +120,23 @@ class CombinedFiles:
                        (fid, cid, revision + 1, name, body, edit_kind, turn_id, stamp))
             return self.get(cid, fid)
 
+    def create_from_text(self, cid: str, name: str, body: str, *, turn_id: str | None = None,
+                         sources: list[dict] | None = None, activate: bool = True) -> dict:
+        """Create one HTML workspace file from already-assembled continuation text."""
+        filename(name)
+        check_body(body)
+        with self.transaction() as tx:
+            self.conversation(cid, write=True)
+            fid, stamp = new_id('file'), now()
+            tx.execute('INSERT INTO combined_files(id,conversation_id,name,body,sources,revision,created_at,updated_at) VALUES(?,?,?,?,?,1,?,?)',
+                       (fid, cid, name, body, json.dumps({'join': 'continue', 'blocks': sources or []}), stamp, stamp))
+            tx.execute('INSERT INTO combined_file_revisions(file_id,conversation_id,revision,name,body,edit_kind,turn_id,created_at) VALUES(?,?,?,?,?,?,?,?)',
+                       (fid, cid, 1, name, body, 'created', turn_id, stamp))
+            if activate:
+                tx.execute('INSERT INTO conversation_workspace(conversation_id,active_file_id,updated_at) VALUES(?,?,?) ON CONFLICT(conversation_id) DO UPDATE SET active_file_id=excluded.active_file_id,updated_at=excluded.updated_at',
+                           (cid, fid, stamp))
+            return self.get(cid, fid)
+
     def create_from_block(self, cid: str, name: str, source: dict) -> dict:
         filename(name)
         with self.transaction() as tx:
@@ -147,7 +164,7 @@ class CombinedFiles:
         """The latest non-deleted file revision each turn wrote, keyed by that turn's id."""
         self.conversation(cid)
         rows = self.db.execute("""SELECT file_id,name,revision,edit_kind,turn_id FROM combined_file_revisions
-            WHERE conversation_id=? AND turn_id IS NOT NULL AND body IS NOT NULL ORDER BY revision ASC""", (cid,))
+            WHERE conversation_id=? AND turn_id IS NOT NULL AND body IS NOT NULL ORDER BY created_at ASC, revision ASC, rowid ASC""", (cid,))
         out = {}
         for row in rows:
             out[row['turn_id']] = {'file_id': row['file_id'], 'name': row['name'], 'revision': row['revision'],
@@ -159,10 +176,23 @@ class CombinedFiles:
         return [dict(r) for r in self.db.execute('''SELECT revision,name,edit_kind,turn_id,created_at FROM combined_file_revisions
             WHERE file_id=? AND conversation_id=? ORDER BY revision DESC''', (fid, cid))]
 
-    def restore(self, cid: str, fid: str, target_revision: int) -> dict:
+    def get_revision(self, cid: str, fid: str, revision: int) -> dict | None:
+        self.conversation(cid)
+        row = self.db.execute(
+            '''SELECT r.name, r.body, r.revision FROM combined_file_revisions r
+               JOIN conversations c ON c.id = r.conversation_id
+               WHERE r.file_id = ? AND r.conversation_id = ? AND r.revision = ?
+                 AND c.deleted_at IS NULL AND r.name IS NOT NULL AND r.body IS NOT NULL''',
+            (fid, cid, revision),
+        ).fetchone()
+        if row is None:
+            return None
+        return {'id': fid, 'name': row['name'], 'revision': row['revision'], 'body': row['body']}
+
+    def restore(self, cid: str, fid: str, target_revision: int, *, expected_revision: int | None = None) -> dict:
         with self.transaction() as tx:
             self.conversation(cid, write=True)
-            current = self.get(cid, fid)
+            current = self.get(cid, fid, expected_revision)
             row = tx.execute('SELECT name,body FROM combined_file_revisions WHERE file_id=? AND conversation_id=? AND revision=?',
                              (fid, cid, target_revision)).fetchone()
             if row is None or row['name'] is None or row['body'] is None:
@@ -179,15 +209,16 @@ class CombinedFiles:
     def active_file(self, cid: str) -> dict | None:
         self.conversation(cid)
         row = self.db.execute('''SELECT f.id,f.name,f.revision,f.updated_at FROM conversation_workspace w
-            JOIN combined_files f ON f.id=w.active_file_id JOIN conversations c ON c.id=w.conversation_id
-            WHERE w.conversation_id=? AND c.deleted_at IS NULL''', (cid,)).fetchone()
+            JOIN combined_files f ON f.id=w.active_file_id AND f.conversation_id=w.conversation_id
+            JOIN conversations c ON c.id=w.conversation_id
+            WHERE w.conversation_id=? AND c.deleted_at IS NULL AND f.name IS NOT NULL''', (cid,)).fetchone()
         return None if row is None else dict(row)
 
     def set_active_file(self, cid: str, fid: str | None) -> dict | None:
-        self.conversation(cid, write=True)
-        if fid is not None:
-            self.get(cid, fid)
         with self.transaction() as tx:
+            self.conversation(cid, write=True)
+            if fid is not None:
+                self.get(cid, fid)
             tx.execute('INSERT INTO conversation_workspace(conversation_id,active_file_id,updated_at) VALUES(?,?,?) ON CONFLICT(conversation_id) DO UPDATE SET active_file_id=excluded.active_file_id,updated_at=excluded.updated_at',
                        (cid, fid, now()))
         return self.active_file(cid)

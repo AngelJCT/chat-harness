@@ -39,7 +39,7 @@ from __future__ import annotations
 import asyncio
 import datetime as dt
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Awaitable, Callable
 
 from chat_harness import extraction
@@ -159,6 +159,8 @@ def parse(text: str, finish_reason: FinishReason | None = None) -> Derived:
         language = clean_language(found["language"].strip(_QUOTES + " ."))
     except InvalidMemory:
         raise InvalidReply("the Language: line is not a language tag") from None
+    if language is None:
+        raise InvalidReply("the Language: line is empty")
     english = found["english"].strip(_QUOTES + " ")
     if not english:
         raise InvalidReply("the English: line is empty")
@@ -332,10 +334,10 @@ class Maintenance:
 
     async def run_pass(self) -> list[Report]:
         """Jobs until no scope has pending events, even while paused (Run now, `maintain`). Stops at the
-        first job that does not commit."""
+        first job that does not commit or when paused/stopped."""
         self._require_ready()
         reports: list[Report] = []
-        while not self._closing and (work := self._next_work(include_failed=True)) is not None:
+        while not self._closing and not self._halt and (work := self._next_work(include_failed=True)) is not None:
             report = await self.run_job(work[1], kind=work[0])
             if report is None:
                 break
@@ -417,14 +419,22 @@ class Maintenance:
         else:
             self._require_ready()
             records = self.records
-        await self._prepare()
-        binding = self._adapter().binding  # a detecting binding, fitted to the loaded model
-        if binding.detects:
-            try:
-                check_maintenance_capacity(self.settings, binding)
-            except ValueError as exc:
-                raise MaintenanceRefused(str(exc)) from None
-        self._job_model = self._identity()
+        try:
+            await self._take_pool()
+        except _Stop:
+            return None
+        try:
+            await self._prepare()
+            binding = self._adapter().binding  # a detecting binding, fitted to the loaded model
+            if binding.detects:
+                try:
+                    check_maintenance_capacity(self.settings, binding)
+                except ValueError as exc:
+                    raise MaintenanceRefused(str(exc)) from None
+            self._job_model = self._identity()
+        finally:
+            if self.local:
+                self.pool.release_maintenance()
         records.reap()
         try:
             claim = self._claim(kind, scope_key, binding)
@@ -469,24 +479,39 @@ class Maintenance:
             self._progress.done += 1
         return outcomes
 
+    async def _count_pooled(self, messages: tuple[Message, ...]) -> TokenCount:
+        """Count input while holding the local pool and verifying runtime identity (T61)."""
+        await self._take_pool()
+        try:
+            await self._same_model()
+            return await self._adapter().count_input(messages)
+        finally:
+            if self.local:
+                self.pool.release_maintenance()
+
     async def _note(self, job: JobRecord, note: NoteWork) -> NoteOutcome:
         item = note.item
         if item is None:
             return NoteOutcome("forgotten", None, detail="forgotten before the job read it")
         if not needs_call(item):
             return NoteOutcome("nothing_to_derive", item.revision, detail="it has its English text and aliases")
+        prior = self.records.attempts_used(item.id, item.revision)
+        max_attempts = self.settings.max_attempts_per_note
+        if prior >= max_attempts:
+            return NoteOutcome("invalid_output", item.revision,
+                               detail=f"{prior} prior attempts reached max_attempts_per_note ({max_attempts})")
         messages = prompt(item)
-        adapter = self._adapter()
-        count = await adapter.count_input(messages)
+        count = await self._count_pooled(messages)
         if count.exactness is Exactness.UNAVAILABLE or count.value is None:
             raise _CallFailed(f"input counting is unavailable ({count.method})")
         limit = self.settings.max_input_tokens
         if count.value > limit:
             return NoteOutcome("too_long", item.revision, detail=f"input {count.label()} over max_input_tokens {limit}")
         last = None
-        for seq in range(1, self.settings.max_attempts_per_note + 1):
+        remaining = max_attempts - prior
+        for seq in range(1, remaining + 1):
             done = await self._attempt(
-                job, item.id, None, messages, count, seq, adapter,
+                job, item.id, None, messages, count, seq,
                 dispatch=lambda attempt_id: self.records.dispatch(job.id, item, seq=seq, attempt_id=attempt_id,
                                                                   admitted=count, identity=self._job_model),
                 finish=self.records.finish_attempt, parse=parse, changed=lambda: self._changed(item),
@@ -513,12 +538,12 @@ class Maintenance:
                 + (f" (HTTP {error.http_status})" if error.http_status else ""),
                 f"attempt {seq} on {item.id[:SHORT_ID]}: {error.kind}: {error.message}",
             )
-        return NoteOutcome("invalid_output", item.revision,
-                           detail=f"{self.settings.max_attempts_per_note} attempts; the last: {last}")
+        label = f"{max_attempts} attempts" + (f" ({prior} prior)" if prior else "")
+        return NoteOutcome("invalid_output", item.revision, detail=f"{label}; the last: {last}")
 
     async def _attempt(
         self, job: JobRecord, subject: str, conversation_id: str | None, messages: tuple[Message, ...],
-        count: TokenCount, seq: int, adapter: ChatAdapter, *, dispatch: Callable[[str], None],
+        count: TokenCount, seq: int, *, dispatch: Callable[[str], None],
         finish: Callable[..., None], parse: Callable[[str, FinishReason | None], Any],
         changed: Callable[[], Any],
     ) -> tuple[AttemptResult, Any, str | None] | Any:
@@ -528,6 +553,7 @@ class Maintenance:
         await self._take_pool()
         try:
             await self._same_model()
+            adapter = self._adapter()
             settings = self.settings
             binding = adapter.binding
             request = ChatRequest(
@@ -571,8 +597,8 @@ class Maintenance:
                 self.pool.release_maintenance()
 
     async def _same_model(self) -> None:
-        """Before each call on a detecting binding: read /props again, and end the job when another model is
-        loaded than the one it started on."""
+        """Before each call on a detecting or local-folder binding: re-read the runtime, and end the job when
+        another model is served than the one it started on."""
         started_on = self._job_model
         if started_on is None:
             return
@@ -581,6 +607,10 @@ class Maintenance:
         except HarnessError as exc:
             raise _CallFailed(f"llama-server could not be read before a call: {exc}") from None
         now = self._identity()
+        if (started_on.build is None and now is not None and now.build is not None
+                and replace(started_on, build=now.build).serves(now)):
+            self._job_model = now
+            return
         if now is None or not now.serves(started_on):
             change = "the loaded model is unknown" if now is None else now.change_from(started_on)
             raise _Stop(f"{change}; nothing from this job was applied")
@@ -610,10 +640,14 @@ class Maintenance:
     async def _message(self, job: JobRecord, work: MessageWork) -> MessageOutcome:
         if work.text is None:
             return MessageOutcome("memory_off", detail="memory was off for its conversation when the job read it")
+        prior = self.extracts.attempts_used(work.message_id)
+        max_attempts = self.settings.max_attempts_per_note
+        if prior >= max_attempts:
+            return MessageOutcome("invalid_output",
+                                  detail=f"{prior} prior attempts reached max_attempts_per_note ({max_attempts})")
         limit = self.extraction.max_candidates_per_message
         messages = extraction.prompt(work.text, limit=limit)
-        adapter = self._adapter()
-        count = await adapter.count_input(messages)
+        count = await self._count_pooled(messages)
         if count.exactness is Exactness.UNAVAILABLE or count.value is None:
             raise _CallFailed(f"input counting is unavailable ({count.method})")
         if count.value > self.settings.max_input_tokens:
@@ -626,9 +660,10 @@ class Maintenance:
             return MessageOutcome("memory_off", detail="memory was switched off while the job ran")
 
         last = None
-        for seq in range(1, self.settings.max_attempts_per_note + 1):
+        remaining = max_attempts - prior
+        for seq in range(1, remaining + 1):
             done = await self._attempt(
-                job, work.message_id, work.conversation_id, messages, count, seq, adapter,
+                job, work.message_id, work.conversation_id, messages, count, seq,
                 dispatch=lambda attempt_id: self.extracts.dispatch(job.id, work.message_id, seq=seq,
                                                                    attempt_id=attempt_id, admitted=count,
                                                                    identity=self._job_model),
@@ -659,8 +694,8 @@ class Maintenance:
                 f"attempt {seq} on {short}: {error.kind}" + (f" (HTTP {error.http_status})" if error.http_status else ""),
                 f"attempt {seq} on {short}: {error.kind}: {error.message}",
             )
-        return MessageOutcome("invalid_output",
-                              detail=f"{self.settings.max_attempts_per_note} attempts; the last: {last}")
+        label = f"{max_attempts} attempts" + (f" ({prior} prior)" if prior else "")
+        return MessageOutcome("invalid_output", detail=f"{label}; the last: {last}")
 
     def _changed(self, item: MemoryItem) -> NoteOutcome | None:
         current = current_item(self.store._conn, item.id)
