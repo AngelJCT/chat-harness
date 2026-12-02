@@ -1,3 +1,5 @@
+> **HISTORICAL / SUPERSEDED.** This plan was completed during November 2026. Do not follow it as an active agent execution plan, and do not let its "read first" instruction bypass the current read order in `AGENTS.md`. Use `STATUS.md` and the index at the top of `docs/DECISIONS.md` for current rules.
+
 # Optimization plan — take the harness from "measured carefully" to "measured automatically, and better"
 
 Written 2026-11-08 by the agent at Angel's request ("write the plan so my

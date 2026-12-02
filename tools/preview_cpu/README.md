@@ -1,3 +1,5 @@
+> **SHELVED / SUPERSEDED BY D64.** The T59a Linux CPU VM preview experiment is preserved as history. Production interactive preview lives in `src/chat_harness/interactive_preview.py`, with real-Chrome verification in `tools/preview_interactive_step0/`.
+
 # T59a Linux CPU preview experiment
 
 The VM-free diagnostic runner and regression work is built. It includes host

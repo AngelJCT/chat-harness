@@ -1,7 +1,11 @@
 # Measurements
 
-Recorded results only. Angel writes these files; coding agents read them and
-never create, edit, or summarize results into them (AGENTS.md, DECISIONS D5).
+Recorded results only. Angel runs and owns model benchmarks: Phase 0A
+artifacts and local model-quality `row` runs. Coding agents never fabricate,
+edit, or summarize those results into this folder. Separately, an agent may
+run a tool-generated Step 0 browser or diagnostic probe into `measurements/`
+only on Angel's explicit instruction (D53, D57, D58, D63, D64). No record in
+this folder is edited after it is written (AGENTS.md, DECISIONS D5).
 
 ## T59a diagnostic checkpoint (D63, not Phase 0)
 
@@ -18,6 +22,16 @@ record VM-free implementation and 114 synthetic regressions, not VM/browser
 performance. Python stand-in processes in those tests are not guest launches.
 Records were preserved without editing; the analysis is in
 [the checkpoint report](../docs/t59a-feasibility-2026-11-28.md).
+
+## Interactive preview check (T59 Step 0, D64)
+
+- `2026-11-29-t59-interactive-libs-step0.json` records the real-Chrome check
+  of the hardened interactive preview, including offline Three.js, Chart.js,
+  Mermaid, KaTeX, p5.js, iframe isolation, CSP egress blocking, exact source
+  lines, pause/resume, and revocation.
+- New checks use `uv run python tools/preview_interactive_step0/run.py --out
+  <path>`; the tool refuses to overwrite an existing record. These are
+  browser/diagnostic records, not model-quality rows.
 
 ## Phase 0A artifact (D5)
 

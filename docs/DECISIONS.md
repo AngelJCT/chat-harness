@@ -1,5 +1,44 @@
 # Decisions amending the plan and blueprint
 
+## Current Effective Rules & Supersession Index
+
+Read this section before relying on any individual historical entry. Entries
+D1-D69 below are preserved as the decision record; when they disagree, the
+newest amendment governs.
+
+### Currently Deferred (amending D3)
+
+Still deferred, with no behavior, tests, or scaffolding beyond nullable
+contract fields where a ticket explicitly added them:
+
+- spending ceilings and price accounting;
+- `hybrid_roles` profiles;
+- native model tool calling;
+- a cross-encoder reranker;
+- a helper model;
+- multi-slot local generation pools;
+- automatic server restart.
+
+No longer deferred because it was built or lifted:
+
+- the React UI was built in T11 and `/thin` was removed in D42;
+- local model discovery and managed serving were built for GGUF in D15, MLX in
+  D53, `lamq` in D54, NariQ in T56, and explicit external-server stopping in D66.
+
+### Supersession & Amendment Map
+
+| Early decision | Current effective rule |
+|---|---|
+| D3 | Partially lifted by D15, T11/D42, D53, D54, and D66; see **Currently Deferred** above. |
+| D8 | Amended by D14, D16, D28, D50, and D68; current answer-check rules are **D8 rules 11**. |
+| D9, D29 | Amended by D44 and D68; current coverage rule is **r6**, with default `coverage_trigger = "no_passages"`. |
+| D10 | Amended by D69: standalone `2D`, `3D`, and `4D` are masked from Auto's generic number cue. |
+| D13 | Amended by D15 (managed GGUF), D53 (MLX), D54 (`lamq`), T56 (NariQ), and D66 (explicit external stop). |
+| D15 | Amended by D66: `Load` still never auto-stops external servers; verified user-owned loopback runtimes can be stopped only through the explicit confirmation-gated `POST /api/local-models/stop-external` / **Stop server** path. |
+| D57 | Extended by D64: static HTML preview remains the default, with opt-in hardened interactive preview and five offline SHA-256-verified library families. |
+| D63 | Shelved / superseded by D64: the T59a Linux CPU VM spike was replaced by the hardened in-browser interactive preview. |
+| D65 | Extended by D67 (Retry/Continue workspace snapshot preservation, schema v29) and D69 (cross-runtime **Continue code**). |
+
 D1 — Development order is hosted-first.
   First adapter is OpenAI-shaped chat completions (covers OpenRouter, OpenAI,
   Ollama, and llama-server's /v1/chat/completions). llama-server-native

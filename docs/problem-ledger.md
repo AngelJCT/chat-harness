@@ -6,6 +6,8 @@ Nothing was run. No other file was changed: this file is not in AGENTS.md's
 read order, STATUS.md has no row for it and status-history.md has no entry.
 Whether it stays, where, and who keeps it are Angel's to decide.
 
+Historical snapshot only: subsequent work such as T44/T45 and T46-T63 is tracked in `STATUS.md`, `docs/DECISIONS.md`, and `docs/status-history.md`, not here.
+
 ## What this is
 
 The history is ordered by date and ticket. This file is ordered by problem:

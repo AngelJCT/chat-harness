@@ -7,7 +7,7 @@ The agent drafted the 30 entries on 2026-11-14 from web search results,
 with two source pages above each. It read the search summaries; it did
 not open every page. Angel confirms each gold answer, as D12 requires.
 As of 2026-11-14 all 30 are set to confirmed, and the 12 time-sensitive
-ones carry `gold_as_of = 2026-11-14`. No row has run on the file yet.
+ones carry `gold_as_of = 2026-11-14`. Rows have run on this file, beginning with the first TwIL-8B row on 2026-11-15; the file itself is frozen for comparability.
 
 ## Running it
 

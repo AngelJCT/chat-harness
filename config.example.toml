@@ -323,6 +323,8 @@ release_model = false
 # --- preview an HTML block (T51a, DECISIONS D57) -----------------------------------
 # Absent, no block is previewed. step0_record names, by its full path, the Step 0 record the preview rests
 # on. Use the completed Chrome preview record with no case errors and every required check held.
+# The same setting gates static HTML preview (T51a/D57) and the explicit opt-in interactive preview
+# (T59/D64), whose vendored offline Three.js, Chart.js, Mermaid, KaTeX, and p5.js assets are hash-verified.
 # DNS prefetch may be marked "not seen".
 # [preview]
 # step0_record = "~/Documents/chat-harness/measurements/<the Step 0 record>.json"
@@ -335,7 +337,7 @@ release_model = false
 binding = "local"
 max_input_tokens = 4096    # blueprint §11 starting bound, per call
 max_output_tokens = 512    # blueprint §11 starting bound, for direct-response mode; reasoning
-                           # tokens count against it, and thinking control is not implemented
+                           # tokens count against it, and thinking control is not implemented for maintenance calls
 attempt_deadline_s = 120
 max_attempts_per_note = 2  # every dispatch counts, retries of invalid replies included
 max_notes_per_job = 20
@@ -352,8 +354,10 @@ max_candidates_per_message = 3   # blocks after this are dropped and counted
 # --- load a model you pick (T13b, D15) -----------------------------------------
 # `serve` lists the GGUF files under these folders (LM Studio's included) in the
 # Models panel, and Load starts llama-server with the one you pick, after
-# stopping the one it started. It never stops a llama-server you started
-# yourself, and refuses to load while one answers on the port. The binding must
+# stopping the one it started. It never automatically stops an external server
+# you started yourself, and refuses to load while one answers on the port. Models may
+# offer an explicit confirmation-gated Stop server action only for one verified
+# user-owned loopback runtime (D66). The binding must
 # detect its model (model.detect = true, above), and its two base_url values
 # must use the --host and --port below. The deadlines are policy values, not
 # measurements. Uncomment to use:

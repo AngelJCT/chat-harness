@@ -1,3 +1,5 @@
+> **EARLY-PHASE CHECKLIST.** Written for Oct-Nov 2026 runs before llama.cpp b12774, MLX, `lamq`, NariQ, and T59-T63. See `README.md` and `STATUS.md` for current runtimes, commands, and qualification state.
+
 # Local-binding runs: checklist
 
 Angel's runs on the Mac, in order. Each step says why it comes where it does.
